@@ -273,7 +273,7 @@ footer.site .copy{color:#a9c0dd;margin-top:12px;font-size:11.5px}
 @media(max-width:520px){
   .brand b{font-size:14.5px}
   .brand span{font-size:10.5px}
-  .nav{gap:5px}
+  .nav{gap:5px;padding-inline:4px}
   .nav a,.nav button{padding:6px 9px;font-size:11.5px}
   .hero{padding:18px 16px;border-radius:22px}
   .hero-art{display:none}
@@ -376,7 +376,10 @@ function toast(msg){
   var t = $('#toast'); t.textContent = msg; t.classList.add('on');
   clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove('on'); }, 2600);
 }
-function modal(html){ $('#modalbox').innerHTML = html; $('#modal').classList.add('on'); }
+function modal(html){
+  $('#modalbox').innerHTML = html; $('#modal').classList.add('on');
+  try{ history.pushState({ mb:1 }, '', ''); window.addEventListener('popstate', function(){ if($('#modal').classList.contains('on')) closeModal(); }, { once:true }); }catch(e){}
+}
 function closeModal(){ $('#modal').classList.remove('on'); }
 function todayISO(){ var d=new Date(); return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()); }
 function p2(n){ return (n<10?'0':'')+n; }
@@ -561,7 +564,6 @@ function renderHome(){
     return;
   }
   /* مش داخل: تسجيل أو دخول بكود */
-  /* جوجل: الباب ده متقفل لحد ما نرجعله. لما يتفتح، اعرض #gbox ووصّل الدخول بـ Supabase Auth. */
   var GOOGLE_ON = true;
   app.innerHTML =
     '<section class="hero">' +
@@ -1195,11 +1197,6 @@ function paintFollow(p){
 }
 
 /* ---------- المتابعة الأسبوعية ---------- */
-function lastFriday(){
-  var d = new Date();
-  while(d.getDay() !== 5) d.setDate(d.getDate() - 1);
-  return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
-}
 function weeklyMap(){
   var m = {};
   (MEM.data.weekly||[]).forEach(function(w){
@@ -1297,7 +1294,7 @@ function paintWeekly(p){
       '<button class="pill' + (on ? ' p' : '') + '" data-f="' + f + '" data-id="' + id + '" data-d="' + d + '" ' +
       'style="display:flex;align-items:center;justify-content:center;margin:0 auto;box-sizing:border-box;min-width:26px;width:26px;height:26px;min-height:0;padding:0;border-radius:50%;font-size:13px;font-weight:900;line-height:1;' +
       (on ? 'background:#e8f5ec;border-color:#bfe3ca;color:#1f6b3b;' : 'background:#fff;color:#c9c1b2;') +
-      '" aria-label="' + f + '">' + (on ? '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" style="display:block"><path d="M12 3.2v17.6M7.2 8.6h9.6" stroke="#111" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>' : '') + '</button></td>';
+      '" aria-label="' + (f==='m'?'قداس':f==='t'?'تونية / إيشارب':'خدمة') + '">' + (on ? '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" style="display:block"><path d="M12 3.2v17.6M7.2 8.6h9.6" stroke="#111" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>' : '') + '</button></td>';
   }
   function rows(){
     var mm = weeklyMap();
@@ -1366,18 +1363,6 @@ function paintWeekly(p){
         '</tr></thead><tbody>' + rowsHtml +
           '<tr style="background:#fdfbf5"><td style="' + nmR + 'background:#fdfbf5">إجمالي الفصل</td>' + oneT(tot.m) + oneT(tot.t) + oneT(tot.s) + '</tr>' +
         '</tbody></table></div>';
-    var rb = document.querySelector('#wk-refresh');
-    if(rb) rb.onclick = function(){
-      var y2 = +ym.slice(0,4), m2 = +ym.slice(5,7);
-      var lastD = new Date(y2, m2, 0).getDate();
-      withEdit(function(){
-        rpc('weekly_refresh', { p_code:servant().code, p_class:MEM.cls, p_edit:MEM.edit, p_from:(ym + '-01'), p_to:(ym + '-' + p2(lastD)), p_section:MEM.section })
-          .then(function(res){
-            if(!res || !res.ok){ toast((res && res.error) || 'ماحصلش'); return; }
-            toast('اتحسبت نسب ' + ar(res.students) + ' مخدوم من ' + MONTH_AR[m2 - 1]); MEM.data = null; loadClass();
-          }).catch(function(){ toast('مش قادر أوصل للسيرفر'); });
-      });
-    };
   }
   rows(); report();
   var ms = document.querySelector('#wk-m'), ys = document.querySelector('#wk-y');
@@ -1476,7 +1461,7 @@ function drawAmanah(p, ym, d){
   var sbS = 'background:#fbf8f0;padding:6px 1px;font-size:9.5px;font-weight:700;color:#8a8172;text-align:center;white-space:normal;line-height:1.15;word-break:break-word';
   function cell(sid, day, f, on){
     return '<td style="padding:6px 0;text-align:center;border-top:1px solid var(--line2)">' +
-      '<button class="pill" data-sid="' + sid + '" data-f="' + f + '" data-d="' + day + '" ' +
+      '<button class="pill" data-sid="' + sid + '" data-f="' + f + '" data-d="' + day + '" aria-label="' + (f==='mass'?'قداس':f==='service'?'خدمة':'تحضير') + '" ' +
       'style="display:flex;align-items:center;justify-content:center;margin:0 auto;box-sizing:border-box;width:30px;height:30px;padding:0;border-radius:50%;font-size:14px;font-weight:900;line-height:1;' +
       (on ? 'background:#e8f5ec;border-color:#bfe3ca;color:#1f6b3b;' : 'background:#fff;color:#c9c1b2;') +
       '">' + (on ? '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" style="display:block"><path d="M12 3.2v17.6M7.2 8.6h9.6" stroke="#111" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>' : '') + '</button></td>';
@@ -1664,17 +1649,6 @@ function paintHonor(p){
         '<div class="sc">' + ar(effPoints(st,hs)) + ' نقطة</div>' +
         '<button class="btn small ghost" data-p="' + st.id + '">تعديل النقاط</button></div>';
     }).join('') + '</div>';
-  var rf = $('#h-refresh');
-  if(rf) rf.onclick = function(){
-    withEdit(function(){
-      var yr = new Date().getFullYear();
-      rpc('weekly_refresh', { p_code:servant().code, p_class:MEM.cls, p_edit:MEM.edit, p_from:(yr+'-01-01'), p_to:(yr+'-12-31'), p_section:MEM.section })
-        .then(function(res){
-          if(!res || !res.ok){ toast((res&&res.error)||'ماحصلش'); return; }
-          toast('اتحسبت نسب ' + ar(res.students) + ' مخدوم'); MEM.data = null; loadClass();
-        }).catch(function(){ toast('مش قادر أوصل للسيرفر'); });
-    });
-  };
   $$('#pane button[data-p]').forEach(function(b){
     b.onclick = function(){
       var st = list.filter(function(x){ return x.id === b.getAttribute('data-p'); })[0];
@@ -1876,9 +1850,10 @@ function renderPrivacy(){
     '<h1>سياسة الخصوصية</h1>' +
     '<div class="card"><div class="muted" style="line-height:2">' +
       '<p><b>مين إحنا:</b> موقع «مدارس الأحد» تابع لكنيسة العذراء مريم ببرك الخيام، وبيدير خدمة مدارس الأحد.</p>' +
-      '<p><b>إيه اللي بنجمعه:</b> لما تدخل بحساب جوجل بناخد اسمك وإيميلك، وبنسألك عن رقم موبايلك والفصل اللي بتخدم فيه. الخدام بيدخلوا بيانات المخدومين (الاسم، تاريخ الميلاد، بيانات التواصل، الحضور، الافتقاد، المتابعة الأسبوعية والنقاط).</p>' +
+      '<p><b>إيه اللي بنجمعه:</b> لما تدخل بحساب جوجل بناخد اسمك وإيميلك، وبنسألك عن رقم موبايلك والفصل اللي بتخدم فيه. الخدام بيدخلوا بيانات المخدومين: الاسم، تاريخ الميلاد، بيانات التواصل، أسماء آباء الاعتراف، الحضور، الافتقاد، المتابعة الأسبوعية والنقاط.</p>' +
+      '<p><b>الصور:</b> الموقع بيخزّن صور المخدومين وصور الخدام اللي بتترفع اختياري، وبتظهر لأمين الفصل والأدمن بس.</p>' +
       '<p><b>ليه:</b> البيانات دي بتستخدم لإدارة الخدمة فقط: حضور وغياب، افتقاد، متابعة أسبوعية، ولوحة شرف.</p>' +
-      '<p><b>مين بيشوفها:</b> خدام الفصل المسؤول والأدمن فقط. مفيش أي مشاركة للبيانات مع أي طرف تالت، ومفيش إعلانات ولا تتبع.</p>' +
+      '<p><b>مين بيشوفها:</b> خدام الفصل المسؤول والأدمن فقط. مفيش إعلانات ولا تتبع، ومفيش بيع أو مشاركة للبيانات مع أي جهة. بس الصفحة بتستخدم خط جوجل (Google Fonts) ومكتبة قراءة إكسل من jsdelivr، ودي بتوصل لسيرفراتهم وقت فتح الصفحة.</p>' +
       '<p><b>التخزين:</b> البيانات محفوظة على قاعدة بيانات مؤمّنة (Supabase)، والباسوردات متشفرة.</p>' +
       '<p><b>حذف البيانات:</b> لو عايز بياناتك أو بيانات مخدوم تتشال، كلم الأدمن على واتساب <span dir="ltr">201206720833</span>.</p>' +
       '<p><b>التواصل:</b> نفس الرقم على واتساب لأي سؤال عن الخصوصية.</p>' +
