@@ -1286,7 +1286,7 @@ function paintWeekly(p){
   var sbS = 'background:#f8f4e9;padding:4px 2px;font-size:9.5px;font-weight:700;color:#8a8172;text-align:center;white-space:normal;line-height:1.15;word-break:break-word';
   var grid =
     '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;background:#fff">' +
-    '<table class="t" style="table-layout:fixed;width:' + (96 + days.length * 126) + 'px;min-width:0;border-collapse:separate;border-spacing:0">' +
+    '<table class="t" style="table-layout:fixed;width:100%;min-width:' + (96 + days.length * 126) + 'px;border-collapse:separate;border-spacing:0">' +
       '<colgroup><col style="width:96px">' + days.map(function(){ return '<col style="width:42px"><col style="width:42px"><col style="width:42px">'; }).join('') + '</colgroup>' +
       '<thead><tr>' +
         '<th rowspan="2" style="' + nmS + 'background:#f8f4e9;z-index:5">الاسم</th>' +
@@ -1492,7 +1492,7 @@ function drawAmanah(p, ym, d){
   }
   var grid =
     '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;background:#fff">' +
-    '<table class="t" style="table-layout:fixed;width:' + (NW + days.length * F.length * CW) + 'px;min-width:0;border-collapse:separate;border-spacing:0">' +
+    '<table class="t" style="table-layout:fixed;width:100%;min-width:' + (NW + days.length * F.length * CW) + 'px;border-collapse:separate;border-spacing:0">' +
       '<colgroup><col style="width:' + NW + 'px">' + days.map(function(){ var s = ''; for(var q = 0; q < F.length; q++){ s += '<col style="width:' + CW + 'px">'; } return s; }).join('') + '</colgroup>' +
       '<thead><tr>' +
         '<th rowspan="2" style="' + nmS + 'background:#f8f4e9;z-index:5">اسم الخادم</th>' +
