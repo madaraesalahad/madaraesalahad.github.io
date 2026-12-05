@@ -1478,7 +1478,7 @@ function drawAmanah(p, ym, d){
         MONTH_AR.map(function(nm2, i2){ return '<option value="' + p2(i2 + 1) + '"' + (+ym.slice(5, 7) === i2 + 1 ? ' selected' : '') + '>' + nm2 + '</option>'; }).join('') +
       '</select>' +
       '<select id="am-y" style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit;background:#fff">' + wkYearOpts(ym) + '</select>' +
-      '<span class="muted">' + ar(N) + ' جمع في الشهر</span>' +
+      '<span class="muted">' + ar(N) + ' جمعات في الشهر</span>' +
     '</div>' +
     (days.length ? grid : '<div class="card empty">مفيش جمعات في الشهر ده</div>') +
     '<div class="row" style="margin-top:14px;gap:8px;flex-wrap:wrap">' +
