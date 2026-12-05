@@ -212,6 +212,11 @@ footer.site .copy{color:#a9c0dd;margin-top:12px;font-size:11.5px}
 .rankrow .nm{flex:1;min-width:0;font-weight:800;font-size:14px;color:var(--ink)}
 .rankrow .nm .sub{font-weight:600;font-size:12px;color:var(--muted);margin-top:2px}
 .rankrow .sc{font-weight:800;color:var(--blue);font-size:13.5px;white-space:nowrap}
+.filebox{display:flex;align-items:center;gap:10px;border:2px dashed var(--line);border-radius:16px;padding:15px 16px;cursor:pointer;background:#f7faff;font-weight:700;font-size:14px;color:var(--ink)}
+.filebox:hover{border-color:var(--blue);background:#eef3ff}
+.filebox.has{border-style:solid;border-color:var(--blue);background:#eef3ff}
+.filebox .fb-ic{font-size:18px;line-height:1}
+.filehide{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 @media(max-width:640px){
   html,body{max-width:100%;overflow-x:hidden}
   main,#app,.wrap{min-width:0;max-width:100%}
@@ -1090,7 +1095,9 @@ function paintIO(p){
       '<div class="card"><h2>استيراد من إكسل</h2>' +
         '<div class="banner blue"><span>📥</span><div>هيتم الاستيراد في قسم <b>' + esc(secLabel()) + '</b>. لو الملف بتاع القسم التاني، غيّر القسم من فوق الأول.</div></div>' +
         '<p class="lead">ارفع ملف .xlsx أو .csv. البيانات بتتعرض قبل الحفظ، ومش بيتحفظ حاجة غير لما توافق.</p>' +
-        '<input type="file" id="imp-file" accept=".xlsx,.xls,.csv" style="width:100%">' +
+        '<label class="filebox" for="imp-file"><span class="fb-ic">📄</span>' +
+        '<span id="imp-name">اختار ملف من جهازك (.xlsx أو .csv)</span></label>' +
+        '<input type="file" id="imp-file" accept=".xlsx,.xls,.csv" class="filehide">' +
         '<div id="imp-prev" style="margin-top:12px"></div></div>' +
       '<div class="card"><h2>تصدير</h2>' +
         '<p class="lead">بيتفتح في إكسل على الموبايل أو الكمبيوتر.</p>' +
@@ -1106,6 +1113,9 @@ function paintIO(p){
 function handleImport(e){
   var f = e.target.files && e.target.files[0];
   if(!f) return;
+  var nm = document.getElementById('imp-name');
+  if(nm) nm.textContent = f.name;
+  var fb = document.querySelector('.filebox'); if(fb) fb.classList.add('has');
   var box = $('#imp-prev');
   box.innerHTML = '<div class="muted">بيقرا الملف…</div>';
   var rd = new FileReader();
@@ -1116,7 +1126,7 @@ function handleImport(e){
       wb.SheetNames.forEach(function(sn){
         var rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header:1, raw:true, defval:'' });
         if(!rows.length) return;
-        var head = rows[0].map(function(h){ return String(h||'').trim(); });
+        var head = rows[0].map(function(h){ return String(h||'').replace(/^\ufeff/,'').replace(/[\u200e\u200f]/g,'').trim(); });
         var map = {}, isPoints = false;
         head.forEach(function(h, i){
           var k = IMPORT_HEAD[h];
