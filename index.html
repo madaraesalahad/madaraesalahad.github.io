@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>مدارس الأحد — كنيسة العذراء مريم ببرك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
+<meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%231e4b8f%27/%3E%3Cpath d=%27M16 6v20M9 12h14%27 stroke=%27%23fff%27 stroke-width=%273.2%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
 <meta name="description" content="مدارس الأحد — كنيسة العذراء مريم ببرك الخيام. متابعة المخدومين والحضور والافتقاد لكل فصل.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -221,11 +222,10 @@ footer.site .copy{color:#a9c0dd;margin-top:12px;font-size:11.5px}
 .filebox:hover{border-color:var(--blue);background:#eef3ff}
 .filebox.has{border-style:solid;border-color:var(--blue);background:#eef3ff}
 .filebox .fb-ic{font-size:18px;line-height:1}
-.filehide{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.filehide{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;display:none}
 @media(max-width:640px){
   html,body{max-width:100%;overflow-x:hidden}
   main,#app,.wrap{min-width:0;max-width:100%}
-  .tabs{position:relative;-webkit-mask-image:linear-gradient(to left,#000 84%,rgba(0,0,0,.15) 100%);mask-image:linear-gradient(to left,#000 84%,rgba(0,0,0,.15) 100%)}
   .tabs button{flex:0 0 auto;white-space:nowrap}
   .rankrow{flex-wrap:wrap;gap:8px}
   .rankrow .sc{margin-inline-start:auto}
@@ -295,6 +295,7 @@ footer.site .copy{color:#a9c0dd;margin-top:12px;font-size:11.5px}
 main,#app{min-width:0;max-width:100%}
 button.btn,a.btn{min-height:40px}
 #nav{display:flex;flex-wrap:nowrap;gap:5px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+@media(max-width:480px){#nav{flex-wrap:wrap;overflow-x:visible}}
 #nav a,#nav button{min-height:40px;display:inline-flex;align-items:center}
 .classcard{min-height:136px}
 .rankrow{flex-wrap:wrap}
@@ -449,7 +450,7 @@ function hdr(){
     (s ? '<a href="#/me" class="'+(route()[0]==='me'?'on':'')+'">صفحتي</a>' : '') +
     (s ? '<a href="#/amanah" class="'+(route()[0]==='amanah'?'on':'')+'">أمناء الخدمة</a>' : '') +
     (s ? '<button id="btn-out">خروج</button>' : '') +
-    '<a href="#/admin" class="'+(route()[0]==='admin'?'on':'')+'">الأدمن</a>';
+    (s ? '<a href="#/admin" class="'+(route()[0]==='admin'?'on':'')+'">الأدمن</a>' : '');
   var b = $('#btn-out'); if(b) b.onclick = function(){ askLogout(function(){ localStorage.removeItem(K_SERVANT); setAuthTok(null); MEM.cls=null; location.hash='#/'; render(); }); };
   var sup = $('#support');
   var cn0 = s ? classInfo(s.class_code).name : '';
@@ -555,7 +556,8 @@ function bdayHTML(l){
   if(!l || !l.length) return '';
   return '<h2 class="sec">مواليد الشهر 🎂</h2><div class="grid g3">' + l.map(function(x){
     var d = x.in_days;
-    var when = d === 0 ? 'النهارده' : (d === 1 ? 'بعد يوم' : (d === 2 ? 'بعد يومين' : (d > 2 ? 'بعد ' + ar(d) + ' أيام' : (d === -1 ? 'كان امبارح' : (d === -2 ? 'كان أول امبارح' : 'عدّى ' + ar(-d) + ' أيام')))));
+    var dw = function(n){ n = Math.abs(n); return n === 1 ? 'يوم' : (n === 2 ? 'يومين' : (n <= 10 ? ar(n) + ' أيام' : ar(n) + ' يوم')); };
+    var when = d === 0 ? 'النهارده' : (d > 0 ? 'بعد ' + dw(d) : 'عدّى ' + dw(d));
     var sec = x.section === 'boys' ? 'أولاد' : (x.section === 'girls' ? 'بنات' : '');
     return '<div class="card" style="padding:14px 16px"><b>' + esc(x.name) + '</b>' + (sec ? ' <span class="chip">' + esc(sec) + '</span>' : '') +
       '<div class="muted" style="margin-top:5px">' + esc(when) + ' — ' + esc(String(x.birth).slice(8,10) + '/' + String(x.birth).slice(5,7)) + '</div></div>';
@@ -807,7 +809,7 @@ function loadClass(){
     var sub = $('#cls-sub');
     if(sub) sub.innerHTML =
       '<span class="chip green">المخدومين: ' + ar((d.students||[]).length) + '</span>' +
-      '<span class="chip blue">جمعات مسجّلة: ' + ar(dl.length) + '</span>' +
+      '<span class="chip blue">جمعات مسجّلة: ' + ar(dl.filter(function(x){ return x.slice(0,7) === todayISO().slice(0,7); }).length) + ' من ' + ar(monthFridays(todayISO().slice(0,7)).length) + '</span>' +
       '<span class="chip gold">آخر جمعة: ' + esc(lastD) + '</span>';
     paintTab();
   }).catch(function(){ toast('مش قادر أوصل للسيرفر'); });
@@ -1003,7 +1005,7 @@ function studentCard(id){
 function studentForm(st){
   st = st || {};
   var fields = [
-    ['name','الاسم رباعي', true],
+    ['name','الاسم', true],
     ['birth','تاريخ الميلاد (سنة-شهر-يوم)', false, 'date'],
     ['school_year','السنة الدراسية', false],
     ['address','العنوان', false],
@@ -1155,12 +1157,16 @@ function paintFollow(p){
     '<div class="banner blue"><span>☎️</span><div>علّم الافتقاد لكل جمعة: تليفوني أو منزلي، وملاحظة لو محتاج.</div></div>' +
     '<div class="row" style="margin-bottom:10px;align-items:center;gap:8px">' +
       '<label class="muted">الشهر</label>' +
+      '<button class="btn small ghost" id="fol-prev">›</button>' +
       '<select id="fol-m" style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit;background:#fff">' +
         MONTH_AR.map(function(nm2, i2){ return '<option value="' + p2(i2+1) + '"' + (+ym.slice(5,7) === i2+1 ? ' selected' : '') + '>' + nm2 + '</option>'; }).join('') +
       '</select>' +
+      '<label class="muted">السنة</label>' +
       '<select id="fol-y" style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit;background:#fff">' +
         wkYearOpts(ym) +
       '</select>' +
+      '<button class="btn small ghost" id="fol-next">‹</button>' +
+      '<span class="muted" id="fol-sum"></span>' +
     '</div>' +
     (N ? grid : '<div class="card empty"><div class="i">📅</div>مفيش جمعات في الشهر ده</div>') +
     '<div id="fol-rep" style="margin-top:16px"></div>';
@@ -1230,6 +1236,10 @@ function paintFollow(p){
   function setYM(){ var m3 = ms ? ms.value : ym.slice(5,7), y3 = ys ? ys.value : ym.slice(0,4); MEM.folMonth = y3 + '-' + m3; MEM.folLoaded = null; paintFollow(p); }
   if(ms) ms.onchange = setYM;
   if(ys) ys.onchange = setYM;
+  var fsum = document.querySelector('#fol-sum'); if(fsum) fsum.textContent = ar(N) + ' جمعات في الشهر';
+  var fp = document.querySelector('#fol-prev'), fn2 = document.querySelector('#fol-next');
+  if(fp) fp.onclick = function(){ MEM.folMonth = shiftMonth(ym, -1); MEM.folLoaded = null; paintFollow(p); };
+  if(fn2) fn2.onclick = function(){ MEM.folMonth = shiftMonth(ym, 1); MEM.folLoaded = null; paintFollow(p); };
 }
 
 /* ---------- المتابعة الأسبوعية ---------- */
@@ -1423,7 +1433,7 @@ function amGate(p){
   p.innerHTML =
     '<div class="banner blue"><span>🔐</span><div>الصفحة دي بتتفتح بباسورد الجوكر.</div></div>' +
     '<div class="card" style="max-width:420px">' +
-      '<div class="field" id="am-f"><label>باسورد الجوكر</label><input id="am-p" type="password" autocomplete="off"><div class="errmsg">الباسورد غلط</div></div>' +
+      '<div class="field" id="am-f"><label for="am-p">باسورد الجوكر</label><input id="am-p" type="password" autocomplete="off"><div class="errmsg">الباسورد غلط</div></div>' +
       '<button class="btn primary" id="am-ok" style="width:100%">فتح</button>' +
     '</div>';
   var b = document.querySelector('#am-ok'), inp = document.querySelector('#am-p');
@@ -1738,8 +1748,15 @@ function exportStudents(){
     ['confessor','أب اعتراف الولد'],['confessor_father','أب اعتراف الأب'],['confessor_mother','أب اعتراف الأم'],
     ['notes','ملاحظات'],['points','النقاط'],['mass_pct','القداس %'],['tonia_pct','تونية / إيشارب %'],['service_pct','الخدمة %']];
   var rows = [cols.map(function(c){ return c[1]; })];
+  var hs = honorStats();
   (MEM.data.students||[]).forEach(function(st){
-    rows.push(cols.map(function(c){ return c[0]==='birth' ? fmtDate(st.birth) : (st[c[0]]==null?'':st[c[0]]); }));
+    rows.push(cols.map(function(c){
+      if(c[0]==='birth') return fmtDate(st.birth);
+      if(c[0]==='mass_pct') return hs[st.id] ? hs[st.id].m : 0;
+      if(c[0]==='tonia_pct') return hs[st.id] ? hs[st.id].t : 0;
+      if(c[0]==='service_pct') return hs[st.id] ? hs[st.id].s : 0;
+      return st[c[0]]==null?'':st[c[0]];
+    }));
   });
   download('مخدومين-' + classInfo(MEM.cls).name + '-' + todayISO() + '.csv', '\ufeff' + rows.map(function(r){ return r.map(csvEsc).join(','); }).join('\r\n'));
 }
@@ -1787,8 +1804,15 @@ function exportStudentsXLSX(){
   ensureXLSX(function(ok){
     if(!ok){ toast('مكتبة الإكسل مش رجعت — جرّب تاني'); return; }
     var cols = xlsxCols(), aoa = [cols.map(function(c){ return c[1]; })];
+    var hs = honorStats();
     (MEM.data.students||[]).forEach(function(st){
-      aoa.push(cols.map(function(c){ return c[0]==='birth' ? fmtDate(st.birth) : (st[c[0]]==null?'':st[c[0]]); }));
+      aoa.push(cols.map(function(c){
+        if(c[0]==='birth') return fmtDate(st.birth);
+        if(c[0]==='mass_pct') return hs[st.id] ? hs[st.id].m : 0;
+        if(c[0]==='tonia_pct') return hs[st.id] ? hs[st.id].t : 0;
+        if(c[0]==='service_pct') return hs[st.id] ? hs[st.id].s : 0;
+        return st[c[0]]==null?'':st[c[0]];
+      }));
     });
     var ws = XLSX.utils.aoa_to_sheet(aoa), wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'المخدومين');
@@ -2020,7 +2044,7 @@ function paintAdmin(d){
       '<div class="stat"><b>' + ar(c.followups||0) + '</b><span>افتقاد</span></div>' +
     '</div>' +
     '<h2 style="margin:20px 0 8px">الخدام</h2>' +
-    '<div class="tw sw"><table class="t sv"><thead><tr><th>الاسم</th><th>الكود</th><th>الفصل</th><th>الإيميل</th><th>الموبايل</th><th>آخر دخول</th><th></th></tr></thead><tbody id="svb"></tbody></table></div>' +
+    '<div class="tw sw"><table class="t sv"><thead><tr><th>الاسم</th><th>الكود</th><th>الفصل</th><th>الموبايل</th><th>آخر دخول</th><th></th></tr></thead><tbody id="svb"></tbody></table></div>' +
     '<h2 style="margin:20px 0 8px">باسوردات الفصول</h2>' +
     '<div class="grid g2" id="pwb"></div>' +
     '<h2 style="margin:20px 0 8px">أدوات</h2>' +
@@ -2092,9 +2116,8 @@ function paintAdmin(d){
 
   $('#svb').innerHTML = (d.servants||[]).map(function(s){
     return '<tr><td>' + avaHTML({name:s.name, photo:s.photo}) + ' <b>' + esc(s.name) + '</b>' + (s.blocked ? ' <span class="chip wine">محظور</span>' : '') +
-      '<div class="sv-sub">' + esc(s.email || '—') + ' · آخر دخول ' + esc(fmtDT(s.last_login)) + '</div></td>' +
+      '<div class="sv-sub">' + esc(s.email || '—') + ' · آخر دخول <span dir="ltr">' + esc(fmtDT(s.last_login)) + '</span></div></td>' +
       '<td><code>' + esc(s.code) + '</code></td><td>' + esc(classInfo(s.class_code).name) + '</td>' +
-      '<td dir="ltr" style="text-align:right;font-size:12px">' + esc(s.email||'—') + '</td>' +
       '<td dir="ltr" style="text-align:right">' + esc(s.phone||'—') + '</td>' +
       '<td dir="ltr" style="text-align:right;white-space:nowrap">' + esc(fmtDT(s.last_login)) + '</td>' +
       '<td style="white-space:nowrap">' +
@@ -2309,12 +2332,16 @@ function buildReport(from, to, cb){
     var any = (rows || []).some(function(r){ return r && r.data; });
     if(!any){ cb(null); return; }
     var f = String(from).slice(0,10), t = String(to).slice(0,10);
-    var fridays = 0;
-    (function(){
-      var d = new Date(+f.slice(0,4), +f.slice(5,7)-1, +f.slice(8,10));
-      var e = new Date(+t.slice(0,4), +t.slice(5,7)-1, +t.slice(8,10));
-      while(d <= e){ if(d.getDay() === 5) fridays++; d.setDate(d.getDate()+1); }
-    })();
+    var today = todayISO();
+    var stop = t < today ? t : today;
+    function countFri(a, b){
+      if(!a || !b || a > b) return 0;
+      var d = new Date(+a.slice(0,4), +a.slice(5,7)-1, +a.slice(8,10));
+      var e = new Date(+b.slice(0,4), +b.slice(5,7)-1, +b.slice(8,10));
+      var n = 0;
+      while(d <= e){ if(d.getDay() === 5) n++; d.setDate(d.getDate()+1); }
+      return n;
+    }
     var byClass = {}, absentees = [];
     rows.forEach(function(r){
       if(!r || isDemoClass(r.cls) || !r.data) return;
@@ -2325,13 +2352,16 @@ function buildReport(from, to, cb){
         if(day < f || day > t) return;
         if(w.s) marks[w.sid] = (marks[w.sid]||0) + 1;
       });
-      var c = byClass[r.cls] = byClass[r.cls] || { class_code:r.cls, students:0, present:0, absent:0, excused:0 };
+      var c = byClass[r.cls] = byClass[r.cls] || { class_code:r.cls, students:0, present:0, absent:0 };
       c.students += sts.length;
       sts.forEach(function(st){
+        var reg = st.created_at ? String(st.created_at).slice(0,10) : f;
+        var start = reg > f ? reg : f;
+        var n = countFri(start, stop);
         var p = marks[st.id] || 0;
-        var ab = Math.max(0, fridays - p);
+        var ab = Math.max(0, n - p);
         c.present += p; c.absent += ab;
-        if(ab > 0) absentees.push({ name:st.name, class_code:r.cls, absent:ab });
+        if(ab > 1) absentees.push({ name:st.name, class_code:r.cls, absent:ab });
       });
     });
     absentees.sort(function(a,b){ return b.absent - a.absent; });
@@ -2350,11 +2380,11 @@ function printReport(d){
       'th,td{border:1px solid #ddd;padding:7px;text-align:right;font-size:13px}th{background:#f5f1e6}h2{font-size:16px;margin-top:18px}</style></head><body>' +
       '<h1>مدارس الأحد — كنيسة العذراء مريم ببرك الخيام</h1>' +
       '<div>تقرير من ' + esc(from) + ' إلى ' + esc(to) + ' — اتعمل ' + esc(fmtDT(new Date().toISOString())) + '</div>' +
-      '<h2>ملخص الفصول</h2><table><tr><th>الفصل</th><th>مخدومين</th><th>حضور</th><th>غياب</th><th>بعذر</th><th>نسبة الحضور</th></tr>' +
+      '<h2>ملخص الفصول</h2><table><tr><th>الفصل</th><th>مخدومين</th><th>حضور</th><th>غياب</th><th>نسبة الحضور</th></tr>' +
       (rep.classes||[]).map(function(c){
-        var tot = (+c.present||0)+(+c.absent||0)+(+c.excused||0);
+        var tot = (+c.present||0)+(+c.absent||0);
         return '<tr><td>' + esc(classInfo(c.class_code).name) + '</td><td>' + ar(c.students) + '</td><td>' + ar(c.present) + '</td>' +
-          '<td>' + ar(c.absent) + '</td><td>' + ar(c.excused) + '</td><td>' + (tot ? Math.round(c.present*100/tot) : 0) + '%</td></tr>';
+          '<td>' + ar(c.absent) + '</td><td>' + (tot ? Math.round(c.present*100/tot) : 0) + '%</td></tr>';
       }).join('') + '</table>' +
       '<h2>أكتر غياب</h2><table><tr><th>الاسم</th><th>الفصل</th><th>غياب</th></tr>' +
       (rep.absentees||[]).map(function(a){
