@@ -2170,10 +2170,31 @@ function paintAdmin(d){
     }).catch(function(){ b.disabled = false; b.textContent = 'غيّر باسورد الأدمن'; toast('مش قادر أوصل للسيرفر'); });
   };
   $('#adm-backup').onclick = function(){
-    rpc('admin_backup', { p_admin:adminPass() }).then(function(dump){
-      if(!dump){ toast('مش قادر أجيب النسخة — جرّب تاني'); return; }
-      download('نسخة-خدمة-ابتدائي-' + todayISO() + '.json', JSON.stringify(dump, null, 2), 'application/json');
-      toast('النسخة اتنزّلت');
+    var btn = $('#adm-backup');
+    if(btn){ btn.disabled = true; btn.textContent = 'بنجهّز النسخة…'; }
+    function done(){ if(btn){ btn.disabled = false; btn.textContent = 'نسخة احتياطية (ملف)'; } }
+    allClassData(function(rows){
+      rpc('admin_data', { p_admin:adminPass() }).then(function(adm){
+        var dump = { at: new Date().toISOString(), site: 'madaraesalahad', classes: [] };
+        var read = 0;
+        (rows || []).forEach(function(r){
+          if(!r || isDemoClass(r.cls) || !r.data) return;
+          read++;
+          dump.classes.push({ class_code:r.cls, section:r.sec,
+            students:(r.data.students||[]).filter(function(st){ return !isDemoClass(st.class_code); }),
+            weekly:r.data.weekly||[], followups:r.data.followups||[], attendance:r.data.attendance||[] });
+        });
+        if(adm){
+          dump.servants = (adm.servants||[]).filter(function(s){ return !isDemoClass(s.class_code) && String(s.code||'').toUpperCase() !== 'DEMO01'; });
+          dump.activity = adm.activity||[];
+          dump.classes_pw = adm.classes||[];
+          dump.master = !!adm.master;
+          dump.counts = adm.counts||{};
+        }
+        download('نسخة-مدارس-الأحد-' + todayISO() + '.json', JSON.stringify(dump, null, 2), 'application/json');
+        done();
+        toast(read ? 'النسخة اتنزّلت — ' + ar(read) + ' فصل' : 'اتنزّلت، بس مقدرتش أقرا الفصول — استخدم باسورد الجوكر');
+      }).catch(function(){ done(); toast('مش قادر أجيب النسخة — جرّب تاني'); });
     });
   };
   $('#adm-report').onclick = function(){ printReport(d); };
@@ -2193,9 +2214,62 @@ function askRange(cb){
   };
 }
 
+/* ---------- تجميع بيانات كل الفصول (نسخة احتياطية + تقرير) ---------- */
+function allClassData(cb){
+  var combos = [];
+  CFG.classes.forEach(function(c){
+    if(c.split){ SECTIONS.forEach(function(sec){ combos.push([c.code, sec.code]); }); }
+    else combos.push([c.code, null]);
+  });
+  var out = [], i = 0;
+  (function next(){
+    if(i >= combos.length){ cb(out); return; }
+    var cc = combos[i][0], sc = combos[i][1]; i++;
+    rpc('class_view', { p_code:servant().code, p_class:cc, p_pass:adminPass(), p_section:sc }).then(function(d){
+      out.push({ cls:cc, sec:sc, data:d || null }); next();
+    }).catch(function(){ out.push({ cls:cc, sec:sc, data:null }); next(); });
+  })();
+}
+function isDemoClass(c){ return String(c || '') === 'demo'; }
+
+function buildReport(from, to, cb){
+  allClassData(function(rows){
+    var any = (rows || []).some(function(r){ return r && r.data; });
+    if(!any){ cb(null); return; }
+    var f = String(from).slice(0,10), t = String(to).slice(0,10);
+    var fridays = 0;
+    (function(){
+      var d = new Date(+f.slice(0,4), +f.slice(5,7)-1, +f.slice(8,10));
+      var e = new Date(+t.slice(0,4), +t.slice(5,7)-1, +t.slice(8,10));
+      while(d <= e){ if(d.getDay() === 5) fridays++; d.setDate(d.getDate()+1); }
+    })();
+    var byClass = {}, absentees = [];
+    rows.forEach(function(r){
+      if(!r || isDemoClass(r.cls) || !r.data) return;
+      var sts = (r.data.students||[]).filter(function(x){ return !isDemoClass(x.class_code); });
+      var marks = {};
+      (r.data.weekly||[]).forEach(function(w){
+        var day = String(w.day).slice(0,10);
+        if(day < f || day > t) return;
+        if(w.s) marks[w.sid] = (marks[w.sid]||0) + 1;
+      });
+      var c = byClass[r.cls] = byClass[r.cls] || { class_code:r.cls, students:0, present:0, absent:0, excused:0 };
+      c.students += sts.length;
+      sts.forEach(function(st){
+        var p = marks[st.id] || 0;
+        var ab = Math.max(0, fridays - p);
+        c.present += p; c.absent += ab;
+        if(ab > 0) absentees.push({ name:st.name, class_code:r.cls, absent:ab });
+      });
+    });
+    absentees.sort(function(a,b){ return b.absent - a.absent; });
+    cb({ classes: Object.keys(byClass).map(function(k){ return byClass[k]; }), absentees: absentees.slice(0,20) });
+  });
+}
+
 function printReport(d){
   askRange(function(from, to){
-  rpc('admin_report', { p_admin:adminPass(), p_from:from, p_to:to }).then(function(rep){
+  buildReport(from, to, function(rep){
     if(!rep){ toast('مش قادر أجيب التقرير — جرّب تاني'); return; }
     var w = window.open('', '_blank');
     if(!w){ toast('المتصفح منع فتح صفحة الطباعة'); return; }
