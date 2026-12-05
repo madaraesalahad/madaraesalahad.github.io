@@ -47,7 +47,8 @@ header.site .in{display:flex;align-items:center;gap:14px;padding:11px 0;flex-wra
 .brand img{width:44px;height:44px;border-radius:13px;background:#fff;padding:4px;object-fit:contain;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 .brand b{display:block;font-size:16px;line-height:1.35;color:#fff;font-weight:800}
 .brand span{display:block;font-size:11.5px;color:#dbead7;line-height:1.45}
-.nav{margin-inline-start:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.nav{margin-inline-start:auto;display:flex;gap:6px;align-items:center;flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none;-ms-overflow-style:none}
+.nav::-webkit-scrollbar{display:none}
 .nav a,.nav button{
   font-size:13px;font-weight:700;padding:8px 13px;border-radius:999px;
   border:1px solid rgba(255,255,255,.24);background:rgba(255,255,255,.1);
@@ -266,7 +267,8 @@ footer.site .copy{color:#a9c0dd;margin-top:12px;font-size:11.5px}
 @media(max-width:520px){
   .brand b{font-size:14.5px}
   .brand span{font-size:10.5px}
-  .nav a,.nav button{padding:7px 11px;font-size:12px}
+  .nav{gap:5px}
+  .nav a,.nav button{padding:6px 9px;font-size:11.5px}
   .hero{padding:18px 16px;border-radius:22px}
   .hero-art{display:none}
   .card{padding:15px;border-radius:18px}
@@ -398,6 +400,7 @@ function hdr(){
   var n = $('#nav');
   n.innerHTML = '<a href="#/" class="'+(route()[0]===''?'on':'')+'">الرئيسية</a>' +
     '<a href="#/guide" class="'+(route()[0]==='guide'?'on':'')+'">دليل الاستخدام</a>' +
+    (s ? '<a href="#/me" class="'+(route()[0]==='me'?'on':'')+'">صفحتي</a>' : '') +
     (s ? '<button id="btn-out">تسجيل خروج</button>' : '') +
     '';
   var b = $('#btn-out'); if(b) b.onclick = function(){ askLogout(function(){ localStorage.removeItem(K_SERVANT); setAuthTok(null); MEM.cls=null; location.hash='#/'; render(); }); };
@@ -492,6 +495,7 @@ function render(){
   closeModal();
   if(r[0]==='class' && r[1]) return renderClass(r[1]);
   if(r[0]==='admin') return renderAdmin();
+  if(r[0]==='me') return renderMePage();
   if(r[0]==='guide') return renderGuide();
   if(r[0]==='privacy') return renderPrivacy();
   return renderHome();
@@ -720,7 +724,6 @@ function renderClass(code){
       '<button data-t="weekly"><span class="ti">📅</span> المتابعة الأسبوعية</button>' +
       '<button data-t="honor"><span class="ti">🏆</span> لوحة الشرف</button>' +
       '<button data-t="io"><span class="ti">⇅</span> استيراد وتصدير</button>' +
-      '<button data-t="me"><span class="ti">🙋</span> صفحتي</button>' +
     '</div>' +
     '<div id="pane"></div>';
   $('#btn-add').onclick = function(){ withEdit(function(){ studentForm(null); }); };
@@ -738,6 +741,11 @@ function loadClass(){
   rpc('class_view', { p_code:s.code, p_class:MEM.cls, p_pass:MEM.entry, p_section:MEM.section }).then(function(d){
     if(!d){ toast('مش قادر أفتح الفصل — جرّب تدخل تاني'); MEM.entry = null; renderClass(MEM.cls); return; }
     MEM.data = d;
+    if(s && s.code && s.class_code !== MEM.cls){
+      rpc('servant_set_class', { p_code:s.code, p_class:MEM.cls }).then(function(r){
+        if(r && r.ok){ s.class_code = MEM.cls; setServant(s); }
+      }).catch(function(){});
+    }
     var days = {};
     (d.weekly||[]).forEach(function(w){ if(w.m || w.t || w.s) days[String(w.day).slice(0,10)] = 1; });
     var dl = Object.keys(days).sort();
@@ -765,6 +773,13 @@ function paintTab(){
 
 /* ---------- صفحتي ---------- */
 var ME = {};
+function renderMePage(){
+  var app = $('#app');
+  if(!servant()){ app.innerHTML = '<div class="card empty">سجّل دخول الأول.</div>'; return; }
+  ME.prof = null;
+  app.innerHTML = '<h1>صفحتي</h1><div id="pane" style="margin-top:12px"></div>';
+  paintMe(document.querySelector('#pane'));
+}
 function paintMe(p){
   var s = servant();
   if(!s){ p.innerHTML = '<div class="card empty">سجّل دخول الأول.</div>'; return; }
@@ -1672,7 +1687,7 @@ function paintAdmin(d){
     '<div class="grid stats" style="margin-top:12px">' +
       '<div class="stat"><b>' + ar(c.servants||0) + '</b><span>خادم مسجّل</span></div>' +
       '<div class="stat"><b>' + ar(c.students||0) + '</b><span>مخدوم</span></div>' +
-      '<div class="stat"><b>' + ar(c.attendance||0) + '</b><span>حضور مسجّل</span></div>' +
+      '<div class="stat"><b>' + ar(c.service_month||0) + '</b><span>خدمة الشهر</span></div>' +
       '<div class="stat"><b>' + ar(c.followups||0) + '</b><span>افتقاد</span></div>' +
     '</div>' +
     '<h2 style="margin:20px 0 8px">الخدام</h2>' +
@@ -1735,7 +1750,7 @@ function paintAdmin(d){
       '<td style="white-space:nowrap">' +
         '<button class="btn small ' + (s.blocked?'wine':'ghost') + '" data-b="' + s.id + '" data-v="' + (s.blocked?0:1) + '">' +
           (s.blocked ? 'فك الحظر' : 'حظر') + '</button>' +
-        ' <button class="btn small ghost" data-ed="' + s.id + '" data-n="' + esc(s.name) + '" data-p="' + esc(s.phone || '') + '">تعديل</button>' +
+        ' <button class="btn small ghost" data-ed="' + s.id + '" data-n="' + esc(s.name) + '" data-p="' + esc(s.phone || '') + '" data-c="' + esc(s.class_code || '') + '">تعديل</button>' +
         (s.photo ? ' <button class="btn small ghost" data-ph="' + s.id + '" data-n="' + esc(s.name) + '">مسح الصورة</button>' : '') +
         ' <button class="btn small ghost" data-del="' + s.id + '" data-n="' + esc(s.name) + '" style="color:#a13a3a;border-color:#f0c2c2">حذف الحساب</button>' +
       '</td></tr>';
@@ -1761,21 +1776,26 @@ function paintAdmin(d){
   });
   $$('#svb button[data-ed]').forEach(function(b){
     b.onclick = function(){
-      var id = b.getAttribute('data-ed'), nm0 = b.getAttribute('data-n'), ph0 = b.getAttribute('data-p');
+      var id = b.getAttribute('data-ed'), nm0 = b.getAttribute('data-n'), ph0 = b.getAttribute('data-p'), cl0 = b.getAttribute('data-c') || '';
       modal('<h2>تعديل بيانات خادم</h2>' +
         '<div class="kv" style="margin-top:10px">' +
           '<div><span>الاسم</span><input id="as-name" value="' + esc(nm0) + '"></div>' +
           '<div><span>رقم الموبايل</span><input id="as-phone" dir="ltr" value="' + esc(ph0) + '"></div>' +
+          '<div><span>الفصل</span><select id="as-class" style="width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;font-family:inherit;font-size:14px;background:#fff">' +
+            '<option value=""' + (cl0 ? '' : ' selected') + '>بدون فصل</option>' +
+            CFG.classes.map(function(cl){ return '<option value="' + esc(cl.code) + '"' + (cl.code === cl0 ? ' selected' : '') + '>' + esc(cl.name) + '</option>'; }).join('') +
+          '</select></div>' +
         '</div>' +
-        '<div class="muted" style="margin-top:8px">الفصل والكود مش بيتغيروا من هنا.</div>' +
+        '<div class="muted" style="margin-top:8px">الفصل بيان شخصي للعرض بس — الدخول بباسورد الفصل. الكود مش بيتغير من هنا.</div>' +
         '<div class="row" style="margin-top:14px;gap:9px"><button class="btn" id="as-save">حفظ</button><button class="btn ghost" id="as-cancel">إلغاء</button></div>');
       document.querySelector('#as-cancel').onclick = function(){ closeModal(); };
       document.querySelector('#as-save').onclick = function(){
         var n2 = ((document.querySelector('#as-name') || {}).value || '').trim();
         var p2 = ((document.querySelector('#as-phone') || {}).value || '').trim();
+        var c2 = ((document.querySelector('#as-class') || {}).value || '');
         if(n2.length < 2){ toast('اكتب الاسم'); return; }
         askConfirm('تأكيد التعديل', 'هتحفظ بيانات ' + n2 + '؟', 'حفظ', function(){
-          rpc('admin_servant_update', { p_admin:adminPass(), p_id:id, p_name:n2, p_phone:p2 }).then(function(r){
+          rpc('admin_servant_update', { p_admin:adminPass(), p_id:id, p_name:n2, p_phone:p2, p_class:c2 }).then(function(r){
             if(r === true){ toast('اتحفظ'); renderAdmin(); } else toast('ماحصلش');
           }).catch(function(){ toast('مش قادر أوصل للسيرفر'); });
         });
@@ -1907,7 +1927,7 @@ function renderGuide(){
       '<p>فيها: الخدام وكوداتهم وآخر دخول، حظر وفك حظر، باسوردات الفصول، سجل النشاط وزرار مسحه، نسخة احتياطية، وتقرير شهري للطباعة.</p></div>' +
 
     '<div class="card" style="margin-bottom:14px"><h2>10. صفحتي</h2>' +
-      '<p>من تبويب «صفحتي» جوه صفحة الفصل تشوف بياناتك: اسمك، صورتك، الإيميل، رقم موبايلك، كودك، والفصل اللي بتخدم فيه.</p>' +
+      '<p>من «صفحتي» فوق في شريط التنقل (بيبان لما تكون داخل بحسابك) تشوف بياناتك: اسمك، صورتك، الإيميل، رقم موبايلك، كودك، والفصل اللي بتخدم فيه.</p>' +
       '<p>تقدر تغير صورتك (أو تشيلها)، وتعدّل اسمك والإيميل وتدوس «حفظ البيانات».</p>' +
       '<p class="muted">رقم الموبايل والكود للعرض بس. الكود مفتاح دخولك، فلو محتاج تغييرهم كلم الأدمن.</p></div>' +
 
