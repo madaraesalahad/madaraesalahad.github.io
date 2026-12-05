@@ -183,7 +183,7 @@ function hdr(){
     '<a href="#/guide" class="'+(route()[0]==='guide'?'on':'')+'">دليل الاستخدام</a>' +
     (s ? '<button id="btn-out">تسجيل خروج</button>' : '') +
     '<a href="#/admin" class="'+(route()[0]==='admin'?'on':'')+'">الأدمن</a>';
-  var b = $('#btn-out'); if(b) b.onclick = function(){ localStorage.removeItem(K_SERVANT); MEM.cls=null; location.hash='#/'; render(); };
+  var b = $('#btn-out'); if(b) b.onclick = function(){ localStorage.removeItem(K_SERVANT); setAuthTok(null); MEM.cls=null; location.hash='#/'; render(); };
   var sup = $('#support');
   var who = s ? ('أنا ' + s.name + ' — فصل ' + classInfo(s.class_code).name + '. ') : '';
   sup.href = 'https://wa.me/' + CFG.wa + '?text=' + encodeURIComponent(who + 'عندي مشكلة في الموقع: ');
@@ -204,6 +204,62 @@ function servant(){
   try{ var v = JSON.parse(localStorage.getItem(K_SERVANT)||'null'); return v; }catch(e){ return null; }
 }
 function setServant(s){ if(s) localStorage.setItem(K_SERVANT, JSON.stringify(s)); else localStorage.removeItem(K_SERVANT); }
+
+/* ---- جوجل ---- */
+var K_AUTH = 'ss.auth.v1';
+function authTok(){ try{ return JSON.parse(localStorage.getItem(K_AUTH)||'null'); }catch(e){ return null; } }
+function setAuthTok(v){ if(v) localStorage.setItem(K_AUTH, JSON.stringify(v)); else localStorage.removeItem(K_AUTH); }
+function rpcAuth(fn, args){
+  var t = authTok();
+  var h = { 'apikey':CFG.key, 'Content-Type':'application/json' };
+  if(t && t.access_token) h['Authorization'] = 'Bearer ' + t.access_token;
+  return fetch(CFG.url + '/rest/v1/rpc/' + fn, { method:'POST', headers:h, body: JSON.stringify(args||{}) })
+    .then(function(r){ if(!r.ok) return r.text().then(function(x){ throw new Error(r.status+' '+x); }); return r.json(); });
+}
+function googleUrl(){
+  return CFG.url + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(location.origin + location.pathname);
+}
+function grabOAuth(){
+  var hs = (location.hash||'');
+  if(hs.indexOf('access_token=') < 0 && hs.indexOf('error=') < 0) return null;
+  var q = {};
+  hs.replace(/^#/,'').split('&').forEach(function(kv){ var i=kv.indexOf('='); if(i>0) q[kv.slice(0,i)] = decodeURIComponent(kv.slice(i+1).replace(/\+/g,' ')); });
+  history.replaceState(null, '', location.pathname + location.search);
+  if(q.access_token){ setAuthTok({ access_token:q.access_token, refresh_token:q.refresh_token||'', at:Date.now() }); return { ok:true }; }
+  return { ok:false, error:(q.error_description || q.error || '') };
+}
+function googleResolve(){
+  return rpcAuth('servant_google', {}).then(function(res){
+    if(!res) return;
+    if(res.ok && res.servant){ setServant(res.servant); MEM.cls=null; location.hash='#/'; render(); return; }
+    if(res.ok && res.need_profile){ googleProfile(res.email||''); return; }
+    if(res.blocked){ modal('<h2>حسابك موقوف</h2><p class="lead">الحساب اتحظر. كلم المسؤول.</p><button class="btn primary" onclick="closeModal()">تمام</button>'); return; }
+    setAuthTok(null); render();
+  }).catch(function(){ toast('مش قادر أوصل للسيرفر'); });
+}
+function googleProfile(email){
+  modal('<h2>آخر خطوة</h2><p class="lead">جوجل أكد إنك ' + esc(email) + '. اكتب بياناتك عشان الخدمة تعرفك.</p>' +
+    '<div class="kv">' +
+      '<div><span>الاسم</span><input id="g-name" autocomplete="name"></div>' +
+      '<div><span>رقم الموبايل</span><input id="g-phone" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx"></div>' +
+      '<div><span>الفصل اللي بتخدم فيه</span><select id="g-class"><option value="">اختار…</option>' +
+        CFG.classes.map(function(c){ return '<option value="'+c.code+'">'+esc(c.name)+'</option>'; }).join('') +
+      '</select></div>' +
+    '</div>' +
+    '<div class="row" style="margin-top:14px"><button class="btn primary" id="g-save">حفظ ودخول</button>' +
+    '<button class="btn ghost" onclick="setAuthTok(null);closeModal();render()">إلغاء</button></div>');
+  $('#g-save').onclick = function(){
+    var nm=$('#g-name').value.trim(), ph=$('#g-phone').value.replace(/[^0-9]/g,''), cl=$('#g-class').value;
+    if(nm.length<3 || ph.length<8 || !cl){ toast('كمّل البيانات'); return; }
+    var b=$('#g-save'); b.disabled=true; b.textContent='بيحفظ…';
+    rpcAuth('servant_google', { p_name:nm, p_phone:ph, p_class:cl }).then(function(res){
+      b.disabled=false; b.textContent='حفظ ودخول';
+      if(res && res.ok && res.servant){ closeModal(); setServant(res.servant); MEM.cls=null; location.hash='#/'; render(); return; }
+      if(res && res.exists){ toast('في خادم بنفس الاسم والرقم — كلم المسؤول'); return; }
+      toast((res && res.error) || 'ماحصلش — جرّب تاني');
+    }).catch(function(){ b.disabled=false; b.textContent='حفظ ودخول'; toast('مش قادر أوصل للسيرفر'); });
+  };
+}
 function adminPass(){ try{ return sessionStorage.getItem(K_ADMIN); }catch(e){ return null; } }
 
 /* ================= التوجيه ================= */
@@ -245,11 +301,11 @@ function renderHome(){
   }
   /* مش داخل: تسجيل أو دخول بكود */
   /* جوجل: الباب ده متقفل لحد ما نرجعله. لما يتفتح، اعرض #gbox ووصّل الدخول بـ Supabase Auth. */
-  var GOOGLE_ON = false;
+  var GOOGLE_ON = true;
   app.innerHTML =
     '<h1>خدمة ابتدائي</h1>' +
     '<p class="lead">سجّل مرة واحدة، وخد كود من 6 حروف تدخل بيه من أي جهاز.</p>' +
-    '<div id="gbox" style="display:none;margin-bottom:12px"><button class="btn ghost" disabled>الدخول بحساب جوجل — قريبًا</button></div>' +
+    '<div id="gbox" style="margin-bottom:12px"></div>' +
     '<div class="grid g2">' +
       '<div class="card">' +
         '<h2>أول مرة معانا</h2>' +
@@ -318,6 +374,14 @@ function renderHome(){
       setServant(res.servant); location.hash = '#/'; render();
     }).catch(function(){ btn.disabled = false; btn.textContent = 'دخول'; toast('مش قادر أوصل للسيرفر'); });
   };
+
+  var gb = $('#gbox');
+  if(gb){
+    if(GOOGLE_ON){
+      gb.innerHTML = '<a class="btn primary" id="g-btn" style="width:100%;display:block;text-align:center;text-decoration:none" href="' + googleUrl() + '">الدخول بحساب جوجل</a>' +
+        '<div class="muted" style="text-align:center;margin-top:8px">أو سجّل بالاسم والرقم تحت</div>';
+    } else { gb.innerHTML = ''; }
+  }
 }
 
 /* ================= صفحة الفصل ================= */
@@ -1075,7 +1139,11 @@ function renderGuide(){
 }
 
 /* ================= بداية ================= */
+var OAUTH = grabOAuth();
 render();
+if(OAUTH && OAUTH.ok){ googleResolve(); }
+else if(OAUTH && OAUTH.error){ setTimeout(function(){ modal('<h2>جوجل مارضيش يدخّلك</h2><p class="lead">' + esc(OAUTH.error) + '</p><button class="btn primary" onclick="closeModal()">تمام</button>'); }, 60); }
+else if(authTok()){ googleResolve(); }
 </script>
 </body>
 </html>
