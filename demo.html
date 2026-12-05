@@ -1764,7 +1764,6 @@ function paintIO(p){
         '<div class="muted" style="margin-top:10px">التصدير بيشمل كل بيانات المخدومين والنقاط.</div></div>' +
     '</div>';
   $('#ex-students').onclick = exportStudents;
-  $('#ex-att').onclick = exportAttendance;
   $('#imp-file').onchange = handleImport;
 }
 
@@ -1785,11 +1784,10 @@ function handleImport(e){
         var rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header:1, raw:true, defval:'' });
         if(!rows.length) return;
         var head = rows[0].map(function(h){ return String(h||'').replace(/^\ufeff/,'').replace(/[\u200e\u200f]/g,'').trim(); });
-        var map = {}, isPoints = false;
+        var map = {};
         head.forEach(function(h, i){
           var k = IMPORT_HEAD[h];
           if(k){ map[k] = i; }
-          if(k === 'points' || k === 'rank') isPoints = true;
         });
         if(map.name === undefined) return;
         for(var r=1; r<rows.length; r++){
@@ -1798,10 +1796,9 @@ function handleImport(e){
           Object.keys(map).forEach(function(k){ obj[k] = row[map[k]]; });
           var name = String(obj.name||'').trim();
           if(!name) continue;
-          if(isPoints){
+          if(obj.rank !== undefined || obj.points !== undefined){
             var key = name.replace(/\s+/g,' ');
             points[key] = { rank: obj.rank, points: obj.points, mass_pct: obj.mass_pct, tonia_pct: obj.tonia_pct, service_pct: obj.service_pct };
-            continue;
           }
           var rec = { name:name };
           ['school_year','address','phone','phone_father','phone_mother','job_father','job_mother',
