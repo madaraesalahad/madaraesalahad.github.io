@@ -563,6 +563,8 @@ function renderHome(){
           '<div class="field" id="f-class"><label for="r-class">الفصل اللي بتخدم فيه</label><select id="r-class">' +
             '<option value="">اختار…</option>' + CFG.classes.map(function(c){ return '<option value="'+c.code+'">'+esc(c.name)+'</option>'; }).join('') +
           '</select><div class="errmsg">اختار الفصل</div></div>' +
+          '<div class="ph"><span class="ava lg" id="r-ava"></span><div class="ph-b"><label class="btn small ghost" for="r-photo">📷 صورة الخادم</label><input type="file" id="r-photo" accept="image/*" class="filehide"><button class="btn small ghost" type="button" id="r-photo-del">شيل الصورة</button></div></div>' +
+          '<div class="muted" id="r-photo-note" style="margin:6px 0 10px">اختياري — لو مفيش صورة هيظهر أول حرف من اسمك.</div>' +
           '<button class="btn primary" type="submit" style="width:100%">سجّل وخد الكود</button>' +
         '</form>' +
       '</div>' +
@@ -584,6 +586,14 @@ function renderHome(){
       '<div class="tip"><div class="n">⇅</div><b>استيراد من إكسل</b><div class="muted">ترفع شيت الأسماء مرة واحدة.</div></div>' +
     '</div>';
 
+  var regPhoto = '';
+  (function(){
+    var inp = $('#r-photo'); if(!inp) return;
+    function paint(){ var a=$('#r-ava'); if(a) a.innerHTML = regPhoto ? '<img src="'+esc(regPhoto)+'" alt="">' : '؟'; var d=$('#r-photo-del'); if(d) d.style.display = regPhoto ? '' : 'none'; var n=$('#r-photo-note'); if(n) n.textContent = regPhoto ? 'الصورة جاهزة وهتتحفظ مع حسابك.' : 'اختياري — لو مفيش صورة هيظهر أول حرف من اسمك.'; }
+    paint();
+    inp.onchange = function(e){ var f=e.target.files && e.target.files[0]; if(!f) return; var n=$('#r-photo-note'); if(n) n.textContent='بيصغّر الصورة…'; shrinkImage(f, function(d){ if(!d){ toast('الصورة مش مقروة — جرّب صورة تانية'); return; } regPhoto=d; paint(); }); };
+    var del = $('#r-photo-del'); if(del) del.onclick = function(){ regPhoto=''; inp.value=''; paint(); };
+  })();
   $('#f-reg').onsubmit = function(e){
     e.preventDefault();
     var name = $('#r-name').value.trim(), phone = $('#r-phone').value.replace(/[^0-9]/g,''), cls = $('#r-class').value;
@@ -593,7 +603,7 @@ function renderHome(){
     if(!cls){ $('#f-class').classList.add('err'); bad = true; } else $('#f-class').classList.remove('err');
     if(bad) return;
     var btn = e.target.querySelector('button'); btn.disabled = true; btn.textContent = 'بيتم التسجيل…';
-    rpc('servant_register', { p_name:name, p_phone:phone, p_class:cls }).then(function(res){
+    rpc('servant_register', { p_name:name, p_phone:phone, p_class:cls, p_photo:regPhoto }).then(function(res){
       btn.disabled = false; btn.textContent = 'سجّل وخد الكود';
       if(!res || !res.ok){
         if(res && res.exists){
@@ -1464,7 +1474,7 @@ function paintAdmin(d){
   };
 
   $('#svb').innerHTML = (d.servants||[]).map(function(s){
-    return '<tr><td><b>' + esc(s.name) + '</b>' + (s.blocked ? ' <span class="chip wine">محظور</span>' : '') + '</td>' +
+    return '<tr><td>' + avaHTML({name:s.name, photo:s.photo}) + ' <b>' + esc(s.name) + '</b>' + (s.blocked ? ' <span class="chip wine">محظور</span>' : '') + '</td>' +
       '<td><code>' + esc(s.code) + '</code></td><td>' + esc(classInfo(s.class_code).name) + '</td>' +
       '<td dir="ltr" style="text-align:right;font-size:12px">' + esc(s.email||'—') + '</td>' +
       '<td dir="ltr" style="text-align:right">' + esc(s.phone||'—') + '</td>' +
