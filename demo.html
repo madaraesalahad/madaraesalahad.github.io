@@ -1027,12 +1027,13 @@ function paintWeekly(p){
   var ym = MEM.weekMonth || todayISO().slice(0,7);
   MEM.weekMonth = ym;
   var days = monthFridays(ym), N = days.length;
-  var nmS = 'position:sticky;inset-inline-start:0;background:#fff;z-index:3;text-align:right;white-space:nowrap;padding:8px 10px;font-weight:800;font-size:12.5px';
-  var hdS = 'background:#f8f4e9;white-space:nowrap;padding:7px 6px;font-size:11.5px;font-weight:800;color:#7c7364;text-align:center';
-  var sbS = 'background:#f8f4e9;padding:5px 4px;font-size:10.5px;font-weight:700;color:#8a8172;white-space:nowrap;text-align:center';
+  var nmS = 'position:sticky;inset-inline-start:0;background:#fff;z-index:3;text-align:right;padding:7px 8px;font-weight:800;font-size:12px;line-height:1.25;white-space:normal;word-break:break-word';
+  var hdS = 'background:#f8f4e9;padding:6px 2px;font-size:10.5px;font-weight:800;color:#7c7364;text-align:center;white-space:normal;line-height:1.2';
+  var sbS = 'background:#f8f4e9;padding:4px 2px;font-size:9.5px;font-weight:700;color:#8a8172;text-align:center;white-space:normal;line-height:1.15;word-break:break-word';
   var grid =
     '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;background:#fff">' +
-    '<table class="t" style="width:auto;min-width:0;border-collapse:separate;border-spacing:0">' +
+    '<table class="t" style="table-layout:fixed;width:' + (96 + days.length * 138) + 'px;min-width:0;border-collapse:separate;border-spacing:0">' +
+      '<colgroup><col style="width:96px">' + days.map(function(){ return '<col style="width:46px"><col style="width:46px"><col style="width:46px">'; }).join('') + '</colgroup>' +
       '<thead><tr>' +
         '<th rowspan="2" style="' + nmS + 'background:#f8f4e9;z-index:5">الاسم</th>' +
         days.map(function(d){ return '<th colspan="3" style="' + hdS + '">' + friLabel(d) + '</th>'; }).join('') +
@@ -1099,13 +1100,13 @@ function paintWeekly(p){
     if(!N){ box.innerHTML = ''; return; }
     var mm = weeklyMap();
     var tot = { m:0, t:0, s:0 };
-    var nmR = 'position:sticky;inset-inline-start:0;background:#fff;z-index:3;text-align:right;white-space:nowrap;padding:9px 10px;font-weight:700;font-size:12.5px';
+    var nmR = 'position:sticky;inset-inline-start:0;background:#fff;z-index:3;text-align:right;padding:9px 8px;font-weight:700;font-size:12px;white-space:normal;word-break:break-word';
     var rowsHtml = list.map(function(st){
       var c = { m:0, t:0, s:0 };
       days.forEach(function(d){ var w = (mm[st.id] || {})[d]; if(w){ if(w.m) c.m++; if(w.t) c.t++; if(w.s) c.s++; } });
       tot.m += c.m; tot.t += c.t; tot.s += c.s;
       function one(v){
-        return '<td style="text-align:center;padding:8px 6px;border-top:1px solid var(--line2);white-space:nowrap">' +
+        return '<td style="text-align:center;padding:8px 2px;border-top:1px solid var(--line2);white-space:normal">' +
           '<b style="font-size:12.5px">' + ar(v) + ' من ' + ar(N) + '</b>' +
           '<div style="font-size:10.5px;color:#8a8172">' + ar(Math.round(v * 100 / N)) + '%</div></td>';
       }
@@ -1113,7 +1114,7 @@ function paintWeekly(p){
     }).join('');
     var allN = N * list.length;
     function oneT(v){
-      return '<td style="text-align:center;padding:9px 6px;white-space:nowrap"><b>' + ar(v) + ' من ' + ar(allN) + '</b>' +
+      return '<td style="text-align:center;padding:9px 2px;white-space:normal"><b>' + ar(v) + ' من ' + ar(allN) + '</b>' +
         '<div style="font-size:10.5px;color:#8a8172">' + ar(Math.round(v * 100 / allN)) + '%</div></td>';
     }
     box.innerHTML =
@@ -1122,7 +1123,8 @@ function paintWeekly(p){
         '<button class="btn small" id="wk-refresh">احسب النسب من الشهر ده</button>' +
       '</div>' +
       '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;background:#fff">' +
-      '<table class="t" style="width:auto;min-width:0;border-collapse:separate;border-spacing:0">' +
+      '<table class="t" style="table-layout:fixed;width:288px;min-width:0;border-collapse:separate;border-spacing:0">' +
+        '<colgroup><col style="width:96px"><col style="width:64px"><col style="width:64px"><col style="width:64px"></colgroup>' +
         '<thead><tr>' +
           '<th style="' + nmS + 'background:#f8f4e9;z-index:5">الاسم</th>' +
           '<th style="' + sbS + '">قداس</th><th style="' + sbS + '">تونية / إيشارب</th><th style="' + sbS + '">خدمة</th>' +
