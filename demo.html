@@ -15,7 +15,7 @@
   --ink:#241f18; --muted:#736a5a;
   --green:#2f6b46; --green-2:#3d8a58; --green-soft:#eaf3ec;
   --gold:#c19a2b; --gold-soft:#fbf3dd;
-  --wine:#8a2b3a; --blue:#1f4f8b; --blue-soft:#e9f0fa;
+  --wine:#8a2b3a; --blue:#1f4f8b; --blue-2:#2a6cb5; --blue-deep:#16396a; --blue-soft:#e8f0fb;
   --r:20px;
   --shadow:0 14px 34px rgba(63,45,15,.08), 0 2px 6px rgba(63,45,15,.04);
   --shadow-sm:0 4px 14px rgba(63,45,15,.07);
@@ -24,12 +24,12 @@
 html,body{margin:0;padding:0}
 body{
   background:
-    radial-gradient(900px 420px at 92% -10%, rgba(63,138,88,.15), transparent 62%),
-    radial-gradient(760px 400px at 4% 2%, rgba(193,154,43,.14), transparent 62%),
+    radial-gradient(900px 430px at 92% -12%, rgba(42,108,181,.17), transparent 62%),
+    radial-gradient(760px 400px at 2% 0%, rgba(193,154,43,.16), transparent 62%),
     var(--bg);
   color:var(--ink);
   font-family:'Cairo',"Segoe UI",Tahoma,system-ui,-apple-system,sans-serif;
-  font-size:15.5px; line-height:1.75; min-height:100vh;
+  font-size:15.5px; line-height:1.75; min-height:100vh; display:flex; flex-direction:column;
   -webkit-font-smoothing:antialiased;
 }
 a{color:var(--blue);text-decoration:none}
@@ -38,7 +38,7 @@ a{color:var(--blue);text-decoration:none}
 /* ---------- header ---------- */
 header.site{
   position:sticky;top:0;z-index:40;
-  background:linear-gradient(120deg,#2b6342 0%,#2f6b46 48%,#26577f 135%);
+  background:linear-gradient(120deg,#16396a 0%,#1f4f8b 58%,#2a6cb5 125%);
   box-shadow:0 8px 26px rgba(24,52,38,.18);
   border-bottom:3px solid var(--gold);
 }
@@ -54,7 +54,7 @@ header.site .in{display:flex;align-items:center;gap:14px;padding:11px 0;flex-wra
   color:#f5faf4;cursor:pointer;font-family:inherit;transition:.18s;white-space:nowrap;
 }
 .nav a:hover,.nav button:hover{background:rgba(255,255,255,.22)}
-.nav .on{background:#fff;color:var(--green);border-color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.16)}
+.nav .on{background:#fff;color:var(--blue);border-color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.16)}
 
 /* ---------- type ---------- */
 h1{font-size:clamp(23px,4.6vw,32px);margin:22px 0 6px;line-height:1.35;font-weight:800;letter-spacing:-.2px}
@@ -75,7 +75,7 @@ li{margin-bottom:7px}
   display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;
 }
 .hero:before{content:"";position:absolute;inset:auto -70px -100px auto;width:250px;height:250px;border-radius:50%;
-  background:radial-gradient(circle at 30% 30%, rgba(63,138,88,.20), rgba(63,138,88,0) 70%);pointer-events:none}
+  background:radial-gradient(circle at 30% 30%, rgba(42,108,181,.18), rgba(42,108,181,0) 70%);pointer-events:none}
 .hero:after{content:"";position:absolute;top:-46px;inset-inline-start:-30px;width:150px;height:150px;border-radius:50%;
   border:2px dashed rgba(193,154,43,.35);pointer-events:none}
 .hero h1{margin:0 0 4px}
@@ -103,11 +103,11 @@ li{margin-bottom:7px}
   border-radius:22px;padding:18px;cursor:pointer;transition:.2s;box-shadow:var(--shadow-sm);overflow:hidden}
 .classcard:hover{transform:translateY(-3px);border-color:#d9cdb2;box-shadow:var(--shadow)}
 .classcard .ico{display:grid;place-items:center;width:52px;height:52px;border-radius:17px;margin-bottom:10px;
-  background:linear-gradient(140deg,var(--green-soft),#fff);border:1px solid #dceade;font-size:24px}
+  background:linear-gradient(140deg,var(--blue-soft),#fff);border:1px solid #d6e2f3;font-size:24px}
 .classcard b{display:block;font-size:16.5px;margin:0 0 3px;font-weight:800}
 .classcard small{color:var(--muted);font-size:12.5px}
 .stat{background:linear-gradient(160deg,#fff,#fdfbf3);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:var(--shadow-sm)}
-.stat b{display:block;font-size:26px;line-height:1.25;color:var(--green);font-weight:800}
+.stat b{display:block;font-size:26px;line-height:1.25;color:var(--blue);font-weight:800}
 .stat span{font-size:12px;color:var(--muted);font-weight:700}
 
 /* ---------- buttons ---------- */
@@ -116,9 +116,9 @@ li{margin-bottom:7px}
   transition:.18s;min-height:44px;box-shadow:var(--shadow-sm)}
 .btn:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(63,45,15,.11)}
 .btn:active{transform:none}
-.btn.primary{background:linear-gradient(135deg,var(--green-2),var(--green));border-color:transparent;color:#fff;
-  box-shadow:0 8px 20px rgba(47,107,70,.25)}
-.btn.primary:hover{background:linear-gradient(135deg,#44995f,#2f6b46)}
+.btn.primary{background:linear-gradient(135deg,var(--blue-2),var(--blue));border-color:transparent;color:#fff;
+  box-shadow:0 8px 20px rgba(31,79,139,.26)}
+.btn.primary:hover{background:linear-gradient(135deg,#3180cf,#1b457c)}
 .btn.wine{background:linear-gradient(135deg,#a13a49,var(--wine));border-color:transparent;color:#fff}
 .btn.ghost{background:#fff}
 .btn.small{padding:8px 13px;font-size:12.8px;border-radius:11px;min-height:38px}
@@ -153,8 +153,8 @@ li{margin-bottom:7px}
 .tabs::-webkit-scrollbar{display:none}
 .tabs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 15px;font-family:inherit;
   font-size:13px;font-weight:800;color:#5f5748;cursor:pointer;white-space:nowrap;transition:.15s;box-shadow:var(--shadow-sm)}
-.tabs button.on{background:linear-gradient(135deg,var(--green-2),var(--green));border-color:transparent;color:#fff;
-  box-shadow:0 6px 16px rgba(47,107,70,.22)}
+.tabs button.on{background:linear-gradient(135deg,var(--blue-2),var(--blue));border-color:transparent;color:#fff;
+  box-shadow:0 6px 16px rgba(31,79,139,.24)}
 
 /* ---------- tables ---------- */
 .tw{overflow:auto;border-radius:18px;border:1px solid var(--line);background:#fff;box-shadow:var(--shadow-sm)}
@@ -183,7 +183,23 @@ table.t tbody tr:hover td{background:#fdfbf5}
   background:linear-gradient(135deg,#3d8a58,#2f6b46);color:#fff;padding:12px 18px;border-radius:999px;
   font-weight:800;font-size:13.5px;box-shadow:0 10px 26px rgba(47,107,70,.35);transition:.18s}
 #support:hover{transform:translateY(-2px)}
-main{padding-bottom:92px}
+main{padding-bottom:56px;flex:1 0 auto}
+.g3{grid-template-columns:1fr}
+@media(min-width:760px){.g3{grid-template-columns:repeat(3,1fr)}}
+footer.site{margin-top:36px;background:linear-gradient(120deg,#16396a,#1f4f8b);color:#eaf1fb;
+  border-top:3px solid var(--gold);padding:20px 0 24px}
+footer.site .frow{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+footer.site b{display:block;font-size:15px;color:#fff;font-weight:800}
+footer.site span{font-size:11.5px;color:#c9d9ef}
+footer.site .flinks{display:flex;gap:8px;flex-wrap:wrap}
+footer.site .flinks a{color:#eaf1fb;font-size:12.5px;font-weight:700;padding:7px 13px;border-radius:999px;
+  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18)}
+footer.site .flinks a:hover{background:rgba(255,255,255,.2)}
+footer.site .copy{color:#a9c0dd;margin-top:12px;font-size:11.5px}
+.tip{background:linear-gradient(160deg,#fff,#fbfcfe);border:1px solid var(--line);border-radius:18px;padding:15px;box-shadow:var(--shadow-sm)}
+.tip b{display:block;font-size:14.5px;margin:6px 0 3px}
+.tip .n{display:grid;place-items:center;width:34px;height:34px;border-radius:12px;background:var(--blue-soft);
+  color:var(--blue);font-weight:800;font-size:15px}
 @media(max-width:520px){
   .brand b{font-size:14.5px}
   .brand span{font-size:10.5px}
@@ -193,7 +209,7 @@ main{padding-bottom:92px}
   .card{padding:15px;border-radius:18px}
   .hero:after{display:none}
 }
-@media print{header.site,#support,.nav,.tabs,.btn{display:none!important}}
+@media print{header.site,footer.site,#support,.nav,.tabs,.btn{display:none!important}}
 
 </style>
 </head>
@@ -208,6 +224,15 @@ main{padding-bottom:92px}
   </div>
 </header>
 <div class="wrap"><div class="banner blue" style="margin-top:12px"><span>🧪</span><div><b>نسخة تجريبية للشرح.</b> كل الأسماء والبيانات هنا وهمية، ومفيش أي صلة ببيانات الخدمة الحقيقية.</div></div></div><main class="wrap" id="app"></main>
+<footer class="site">
+  <div class="wrap">
+    <div class="frow">
+      <div><b>خدمة ابتدائي</b><span>كنيسة العذراء مريم ببرك الخيام</span></div>
+      <div class="flinks"><a href="#/guide">دليل الاستخدام</a><a href="#/privacy">سياسة الخصوصية</a><a href="#/admin">الأدمن</a></div>
+    </div>
+    <div class="copy">اتعملت بحب لخدمة الأطفال — 2026</div>
+  </div>
+</footer>
 <a id="support" href="#" target="_blank" rel="noopener"><span aria-hidden="true">💬</span> عندك مشكلة؟</a>
 <div class="modal" id="modal"><div class="box" id="modalbox"></div></div>
 <div class="toast" id="toast"></div>
@@ -385,7 +410,13 @@ function renderHome(){
       '</section>' +
       '<h2 class="sec">الفصول</h2>' +
       '<div class="grid g4" id="classes"></div>' +
-      '<div class="banner blue" style="margin-top:16px"><span>ℹ️</span><div>باسوردات الفصول بيحطها الأدمن. لو الفصل لسه مقفول، كلم المسؤول.</div></div>';
+      '<div class="banner blue" style="margin-top:16px"><span>ℹ️</span><div>باسوردات الفصول بيحطها الأدمن. لو الفصل لسه مقفول، كلم المسؤول.</div></div>' +
+      '<h2 class="sec">3 خطوات وتبدأ</h2>' +
+      '<div class="grid g3">' +
+        '<div class="tip"><div class="n">1</div><b>افتح فصلك</b><div class="muted">اختار الفصل واكتب الباسورد اللي خدته من أمين الفصل.</div></div>' +
+        '<div class="tip"><div class="n">2</div><b>اختار القسم</b><div class="muted">أولاد ولا بنات لو الفصل متقسّم. حضانة بتدخل على طول.</div></div>' +
+        '<div class="tip"><div class="n">3</div><b>علّم واحفظ</b><div class="muted">الحضور بيتحفظ أول ما تدوس، والنسب بتتحسب لوحدها.</div></div>' +
+      '</div>';
     var box = $('#classes');
     box.innerHTML = CFG.classes.map(function(c){
       return '<div class="classcard" data-c="' + c.code + '">' +
@@ -429,6 +460,13 @@ function renderHome(){
         '</form>' +
         '<div class="muted" style="margin-top:10px">ضاع الكود؟ كلم المسؤول عشان يديك واحد جديد من صفحة الأدمن.</div>' +
       '</div>' +
+    '</div>' +
+    '<h2 class="sec">الموقع فيه إيه؟</h2>' +
+    '<div class="grid g4">' +
+      '<div class="tip"><div class="n">✓</div><b>حضور وغياب</b><div class="muted">بتنبيه لو مخدوم غاب مرتين ورا بعض.</div></div>' +
+      '<div class="tip"><div class="n">☎</div><b>افتقاد ومتابعة</b><div class="muted">ملاحظات أسبوعية لكل مخدوم.</div></div>' +
+      '<div class="tip"><div class="n">★</div><b>لوحة شرف</b><div class="muted">ترتيب بالنقاط ونسب القداس والتونية.</div></div>' +
+      '<div class="tip"><div class="n">⇅</div><b>استيراد من إكسل</b><div class="muted">ترفع شيت الأسماء مرة واحدة.</div></div>' +
     '</div>';
 
   $('#f-reg').onsubmit = function(e){
