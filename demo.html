@@ -1533,7 +1533,11 @@ function demoGuardClass(){
   };
   block(document.querySelector('#btn-add'));
   block(document.querySelector('#imp-go'));
+  block(document.querySelector('#c-edit'));
+  block(document.querySelector('#c-arch'));
+  block(document.querySelector('#rg-ok'));
   $$('#app button[data-p], #modalbox button[data-p]').forEach(block);
+  $$('#modalbox button[data-ed], #modalbox button[data-del], #modalbox button[data-chg]').forEach(block);
   $$('#app button[data-chg], #modalbox button[data-chg]').forEach(block);
   $$('#app input[type=file], #modalbox input[type=file]').forEach(function(i){ i.disabled = true; });
 }
