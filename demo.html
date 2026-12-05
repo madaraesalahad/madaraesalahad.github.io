@@ -1438,10 +1438,10 @@ function amAddServant(after){
 function drawAmanah(p, ym, d){
   var list = d.servants || [];
   var all = monthFridays(ym);
-  var F = [['mass','قداس'],['service','خدمة'],['prep','تحضير'],['meeting','اجتماع الخدمة']];
+  var F = [['mass','قداس'],['service','خدمة'],['prep','تحضير']];
   var days = all;
   var N = all.length;
-  var CW = 40, NW = 120;
+  var CW = 44, NW = 120;
   var map = {};
   (d.rows || []).forEach(function(r){
     var day = String(r.day).slice(0, 10);
@@ -1460,16 +1460,16 @@ function drawAmanah(p, ym, d){
   }
   var grid =
     '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;background:#fff">' +
-    '<table class="t" style="table-layout:fixed;width:' + (NW + days.length * 4 * CW) + 'px;min-width:0;border-collapse:separate;border-spacing:0">' +
-      '<colgroup><col style="width:' + NW + 'px">' + days.map(function(){ return '<col style="width:' + CW + 'px"><col style="width:' + CW + 'px"><col style="width:' + CW + 'px"><col style="width:' + CW + 'px">'; }).join('') + '</colgroup>' +
+    '<table class="t" style="table-layout:fixed;width:' + (NW + days.length * F.length * CW) + 'px;min-width:0;border-collapse:separate;border-spacing:0">' +
+      '<colgroup><col style="width:' + NW + 'px">' + days.map(function(){ var s = ''; for(var q = 0; q < F.length; q++){ s += '<col style="width:' + CW + 'px">'; } return s; }).join('') + '</colgroup>' +
       '<thead><tr>' +
         '<th rowspan="2" style="' + nmS + 'background:#f8f4e9;z-index:5">اسم الخادم</th>' +
-        days.map(function(dd){ return '<th colspan="4" style="' + hdS + '">' + friLabel(dd) + '</th>'; }).join('') +
+        days.map(function(dd){ return '<th colspan="' + F.length + '" style="' + hdS + '">' + friLabel(dd) + '</th>'; }).join('') +
       '</tr><tr>' +
         days.map(function(){ return F.map(function(x){ return '<th style="' + sbS + '">' + x[1] + '</th>'; }).join(''); }).join('') +
       '</tr></thead><tbody id="amb"></tbody></table></div>';
   p.innerHTML =
-    '<div class="banner blue"><span>🙋</span><div>علّم لكل خادم في كل جمعة: قداس، خدمة، تحضير، اجتماع خدمة.</div></div>' +
+    '<div class="banner blue"><span>🙋</span><div>علّم لكل خادم في كل جمعة: قداس، خدمة، تحضير.</div></div>' +
     '<div class="row" style="margin-bottom:10px;align-items:center;gap:8px;flex-wrap:wrap">' +
       '<select id="am-m" style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit;background:#fff">' +
         MONTH_AR.map(function(nm2, i2){ return '<option value="' + p2(i2 + 1) + '"' + (+ym.slice(5, 7) === i2 + 1 ? ' selected' : '') + '>' + nm2 + '</option>'; }).join('') +
@@ -1488,7 +1488,7 @@ function drawAmanah(p, ym, d){
   function rows(){
     var tb = document.querySelector('#amb');
     if(!tb) return;
-    if(!list.length){ tb.innerHTML = '<tr><td colspan="' + (1 + days.length * 4) + '" class="muted" style="padding:14px">مفيش خدام مسجلين</td></tr>'; return; }
+    if(!list.length){ tb.innerHTML = '<tr><td colspan="' + (1 + days.length * F.length) + '" class="muted" style="padding:14px">مفيش خدام مسجلين</td></tr>'; return; }
     tb.innerHTML = list.map(function(sv){
       var cn = classInfo(sv.class_code).name;
       var row = '<tr><td style="' + nmS + '">' + esc(sv.name) + (cn && cn !== 'بدون فصل' ? '<div style="font-size:10px;color:#8a8172;font-weight:700;margin-top:1px">' + esc(cn) + '</div>' : '') + '</td>';
@@ -1520,7 +1520,7 @@ function drawAmanah(p, ym, d){
     if(!N || !list.length){ box.innerHTML = ''; return; }
     var nmR = 'position:sticky;inset-inline-start:0;background:#fff;z-index:3;text-align:right;padding:9px 9px;font-weight:700;font-size:12px;white-space:normal;word-break:break-word';
     var body = list.map(function(sv){
-      var c = { mass:0, service:0, prep:0, meeting:0 };
+      var c = { mass:0, service:0, prep:0 };
       all.forEach(function(dd){ var r = (map[sv.id] || {})[dd]; if(r){ F.forEach(function(x){ if(r[x[0]]) c[x[0]]++; }); } });
       function one(v){
         return '<td style="text-align:center;padding:9px 1px;border-top:1px solid var(--line2);white-space:normal">' +
@@ -1532,7 +1532,7 @@ function drawAmanah(p, ym, d){
     box.innerHTML =
       '<h2 style="margin:0 0 9px;font-size:15px">تقرير ' + MONTH_AR[+ym.slice(5, 7) - 1] + ' ' + ym.slice(0, 4) + '</h2>' +
       '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;background:#fff">' +
-      '<table class="t" style="table-layout:fixed;width:' + (NW + 4 * CW) + 'px;min-width:0;border-collapse:separate;border-spacing:0">' +
+      '<table class="t" style="table-layout:fixed;width:' + (NW + F.length * CW) + 'px;min-width:0;border-collapse:separate;border-spacing:0">' +
         '<colgroup><col style="width:' + NW + 'px">' + F.map(function(){ return '<col style="width:' + CW + 'px">'; }).join('') + '</colgroup>' +
         '<thead><tr><th style="' + nmS + 'background:#f8f4e9;z-index:5">الاسم</th>' + F.map(function(x){ return '<th style="' + sbS + 'background:#f8f4e9;font-size:9px">' + x[1] + '</th>'; }).join('') + '</tr></thead>' +
         '<tbody>' + body + '</tbody></table></div>';
