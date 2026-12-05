@@ -875,6 +875,7 @@ function studentForm(st){
       var v = f[0]==='birth' ? fmtDate(st[f[0]]) : (st[f[0]]||'');
       return '<div><span>' + f[1] + '</span><input data-k="' + f[0] + '" type="' + (f[3]||'text') + '" value="' + esc(v) + '"></div>';
     }).join('') + '</div>' +
+    '<div class="muted" id="s-msg" style="color:#a11;margin-top:8px"></div>' +
     '<div class="row" style="margin-top:14px"><button class="btn primary" id="s-save">حفظ</button>' +
     '<button class="btn ghost" onclick="closeModal()">إلغاء</button></div>');
   function paintAva(){
@@ -890,7 +891,7 @@ function studentForm(st){
   paintAva();
   var nmInput = $('#modalbox input[data-k="name"]');
   if(nmInput) nmInput.oninput = function(){ if(!photoVal) paintAva(); };
-  $('#s-photo').onchange = function(e){
+  var phIn = $('#s-photo'); if(phIn) phIn.onchange = function(e){
     var f = e.target.files && e.target.files[0];
     if(!f) return;
     var note = $('#s-photo-note'); if(note) note.textContent = 'بيصغّر الصورة…';
@@ -899,7 +900,7 @@ function studentForm(st){
       photoVal = data; paintAva();
     });
   };
-  $('#s-photo-del').onclick = function(){
+  var phDel = $('#s-photo-del'); if(phDel) phDel.onclick = function(){
     photoVal = ''; var inp = $('#s-photo'); if(inp) inp.value = ''; paintAva();
   };
   $('#s-save').onclick = function(){
@@ -910,7 +911,7 @@ function studentForm(st){
     var btn = $('#s-save'); btn.disabled = true; btn.textContent = 'بيحفظ…';
     rpc('student_save', { p_code:servant().code, p_class:MEM.cls, p_edit:MEM.edit, p_student:obj, p_section:MEM.section }).then(function(res){
       btn.disabled = false; btn.textContent = 'حفظ';
-      if(!res || !res.ok){ toast((res&&res.error)||'ماحصلش الحفظ'); return; }
+      if(!res || !res.ok){ var msg=(res&&res.error)||'ماحصلش الحفظ'; toast(msg); var nmEl=document.querySelector('#s-msg'); if(nmEl) nmEl.textContent=msg; return; }
       toast('اتحفظ'); closeModal(); MEM.data = null; loadClass();
     }).catch(function(){ btn.disabled = false; btn.textContent = 'حفظ'; toast('مش قادر أوصل للسيرفر'); });
   };
@@ -1309,7 +1310,7 @@ function handleImport(e){
         rpc('import_students', { p_code:servant().code, p_class:MEM.cls, p_edit:MEM.edit, p_rows:window.__imp, p_section:MEM.section })
           .then(function(res){
             btn.disabled = false; btn.textContent = 'حفظ في الفصل';
-            if(!res || !res.ok){ toast((res&&res.error)||'ماحصلش الحفظ'); return; }
+            if(!res || !res.ok){ var msg=(res&&res.error)||'ماحصلش الحفظ'; toast(msg); var nmEl=document.querySelector('#s-msg'); if(nmEl) nmEl.textContent=msg; return; }
             toast('تم: جديد ' + ar(res.added) + ' — متحدّث ' + ar(res.updated));
             MEM.data = null; loadClass();
           }).catch(function(){ btn.disabled = false; btn.textContent = 'حفظ في الفصل'; toast('مش قادر أوصل للسيرفر'); });
