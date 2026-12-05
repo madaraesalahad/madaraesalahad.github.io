@@ -1015,6 +1015,12 @@ function shiftMonth(ym, n){
   while(mo > 12){ mo -= 12; y++; }
   return y + '-' + p2(mo);
 }
+function wkYearOpts(ym){
+  var cur = +todayISO().slice(0,4), sel = +ym.slice(0,4), ys = [];
+  for(var y2 = cur - 2; y2 <= cur + 2; y2++) ys.push(y2);
+  if(ys.indexOf(sel) < 0){ ys.push(sel); ys.sort(function(a2, b2){ return a2 - b2; }); }
+  return ys.map(function(y2){ return '<option value="' + y2 + '"' + (sel === y2 ? ' selected' : '') + '>' + y2 + '</option>'; }).join('');
+}
 function paintWeekly(p){
   var list = MEM.data.students || [];
   if(!list.length){ p.innerHTML = '<div class="card empty">مفيش مخدومين</div>'; return; }
@@ -1040,7 +1046,12 @@ function paintWeekly(p){
     '<div class="row" style="margin-bottom:10px;align-items:center;gap:8px">' +
       '<label class="muted">الشهر</label>' +
       '<button class="btn small ghost" id="wk-prev">‹</button>' +
-      '<input type="month" id="wk-month" value="' + ym + '" style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit">' +
+      '<select id="wk-m" style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit;background:#fff">' +
+        MONTH_AR.map(function(nm2, i2){ return '<option value="' + p2(i2+1) + '"' + (+ym.slice(5,7) === i2+1 ? ' selected' : '') + '>' + nm2 + '</option>'; }).join('') +
+      '</select>' +
+      '<select id="wk-y" style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit;background:#fff">' +
+        wkYearOpts(ym) +
+      '</select>' +
       '<button class="btn small ghost" id="wk-next">›</button>' +
       '<span class="muted" id="wk-sum"></span>' +
     '</div>' +
@@ -1095,14 +1106,14 @@ function paintWeekly(p){
       tot.m += c.m; tot.t += c.t; tot.s += c.s;
       function one(v){
         return '<td style="text-align:center;padding:8px 6px;border-top:1px solid var(--line2);white-space:nowrap">' +
-          '<b style="font-size:12.5px">' + ar(v) + ' / ' + ar(N) + '</b>' +
+          '<b style="font-size:12.5px">' + ar(v) + ' من ' + ar(N) + '</b>' +
           '<div style="font-size:10.5px;color:#8a8172">' + ar(Math.round(v * 100 / N)) + '%</div></td>';
       }
       return '<tr><td style="' + nmR + '">' + esc(st.name) + '</td>' + one(c.m) + one(c.t) + one(c.s) + '</tr>';
     }).join('');
     var allN = N * list.length;
     function oneT(v){
-      return '<td style="text-align:center;padding:9px 6px;white-space:nowrap"><b>' + ar(v) + ' / ' + ar(allN) + '</b>' +
+      return '<td style="text-align:center;padding:9px 6px;white-space:nowrap"><b>' + ar(v) + ' من ' + ar(allN) + '</b>' +
         '<div style="font-size:10.5px;color:#8a8172">' + ar(Math.round(v * 100 / allN)) + '%</div></td>';
     }
     box.innerHTML =
@@ -1132,8 +1143,10 @@ function paintWeekly(p){
     };
   }
   rows(); report();
-  var mo = document.querySelector('#wk-month');
-  if(mo) mo.onchange = function(e){ MEM.weekMonth = e.target.value || ym; paintWeekly(p); };
+  var ms = document.querySelector('#wk-m'), ys = document.querySelector('#wk-y');
+  function setYM(){ var m3 = ms ? ms.value : ym.slice(5,7), y3 = ys ? ys.value : ym.slice(0,4); MEM.weekMonth = y3 + '-' + m3; paintWeekly(p); }
+  if(ms) ms.onchange = setYM;
+  if(ys) ys.onchange = setYM;
   var pv = document.querySelector('#wk-prev'), nx = document.querySelector('#wk-next');
   if(pv) pv.onclick = function(){ MEM.weekMonth = shiftMonth(ym, -1); paintWeekly(p); };
   if(nx) nx.onclick = function(){ MEM.weekMonth = shiftMonth(ym, 1); paintWeekly(p); };
