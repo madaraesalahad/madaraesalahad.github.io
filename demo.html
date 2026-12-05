@@ -401,6 +401,7 @@ function hdr(){
   n.innerHTML = '<a href="#/" class="'+(route()[0]===''?'on':'')+'">الرئيسية</a>' +
     '<a href="#/guide" class="'+(route()[0]==='guide'?'on':'')+'">دليل الاستخدام</a>' +
     (s ? '<a href="#/me" class="'+(route()[0]==='me'?'on':'')+'">صفحتي</a>' : '') +
+    (s ? '<a href="#/amanah" class="'+(route()[0]==='amanah'?'on':'')+'">أمناء الخدمة</a>' : '') +
     (s ? '<button id="btn-out">تسجيل خروج</button>' : '') +
     '';
   var b = $('#btn-out'); if(b) b.onclick = function(){ askLogout(function(){ localStorage.removeItem(K_SERVANT); setAuthTok(null); MEM.cls=null; location.hash='#/'; render(); }); };
@@ -496,6 +497,7 @@ function render(){
   if(r[0]==='class' && r[1]) return renderClass(r[1]);
   if(r[0]==='admin') return renderAdmin();
   if(r[0]==='me') return renderMePage();
+  if(r[0]==='amanah') return renderAmanahPage();
   if(r[0]==='guide') return renderGuide();
   if(r[0]==='privacy') return renderPrivacy();
   return renderHome();
@@ -1364,7 +1366,243 @@ function paintWeekly(p){
   if(pv) pv.onclick = function(){ MEM.weekMonth = shiftMonth(ym, -1); paintWeekly(p); };
   if(nx) nx.onclick = function(){ MEM.weekMonth = shiftMonth(ym, 1); paintWeekly(p); };
 }
-function honorStats(){
+/* ---------- أمناء الخدمة ---------- */
+function renderAmanahPage(){
+  var app = $('#app');
+  if(!servant()){ app.innerHTML = '<div class="card empty">سجّل دخول الأول.</div>'; return; }
+  app.innerHTML = '<h1>أمناء الخدمة</h1><div id="am-pane" style="margin-top:12px"></div>';
+  var p = document.querySelector('#am-pane');
+  if(!MEM.amPass) return amGate(p);
+  paintAmanah(p);
+}
+function amGate(p){
+  p.innerHTML =
+    '<div class="banner blue"><span>🔐</span><div>الصفحة دي بتتفتح بباسورد الجوكر.</div></div>' +
+    '<div class="card" style="max-width:420px">' +
+      '<div class="field" id="am-f"><label>باسورد الجوكر</label><input id="am-p" type="password" autocomplete="off"><div class="errmsg">الباسورد غلط</div></div>' +
+      '<button class="btn primary" id="am-ok" style="width:100%">فتح</button>' +
+    '</div>';
+  var b = document.querySelector('#am-ok'), inp = document.querySelector('#am-p');
+  function go(){
+    var v = (inp.value || '').trim();
+    if(!v){ document.querySelector('#am-f').classList.add('err'); return; }
+    b.disabled = true; b.textContent = 'بيتأكد…';
+    rpc('sv_month', { p_code:servant().code, p_pass:v, p_ym:(MEM.amMonth || todayISO().slice(0,7)) }).then(function(d){
+      b.disabled = false; b.textContent = 'فتح';
+      if(!d || !d.ok){ document.querySelector('#am-f').classList.add('err'); return; }
+      MEM.amPass = v;
+      paintAmanah(p);
+    }).catch(function(){ b.disabled = false; b.textContent = 'فتح'; toast('مش قادر أوصل للسيرفر'); });
+  }
+  b.onclick = go;
+  inp.onkeydown = function(e){ if(e.key === 'Enter'){ e.preventDefault(); go(); } };
+}
+function paintAmanah(p){
+  if(!p) return;
+  var ym = MEM.amMonth || todayISO().slice(0,7);
+  MEM.amMonth = ym;
+  p.innerHTML = '<div class="card empty"><div class="i">⏳</div>بيحمّل…</div>';
+  rpc('sv_month', { p_code:servant().code, p_pass:MEM.amPass, p_ym:ym }).then(function(d){
+    if(!d || !d.ok){ MEM.amPass = null; amGate(p); return; }
+    drawAmanah(p, ym, d);
+  }).catch(function(){ p.innerHTML = '<div class="card empty">مش قادر أوصل للسيرفر.</div>'; });
+}
+function amAddServant(after){
+  var opts = '<option value="">بدون فصل</option>' + CFG.classes.map(function(cl){ return '<option value="' + esc(cl.code) + '">' + esc(cl.name) + '</option>'; }).join('');
+  modal('<h2>ضيف خادم</h2>' +
+    '<div class="kv" style="margin-top:10px">' +
+      '<div><span>الاسم</span><input id="am-n" placeholder="اسم الخادم"></div>' +
+      '<div><span>الموبايل</span><input id="am-ph" dir="ltr" placeholder="01xxxxxxxxx"></div>' +
+      '<div><span>الفصل</span><select id="am-c" style="width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;font-family:inherit;font-size:14px;background:#fff">' + opts + '</select></div>' +
+    '</div>' +
+    '<div class="muted" style="margin-top:8px">هيتولد له كود دخول تلقائي.</div>' +
+    '<div class="row" style="margin-top:14px;gap:9px"><button class="btn primary" id="am-save">ضيف</button><button class="btn ghost" id="am-cancel">إلغاء</button></div>');
+  document.querySelector('#am-cancel').onclick = closeModal;
+  document.querySelector('#am-save').onclick = function(){
+    var nm = (document.querySelector('#am-n').value || '').trim();
+    var ph = (document.querySelector('#am-ph').value || '').trim();
+    var cc = (document.querySelector('#am-c').value || '');
+    if(nm.length < 2){ toast('اكتب الاسم'); return; }
+    var b = document.querySelector('#am-save'); b.disabled = true; b.textContent = 'بيضيف…';
+    rpc('sv_add', { p_code:servant().code, p_pass:MEM.amPass, p_name:nm, p_phone:ph, p_class:cc }).then(function(r){
+      b.disabled = false; b.textContent = 'ضيف';
+      if(!r || !r.ok){ toast((r && r.error) || 'ماحصلش'); return; }
+      closeModal(); toast('اتضاف — كوده ' + r.code);
+      if(after) after();
+    }).catch(function(){ b.disabled = false; b.textContent = 'ضيف'; toast('مش قادر أوصل للسيرفر'); });
+  };
+}
+function drawAmanah(p, ym, d){
+  var list = d.servants || [];
+  var all = monthFridays(ym);
+  var F = [['mass','قداس'],['service','خدمة'],['prep','تحضير'],['meeting','اجتماع الخدمة']];
+  var days = all;
+  var N = all.length;
+  var CW = 40, NW = 120;
+  var map = {};
+  (d.rows || []).forEach(function(r){
+    var day = String(r.day).slice(0, 10);
+    map[r.sid] = map[r.sid] || {};
+    map[r.sid][day] = r;
+  });
+  var nmS = 'position:sticky;inset-inline-start:0;background:#fff;z-index:3;text-align:right;padding:9px 9px;font-weight:800;font-size:12.5px;line-height:1.3;white-space:normal;word-break:break-word';
+  var hdS = 'background:#f8f4e9;padding:7px 2px;font-size:11px;font-weight:800;color:#6f6657;text-align:center;white-space:normal;line-height:1.2;border-inline-start:1px solid var(--line2)';
+  var sbS = 'background:#fbf8f0;padding:6px 1px;font-size:9.5px;font-weight:700;color:#8a8172;text-align:center;white-space:normal;line-height:1.15;word-break:break-word';
+  function cell(sid, day, f, on){
+    return '<td style="padding:6px 0;text-align:center;border-top:1px solid var(--line2)">' +
+      '<button class="pill" data-sid="' + sid + '" data-f="' + f + '" data-d="' + day + '" ' +
+      'style="display:flex;align-items:center;justify-content:center;margin:0 auto;box-sizing:border-box;width:30px;height:30px;padding:0;border-radius:50%;font-size:14px;font-weight:900;line-height:1;' +
+      (on ? 'background:#e8f5ec;border-color:#bfe3ca;color:#1f6b3b;' : 'background:#fff;color:#c9c1b2;') +
+      '">' + (on ? '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" style="display:block"><path d="M12 3.2v17.6M7.2 8.6h9.6" stroke="#111" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>' : '') + '</button></td>';
+  }
+  var grid =
+    '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;background:#fff">' +
+    '<table class="t" style="table-layout:fixed;width:' + (NW + days.length * 4 * CW) + 'px;min-width:0;border-collapse:separate;border-spacing:0">' +
+      '<colgroup><col style="width:' + NW + 'px">' + days.map(function(){ return '<col style="width:' + CW + 'px"><col style="width:' + CW + 'px"><col style="width:' + CW + 'px"><col style="width:' + CW + 'px">'; }).join('') + '</colgroup>' +
+      '<thead><tr>' +
+        '<th rowspan="2" style="' + nmS + 'background:#f8f4e9;z-index:5">اسم الخادم</th>' +
+        days.map(function(dd){ return '<th colspan="4" style="' + hdS + '">' + friLabel(dd) + '</th>'; }).join('') +
+      '</tr><tr>' +
+        days.map(function(){ return F.map(function(x){ return '<th style="' + sbS + '">' + x[1] + '</th>'; }).join(''); }).join('') +
+      '</tr></thead><tbody id="amb"></tbody></table></div>';
+  p.innerHTML =
+    '<div class="banner blue"><span>🙋</span><div>علّم لكل خادم في كل جمعة: قداس، خدمة، تحضير، اجتماع خدمة.</div></div>' +
+    '<div class="row" style="margin-bottom:10px;align-items:center;gap:8px;flex-wrap:wrap">' +
+      '<select id="am-m" style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit;background:#fff">' +
+        MONTH_AR.map(function(nm2, i2){ return '<option value="' + p2(i2 + 1) + '"' + (+ym.slice(5, 7) === i2 + 1 ? ' selected' : '') + '>' + nm2 + '</option>'; }).join('') +
+      '</select>' +
+      '<select id="am-y" style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit;background:#fff">' + wkYearOpts(ym) + '</select>' +
+      '<span class="muted">' + ar(N) + ' جمع في الشهر</span>' +
+    '</div>' +
+    (days.length ? grid : '<div class="card empty">مفيش جمعات في الشهر ده</div>') +
+    '<div class="row" style="margin-top:14px;gap:8px;flex-wrap:wrap">' +
+      '<button class="btn small primary" id="am-add">+ ضيف خادم</button>' +
+      '<button class="btn small ghost" id="am-ex">تصدير الشهر (إكسل)</button>' +
+      '<label class="btn small ghost" for="am-file" style="cursor:pointer;margin:0">استيراد خدام (إكسل)</label>' +
+      '<input type="file" id="am-file" accept=".xlsx,.xls,.csv" class="filehide">' +
+    '</div>' +
+    '<div id="am-rep" style="margin-top:18px"></div>';
+  function rows(){
+    var tb = document.querySelector('#amb');
+    if(!tb) return;
+    if(!list.length){ tb.innerHTML = '<tr><td colspan="' + (1 + days.length * 4) + '" class="muted" style="padding:14px">مفيش خدام مسجلين</td></tr>'; return; }
+    tb.innerHTML = list.map(function(sv){
+      var cn = classInfo(sv.class_code).name;
+      var row = '<tr><td style="' + nmS + '">' + esc(sv.name) + (cn && cn !== 'بدون فصل' ? '<div style="font-size:10px;color:#8a8172;font-weight:700;margin-top:1px">' + esc(cn) + '</div>' : '') + '</td>';
+      days.forEach(function(dd){
+        var r = (map[sv.id] || {})[dd] || {};
+        F.forEach(function(x){ row += cell(sv.id, dd, x[0], !!r[x[0]]); });
+      });
+      return row + '</tr>';
+    }).join('');
+    var btns = document.querySelectorAll('#amb button[data-f]');
+    for(var i = 0; i < btns.length; i++){
+      btns[i].onclick = function(){
+        var btn = this;
+        var sid = btn.getAttribute('data-sid'), f = btn.getAttribute('data-f'), dd = btn.getAttribute('data-d');
+        var cur = !!(((map[sid] || {})[dd] || {})[f]);
+        rpc('sv_set', { p_code:servant().code, p_pass:MEM.amPass, p_sid:sid, p_day:dd, p_field:f, p_val:!cur }).then(function(ok){
+          if(ok !== true){ toast('ماحصلش الحفظ'); return; }
+          map[sid] = map[sid] || {};
+          map[sid][dd] = map[sid][dd] || { sid:sid, day:dd };
+          map[sid][dd][f] = !cur;
+          rows(); report();
+        }).catch(function(){ toast('مش قادر أوصل للسيرفر'); });
+      };
+    }
+  }
+  function report(){
+    var box = document.querySelector('#am-rep');
+    if(!box) return;
+    if(!N || !list.length){ box.innerHTML = ''; return; }
+    var nmR = 'position:sticky;inset-inline-start:0;background:#fff;z-index:3;text-align:right;padding:9px 9px;font-weight:700;font-size:12px;white-space:normal;word-break:break-word';
+    var body = list.map(function(sv){
+      var c = { mass:0, service:0, prep:0, meeting:0 };
+      all.forEach(function(dd){ var r = (map[sv.id] || {})[dd]; if(r){ F.forEach(function(x){ if(r[x[0]]) c[x[0]]++; }); } });
+      function one(v){
+        return '<td style="text-align:center;padding:9px 1px;border-top:1px solid var(--line2);white-space:normal">' +
+          '<b style="font-size:12.5px">' + ar(v) + ' من ' + ar(N) + '</b>' +
+          '<div style="font-size:10px;color:#8a8172">' + ar(Math.round(v * 100 / N)) + '%</div></td>';
+      }
+      return '<tr><td style="' + nmR + '">' + esc(sv.name) + '</td>' + F.map(function(x){ return one(c[x[0]]); }).join('') + '</tr>';
+    }).join('');
+    box.innerHTML =
+      '<h2 style="margin:0 0 9px;font-size:15px">تقرير ' + MONTH_AR[+ym.slice(5, 7) - 1] + ' ' + ym.slice(0, 4) + '</h2>' +
+      '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;background:#fff">' +
+      '<table class="t" style="table-layout:fixed;width:' + (NW + 4 * CW) + 'px;min-width:0;border-collapse:separate;border-spacing:0">' +
+        '<colgroup><col style="width:' + NW + 'px">' + F.map(function(){ return '<col style="width:' + CW + 'px">'; }).join('') + '</colgroup>' +
+        '<thead><tr><th style="' + nmS + 'background:#f8f4e9;z-index:5">الاسم</th>' + F.map(function(x){ return '<th style="' + sbS + 'background:#f8f4e9;font-size:9px">' + x[1] + '</th>'; }).join('') + '</tr></thead>' +
+        '<tbody>' + body + '</tbody></table></div>';
+  }
+  rows(); report();
+  var ms = document.querySelector('#am-m'), ys = document.querySelector('#am-y');
+  function setYM(){ var m3 = ms ? ms.value : ym.slice(5, 7), y3 = ys ? ys.value : ym.slice(0, 4); MEM.amMonth = y3 + '-' + m3; MEM.amPage = 0; paintAmanah(p); }
+  if(ms) ms.onchange = setYM;
+  if(ys) ys.onchange = setYM;
+  document.querySelector('#am-add').onclick = function(){ amAddServant(function(){ paintAmanah(p); }); };
+  document.querySelector('#am-ex').onclick = function(){
+    var head = ['الاسم'];
+    all.forEach(function(dd){ F.forEach(function(x){ head.push(friLabel(dd) + ' - ' + x[1]); }); });
+    var out = [head];
+    list.forEach(function(sv){
+      var r = [sv.name];
+      all.forEach(function(dd){
+        var rr = (map[sv.id] || {})[dd] || {};
+        F.forEach(function(x){ r.push(rr[x[0]] ? '✔' : ''); });
+      });
+      out.push(r);
+    });
+    download('أمناء-الخدمة-' + ym + '.csv', '\ufeff' + out.map(function(r){ return r.map(csvEsc).join(','); }).join('\r\n'));
+    toast('اتنزّل');
+  };
+  document.querySelector('#am-file').onchange = function(e){
+    var f = e.target.files && e.target.files[0];
+    if(!f) return;
+    var rd = new FileReader();
+    rd.onload = function(ev){
+      var recs = [];
+      try{
+        var wb = XLSX.read(new Uint8Array(ev.target.result), { type:'array' });
+        wb.SheetNames.forEach(function(sn){
+          var rs = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header:1, raw:true, defval:'' });
+          if(!rs.length) return;
+          var head = rs[0].map(function(h){ return String(h || '').replace(/^\ufeff/, '').trim(); });
+          var iN = -1, iP = -1, iC = -1;
+          head.forEach(function(h, i){
+            if(/اسم|name/i.test(h)) iN = i;
+            else if(/موبايل|تليفون|هاتف|phone|mobile/i.test(h)) iP = i;
+            else if(/فصل|class/i.test(h)) iC = i;
+          });
+          if(iN < 0) return;
+          for(var r = 1; r < rs.length; r++){
+            var nm = String(rs[r][iN] || '').trim();
+            if(!nm) continue;
+            var ph = iP >= 0 ? String(rs[r][iP] || '').replace(/[^0-9]/g, '') : '';
+            var cn = iC >= 0 ? String(rs[r][iC] || '').trim() : '';
+            var cc = '';
+            CFG.classes.forEach(function(cl){ if(cn && (cn === cl.name || cn.indexOf(cl.name) >= 0)) cc = cl.code; });
+            recs.push({ name:nm, phone:ph, cls:cc });
+          }
+        });
+      }catch(err){ toast('الملف مش مقروء'); return; }
+      if(!recs.length){ toast('مفيش أسماء في الملف'); return; }
+      askConfirm('استيراد خدام', 'هيتم إضافة ' + ar(recs.length) + ' خادم من الملف. اللي موجود بنفس الاسم والرقم هيتساب.', 'استورد', function(){
+        var i = 0, added = 0, skipped = 0;
+        (function next(){
+          if(i >= recs.length){ toast('اتضاف ' + ar(added) + '، واتساب ' + ar(skipped)); paintAmanah(p); return; }
+          var r0 = recs[i++];
+          rpc('sv_add', { p_code:servant().code, p_pass:MEM.amPass, p_name:r0.name, p_phone:r0.phone, p_class:r0.cls }).then(function(r){
+            if(r && r.ok) added++; else skipped++;
+            next();
+          }).catch(function(){ skipped++; next(); });
+        })();
+      });
+    };
+    rd.readAsArrayBuffer(f);
+    e.target.value = '';
+  };
+}
+
   var ym = MEM.weekMonth || todayISO().slice(0,7);
   var days = monthFridays(ym), N = days.length, mm = weeklyMap(), out = {};
   (MEM.data.students||[]).forEach(function(st){
