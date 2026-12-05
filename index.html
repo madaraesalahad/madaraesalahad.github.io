@@ -1025,7 +1025,7 @@ function paintAdmin(d){
       '<div class="stat"><b>' + ar(c.followups||0) + '</b><span>افتقاد</span></div>' +
     '</div>' +
     '<h2 style="margin:20px 0 8px">الخدام</h2>' +
-    '<table class="t"><thead><tr><th>الاسم</th><th>الكود</th><th>الفصل</th><th>التليفون</th><th>آخر دخول</th><th></th></tr></thead><tbody id="svb"></tbody></table>' +
+    '<table class="t"><thead><tr><th>الاسم</th><th>الكود</th><th>الفصل</th><th>الإيميل</th><th>التليفون</th><th>آخر دخول</th><th></th></tr></thead><tbody id="svb"></tbody></table>' +
     '<h2 style="margin:20px 0 8px">باسوردات الفصول</h2>' +
     '<div class="grid g2" id="pwb"></div>' +
     '<h2 style="margin:20px 0 8px">أدوات</h2>' +
@@ -1043,6 +1043,7 @@ function paintAdmin(d){
   $('#svb').innerHTML = (d.servants||[]).map(function(s){
     return '<tr><td><b>' + esc(s.name) + '</b>' + (s.blocked ? ' <span class="chip wine">محظور</span>' : '') + '</td>' +
       '<td><code>' + esc(s.code) + '</code></td><td>' + esc(classInfo(s.class_code).name) + '</td>' +
+      '<td dir="ltr" style="text-align:right;font-size:12px">' + esc(s.email||'—') + '</td>' +
       '<td dir="ltr" style="text-align:right">' + esc(s.phone||'—') + '</td>' +
       '<td dir="ltr" style="text-align:right;white-space:nowrap">' + esc(fmtDT(s.last_login)) + '</td>' +
       '<td><button class="btn small ' + (s.blocked?'wine':'ghost') + '" data-b="' + s.id + '" data-v="' + (s.blocked?0:1) + '">' +
