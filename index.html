@@ -983,60 +983,6 @@ function folPanel(sid, day, name){
       }).catch(function(){ toast('مش قادر أوصل للسيرفر'); });
   };
 }
-function folMap(){
-  var m = {};
-  (MEM.fol || []).forEach(function(f){
-    m[f.sid] = m[f.sid] || {};
-    m[f.sid][String(f.day).slice(0,10)] = f;
-  });
-  return m;
-}
-function folLoad(ym, cb){
-  var y2 = +ym.slice(0,4), m2 = +ym.slice(5,7), lastD = new Date(y2, m2, 0).getDate();
-  rpc('followup_month', { p_code:servant().code, p_class:MEM.cls, p_entry:MEM.entry, p_from:(ym + '-01'), p_to:(ym + '-' + p2(lastD)) })
-    .then(function(res){ MEM.fol = res || []; MEM.folLoaded = ym; if(cb) cb(); })
-    .catch(function(){ MEM.fol = []; MEM.folLoaded = ym; if(cb) cb(); });
-}
-function folPanel(sid, day, name){
-  var cur = (folMap()[sid] || {})[day] || {};
-  var kind = cur.kind || '';
-  modal('<h2>' + esc(name) + '</h2>' +
-    '<p class="lead" style="margin-top:6px">' + friLabel(day) + '</p>' +
-    '<div class="row" style="margin-top:12px;gap:8px">' +
-      '<button class="pill" data-k="phone">افتقاد تليفوني</button>' +
-      '<button class="pill" data-k="home">افتقاد منزلي</button>' +
-    '</div>' +
-    '<textarea id="fp-note" placeholder="مثال: غير متاح" style="width:100%;margin-top:12px;min-height:74px;padding:10px;border:1px solid var(--line);border-radius:10px;font-family:inherit;font-size:14px;resize:vertical"></textarea>' +
-    '<div class="row" style="margin-top:14px;gap:8px">' +
-      '<button class="btn" id="fp-save">حفظ</button>' +
-      '<button class="btn ghost" id="fp-cancel">إلغاء</button>' +
-    '</div>');
-  var ta = document.querySelector('#fp-note');
-  if(ta) ta.value = cur.note || '';
-  var ks = document.querySelectorAll('#modalbox .pill[data-k]');
-  function paintKinds(){
-    for(var j = 0; j < ks.length; j++){ ks[j].classList.toggle('p', ks[j].getAttribute('data-k') === kind); }
-  }
-  paintKinds();
-  for(var i = 0; i < ks.length; i++){
-    ks[i].onclick = function(){
-      var k = this.getAttribute('data-k');
-      kind = (kind === k) ? '' : k;
-      paintKinds();
-    };
-  }
-  var cs = document.querySelector('#fp-cancel');
-  if(cs) cs.onclick = function(){ closeModal(); };
-  var sv = document.querySelector('#fp-save');
-  if(sv) sv.onclick = function(){
-    var note = ta ? ta.value.trim() : '';
-    rpc('followup_set', { p_code:servant().code, p_class:MEM.cls, p_entry:MEM.entry, p_id:sid, p_week:day, p_kind:kind, p_note:note })
-      .then(function(ok){
-        if(ok !== true){ toast('ماحصلش الحفظ'); return; }
-        closeModal(); MEM.folLoaded = null; paintFollow(document.querySelector('#pane'));
-      }).catch(function(){ toast('مش قادر أوصل للسيرفر'); });
-  };
-}
 function paintFollow(p){
   var list = MEM.data.students || [];
   if(!list.length){ p.innerHTML = '<div class="card empty">مفيش مخدومين</div>'; return; }
