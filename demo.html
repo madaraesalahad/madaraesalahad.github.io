@@ -272,6 +272,15 @@ footer.site .copy{color:#a9c0dd;margin-top:12px;font-size:11.5px}
   .card{padding:15px;border-radius:18px}
   .hero:after{display:none}
 }
+/* ---------- صورة المخدوم ---------- */
+.ava{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:34px;height:34px;border-radius:50%;overflow:hidden;background:#eef3fb;color:var(--blue);font-weight:800;font-size:14px;line-height:1;border:1px solid var(--line)}
+.ava img{width:100%;height:100%;object-fit:cover;display:block}
+.ava.lg{width:76px;height:76px;font-size:26px;border-width:2px;background:var(--blue-soft)}
+.nmrow{display:flex;align-items:center;gap:9px;min-width:0}
+.nmtx{min-width:0}
+.ph{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+.ph-b{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:520px){.ava.lg{width:64px;height:64px;font-size:22px}}
 @media print{header.site,footer.site,#support,.nav,.tabs,.btn{display:none!important}}
 
 </style>
@@ -324,6 +333,33 @@ function $$(s, r){ return Array.prototype.slice.call((r||document).querySelector
 function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g, function(c){
   return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
 function ar(n){ return String(n==null?'':n); }
+/* ---------- صورة المخدوم ---------- */
+function avaHTML(st, extra){
+  var p = st && st.photo;
+  var ch = String((st && st.name) || '').trim().charAt(0) || '؟';
+  return '<span class="ava' + (extra ? ' ' + extra : '') + '">' +
+    (p ? '<img src="' + esc(p) + '" alt="">' : esc(ch)) + '</span>';
+}
+function shrinkImage(file, cb){
+  if(!file || !/^image\//.test(file.type || '')){ cb(null); return; }
+  var url = URL.createObjectURL(file), img = new Image();
+  img.onload = function(){
+    try{
+      var max = 400, w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+      if(!w || !h){ URL.revokeObjectURL(url); cb(null); return; }
+      if(w > max){ h = Math.round(h * max / w); w = max; }
+      var c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      var ctx = c.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      cb(c.toDataURL('image/jpeg', 0.7));
+    }catch(e){ URL.revokeObjectURL(url); cb(null); }
+  };
+  img.onerror = function(){ URL.revokeObjectURL(url); cb(null); };
+  img.src = url;
+}
 function toast(msg){
   var t = $('#toast'); t.textContent = msg; t.classList.add('on');
   clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove('on'); }, 2600);
@@ -752,8 +788,8 @@ function paintStudents(p){
       return hay.indexOf(q) !== -1;
     });
     $('#tb').innerHTML = rows.map(function(st){
-      return '<tr data-id="' + st.id + '"><td><b>' + esc(st.name) + '</b>' +
-        (st.notes ? '<div class="muted">' + esc(st.notes).slice(0,40) + '</div>' : '') + '</td>' +
+      return '<tr data-id="' + st.id + '"><td><div class="nmrow">' + avaHTML(st) + '<div class="nmtx"><b>' + esc(st.name) + '</b>' +
+        (st.notes ? '<div class="muted">' + esc(st.notes).slice(0,40) + '</div>' : '') + '</div></div></td>' +
         '<td>' + esc(st.school_year||'—') + '</td>' +
         '<td dir="ltr" style="text-align:right">' + esc(fmtDate(st.birth)||'—') + '</td>' +
         '<td dir="ltr" style="text-align:right">' + esc(st.phone || st.phone_father || st.phone_mother || '—') + '</td>' +
@@ -786,7 +822,7 @@ function studentCard(id){
     ['أب اعتراف الأم', st.confessor_mother],
     ['ملاحظات', st.notes]
   ];
-  modal('<div class="row between"><h2 style="margin:0">' + esc(st.name) + '</h2>' +
+  modal('<div class="row between"><div class="row">' + avaHTML(st, 'lg') + '<h2 style="margin:0">' + esc(st.name) + '</h2></div>' +
     '<button class="btn small ghost" onclick="closeModal()">قفل</button></div>' +
     '<div class="kv" style="margin-top:12px">' + f.map(function(x){
       return '<div><span>' + x[0] + '</span>' + (x[1] ? esc(x[1]) : '<span class="muted">—</span>') + '</div>';
@@ -824,16 +860,52 @@ function studentForm(st){
     ['confessor_mother','أب اعتراف الأم', false],
     ['notes','ملاحظات', false]
   ];
+  var photoVal = st.photo || '';
   modal('<h2>' + (st.id ? 'تعديل بيانات' : 'مخدوم جديد') + '</h2>' +
+    '<div class="ph">' +
+      '<span class="ava lg" id="s-ava"></span>' +
+      '<div class="ph-b">' +
+        '<label class="btn small ghost" for="s-photo">📷 صورة المخدوم</label>' +
+        '<input type="file" id="s-photo" accept="image/*" class="filehide">' +
+        '<button class="btn small ghost" type="button" id="s-photo-del">شيل الصورة</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="muted" id="s-photo-note" style="margin:8px 0 0"></div>' +
     '<div class="kv" style="margin-top:10px">' + fields.map(function(f){
       var v = f[0]==='birth' ? fmtDate(st[f[0]]) : (st[f[0]]||'');
       return '<div><span>' + f[1] + '</span><input data-k="' + f[0] + '" type="' + (f[3]||'text') + '" value="' + esc(v) + '"></div>';
     }).join('') + '</div>' +
     '<div class="row" style="margin-top:14px"><button class="btn primary" id="s-save">حفظ</button>' +
     '<button class="btn ghost" onclick="closeModal()">إلغاء</button></div>');
+  function paintAva(){
+    var el = $('#s-ava'); if(!el) return;
+    var nmEl = $('#modalbox input[data-k="name"]');
+    var nm = (nmEl ? nmEl.value : '') || st.name || '';
+    el.innerHTML = photoVal ? '<img src="' + esc(photoVal) + '" alt="">' : esc(String(nm).trim().charAt(0) || '؟');
+    var note = $('#s-photo-note');
+    if(note) note.textContent = photoVal ? 'الصورة جاهزة وهتتحفظ مع البيانات.' : 'اختياري — لو مفيش صورة هيظهر أول حرف من الاسم.';
+    var del = $('#s-photo-del');
+    if(del) del.style.display = photoVal ? '' : 'none';
+  }
+  paintAva();
+  var nmInput = $('#modalbox input[data-k="name"]');
+  if(nmInput) nmInput.oninput = function(){ if(!photoVal) paintAva(); };
+  $('#s-photo').onchange = function(e){
+    var f = e.target.files && e.target.files[0];
+    if(!f) return;
+    var note = $('#s-photo-note'); if(note) note.textContent = 'بيصغّر الصورة…';
+    shrinkImage(f, function(data){
+      if(!data){ toast('الصورة مش مقروة — جرّب صورة تانية'); paintAva(); return; }
+      photoVal = data; paintAva();
+    });
+  };
+  $('#s-photo-del').onclick = function(){
+    photoVal = ''; var inp = $('#s-photo'); if(inp) inp.value = ''; paintAva();
+  };
   $('#s-save').onclick = function(){
     var obj = { id: st.id || '' };
     $$('#modalbox input[data-k]').forEach(function(el){ obj[el.getAttribute('data-k')] = el.value.trim(); });
+    obj.photo = photoVal;
     if(!obj.name || obj.name.length < 2){ toast('اكتب الاسم'); return; }
     var btn = $('#s-save'); btn.disabled = true; btn.textContent = 'بيحفظ…';
     rpc('student_save', { p_code:servant().code, p_class:MEM.cls, p_edit:MEM.edit, p_student:obj, p_section:MEM.section }).then(function(res){
@@ -947,7 +1019,7 @@ function paintFollow(p){
   if(allBtn) allBtn.onclick = function(){ MEM.followIds = null; paintFollow(p); };
   if(!list.length){ return; }
   $('#fb').innerHTML = list.map(function(st){
-    return '<tr><td><b>' + esc(st.name) + '</b></td>' +
+    return '<tr><td><div class="nmrow">' + avaHTML(st) + '<b>' + esc(st.name) + '</b></div></td>' +
       '<td><input data-id="' + st.id + '" placeholder="اتصلنا / زارنا / محتاج متابعة…" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:9px;font-family:inherit"></td>' +
       '<td><button class="btn small" data-save="' + st.id + '">حفظ</button></td></tr>';
   }).join('');
