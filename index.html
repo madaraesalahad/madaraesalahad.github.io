@@ -316,7 +316,7 @@ var CFG = {
   key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1wbXRubnhob3RpdW9ybnpsaG56Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MjY1NTEsImV4cCI6MjExMjAwMjU1MX0.TtwVCWqbjRfcULcWbVLl9-qNZ4_zib7BxWO94s3Y7_g',
   wa: '201206720833',
   classes: [
-    { code:'nurs', name:'حضانة',        icon:'🌱', hint:'من 3 لـ 5 سنين', split:false },
+    { code:'nurs', name:'حضانة',        icon:'🌱', split:false },
     { code:'g12',  name:'أولى وتانية',  icon:'📗', hint:'ابتدائي — أولاد وبنات', split:true },
     { code:'g34',  name:'تالتة ورابعة', icon:'📘', hint:'ابتدائي — أولاد وبنات', split:true },
     { code:'g56',  name:'خامسة وسادسة', icon:'📙', hint:'ابتدائي — أولاد وبنات', split:true }
@@ -1020,7 +1020,7 @@ function shiftMonth(ym, n){
 }
 function wkYearOpts(ym){
   var cur = +todayISO().slice(0,4), sel = +ym.slice(0,4), ys = [];
-  for(var y2 = cur - 2; y2 <= cur + 2; y2++) ys.push(y2);
+  for(var y2 = cur; y2 <= cur + 4; y2++) ys.push(y2);
   if(ys.indexOf(sel) < 0){ ys.push(sel); ys.sort(function(a2, b2){ return a2 - b2; }); }
   return ys.map(function(y2){ return '<option value="' + y2 + '"' + (sel === y2 ? ' selected' : '') + '>' + y2 + '</option>'; }).join('');
 }
