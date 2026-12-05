@@ -2006,7 +2006,7 @@ function demoAdminData(d){
                   code:'DEMO01', class_code:'demo', last_login:'2026-01-01T10:00:00Z', photo:null, blocked:false }];
   d.activity = [];
   d.counts = { servants:1, students:12, service_month:36, followups:4 };
-  if(d.classes) d.classes = (d.classes||[]).map(function(c){ return { code:c.code, entry:!!c.entry, edit:!!c.edit }; });
+  d.classes = [{ code:'demo', ready:true, ready_edit:true }];
   d.master = true;
   return d;
 }
