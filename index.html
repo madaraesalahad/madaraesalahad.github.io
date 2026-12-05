@@ -719,7 +719,6 @@ function renderClass(code){
     '</div>' +
     '<div class="tabs" id="tabs">' +
       '<button data-t="students"><span class="ti">👥</span> المخدومين</button>' +
-      '<button data-t="att"><span class="ti">✅</span> الحضور والغياب</button>' +
       '<button data-t="follow"><span class="ti">☎️</span> الافتقاد</button>' +
       '<button data-t="weekly"><span class="ti">📅</span> المتابعة الأسبوعية</button>' +
       '<button data-t="honor"><span class="ti">🏆</span> لوحة الشرف</button>' +
@@ -759,7 +758,6 @@ function paintTab(){
   var p = $('#pane');
   if(!MEM.data){ loadClass(); return; }
   if(MEM.tab === 'students') return paintStudents(p);
-  if(MEM.tab === 'att') return paintAttendance(p);
   if(MEM.tab === 'follow') return paintFollow(p);
   if(MEM.tab === 'weekly') return paintWeekly(p);
   if(MEM.tab === 'honor') return paintHonor(p);
@@ -1072,7 +1070,7 @@ function paintWeekly(p){
   MEM.weekDay = day;
   if(!list.length){ p.innerHTML = '<div class="card empty">مفيش مخدومين</div>'; return; }
   p.innerHTML =
-    '<div class="banner blue"><span>📅</span><div>كل جمعة بتعلّم: حضّر القداس، لبس التونية، خدم. النسب في لوحة الشرف بتتحسب من دي.</div></div>' +
+    '<div class="banner blue"><span>📅</span><div>كل جمعة بتعلّم: حضّر القداس، لبس التونية، خدم. «خدمة» معناها إنه حاضر، فمش محتاج تسجّل حضور تاني. النسب في لوحة الشرف بتتحسب من دي.</div></div>' +
     '<div class="row" style="margin-bottom:10px"><label class="muted">جمعة</label>' +
       '<input type="date" id="wk-day" value="' + day + '" style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit">' +
       '<span class="muted" id="wk-sum"></span></div>' +
@@ -1578,9 +1576,9 @@ function renderGuide(){
       '<p>قايمة المخدومين بتظهر بالاسم. دوّر بالاسم أو التليفون، ودوس «البطاقة» عشان تشوف بيانات المخدوم كاملة أو تعدّلها.</p>' +
       '<p class="muted">الإضافة والتعديل محتاجين باسورد التعديل بتاع الفصل.</p></div>' +
 
-    '<div class="card" style="margin-bottom:14px"><h2>4. الحضور والغياب</h2>' +
-      '<p>اختار اليوم، ودوس حاضر أو غايب أو بعذر قدام كل اسم. الحفظ بيحصل أول ما تدوس، من غير زرار حفظ.</p>' +
-      '<p>لو مخدوم غاب مرتين على التوالي، هيظهرلك تنبيه فوق الصفحة عشان تفتقده.</p></div>' +
+    '<div class="card" style="margin-bottom:14px"><h2>4. الحضور</h2>' +
+      '<p>الحضور بيتسجل من صفحة «المتابعة الأسبوعية»: اللي بتعلّم عنده «خدمة» في يوم، بيتحسب حاضر في نفس اليوم.</p>' +
+      '<p>يعني مش محتاج تسجّل الحضور مرتين — خدمة واحدة كفاية.</p></div>' +
 
     '<div class="card" style="margin-bottom:14px"><h2>5. الافتقاد</h2>' +
       '<p>اختار الأسبوع، واكتب ملاحظة قدام كل مخدوم (اتصلنا بيه، زارنا، محتاج متابعة)، وبعدين دوس حفظ.</p></div>' +
