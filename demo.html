@@ -1605,6 +1605,12 @@ function drawAmanah(p, ym, d){
     e.target.value = '';
   };
 }
+function effPoints(st, hs){
+  var h = (hs && hs[st.id]) || { m:0, t:0, s:0, n:0 };
+  var man = (st.points === '' || st.points == null) ? 0 : Number(st.points);
+  if(man > 0) return man;
+  return Math.round((h.m + h.t + h.s) / 3);
+}
 function honorStats(){
 
   var ym = MEM.weekMonth || todayISO().slice(0,7);
@@ -1621,7 +1627,7 @@ function paintHonor(p){
   var list = (MEM.data.students||[]).slice();
   var hs = honorStats();
   list.sort(function(a,b){
-    return (Number(b.points)||0) - (Number(a.points)||0) ||
+    return (effPoints(b,hs) - effPoints(a,hs)) ||
            ((hs[b.id]?hs[b.id].m:0) - (hs[a.id]?hs[a.id].m:0)) ||
            ((hs[b.id]?hs[b.id].t:0) - (hs[a.id]?hs[a.id].t:0));
   });
@@ -1632,7 +1638,7 @@ function paintHonor(p){
         '<div class="n' + (i===0?' g1':'') + '">' + ar(i+1) + '</div>' +
         '<div class="nm">' + esc(st.name) +
           '<div class="sub">قداس ' + ar(hs[st.id]?hs[st.id].m:0) + '% · تونية / إيشارب ' + ar(hs[st.id]?hs[st.id].t:0) + '% · خدمة ' + ar(hs[st.id]?hs[st.id].s:0) + '% · من ' + ar(hs[st.id]?hs[st.id].n:0) + ' جمعة</div></div>' +
-        '<div class="sc">' + ar(st.points||0) + ' نقطة</div>' +
+        '<div class="sc">' + ar(effPoints(st,hs)) + ' نقطة</div>' +
         '<button class="btn small ghost" data-p="' + st.id + '">تعديل النقاط</button></div>';
     }).join('') + '</div>';
   var rf = $('#h-refresh');
