@@ -342,8 +342,10 @@ function fmtDT(v){
   var d = new Date(v); if(isNaN(d)) return String(v);
   return fmtDate(d)+' '+p2(d.getHours())+':'+p2(d.getMinutes());
 }
+var CLASS_NAMES = { demo:'أولى وتانية', nurs:'حضانة', g12:'أولى وتانية', g34:'تالتة ورابعة', g56:'خامسة وسادسة' };
 function classInfo(code){
   for(var i=0;i<CFG.classes.length;i++) if(CFG.classes[i].code===code) return CFG.classes[i];
+  if(CLASS_NAMES[code]) return { code:code, name:CLASS_NAMES[code], icon:'📁', split:(code!=='nurs') };
   return { code:code, name:code, icon:'📁', split:false };
 }
 function secInfo(code){
