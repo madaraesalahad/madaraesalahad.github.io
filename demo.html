@@ -738,7 +738,7 @@ function loadClass(){
     if(!d){ toast('مش قادر أفتح الفصل — جرّب تدخل تاني'); MEM.entry = null; renderClass(MEM.cls); return; }
     MEM.data = d;
     var days = {};
-    (d.attendance||[]).forEach(function(a){ days[String(a.day).slice(0,10)] = 1; });
+    (d.weekly||[]).forEach(function(w){ if(w.m || w.t || w.s) days[String(w.day).slice(0,10)] = 1; });
     var dl = Object.keys(days).sort();
     var lastD = dl.length ? fmtDate(dl[dl.length-1]) : '—';
     var sub = $('#cls-sub');
@@ -923,80 +923,6 @@ function studentForm(st){
       toast('اتحفظ'); closeModal(); MEM.data = null; loadClass();
     }).catch(function(){ btn.disabled = false; btn.textContent = 'حفظ'; toast('مش قادر أوصل للسيرفر'); });
   };
-}
-
-/* ---------- الحضور والغياب ---------- */
-function attMap(){
-  var m = {};
-  (MEM.data.attendance||[]).forEach(function(a){
-    m[a.sid] = m[a.sid] || {};
-    m[a.sid][String(a.day).slice(0,10)] = a.status;
-  });
-  return m;
-}
-function absenceStreaks(){
-  var m = attMap(), out = {};
-  (MEM.data.students||[]).forEach(function(st){
-    var days = Object.keys(m[st.id]||{}).sort().reverse();
-    var n = 0;
-    for(var i=0;i<days.length;i++){
-      if(m[st.id][days[i]] === 'absent') n++;
-      else break;
-    }
-    if(n >= 2) out[st.id] = n;
-  });
-  return out;
-}
-function paintAttendance(p){
-  var day = MEM.attDay || todayISO();
-  MEM.attDay = day;
-  var m = attMap();
-  var warn = absenceStreaks();
-  var list = MEM.data.students || [];
-  p.innerHTML =
-    (Object.keys(warn).length ? '<div class="banner wine"><span>⚠️</span><div><b>تنبيه غياب:</b> ' +
-      Object.keys(warn).map(function(id){
-        var st = list.filter(function(x){ return x.id===id; })[0];
-        return st ? esc(st.name) + ' (' + ar(warn[id]) + ' غياب ورا بعض)' : '';
-      }).filter(Boolean).join(' — ') + '. يستاهلوا افتقاد.' +
-        '<div style="margin-top:9px"><button class="btn small" id="att-follow">افتح الافتقاد على الأسماء دي</button></div></div></div>' : '') +
-    '<div class="row" style="margin-bottom:10px"><label class="muted">يوم الحضور</label>' +
-      '<input type="date" id="att-day" value="' + day + '" style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit">' +
-      '<span class="muted" id="att-sum"></span></div>' +
-    (list.length ? '<div class="tw"><table class="t"><thead><tr><th>الاسم</th><th>الحالة</th></tr></thead><tbody id="attb"></tbody></table></div>'
-                 : '<div class="card empty">مفيش مخدومين</div>');
-  if(!list.length) return;
-  var fbtn = $('#att-follow');
-  if(fbtn) fbtn.onclick = function(){ MEM.followIds = Object.keys(warn); MEM.tab = 'follow'; paintTab(); };
-  function paintRows(){
-    var mm = attMap();
-    $('#attb').innerHTML = list.map(function(st){
-      var cur = (mm[st.id]||{})[day] || '';
-      return '<tr><td><b>' + esc(st.name) + '</b></td><td>' +
-        '<button class="pill' + (cur==='present'?' p':'') + '" data-s="present" data-id="' + st.id + '">حاضر</button> ' +
-        '<button class="pill' + (cur==='absent'?' a':'') + '" data-s="absent" data-id="' + st.id + '">غايب</button> ' +
-        '<button class="pill' + (cur==='excused'?' e':'') + '" data-s="excused" data-id="' + st.id + '">بعذر</button>' +
-        '</td></tr>';
-    }).join('');
-    var cnt = {present:0, absent:0, excused:0};
-    list.forEach(function(st){ var c=(mm[st.id]||{})[day]; if(c) cnt[c]++; });
-    $('#att-sum').textContent = 'حاضر ' + ar(cnt.present) + ' — غايب ' + ar(cnt.absent) + ' — بعذر ' + ar(cnt.excused);
-    $$('#attb button[data-s]').forEach(function(b){
-      b.onclick = function(){
-        var st = b.getAttribute('data-id'), s = b.getAttribute('data-s');
-        rpc('attendance_set', { p_code:servant().code, p_class:MEM.cls, p_entry:MEM.entry, p_id:st, p_day:day, p_status:s })
-          .then(function(ok){
-            if(ok !== true){ toast('ماحصلش الحفظ'); return; }
-            MEM.data.attendance = MEM.data.attendance || [];
-            MEM.data.attendance = MEM.data.attendance.filter(function(a){ return !(a.sid===st && String(a.day).slice(0,10)===day); });
-            MEM.data.attendance.push({ sid:st, day:day, status:s });
-            paintRows();
-          }).catch(function(){ toast('مش قادر أوصل للسيرفر'); });
-      };
-    });
-  }
-  paintRows();
-  $('#att-day').onchange = function(e){ MEM.attDay = e.target.value; paintAttendance(p); };
 }
 
 /* ---------- الافتقاد ---------- */
