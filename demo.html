@@ -1682,9 +1682,8 @@ function pointsForm(st){
     '<div class="row" style="margin-top:14px"><button class="btn primary" id="p-save">حفظ</button>' +
     '<button class="btn ghost" onclick="closeModal()">إلغاء</button></div>');
   $('#p-save').onclick = function(){
-    var obj = {}; for(var kk in st){ obj[kk] = st[kk]; }
-    obj.id = st.id; obj.name = st.name; obj.points = $('#p-points').value; obj.mass_pct = $('#p-mass').value;
-    obj.tonia_pct = $('#p-tonia').value; obj.service_pct = $('#p-service').value;
+    var obj = { id: st.id, name: st.name, points: $('#p-points').value, mass_pct: $('#p-mass').value,
+      tonia_pct: $('#p-tonia').value, service_pct: $('#p-service').value };
     var btn = $('#p-save'); btn.disabled = true; btn.textContent = 'بيحفظ…';
     rpc('student_save', { p_code:servant().code, p_class:MEM.cls, p_edit:MEM.edit, p_student:obj, p_section:MEM.section }).then(function(res){
       btn.disabled = false; btn.textContent = 'حفظ';
