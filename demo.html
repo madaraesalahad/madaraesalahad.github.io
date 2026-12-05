@@ -1150,6 +1150,9 @@ function handleImport(e){
            'siblings','siblings_births','confessor','confessor_father','confessor_mother','notes'].forEach(function(k){
             var v = obj[k]; if(v != null && String(v).trim() !== '-' && String(v).trim() !== '') rec[k] = String(v).trim();
           });
+          ['phone','phone_father','phone_mother'].forEach(function(k){
+            var pv = rec[k]; if(pv && /^1\d{9}$/.test(pv)) rec[k] = '0' + pv;
+          });
           var b = normDate(obj.birth);
           if(b){
             var yr = +b.slice(0,4);
