@@ -297,6 +297,11 @@ footer.site .copy{color:#a9c0dd;margin-top:12px;font-size:11.5px}
 main,#app{min-width:0;max-width:100%}
 button.btn,a.btn{min-height:40px}
 #nav{display:flex;flex-wrap:nowrap;gap:5px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+@media(min-width:481px) and (max-width:900px){
+  header.site .in{flex-wrap:nowrap;gap:10px}
+  header.site .brand{flex:0 0 auto}
+  #nav{flex:1 1 auto;min-width:0;justify-content:flex-start}
+}
 @media(max-width:480px){#nav{flex-wrap:wrap;overflow-x:visible}}
 #nav a,#nav button{min-height:40px;display:inline-flex;align-items:center}
 .classcard{min-height:136px}
@@ -595,11 +600,21 @@ function renderHome(){
     $$('.classcard', box).forEach(function(el){
       el.onclick = function(){ location.hash = '#/class/' + el.getAttribute('data-c'); };
     });
-    rpc('birthdays_month', { p_code: s.code }).then(function(res){
-      if(!res || !res.ok) return;
-      window.__bd = res.list || [];
-      var bx = $('#bday'); if(bx) bx.innerHTML = bdayHTML(window.__bd);
-    }).catch(function(){});
+    if(MEM.bd && MEM.bdFor === s.code){
+      var bx0 = $('#bday'); if(bx0) bx0.innerHTML = bdayHTML(MEM.bd);
+    } else if(MEM.bdBusy === s.code){
+      var bx1 = $('#bday'); if(bx1) bx1.innerHTML = '<div class="card empty"><div class="i">🎂</div>بيحمّل…</div>';
+    } else {
+      MEM.bdBusy = s.code;
+      rpc('birthdays_month', { p_code: s.code }).then(function(res){
+        MEM.bdBusy = null;
+        if(!res || !res.ok) return;
+        MEM.bd = res.list || [];
+        MEM.bdFor = s.code;
+        window.__bd = MEM.bd;
+        var bx = $('#bday'); if(bx) bx.innerHTML = bdayHTML(MEM.bd);
+      }).catch(function(){ MEM.bdBusy = null; });
+    }
     return;
   }
   /* مش داخل: تسجيل أو دخول بكود */
@@ -1936,7 +1951,7 @@ function handleImport(e){
             var pv = rec[k]; if(pv && /^1\d{9}$/.test(pv)) rec[k] = '0' + pv;
           });
           var bRaw = obj.birth;
-          if(typeof bRaw === 'string' && /^\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{4}$/.test(bRaw.trim())){
+          if(typeof bRaw === 'string' && /^\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4}$/.test(bRaw.trim())){
             var pp = bRaw.trim().split(/[\/\-.]/);
             if(+pp[0] <= 12 && +pp[1] <= 12) warns.push('تاريخ ممكن يتقلب (يوم/شهر): ' + name + ' — ' + bRaw.trim());
           }
