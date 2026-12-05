@@ -2083,7 +2083,7 @@ function renderAdminInner(){
 
 function paintAdmin(d){
   d = d || {};
-  var isDemoSv = function(s){ return s && (s.class_code === 'demo' || String(s.code || '').toUpperCase() === 'DEMO01'); };
+  var isDemoSv = function(s){ if(IS_DEMO) return false; return s && (s.class_code === 'demo' || String(s.code || '').toUpperCase() === 'DEMO01'); };
   var dm = {}, realNm = {};
   (d.servants||[]).forEach(function(s){ if(!s) return; if(isDemoSv(s)) dm[s.name] = 1; else realNm[s.name] = 1; });
   if(d.servants) d.servants = d.servants.filter(function(s){ return s && !isDemoSv(s); });
