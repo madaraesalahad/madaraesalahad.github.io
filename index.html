@@ -1,0 +1,1081 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>خدمة ابتدائي — كنيسة العذراء مريم ببرك الخيام</title>
+<meta name="theme-color" content="#1f4f8b">
+<style>
+:root{
+  --bg:#faf7f0; --card:#fff; --line:#ece3d1; --ink:#2b2620; --muted:#6d6457;
+  --green:#3f6b46; --green-d:#2f5236; --gold:#8a6a1e; --wine:#7a2230; --blue:#1f4f8b;
+  --r:14px; --shadow:0 10px 30px rgba(40,30,10,.08);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.7}
+a{color:var(--blue);text-decoration:none}
+.wrap{max-width:1040px;margin:0 auto;padding:0 14px}
+header.site{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30}
+header.site .in{display:flex;align-items:center;gap:12px;padding:10px 0;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand img{width:40px;height:40px;border-radius:10px;background:#eef3fa}
+.brand b{display:block;font-size:15px;line-height:1.3}
+.brand span{display:block;font-size:11.5px;color:var(--muted)}
+.nav{margin-inline-start:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.nav a,.nav button{font-size:13px;font-weight:700;padding:7px 11px;border-radius:10px;border:1px solid transparent;background:none;color:#4d463a;cursor:pointer;font-family:inherit}
+.nav a:hover,.nav button:hover{background:#f4efe2}
+.nav .on{background:#eef3fa;color:var(--blue)}
+h1{font-size:26px;margin:18px 0 6px;line-height:1.3}
+h2{font-size:19px;margin:0 0 4px}
+.lead{color:var(--muted);margin:0 0 14px;font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--shadow)}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:1fr}
+.g4{grid-template-columns:repeat(2,1fr)}
+@media(min-width:760px){.g4{grid-template-columns:repeat(4,1fr)}.g2{grid-template-columns:1fr 1fr}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:12px;border:1px solid var(--line);
+  background:#fff;color:var(--ink);font-family:inherit;font-size:14px;font-weight:800;padding:10px 16px;cursor:pointer;transition:.15s}
+.btn:hover{transform:translateY(-1px)}
+.btn.primary{background:var(--green);border-color:var(--green);color:#fff}
+.btn.primary:hover{background:var(--green-d)}
+.btn.wine{background:var(--wine);border-color:var(--wine);color:#fff}
+.btn.ghost{background:#fff}
+.btn.small{padding:6px 10px;font-size:12.5px;border-radius:10px}
+.btn:disabled{opacity:.55;cursor:default;transform:none}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12.5px;font-weight:800;color:#5f5748;margin-bottom:5px}
+.field input,.field select,.field textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:11px;
+  font-family:inherit;font-size:15px;background:#fff;color:var(--ink)}
+.field input:focus,.field select:focus,.field textarea:focus{outline:2px solid #cfe0f7;border-color:#b9d2f0}
+.field .errmsg{display:none;color:var(--wine);font-size:12px;margin-top:4px}
+.field.err input,.field.err select{border-color:var(--wine)}
+.field.err .errmsg{display:block}
+.banner{display:flex;gap:10px;align-items:flex-start;border-radius:12px;padding:12px 14px;font-size:13.5px;margin:12px 0;border:1px solid}
+.banner.blue{background:#eef3fa;border-color:#cfe0f7;color:#1b3d6b}
+.banner.wine{background:#fbf0f1;border-color:#f0d3d6;color:#6c1f2a}
+.banner.green{background:#f0f6f1;border-color:#d5e6d8;color:#2b5236}
+.banner b{font-weight:800}
+.chip{display:inline-block;font-size:11.5px;font-weight:800;padding:3px 9px;border-radius:8px;background:#f4efe2;color:#6d6457}
+.chip.blue{background:#eef3fa;color:var(--blue)}
+.chip.green{background:#eef6ef;color:var(--green)}
+.chip.wine{background:#fbf0f1;color:var(--wine)}
+.chip.gold{background:#fbf5e6;color:var(--gold)}
+.classcard{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:16px;cursor:pointer;transition:.15s;box-shadow:var(--shadow)}
+.classcard:hover{transform:translateY(-2px);border-color:#cfd9c6}
+.classcard .ico{font-size:22px}
+.classcard b{display:block;font-size:16px;margin:6px 0 2px}
+.classcard small{color:var(--muted);font-size:12px}
+.tabs{display:flex;gap:6px;overflow:auto;padding-bottom:4px;margin:14px 0 10px}
+.tabs button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 13px;font-family:inherit;
+  font-size:13px;font-weight:800;color:#5f5748;cursor:pointer;white-space:nowrap}
+.tabs button.on{background:var(--green);border-color:var(--green);color:#fff}
+table.t{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+table.t th,table.t td{padding:9px 10px;border-top:1px solid #f1ece0;text-align:right;font-size:13px;vertical-align:middle}
+table.t th{background:#f7f4ec;font-size:11.5px;color:#7c7364;font-weight:800;border-top:0}
+table.t tr:hover td{background:#fcfaf4}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row.between{justify-content:space-between}
+.muted{color:var(--muted);font-size:12.5px}
+.kv{display:grid;grid-template-columns:1fr;gap:6px}
+@media(min-width:620px){.kv{grid-template-columns:1fr 1fr}}
+.kv div{background:#fcfaf4;border:1px solid #f1ece0;border-radius:10px;padding:8px 10px;font-size:13px}
+.kv span{display:block;font-size:11px;color:var(--muted);font-weight:800}
+.modal{position:fixed;inset:0;background:rgba(20,16,10,.45);display:none;align-items:flex-start;justify-content:center;padding:16px;z-index:60;overflow:auto}
+.modal.on{display:flex}
+.modal .box{background:#fff;border-radius:16px;max-width:720px;width:100%;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.25);margin:24px 0}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(20px);background:#2b2620;color:#fff;
+  padding:10px 16px;border-radius:12px;font-size:13.5px;opacity:0;transition:.25s;z-index:90;pointer-events:none;max-width:90vw;text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+#support{position:fixed;bottom:16px;inset-inline-end:16px;background:#25d366;color:#fff;border-radius:999px;
+  padding:11px 16px;font-size:13.5px;font-weight:800;box-shadow:0 8px 24px rgba(37,211,102,.35);z-index:50;display:inline-flex;gap:6px;align-items:center}
+#support:hover{transform:translateY(-2px)}
+.stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}
+.stat b{display:block;font-size:22px;font-weight:800}
+.stat span{font-size:11.5px;color:var(--muted)}
+.podium{display:grid;gap:10px}
+.rankrow{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.rankrow .n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:12.5px;background:#f4efe2;color:#6d6457}
+.rankrow .n.g1{background:#fbf5e6;color:var(--gold)}
+.rankrow .nm{flex:1;font-weight:800;font-size:13.5px}
+.rankrow .sc{font-weight:800;color:var(--gold);font-size:13px;white-space:nowrap}
+.rankrow .sub{font-size:11px;color:var(--muted)}
+.empty{text-align:center;padding:28px 12px;color:var(--muted)}
+.empty .i{font-size:30px;margin-bottom:6px}
+.pill{display:inline-flex;gap:4px;align-items:center;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:800;border:1px solid var(--line);background:#fff;cursor:pointer;font-family:inherit}
+.pill.p{background:#eef6ef;border-color:#cfe4d3;color:#2b5236}
+.pill.a{background:#fbf0f1;border-color:#f0d3d6;color:#6c1f2a}
+.pill.e{background:#fbf5e6;border-color:#efe0bd;color:#7a5c14}
+.hidden{display:none!important}
+code{direction:ltr;unicode-bidi:isolate;display:inline-block;font-family:ui-monospace,Menlo,monospace;font-size:.9em;
+  background:#f2ecdd;border-radius:6px;padding:1px 6px}
+@media print{
+  header.site,#support,.tabs,.noprint{display:none!important}
+  body{background:#fff}
+  .card,table.t{box-shadow:none}
+}
+</style>
+</head>
+<body>
+<header class="site">
+  <div class="wrap in">
+    <div class="brand">
+      <img src="https://berkelkhiam-khors.github.io/khors-alhan/assets/img/logo-176.png" alt="لوجو الكنيسة">
+      <div><b>خدمة ابتدائي</b><span>كنيسة العذراء مريم ببرك الخيام</span></div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+  </div>
+</header>
+<main class="wrap" id="app"></main>
+<a id="support" href="#" target="_blank" rel="noopener">عندك مشكلة؟</a>
+<div class="modal" id="modal"><div class="box" id="modalbox"></div></div>
+<div class="toast" id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+/* ================= الإعدادات ================= */
+var CFG = {
+  url: 'https://mpmtnnxhotiuornzlhnz.supabase.co',
+  key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1wbXRubnhob3RpdW9ybnpsaG56Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MjY1NTEsImV4cCI6MjExMjAwMjU1MX0.TtwVCWqbjRfcULcWbVLl9-qNZ4_zib7BxWO94s3Y7_g',
+  wa: '201206720833',
+  classes: [
+    { code:'nurs', name:'حضانة',        icon:'🌱', hint:'من ٣ لـ ٥ سنين' },
+    { code:'g12',  name:'أولى وتانية',  icon:'📗', hint:'ابتدائي' },
+    { code:'g34',  name:'تالتة ورابعة', icon:'📘', hint:'ابتدائي' },
+    { code:'g56',  name:'خامسة وسادسة', icon:'📙', hint:'ابتدائي' }
+  ]
+};
+var K_SERVANT = 'ss.servant.v1';
+var K_ADMIN = 'ss.admin.v1';
+var MEM = { cls:null, entry:null, edit:null, data:null, tab:'students' };
+
+/* ================= أدوات ================= */
+function $(s, r){ return (r||document).querySelector(s); }
+function $$(s, r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); }
+function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g, function(c){
+  return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
+function ar(n){ return String(n==null?'':n); }
+function toast(msg){
+  var t = $('#toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove('on'); }, 2600);
+}
+function modal(html){ $('#modalbox').innerHTML = html; $('#modal').classList.add('on'); }
+function closeModal(){ $('#modal').classList.remove('on'); }
+function todayISO(){ var d=new Date(); return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()); }
+function p2(n){ return (n<10?'0':'')+n; }
+function fmtDate(v){
+  if(!v) return '';
+  var d = new Date(v); if(isNaN(d)) return String(v);
+  return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+}
+function fmtDT(v){
+  if(!v) return '—';
+  var d = new Date(v); if(isNaN(d)) return String(v);
+  return fmtDate(d)+' '+p2(d.getHours())+':'+p2(d.getMinutes());
+}
+function classInfo(code){
+  for(var i=0;i<CFG.classes.length;i++) if(CFG.classes[i].code===code) return CFG.classes[i];
+  return { code:code, name:code, icon:'📁' };
+}
+function hdr(){
+  var s = servant();
+  var n = $('#nav');
+  n.innerHTML = '<a href="#/" class="'+(route()[0]===''?'on':'')+'">الرئيسية</a>' +
+    '<a href="#/guide" class="'+(route()[0]==='guide'?'on':'')+'">دليل الاستخدام</a>' +
+    (s ? '<button id="btn-out">تسجيل خروج</button>' : '') +
+    '<a href="#/admin" class="'+(route()[0]==='admin'?'on':'')+'">الأدمن</a>';
+  var b = $('#btn-out'); if(b) b.onclick = function(){ localStorage.removeItem(K_SERVANT); MEM.cls=null; location.hash='#/'; render(); };
+  var sup = $('#support');
+  var who = s ? ('أنا ' + s.name + ' — فصل ' + classInfo(s.class_code).name + '. ') : '';
+  sup.href = 'https://wa.me/' + CFG.wa + '?text=' + encodeURIComponent(who + 'عندي مشكلة في الموقع: ');
+}
+
+/* ================= الاتصال بالسيرفر ================= */
+function rpc(fn, args){
+  return fetch(CFG.url + '/rest/v1/rpc/' + fn, {
+    method:'POST',
+    headers:{ 'apikey':CFG.key, 'Authorization':'Bearer '+CFG.key, 'Content-Type':'application/json' },
+    body: JSON.stringify(args||{})
+  }).then(function(r){
+    if(!r.ok) return r.text().then(function(t){ throw new Error(r.status+' '+t); });
+    return r.json();
+  });
+}
+function servant(){
+  try{ var v = JSON.parse(localStorage.getItem(K_SERVANT)||'null'); return v; }catch(e){ return null; }
+}
+function setServant(s){ if(s) localStorage.setItem(K_SERVANT, JSON.stringify(s)); else localStorage.removeItem(K_SERVANT); }
+function adminPass(){ try{ return sessionStorage.getItem(K_ADMIN); }catch(e){ return null; } }
+
+/* ================= التوجيه ================= */
+function route(){
+  var h = (location.hash||'#/').replace(/^#\/?/,'');
+  return h.split('/');
+}
+function render(){
+  hdr();
+  var r = route();
+  closeModal();
+  if(r[0]==='class' && r[1]) return renderClass(r[1]);
+  if(r[0]==='admin') return renderAdmin();
+  if(r[0]==='guide') return renderGuide();
+  return renderHome();
+}
+window.addEventListener('hashchange', function(){ MEM.cls=null; MEM.data=null; MEM.tab='students'; render(); });
+
+/* ================= الرئيسية ================= */
+function renderHome(){
+  var s = servant();
+  var app = $('#app');
+  if(s){
+    app.innerHTML =
+      '<h1>أهلًا ' + esc(s.name) + '</h1>' +
+      '<p class="lead">اختار فصلك، وهيتطلب منك باسورد الفصل. كودك: <code>' + esc(s.code) + '</code></p>' +
+      '<div class="grid g4" id="classes"></div>' +
+      '<div class="banner blue" style="margin-top:16px"><span>ℹ️</span><div>باسوردات الفصول بيحطها الأدمن. لو الفصل لسه مقفول، كلم المسؤول.</div></div>';
+    var box = $('#classes');
+    box.innerHTML = CFG.classes.map(function(c){
+      return '<div class="classcard" data-c="' + c.code + '">' +
+        '<div class="ico">' + c.icon + '</div><b>' + esc(c.name) + '</b>' +
+        '<small>' + esc(c.hint) + '</small></div>';
+    }).join('');
+    $$('.classcard', box).forEach(function(el){
+      el.onclick = function(){ location.hash = '#/class/' + el.getAttribute('data-c'); };
+    });
+    return;
+  }
+  /* مش داخل: تسجيل أو دخول بكود */
+  /* جوجل: الباب ده متقفل لحد ما نرجعله. لما يتفتح، اعرض #gbox ووصّل الدخول بـ Supabase Auth. */
+  var GOOGLE_ON = false;
+  app.innerHTML =
+    '<h1>خدمة ابتدائي</h1>' +
+    '<p class="lead">سجّل مرة واحدة، وخد كود من 6 حروف تدخل بيه من أي جهاز.</p>' +
+    '<div id="gbox" style="display:none;margin-bottom:12px"><button class="btn ghost" disabled>الدخول بحساب جوجل — قريبًا</button></div>' +
+    '<div class="grid g2">' +
+      '<div class="card">' +
+        '<h2>أول مرة معانا</h2>' +
+        '<form id="f-reg" novalidate>' +
+          '<div class="field" id="f-name"><label for="r-name">الاسم</label><input id="r-name" autocomplete="name"><div class="errmsg">اكتب اسمك</div></div>' +
+          '<div class="field" id="f-phone"><label for="r-phone">رقم الموبايل</label><input id="r-phone" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx"><div class="errmsg">رقم الموبايل مش صح</div></div>' +
+          '<div class="field" id="f-class"><label for="r-class">الفصل اللي بتخدم فيه</label><select id="r-class">' +
+            '<option value="">اختار…</option>' + CFG.classes.map(function(c){ return '<option value="'+c.code+'">'+esc(c.name)+'</option>'; }).join('') +
+          '</select><div class="errmsg">اختار الفصل</div></div>' +
+          '<button class="btn primary" type="submit" style="width:100%">سجّل وخد الكود</button>' +
+        '</form>' +
+      '</div>' +
+      '<div class="card">' +
+        '<h2>عندك كود؟</h2>' +
+        '<p class="lead">لو سجلت قبل كده، ادخل بكودك.</p>' +
+        '<form id="f-login" novalidate>' +
+          '<div class="field" id="f-code"><label for="l-code">كود الدخول</label><input id="l-code" maxlength="6" dir="ltr" placeholder="ABC123" style="text-align:center;letter-spacing:5px;font-weight:800;font-size:20px"><div class="errmsg">الكود غلط</div></div>' +
+          '<button class="btn" type="submit" style="width:100%">دخول</button>' +
+        '</form>' +
+        '<div class="muted" style="margin-top:10px">ضاع الكود؟ كلم المسؤول عشان يديك واحد جديد من صفحة الأدمن.</div>' +
+      '</div>' +
+    '</div>';
+
+  $('#f-reg').onsubmit = function(e){
+    e.preventDefault();
+    var name = $('#r-name').value.trim(), phone = $('#r-phone').value.replace(/[^0-9]/g,''), cls = $('#r-class').value;
+    var bad = false;
+    if(name.length < 3){ $('#f-name').classList.add('err'); bad = true; } else $('#f-name').classList.remove('err');
+    if(phone.length < 8){ $('#f-phone').classList.add('err'); bad = true; } else $('#f-phone').classList.remove('err');
+    if(!cls){ $('#f-class').classList.add('err'); bad = true; } else $('#f-class').classList.remove('err');
+    if(bad) return;
+    var btn = e.target.querySelector('button'); btn.disabled = true; btn.textContent = 'بيتم التسجيل…';
+    rpc('servant_register', { p_name:name, p_phone:phone, p_class:cls }).then(function(res){
+      btn.disabled = false; btn.textContent = 'سجّل وخد الكود';
+      if(!res || !res.ok){
+        if(res && res.exists){
+          modal('<h2>عندك حساب بالفعل</h2><p class="lead">في خادم متسجل بنفس الاسم والرقم. لو ده انت، ادخل بكودك، أو كلم المسؤول لو الكود ضاع.</p>' +
+            '<button class="btn primary" onclick="closeModal()">تمام</button>');
+          return;
+        }
+        toast((res && res.error) || 'التسجيل ماحصلش — جرّب تاني');
+        return;
+      }
+      modal('<h2>كودك جاهز</h2>' +
+        '<p class="lead">ده كودك. صوره أو اكتبه في مكان أمين — هو مفتاحك من أي جهاز.</p>' +
+        '<div style="text-align:center;font-size:34px;font-weight:800;letter-spacing:8px;direction:ltr;margin:14px 0;color:#1f4f8b">' + esc(res.code) + '</div>' +
+        '<button class="btn primary" id="m-go" style="width:100%">تمام، دخلني</button>');
+      $('#m-go').onclick = function(){
+        setServant({ code:res.code, name:name, phone:phone, class_code:cls });
+        closeModal(); location.hash = '#/'; render();
+      };
+    }).catch(function(err){ btn.disabled = false; btn.textContent = 'سجّل وخد الكود'; toast('مش قادر أوصل للسيرفر — اتأكد من النت'); });
+  };
+
+  $('#f-login').onsubmit = function(e){
+    e.preventDefault();
+    var code = $('#l-code').value.trim().toUpperCase();
+    if(code.length !== 6){ $('#f-code').classList.add('err'); return; }
+    var btn = e.target.querySelector('button'); btn.disabled = true; btn.textContent = 'بيدخل…';
+    rpc('servant_login', { p_code:code }).then(function(res){
+      btn.disabled = false; btn.textContent = 'دخول';
+      if(!res || !res.ok){
+        if(res && res.blocked){ modal('<h2>حسابك موقوف</h2><p class="lead">الحساب اتحظر. كلم المسؤول.</p><button class="btn primary" onclick="closeModal()">تمام</button>'); return; }
+        $('#f-code').classList.add('err'); return;
+      }
+      setServant(res.servant); location.hash = '#/'; render();
+    }).catch(function(){ btn.disabled = false; btn.textContent = 'دخول'; toast('مش قادر أوصل للسيرفر'); });
+  };
+}
+
+/* ================= صفحة الفصل ================= */
+function renderClass(code){
+  var s = servant();
+  var app = $('#app');
+  if(!s){ location.hash = '#/'; return; }
+  var ci = classInfo(code);
+  if(MEM.cls !== code || !MEM.entry){
+    app.innerHTML =
+      '<h1>' + ci.icon + ' ' + esc(ci.name) + '</h1>' +
+      '<p class="lead">اكتب باسورد الفصل عشان تفتحه.</p>' +
+      '<div class="card" style="max-width:420px">' +
+        '<form id="f-cls" novalidate>' +
+          '<div class="field" id="f-pass"><label for="c-pass">باسورد الفصل</label><input id="c-pass" type="password" autocomplete="off"><div class="errmsg">الباسورد غلط</div></div>' +
+          '<button class="btn primary" type="submit" style="width:100%">افتح الفصل</button>' +
+        '</form>' +
+        '<div class="muted" style="margin-top:10px">مش عارف الباسورد؟ كلم أمين الفصل أو الأدمن.</div>' +
+      '</div>';
+    $('#f-cls').onsubmit = function(e){
+      e.preventDefault();
+      var p = $('#c-pass').value;
+      if(!p){ $('#f-pass').classList.add('err'); return; }
+      var btn = e.target.querySelector('button'); btn.disabled = true; btn.textContent = 'بيفتح…';
+      rpc('class_open', { p_code:s.code, p_class:code, p_pass:p }).then(function(ok){
+        btn.disabled = false; btn.textContent = 'افتح الفصل';
+        if(ok !== true){ $('#f-pass').classList.add('err'); return; }
+        MEM.cls = code; MEM.entry = p; MEM.edit = null; MEM.tab = 'students'; MEM.data = null;
+        renderClass(code);
+      }).catch(function(){ btn.disabled = false; btn.textContent = 'افتح الفصل'; toast('مش قادر أوصل للسيرفر'); });
+    };
+    return;
+  }
+  app.innerHTML =
+    '<div class="row between" style="margin-top:14px">' +
+      '<div><h1 style="margin:0">' + ci.icon + ' ' + esc(ci.name) + '</h1>' +
+      '<div class="muted" id="cls-sub">بيحمّل…</div></div>' +
+      '<button class="btn small ghost" id="btn-add">+ ضيف مخدوم</button>' +
+    '</div>' +
+    '<div class="tabs" id="tabs">' +
+      '<button data-t="students">المخدومين</button>' +
+      '<button data-t="att">الحضور والغياب</button>' +
+      '<button data-t="follow">الافتقاد</button>' +
+      '<button data-t="weekly">المتابعة الأسبوعية</button>' +
+      '<button data-t="honor">لوحة الشرف</button>' +
+      '<button data-t="io">استيراد وتصدير</button>' +
+    '</div>' +
+    '<div id="pane"></div>';
+  $('#btn-add').onclick = function(){ withEdit(function(){ studentForm(null); }); };
+  $$('#tabs button').forEach(function(b){
+    b.onclick = function(){ MEM.tab = b.getAttribute('data-t'); paintTab(); };
+  });
+  if(!MEM.data) loadClass(); else paintTab();
+}
+
+function loadClass(){
+  var s = servant();
+  $('#pane').innerHTML = '<div class="card empty"><div class="i">⏳</div>بيحمّل بيانات الفصل…</div>';
+  rpc('class_view', { p_code:s.code, p_class:MEM.cls, p_pass:MEM.entry }).then(function(d){
+    if(!d){ toast('مش قادر أفتح الفصل — جرّب تدخل تاني'); MEM.entry = null; renderClass(MEM.cls); return; }
+    MEM.data = d;
+    var sub = $('#cls-sub');
+    if(sub) sub.textContent = 'المخدومين: ' + ar((d.students||[]).length) + ' — آخر تحديث من السيرفر';
+    paintTab();
+  }).catch(function(){ toast('مش قادر أوصل للسيرفر'); });
+}
+
+function paintTab(){
+  $$('#tabs button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-t') === MEM.tab); });
+  var p = $('#pane');
+  if(!MEM.data){ loadClass(); return; }
+  if(MEM.tab === 'students') return paintStudents(p);
+  if(MEM.tab === 'att') return paintAttendance(p);
+  if(MEM.tab === 'follow') return paintFollow(p);
+  if(MEM.tab === 'weekly') return paintWeekly(p);
+  if(MEM.tab === 'honor') return paintHonor(p);
+  return paintIO(p);
+}
+
+/* ---------- باسورد التعديل ---------- */
+function withEdit(fn){
+  if(MEM.edit) return fn();
+  modal('<h2>باسورد التعديل</h2><p class="lead">الإضافة والتعديل محتاجين باسورد التعديل بتاع الفصل.</p>' +
+    '<div class="field" id="m-f"><label for="m-p">الباسورد</label><input id="m-p" type="password" autocomplete="off"><div class="errmsg">الباسورد غلط</div></div>' +
+    '<button class="btn primary" id="m-ok" style="width:100%">تمام</button>');
+  setTimeout(function(){ var el=$('#m-p'); if(el) el.focus(); }, 60);
+  $('#m-ok').onclick = function(){
+    var v = $('#m-p').value;
+    var btn = $('#m-ok'); btn.disabled = true; btn.textContent = 'بيتأكد…';
+    rpc('class_check', { p_code:servant().code, p_class:MEM.cls, p_pass:v, p_kind:'edit' }).then(function(ok){
+      btn.disabled = false; btn.textContent = 'تمام';
+      if(ok !== true){ $('#m-f').classList.add('err'); return; }
+      MEM.edit = v; closeModal(); fn();
+    }).catch(function(){ btn.disabled = false; btn.textContent = 'تمام'; toast('مش قادر أوصل للسيرفر'); });
+  };
+}
+
+/* ---------- المخدومين ---------- */
+function paintStudents(p){
+  var list = MEM.data.students || [];
+  if(!list.length){
+    p.innerHTML = '<div class="card empty"><div class="i">🧒</div><b>لسه مفيش مخدومين</b><div>ضيف أول مخدوم، أو استورد من إكسل.</div></div>';
+    return;
+  }
+  p.innerHTML = '<div class="field" style="margin-bottom:8px"><input id="q" placeholder="دوّر بالاسم أو التليفون…"></div>' +
+    '<table class="t"><thead><tr><th>الاسم</th><th>السنة</th><th>الميلاد</th><th>تليفون</th><th></th></tr></thead><tbody id="tb"></tbody></table>';
+  function paint(q){
+    q = (q||'').trim();
+    var rows = list.filter(function(st){
+      if(!q) return true;
+      var hay = (st.name||'')+' '+(st.phone||'')+' '+(st.phone_father||'')+' '+(st.phone_mother||'');
+      return hay.indexOf(q) !== -1;
+    });
+    $('#tb').innerHTML = rows.map(function(st){
+      return '<tr data-id="' + st.id + '"><td><b>' + esc(st.name) + '</b>' +
+        (st.notes ? '<div class="muted">' + esc(st.notes).slice(0,40) + '</div>' : '') + '</td>' +
+        '<td>' + esc(st.school_year||'—') + '</td>' +
+        '<td dir="ltr" style="text-align:right">' + esc(fmtDate(st.birth)||'—') + '</td>' +
+        '<td dir="ltr" style="text-align:right">' + esc(st.phone || st.phone_father || st.phone_mother || '—') + '</td>' +
+        '<td><button class="btn small ghost" data-open="' + st.id + '">البطاقة</button></td></tr>';
+    }).join('') || '<tr><td colspan="5" class="muted">مفيش نتايج</td></tr>';
+    $$('#tb tr[data-id]').forEach(function(tr){
+      tr.onclick = function(){ studentCard(tr.getAttribute('data-id')); };
+    });
+  }
+  paint('');
+  $('#q').oninput = function(e){ paint(e.target.value); };
+}
+
+function studentCard(id){
+  var st = (MEM.data.students||[]).filter(function(x){ return x.id===id; })[0];
+  if(!st) return;
+  var f = [
+    ['تاريخ الميلاد', fmtDate(st.birth)],
+    ['السنة الدراسية', st.school_year],
+    ['العنوان', st.address],
+    ['تليفون الولد', st.phone],
+    ['تليفون الأب', st.phone_father],
+    ['تليفون الأم', st.phone_mother],
+    ['وظيفة الأب', st.job_father],
+    ['وظيفة الأم', st.job_mother],
+    ['الأخوات', st.siblings],
+    ['ميلاد الأخوات', st.siblings_births],
+    ['أب اعتراف الولد', st.confessor],
+    ['أب اعتراف الأب', st.confessor_father],
+    ['أب اعتراف الأم', st.confessor_mother],
+    ['ملاحظات', st.notes]
+  ];
+  modal('<div class="row between"><h2 style="margin:0">' + esc(st.name) + '</h2>' +
+    '<button class="btn small ghost" onclick="closeModal()">قفل</button></div>' +
+    '<div class="kv" style="margin-top:12px">' + f.map(function(x){
+      return '<div><span>' + x[0] + '</span>' + (x[1] ? esc(x[1]) : '<span class="muted">—</span>') + '</div>';
+    }).join('') + '</div>' +
+    '<div class="row" style="margin-top:14px">' +
+      '<button class="btn small" id="c-edit">تعديل البيانات</button>' +
+      '<button class="btn small ghost" id="c-arch">أرشفة</button>' +
+    '</div>');
+  $('#c-edit').onclick = function(){ withEdit(function(){ studentForm(st); }); };
+  $('#c-arch').onclick = function(){
+    withEdit(function(){
+      if(!confirm('تأرشف ' + st.name + '؟ مش هيظهر في القايمة، وبياناته بتفضل محفوظة.')) return;
+      rpc('student_archive', { p_code:servant().code, p_class:MEM.cls, p_edit:MEM.edit, p_id:st.id, p_active:false })
+        .then(function(ok){ if(ok===true){ toast('اتأرشف'); closeModal(); MEM.data=null; loadClass(); } else toast('ماحصلش'); });
+    });
+  };
+}
+
+function studentForm(st){
+  st = st || {};
+  var fields = [
+    ['name','الاسم رباعي', true],
+    ['birth','تاريخ الميلاد (سنة-شهر-يوم)', false, 'date'],
+    ['school_year','السنة الدراسية', false],
+    ['address','العنوان', false],
+    ['phone','تليفون الولد', false, 'tel'],
+    ['phone_father','تليفون الأب', false, 'tel'],
+    ['phone_mother','تليفون الأم', false, 'tel'],
+    ['job_father','وظيفة الأب', false],
+    ['job_mother','وظيفة الأم', false],
+    ['siblings','الأخوات', false],
+    ['siblings_births','تواريخ ميلاد الأخوات', false],
+    ['confessor','أب اعتراف الولد', false],
+    ['confessor_father','أب اعتراف الأب', false],
+    ['confessor_mother','أب اعتراف الأم', false],
+    ['notes','ملاحظات', false]
+  ];
+  modal('<h2>' + (st.id ? 'تعديل بيانات' : 'مخدوم جديد') + '</h2>' +
+    '<div class="kv" style="margin-top:10px">' + fields.map(function(f){
+      var v = f[0]==='birth' ? fmtDate(st[f[0]]) : (st[f[0]]||'');
+      return '<div><span>' + f[1] + '</span><input data-k="' + f[0] + '" type="' + (f[3]||'text') + '" value="' + esc(v) + '"></div>';
+    }).join('') + '</div>' +
+    '<div class="row" style="margin-top:14px"><button class="btn primary" id="s-save">حفظ</button>' +
+    '<button class="btn ghost" onclick="closeModal()">إلغاء</button></div>');
+  $('#s-save').onclick = function(){
+    var obj = { id: st.id || '' };
+    $$('#modalbox input[data-k]').forEach(function(el){ obj[el.getAttribute('data-k')] = el.value.trim(); });
+    if(!obj.name || obj.name.length < 2){ toast('اكتب الاسم'); return; }
+    var btn = $('#s-save'); btn.disabled = true; btn.textContent = 'بيحفظ…';
+    rpc('student_save', { p_code:servant().code, p_class:MEM.cls, p_edit:MEM.edit, p_student:obj }).then(function(res){
+      btn.disabled = false; btn.textContent = 'حفظ';
+      if(!res || !res.ok){ toast((res&&res.error)||'ماحصلش الحفظ'); return; }
+      toast('اتحفظ'); closeModal(); MEM.data = null; loadClass();
+    }).catch(function(){ btn.disabled = false; btn.textContent = 'حفظ'; toast('مش قادر أوصل للسيرفر'); });
+  };
+}
+
+/* ---------- الحضور والغياب ---------- */
+function attMap(){
+  var m = {};
+  (MEM.data.attendance||[]).forEach(function(a){
+    m[a.sid] = m[a.sid] || {};
+    m[a.sid][String(a.day).slice(0,10)] = a.status;
+  });
+  return m;
+}
+function absenceStreaks(){
+  var m = attMap(), out = {};
+  (MEM.data.students||[]).forEach(function(st){
+    var days = Object.keys(m[st.id]||{}).sort().reverse();
+    var n = 0;
+    for(var i=0;i<days.length;i++){
+      if(m[st.id][days[i]] === 'absent') n++;
+      else break;
+    }
+    if(n >= 2) out[st.id] = n;
+  });
+  return out;
+}
+function paintAttendance(p){
+  var day = MEM.attDay || todayISO();
+  MEM.attDay = day;
+  var m = attMap();
+  var warn = absenceStreaks();
+  var list = MEM.data.students || [];
+  p.innerHTML =
+    (Object.keys(warn).length ? '<div class="banner wine"><span>⚠️</span><div><b>تنبيه غياب:</b> ' +
+      Object.keys(warn).map(function(id){
+        var st = list.filter(function(x){ return x.id===id; })[0];
+        return st ? esc(st.name) + ' (' + ar(warn[id]) + ' غياب ورا بعض)' : '';
+      }).filter(Boolean).join(' — ') + '. يستاهلوا افتقاد.</div></div>' : '') +
+    '<div class="row" style="margin-bottom:10px"><label class="muted">يوم الحضور</label>' +
+      '<input type="date" id="att-day" value="' + day + '" style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit">' +
+      '<span class="muted" id="att-sum"></span></div>' +
+    (list.length ? '<table class="t"><thead><tr><th>الاسم</th><th>الحالة</th></tr></thead><tbody id="attb"></tbody></table>'
+                 : '<div class="card empty">مفيش مخدومين</div>');
+  if(!list.length) return;
+  function paintRows(){
+    var mm = attMap();
+    $('#attb').innerHTML = list.map(function(st){
+      var cur = (mm[st.id]||{})[day] || '';
+      return '<tr><td><b>' + esc(st.name) + '</b></td><td>' +
+        '<button class="pill p' + (cur==='present'?' p':'') + '" data-s="present" data-id="' + st.id + '">حاضر</button> ' +
+        '<button class="pill' + (cur==='absent'?' a':'') + '" data-s="absent" data-id="' + st.id + '">غايب</button> ' +
+        '<button class="pill' + (cur==='excused'?' e':'') + '" data-s="excused" data-id="' + st.id + '">بعذر</button>' +
+        '</td></tr>';
+    }).join('');
+    var cnt = {present:0, absent:0, excused:0};
+    list.forEach(function(st){ var c=(mm[st.id]||{})[day]; if(c) cnt[c]++; });
+    $('#att-sum').textContent = 'حاضر ' + ar(cnt.present) + ' — غايب ' + ar(cnt.absent) + ' — بعذر ' + ar(cnt.excused);
+    $$('#attb button[data-s]').forEach(function(b){
+      b.onclick = function(){
+        var st = b.getAttribute('data-id'), s = b.getAttribute('data-s');
+        rpc('attendance_set', { p_code:servant().code, p_class:MEM.cls, p_entry:MEM.entry, p_id:st, p_day:day, p_status:s })
+          .then(function(ok){
+            if(ok !== true){ toast('ماحصلش الحفظ'); return; }
+            MEM.data.attendance = MEM.data.attendance || [];
+            MEM.data.attendance = MEM.data.attendance.filter(function(a){ return !(a.sid===st && String(a.day).slice(0,10)===day); });
+            MEM.data.attendance.push({ sid:st, day:day, status:s });
+            paintRows();
+          }).catch(function(){ toast('مش قادر أوصل للسيرفر'); });
+      };
+    });
+  }
+  paintRows();
+  $('#att-day').onchange = function(e){ MEM.attDay = e.target.value; paintAttendance(p); };
+}
+
+/* ---------- الافتقاد ---------- */
+function paintFollow(p){
+  var list = MEM.data.students || [];
+  var week = MEM.followWeek || todayISO();
+  MEM.followWeek = week;
+  var fups = (MEM.data.followups||[]).slice().sort(function(a,b){ return String(b.week).localeCompare(String(a.week)); });
+  p.innerHTML =
+    '<div class="row" style="margin-bottom:10px"><label class="muted">أسبوع الافتقاد</label>' +
+      '<input type="date" id="f-week" value="' + week + '" style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit"></div>' +
+    (list.length ? '<table class="t"><thead><tr><th>الاسم</th><th>ملاحظة الافتقاد</th><th></th></tr></thead><tbody id="fb"></tbody></table>'
+                 : '<div class="card empty">مفيش مخدومين</div>') +
+    '<h2 style="margin:18px 0 8px">آخر الافتقادات</h2>' +
+    (fups.length ? '<table class="t"><thead><tr><th>التاريخ</th><th>الاسم</th><th>الملاحظة</th><th>الخادم</th></tr></thead><tbody>' +
+      fups.slice(0,40).map(function(f){
+        var st = list.filter(function(x){ return x.id===f.sid; })[0];
+        return '<tr><td dir="ltr" style="text-align:right">' + esc(fmtDate(f.week)) + '</td><td>' + esc(st?st.name:'—') + '</td>' +
+          '<td>' + esc(f.note||'—') + '</td><td class="muted">' + esc(f.by||'') + '</td></tr>';
+      }).join('') + '</tbody></table>'
+      : '<div class="card empty">لسه مفيش افتقاد مسجل</div>');
+  if(!list.length) return;
+  $('#fb').innerHTML = list.map(function(st){
+    return '<tr><td><b>' + esc(st.name) + '</b></td>' +
+      '<td><input data-id="' + st.id + '" placeholder="اتصلنا / زارنا / محتاج متابعة…" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:9px;font-family:inherit"></td>' +
+      '<td><button class="btn small" data-save="' + st.id + '">حفظ</button></td></tr>';
+  }).join('');
+  $$('#fb button[data-save]').forEach(function(b){
+    b.onclick = function(){
+      var id = b.getAttribute('data-save');
+      var inp = $('#fb input[data-id="' + id + '"]');
+      if(!inp.value.trim()){ toast('اكتب الملاحظة الأول'); return; }
+      rpc('followup_add', { p_code:servant().code, p_class:MEM.cls, p_entry:MEM.entry, p_id:id, p_week:week, p_note:inp.value.trim(), p_status:'ok' })
+        .then(function(ok){
+          if(ok !== true){ toast('ماحصلش الحفظ'); return; }
+          toast('اتحفظ'); MEM.data = null; loadClass();
+        }).catch(function(){ toast('مش قادر أوصل للسيرفر'); });
+    };
+  });
+  $('#f-week').onchange = function(e){ MEM.followWeek = e.target.value; paintFollow(p); };
+}
+
+/* ---------- المتابعة الأسبوعية ---------- */
+function lastFriday(){
+  var d = new Date();
+  while(d.getDay() !== 5) d.setDate(d.getDate() - 1);
+  return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+}
+function weeklyMap(){
+  var m = {};
+  (MEM.data.weekly||[]).forEach(function(w){
+    m[w.sid] = m[w.sid] || {};
+    m[w.sid][String(w.day).slice(0,10)] = w;
+  });
+  return m;
+}
+function paintWeekly(p){
+  var list = MEM.data.students || [];
+  var day = MEM.weekDay || lastFriday();
+  MEM.weekDay = day;
+  if(!list.length){ p.innerHTML = '<div class="card empty">مفيش مخدومين</div>'; return; }
+  p.innerHTML =
+    '<div class="banner blue"><span>📅</span><div>كل جمعة بتعلّم: حضّر القداس، لبس التونية، خدم. النسب في لوحة الشرف بتتحسب من دي.</div></div>' +
+    '<div class="row" style="margin-bottom:10px"><label class="muted">جمعة</label>' +
+      '<input type="date" id="wk-day" value="' + day + '" style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit">' +
+      '<span class="muted" id="wk-sum"></span></div>' +
+    '<table class="t"><thead><tr><th>الاسم</th><th>القداس</th><th>التونية</th><th>الخدمة</th></tr></thead><tbody id="wkb"></tbody></table>';
+  function rows(){
+    var mm = weeklyMap();
+    $('#wkb').innerHTML = list.map(function(st){
+      var w = (mm[st.id]||{})[day] || {};
+      function pill(f, label){
+        var on = !!w[f];
+        return '<button class="pill ' + (on ? 'p' : '') + '" data-f="' + f + '" data-id="' + st.id + '">' + label + (on ? ' ✓' : '') + '</button>';
+      }
+      return '<tr><td><b>' + esc(st.name) + '</b></td><td>' + pill('m','قداس') + '</td><td>' + pill('t','تونية') + '</td><td>' + pill('s','خدمة') + '</td></tr>';
+    }).join('');
+    var c = {m:0,t:0,s:0};
+    list.forEach(function(st){ var w=(mm[st.id]||{})[day]; if(w){ if(w.m)c.m++; if(w.t)c.t++; if(w.s)c.s++; } });
+    $('#wk-sum').textContent = 'قداس ' + ar(c.m) + ' — تونية ' + ar(c.t) + ' — خدمة ' + ar(c.s);
+    $$('#wkb button[data-f]').forEach(function(b){
+      b.onclick = function(){
+        var id = b.getAttribute('data-id'), f = b.getAttribute('data-f');
+        var cur = ((weeklyMap()[id]||{})[day]||{})[f];
+        var old = (weeklyMap()[id]||{})[day] || {};
+        rpc('weekly_set', { p_code:servant().code, p_class:MEM.cls, p_entry:MEM.entry, p_id:id, p_day:day, p_field:f, p_val:!cur })
+          .then(function(ok){
+            if(ok !== true){ toast('ماحصلش الحفظ'); return; }
+            MEM.data.weekly = (MEM.data.weekly||[]).filter(function(w){ return !(w.sid===id && String(w.day).slice(0,10)===day); });
+            MEM.data.weekly.push({ sid:id, day:day, m: f==='m' ? !cur : !!old.m, t: f==='t' ? !cur : !!old.t, s: f==='s' ? !cur : !!old.s });
+            rows();
+          }).catch(function(){ toast('مش قادر أوصل للسيرفر'); });
+      };
+    });
+  }
+  rows();
+  $('#wk-day').onchange = function(e){ MEM.weekDay = e.target.value; paintWeekly(p); };
+}
+
+/* ---------- لوحة الشرف ---------- */
+function paintHonor(p){
+  var list = (MEM.data.students||[]).slice();
+  list.sort(function(a,b){
+    return (Number(b.points)||0) - (Number(a.points)||0) ||
+           (Number(b.mass_pct)||0) - (Number(a.mass_pct)||0) ||
+           (Number(b.tonia_pct)||0) - (Number(a.tonia_pct)||0);
+  });
+  if(!list.length){ p.innerHTML = '<div class="card empty">مفيش مخدومين</div>'; return; }
+  p.innerHTML = '<div class="banner blue"><span>🏆</span><div>الترتيب بالنقاط، وبعدها نسبة القداس والتونية. النسب بتتعدل من «تعديل النقاط»، أو تتحدّث أوتوماتيك من المتابعة الأسبوعية.</div></div>' +
+    '<div class="row" style="margin-bottom:10px"><button class="btn small" id="h-refresh">احسب النسب من المتابعة الأسبوعية</button></div>' +
+    '<div class="podium">' + list.map(function(st, i){
+      return '<div class="rankrow">' +
+        '<div class="n' + (i===0?' g1':'') + '">' + ar(i+1) + '</div>' +
+        '<div class="nm">' + esc(st.name) +
+          '<div class="sub">قداس ' + ar(st.mass_pct||0) + '% · تونية ' + ar(st.tonia_pct||0) + '% · خدمة ' + ar(st.service_pct||0) + '%</div></div>' +
+        '<div class="sc">' + ar(st.points||0) + ' نقطة</div>' +
+        '<button class="btn small ghost" data-p="' + st.id + '">تعديل النقاط</button></div>';
+    }).join('') + '</div>';
+  var rf = $('#h-refresh');
+  if(rf) rf.onclick = function(){
+    withEdit(function(){
+      var yr = new Date().getFullYear();
+      rpc('weekly_refresh', { p_code:servant().code, p_class:MEM.cls, p_edit:MEM.edit, p_from:(yr+'-01-01'), p_to:(yr+'-12-31') })
+        .then(function(res){
+          if(!res || !res.ok){ toast((res&&res.error)||'ماحصلش'); return; }
+          toast('اتحسبت نسب ' + ar(res.students) + ' مخدوم'); MEM.data = null; loadClass();
+        }).catch(function(){ toast('مش قادر أوصل للسيرفر'); });
+    });
+  };
+  $$('#pane button[data-p]').forEach(function(b){
+    b.onclick = function(){
+      var st = list.filter(function(x){ return x.id === b.getAttribute('data-p'); })[0];
+      withEdit(function(){ pointsForm(st); });
+    };
+  });
+}
+function pointsForm(st){
+  modal('<h2>نقاط ' + esc(st.name) + '</h2>' +
+    '<div class="kv" style="margin-top:10px">' +
+      '<div><span>النقاط</span><input id="p-points" type="number" step="0.5" value="' + esc(st.points||0) + '"></div>' +
+      '<div><span>القداس %</span><input id="p-mass" type="number" step="1" value="' + esc(st.mass_pct||0) + '"></div>' +
+      '<div><span>التونية %</span><input id="p-tonia" type="number" step="1" value="' + esc(st.tonia_pct||0) + '"></div>' +
+      '<div><span>الخدمة %</span><input id="p-service" type="number" step="1" value="' + esc(st.service_pct||0) + '"></div>' +
+    '</div>' +
+    '<div class="row" style="margin-top:14px"><button class="btn primary" id="p-save">حفظ</button>' +
+    '<button class="btn ghost" onclick="closeModal()">إلغاء</button></div>');
+  $('#p-save').onclick = function(){
+    var obj = { id: st.id, name: st.name, points: $('#p-points').value, mass_pct: $('#p-mass').value,
+      tonia_pct: $('#p-tonia').value, service_pct: $('#p-service').value };
+    var btn = $('#p-save'); btn.disabled = true; btn.textContent = 'بيحفظ…';
+    rpc('student_save', { p_code:servant().code, p_class:MEM.cls, p_edit:MEM.edit, p_student:obj }).then(function(res){
+      btn.disabled = false; btn.textContent = 'حفظ';
+      if(!res || !res.ok){ toast('ماحصلش الحفظ'); return; }
+      toast('اتحفظ'); closeModal(); MEM.data = null; loadClass();
+    }).catch(function(){ btn.disabled = false; btn.textContent = 'حفظ'; toast('مش قادر أوصل للسيرفر'); });
+  };
+}
+
+/* ---------- استيراد وتصدير ---------- */
+function csvEsc(v){ return '"' + String(v==null?'':v).replace(/"/g,'""') + '"'; }
+function download(name, text, mime){
+  var blob = new Blob([text], { type: mime || 'text/csv;charset=utf-8;' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url; a.download = name; a.style.display='none';
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(url); if(a.parentNode) a.parentNode.removeChild(a); }, 2000);
+}
+function exportStudents(){
+  var cols = [['name','الاسم'],['birth','تاريخ الميلاد'],['school_year','السنة الدراسية'],['address','العنوان'],
+    ['phone','تليفون الولد'],['phone_father','تليفون الأب'],['phone_mother','تليفون الأم'],
+    ['job_father','وظيفة الأب'],['job_mother','وظيفة الأم'],['siblings','الأخوات'],['siblings_births','ميلاد الأخوات'],
+    ['confessor','أب اعتراف الولد'],['confessor_father','أب اعتراف الأب'],['confessor_mother','أب اعتراف الأم'],
+    ['notes','ملاحظات'],['points','النقاط'],['mass_pct','القداس %'],['tonia_pct','التونية %'],['service_pct','الخدمة %']];
+  var rows = [cols.map(function(c){ return c[1]; })];
+  (MEM.data.students||[]).forEach(function(st){
+    rows.push(cols.map(function(c){ return c[0]==='birth' ? fmtDate(st.birth) : (st[c[0]]==null?'':st[c[0]]); }));
+  });
+  download('مخدومين-' + classInfo(MEM.cls).name + '-' + todayISO() + '.csv', '\ufeff' + rows.map(function(r){ return r.map(csvEsc).join(','); }).join('\r\n'));
+}
+function exportAttendance(){
+  var rows = [['الاسم','اليوم','الحالة']];
+  var names = {};
+  (MEM.data.students||[]).forEach(function(st){ names[st.id] = st.name; });
+  (MEM.data.attendance||[]).slice().sort(function(a,b){ return String(a.day).localeCompare(String(b.day)); }).forEach(function(a){
+    rows.push([names[a.sid]||'', String(a.day).slice(0,10), a.status==='present'?'حاضر':a.status==='absent'?'غايب':'بعذر']);
+  });
+  download('حضور-' + classInfo(MEM.cls).name + '-' + todayISO() + '.csv', '\ufeff' + rows.map(function(r){ return r.map(csvEsc).join(','); }).join('\r\n'));
+}
+function normDate(v){
+  if(v == null || v === '') return '';
+  if(typeof v === 'number'){
+    var d = new Date(Math.round((v - 25569) * 86400 * 1000));
+    if(isNaN(d)) return '';
+    return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+  }
+  var s = String(v).trim();
+  var m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if(m) return m[1]+'-'+p2(+m[2])+'-'+p2(+m[3]);
+  m = s.match(/^(\d{1,2})\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*(\d{4})/);
+  if(m) return m[3]+'-'+p2(+m[2])+'-'+p2(+m[1]);
+  return '';
+}
+var IMPORT_HEAD = {
+  'الاسم رباعي':'name','الاسم':'name','تاريخ الميلاد':'birth','السنة الدراسية':'school_year','العنوان':'address',
+  'تليفون الولد':'phone','تليفون الأب':'phone_father','تليفون الأم':'phone_mother',
+  'وظيفة الأب':'job_father','وظيفة الأم':'job_mother','الأخوات':'siblings','تواريخ ميلاد الأخوات':'siblings_births',
+  'أب اعتراف الولد':'confessor','أب اعتراف الأب':'confessor_father','أب اعتراف الأم':'confessor_mother','ملاحظات':'notes',
+  'المركز':'rank','النقاط':'points','القداس %':'mass_pct','التونية %':'tonia_pct','الخدمة %':'service_pct'
+};
+function paintIO(p){
+  p.innerHTML =
+    '<div class="grid g2">' +
+      '<div class="card"><h2>استيراد من إكسل</h2>' +
+        '<p class="lead">ارفع ملف .xlsx أو .csv. البيانات بتتعرض قبل الحفظ، ومش بيتحفظ حاجة غير لما توافق.</p>' +
+        '<input type="file" id="imp-file" accept=".xlsx,.xls,.csv" style="width:100%">' +
+        '<div id="imp-prev" style="margin-top:12px"></div></div>' +
+      '<div class="card"><h2>تصدير</h2>' +
+        '<p class="lead">بيتفتح في إكسل على الموبايل أو الكمبيوتر.</p>' +
+        '<div class="row"><button class="btn" id="ex-students">تصدير المخدومين (CSV)</button>' +
+        '<button class="btn" id="ex-att">تصدير الحضور (CSV)</button></div>' +
+        '<div class="muted" style="margin-top:10px">التصدير بيشمل كل بيانات المخدومين والنقاط.</div></div>' +
+    '</div>';
+  $('#ex-students').onclick = exportStudents;
+  $('#ex-att').onclick = exportAttendance;
+  $('#imp-file').onchange = handleImport;
+}
+
+function handleImport(e){
+  var f = e.target.files && e.target.files[0];
+  if(!f) return;
+  var box = $('#imp-prev');
+  box.innerHTML = '<div class="muted">بيقرا الملف…</div>';
+  var rd = new FileReader();
+  rd.onload = function(ev){
+    try{
+      var wb = XLSX.read(new Uint8Array(ev.target.result), { type:'array' });
+      var students = [], points = {}, warns = [];
+      wb.SheetNames.forEach(function(sn){
+        var rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header:1, raw:true, defval:'' });
+        if(!rows.length) return;
+        var head = rows[0].map(function(h){ return String(h||'').trim(); });
+        var map = {}, isPoints = false;
+        head.forEach(function(h, i){
+          var k = IMPORT_HEAD[h];
+          if(k){ map[k] = i; }
+          if(k === 'points' || k === 'rank') isPoints = true;
+        });
+        if(!map.name) return;
+        for(var r=1; r<rows.length; r++){
+          var row = rows[r];
+          var obj = {};
+          Object.keys(map).forEach(function(k){ obj[k] = row[map[k]]; });
+          var name = String(obj.name||'').trim();
+          if(!name) continue;
+          if(isPoints){
+            var key = name.replace(/\s+/g,' ');
+            points[key] = { rank: obj.rank, points: obj.points, mass_pct: obj.mass_pct, tonia_pct: obj.tonia_pct, service_pct: obj.service_pct };
+            continue;
+          }
+          var rec = { name:name };
+          ['school_year','address','phone','phone_father','phone_mother','job_father','job_mother',
+           'siblings','siblings_births','confessor','confessor_father','confessor_mother','notes'].forEach(function(k){
+            var v = obj[k]; if(v != null && String(v).trim() !== '-' && String(v).trim() !== '') rec[k] = String(v).trim();
+          });
+          var b = normDate(obj.birth);
+          if(b){
+            var yr = +b.slice(0,4);
+            var nowY = new Date().getFullYear();
+            if(yr < 1990 || yr > nowY - 2){ warns.push('تاريخ ميلاد مش منطقي: ' + name + ' — ' + b + ' (هيتساب فاضي)'); }
+            else rec.birth = b;
+          } else if(String(obj.birth||'').trim() && String(obj.birth).trim() !== '-'){
+            warns.push('تاريخ ميلاد مش مقروء: ' + name + ' — ' + String(obj.birth).slice(0,20));
+          }
+          students.push(rec);
+        }
+      });
+      students.forEach(function(st){
+        var k = st.name.replace(/\s+/g,' ');
+        if(points[k]){
+          var p = points[k];
+          if(p.rank !== '' && p.rank != null) st.rank = String(p.rank);
+          if(p.points !== '' && p.points != null) st.points = String(p.points);
+          if(p.mass_pct !== '' && p.mass_pct != null) st.mass_pct = String(p.mass_pct);
+          if(p.tonia_pct !== '' && p.tonia_pct != null) st.tonia_pct = String(p.tonia_pct);
+          if(p.service_pct !== '' && p.service_pct != null) st.service_pct = String(p.service_pct);
+        }
+      });
+      if(!students.length){ box.innerHTML = '<div class="banner wine">مفيش صفوف فيها أسماء في الملف.</div>'; return; }
+      window.__imp = students;
+      box.innerHTML =
+        '<div class="banner green"><span>✓</span><div>اتقري <b>' + ar(students.length) + '</b> مخدوم. راجعهم قبل الحفظ.</div></div>' +
+        (warns.length ? '<div class="banner wine"><span>⚠️</span><div>' + warns.map(esc).join('<br>') + '</div></div>' : '') +
+        '<div style="max-height:260px;overflow:auto"><table class="t"><thead><tr><th>الاسم</th><th>الميلاد</th><th>السنة</th><th>نقاط</th></tr></thead><tbody>' +
+        students.map(function(st){
+          return '<tr><td>' + esc(st.name) + '</td><td dir="ltr" style="text-align:right">' + esc(st.birth||'—') + '</td>' +
+            '<td>' + esc(st.school_year||'—') + '</td><td>' + esc(st.points||'—') + '</td></tr>';
+        }).join('') + '</tbody></table></div>' +
+        '<button class="btn primary" id="imp-go" style="margin-top:12px;width:100%">حفظ في الفصل</button>';
+      $('#imp-go').onclick = function(){
+        var btn = $('#imp-go'); btn.disabled = true; btn.textContent = 'بيحفظ…';
+        rpc('import_students', { p_code:servant().code, p_class:MEM.cls, p_edit:MEM.edit, p_rows:window.__imp })
+          .then(function(res){
+            btn.disabled = false; btn.textContent = 'حفظ في الفصل';
+            if(!res || !res.ok){ toast((res&&res.error)||'ماحصلش الحفظ'); return; }
+            toast('تم: جديد ' + ar(res.added) + ' — متحدّث ' + ar(res.updated));
+            MEM.data = null; loadClass();
+          }).catch(function(){ btn.disabled = false; btn.textContent = 'حفظ في الفصل'; toast('مش قادر أوصل للسيرفر'); });
+      };
+    }catch(err){
+      box.innerHTML = '<div class="banner wine">الملف مش مقروء. جرّب تحفظه من إكسل بصيغة xlsx تاني.</div>';
+    }
+  };
+  rd.readAsArrayBuffer(f);
+}
+
+/* ================= الأدمن ================= */
+function renderAdmin(){
+  var app = $('#app');
+  var pass = adminPass();
+  if(!pass){
+    rpc('admin_ready').then(function(ready){
+      app.innerHTML = '<h1>صفحة الأدمن</h1>' +
+        (ready ? '<p class="lead">اكتب باسورد الأدمن.</p>' : '<div class="banner blue"><span>🔑</span><div><b>أول مرة:</b> اختار باسورد الأدمن. خليه ٦ حروف على الأقل، ومتقولهوش لحد.</div></div>') +
+        '<div class="card" style="max-width:420px">' +
+          '<form id="f-adm" novalidate>' +
+            (ready ? '' : '<div class="field" id="a-old"><label>باسورد قديم (سيبها فاضية أول مرة)</label><input id="ad-old" type="password"></div>') +
+            '<div class="field" id="a-pass"><label>' + (ready ? 'باسورد الأدمن' : 'الباسورد الجديد') + '</label><input id="ad-pass" type="password" autocomplete="off"><div class="errmsg">الباسورد غلط</div></div>' +
+            '<button class="btn primary" type="submit" style="width:100%">' + (ready ? 'دخول' : 'تعيين وحفظ') + '</button>' +
+          '</form></div>';
+      $('#f-adm').onsubmit = function(e){
+        e.preventDefault();
+        var v = $('#ad-pass').value;
+        var btn = e.target.querySelector('button'); btn.disabled = true; btn.textContent = 'بيتأكد…';
+        var call = ready
+          ? rpc('admin_login', { p_pass:v })
+          : rpc('admin_set_password', { p_old:'', p_new:v });
+        call.then(function(ok){
+          btn.disabled = false; btn.textContent = ready ? 'دخول' : 'تعيين وحفظ';
+          if(ok !== true){ $('#a-pass').classList.add('err'); return; }
+          sessionStorage.setItem(K_ADMIN, v); render();
+        }).catch(function(){ btn.disabled = false; btn.textContent = 'دخول'; toast('مش قادر أوصل للسيرفر'); });
+      };
+    }).catch(function(){ app.innerHTML = '<div class="card empty">مش قادر أوصل للسيرفر</div>'; });
+    return;
+  }
+  app.innerHTML = '<h1>صفحة الأدمن</h1><div class="muted">بيحمّل…</div>';
+  rpc('admin_data', { p_admin:pass }).then(function(d){
+    if(!d){ sessionStorage.removeItem(K_ADMIN); renderAdmin(); return; }
+    MEM.admin = d;
+    paintAdmin(d);
+  }).catch(function(){ app.innerHTML = '<div class="card empty">مش قادر أوصل للسيرفر</div>'; });
+}
+
+function paintAdmin(d){
+  var app = $('#app');
+  var c = d.counts || {};
+  app.innerHTML =
+    '<div class="row between"><h1 style="margin:0">صفحة الأدمن</h1>' +
+      '<button class="btn small ghost" id="adm-out">خروج من الأدمن</button></div>' +
+    '<div class="grid g4" style="margin-top:12px">' +
+      '<div class="stat"><b>' + ar(c.servants||0) + '</b><span>خادم مسجّل</span></div>' +
+      '<div class="stat"><b>' + ar(c.students||0) + '</b><span>مخدوم</span></div>' +
+      '<div class="stat"><b>' + ar(c.attendance||0) + '</b><span>حضور مسجّل</span></div>' +
+      '<div class="stat"><b>' + ar(c.followups||0) + '</b><span>افتقاد</span></div>' +
+    '</div>' +
+    '<h2 style="margin:20px 0 8px">الخدام</h2>' +
+    '<table class="t"><thead><tr><th>الاسم</th><th>الكود</th><th>الفصل</th><th>التليفون</th><th>آخر دخول</th><th></th></tr></thead><tbody id="svb"></tbody></table>' +
+    '<h2 style="margin:20px 0 8px">باسوردات الفصول</h2>' +
+    '<div class="grid g2" id="pwb"></div>' +
+    '<h2 style="margin:20px 0 8px">أدوات</h2>' +
+    '<div class="row"><button class="btn" id="adm-backup">نسخة احتياطية (ملف)</button>' +
+    '<button class="btn" id="adm-report">تقرير الشهر للطباعة</button></div>' +
+    '<h2 style="margin:20px 0 8px">سجل النشاط</h2>' +
+    '<div style="max-height:360px;overflow:auto"><table class="t"><thead><tr><th>الوقت</th><th>مين</th><th>عمل إيه</th><th>تفاصيل</th></tr></thead><tbody>' +
+      (d.activity||[]).map(function(a){
+        return '<tr><td dir="ltr" style="text-align:right;white-space:nowrap">' + esc(fmtDT(a.at)) + '</td><td>' + esc(a.actor) + '</td>' +
+          '<td>' + esc(a.action) + '</td><td class="muted">' + esc(a.detail||'') + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+
+  $('#adm-out').onclick = function(){ sessionStorage.removeItem(K_ADMIN); renderAdmin(); };
+
+  $('#svb').innerHTML = (d.servants||[]).map(function(s){
+    return '<tr><td><b>' + esc(s.name) + '</b>' + (s.blocked ? ' <span class="chip wine">محظور</span>' : '') + '</td>' +
+      '<td><code>' + esc(s.code) + '</code></td><td>' + esc(classInfo(s.class_code).name) + '</td>' +
+      '<td dir="ltr" style="text-align:right">' + esc(s.phone||'—') + '</td>' +
+      '<td dir="ltr" style="text-align:right;white-space:nowrap">' + esc(fmtDT(s.last_login)) + '</td>' +
+      '<td><button class="btn small ' + (s.blocked?'wine':'ghost') + '" data-b="' + s.id + '" data-v="' + (s.blocked?0:1) + '">' +
+        (s.blocked ? 'فك الحظر' : 'حظر') + '</button></td></tr>';
+  }).join('');
+  $$('#svb button[data-b]').forEach(function(b){
+    b.onclick = function(){
+      var id = b.getAttribute('data-b'), block = b.getAttribute('data-v') === '1';
+      if(block && !confirm('تحظر الخادم؟ مش هيقدر يدخل الموقع.')) return;
+      rpc('admin_block', { p_admin:adminPass(), p_id:id, p_blocked:block }).then(function(ok){
+        if(ok === true){ toast(block?'اتحظر':'اتفك الحظر'); renderAdmin(); } else toast('ماحصلش');
+      });
+    };
+  });
+
+  $('#pwb').innerHTML = CFG.classes.map(function(cl){
+    var row = (d.classes||[]).filter(function(x){ return x.code === cl.code; })[0] || {};
+    return '<div class="card"><b>' + cl.icon + ' ' + esc(cl.name) + '</b>' +
+      (row.ready ? ' <span class="chip green">جاهز</span>' : ' <span class="chip wine">لسه مقفول</span>') +
+      '<div class="field" style="margin-top:10px"><label>باسورد الدخول</label><input type="text" data-c="' + cl.code + '" data-k="entry" placeholder="باسورد الفصل"></div>' +
+      '<div class="field"><label>باسورد الإضافة والتعديل</label><input type="text" data-c="' + cl.code + '" data-k="edit" placeholder="باسورد التعديل"></div>' +
+      '<button class="btn small primary" data-set="' + cl.code + '">حفظ باسوردات الفصل</button></div>';
+  }).join('');
+  $$('#pwb button[data-set]').forEach(function(b){
+    b.onclick = function(){
+      var code = b.getAttribute('data-set');
+      var en = $('input[data-c="' + code + '"][data-k="entry"]').value;
+      var ed = $('input[data-c="' + code + '"][data-k="edit"]').value;
+      if(en.length < 4 || ed.length < 4){ toast('الباسورد ٤ حروف على الأقل'); return; }
+      rpc('class_set_passwords', { p_admin:adminPass(), p_class:code, p_entry:en, p_edit:ed }).then(function(ok){
+        if(ok === true){ toast('اتحفظ'); renderAdmin(); } else toast('ماحصلش');
+      });
+    };
+  });
+
+  $('#adm-backup').onclick = function(){
+    rpc('admin_backup', { p_admin:adminPass() }).then(function(dump){
+      if(!dump){ toast('ماحصلش'); return; }
+      download('نسخة-خدمة-ابتدائي-' + todayISO() + '.json', JSON.stringify(dump, null, 2), 'application/json');
+      toast('النسخة اتنزّلت');
+    });
+  };
+  $('#adm-report').onclick = function(){ printReport(d); };
+}
+
+function printReport(d){
+  var from = prompt('تقرير من تاريخ (سنة-شهر-يوم)', todayISO().slice(0,8) + '01');
+  if(!from) return;
+  var to = prompt('لحد تاريخ', todayISO());
+  if(!to) return;
+  rpc('admin_report', { p_admin:adminPass(), p_from:from, p_to:to }).then(function(rep){
+    if(!rep){ toast('ماحصلش'); return; }
+    var w = window.open('', '_blank');
+    if(!w){ toast('المتصفح منع فتح صفحة الطباعة'); return; }
+    var html = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير خدمة ابتدائي</title>' +
+      '<style>body{font-family:Tahoma,sans-serif;padding:24px;color:#2b2620}h1{font-size:20px}table{width:100%;border-collapse:collapse;margin:12px 0}' +
+      'th,td{border:1px solid #ddd;padding:7px;text-align:right;font-size:13px}th{background:#f5f1e6}h2{font-size:16px;margin-top:18px}</style></head><body>' +
+      '<h1>خدمة ابتدائي — كنيسة العذراء مريم ببرك الخيام</h1>' +
+      '<div>تقرير من ' + esc(from) + ' إلى ' + esc(to) + ' — اتعمل ' + esc(fmtDT(new Date().toISOString())) + '</div>' +
+      '<h2>ملخص الفصول</h2><table><tr><th>الفصل</th><th>مخدومين</th><th>حضور</th><th>غياب</th><th>بعذر</th><th>نسبة الحضور</th></tr>' +
+      (rep.classes||[]).map(function(c){
+        var tot = (+c.present||0)+(+c.absent||0)+(+c.excused||0);
+        return '<tr><td>' + esc(classInfo(c.class_code).name) + '</td><td>' + ar(c.students) + '</td><td>' + ar(c.present) + '</td>' +
+          '<td>' + ar(c.absent) + '</td><td>' + ar(c.excused) + '</td><td>' + (tot ? Math.round(c.present*100/tot) : 0) + '%</td></tr>';
+      }).join('') + '</table>' +
+      '<h2>أكتر غياب</h2><table><tr><th>الاسم</th><th>الفصل</th><th>غياب</th></tr>' +
+      (rep.absentees||[]).map(function(a){
+        return '<tr><td>' + esc(a.name) + '</td><td>' + esc(classInfo(a.class_code).name) + '</td><td>' + ar(a.absent) + '</td></tr>';
+      }).join('') + '</table>' +
+      '<script>window.onload=function(){window.print()}<\/script></body></html>';
+    w.document.write(html); w.document.close();
+  });
+}
+
+/* ================= دليل الاستخدام ================= */
+function renderGuide(){
+  $('#app').innerHTML =
+    '<h1>دليل الاستخدام</h1>' +
+    '<div class="card" style="margin-bottom:12px"><h2>للخادم</h2>' +
+      '<ol><li>افتح اللينك، وسجّل باسمك ورقمك والفصل اللي بتخدم فيه.</li>' +
+      '<li>هيظهرلك كود من ٦ حروف — صوره، هو مفتاحك من أي جهاز.</li>' +
+      '<li>اختار فصلك، واكتب باسورد الفصل (من أمين الفصل أو الأدمن).</li>' +
+      '<li>جوه الفصل: المخدومين، الحضور والغياب، الافتقاد، لوحة الشرف، والاستيراد والتصدير.</li>' +
+      '<li>الإضافة والتعديل بيطلبوا باسورد تانية — باسورد التعديل.</li></ol></div>' +
+    '<div class="card" style="margin-bottom:12px"><h2>الحضور والغياب</h2>' +
+      '<p>اختار اليوم، ودوس حاضر/غايب/بعذر قدام كل اسم. الموقع بيحفظ أول ما تدوس. لو حد غاب مرتين ورا بعض، بيظهرلك تنبيه فوق.</p></div>' +
+    '<div class="card" style="margin-bottom:12px"><h2>الافتقاد</h2>' +
+      '<p>اختار أسبوع، واكتب ملاحظة قدام كل مخدوم (اتصلنا، زارنا، محتاج متابعة…)، ودوس حفظ.</p></div>' +
+    '<div class="card" style="margin-bottom:12px"><h2>لوحة الشرف</h2>' +
+      '<p>الترتيب بالنقاط، وبعدها نسبة القداس والتونية. النقاط والنسب بتتعدل من «تعديل النقاط» (محتاجة باسورد التعديل).</p></div>' +
+    '<div class="card" style="margin-bottom:12px"><h2>الاستيراد من إكسل</h2>' +
+      '<p>ارفع ملف xlsx فيه شيت بأسماء المخدومين (وأعمدة زي تاريخ الميلاد والتليفونات)، وشيت تاني للنقاط لو موجود. الموقع بيعرض اللي اتقرا قبل الحفظ، وبيحذّرك من التواريخ الغلط.</p></div>' +
+    '<div class="card"><h2>للأدمن</h2>' +
+      '<p>صفحة الأدمن فيها: الخدام وكوداتهم، مين دخل وامتى، حظر وفك حظر، باسوردات الفصول، سجل النشاط، نسخة احتياطية، وتقرير شهري للطباعة.</p></div>';
+}
+
+/* ================= بداية ================= */
+render();
+</script>
+</body>
+</html>
