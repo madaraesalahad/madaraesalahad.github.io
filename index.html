@@ -468,7 +468,7 @@ function bdayHTML(l){
   return '<h2 class="sec">مواليد الأسبوع 🎂</h2><div class="grid g3">' + l.map(function(x){
     var when = x.in_days === 0 ? 'النهارده' : 'بعد ' + ar(x.in_days) + ' يوم';
     return '<div class="card" style="padding:14px 16px"><b>' + esc(x.name) + '</b>' +
-      '<div class="muted" style="margin-top:5px">' + esc(when) + ' — ' + esc(fmtDate(x.birth).slice(0,5)) + '</div></div>';
+      '<div class="muted" style="margin-top:5px">' + esc(when) + ' — ' + esc(String(x.birth).slice(8,10) + '/' + String(x.birth).slice(5,7)) + '</div></div>';
   }).join('') + '</div>';
 }
 function renderHome(){
