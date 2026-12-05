@@ -983,6 +983,60 @@ function folPanel(sid, day, name){
       }).catch(function(){ toast('مش قادر أوصل للسيرفر'); });
   };
 }
+function folMap(){
+  var m = {};
+  (MEM.fol || []).forEach(function(f){
+    m[f.sid] = m[f.sid] || {};
+    m[f.sid][String(f.day).slice(0,10)] = f;
+  });
+  return m;
+}
+function folLoad(ym, cb){
+  var y2 = +ym.slice(0,4), m2 = +ym.slice(5,7), lastD = new Date(y2, m2, 0).getDate();
+  rpc('followup_month', { p_code:servant().code, p_class:MEM.cls, p_entry:MEM.entry, p_from:(ym + '-01'), p_to:(ym + '-' + p2(lastD)) })
+    .then(function(res){ MEM.fol = res || []; MEM.folLoaded = ym; if(cb) cb(); })
+    .catch(function(){ MEM.fol = []; MEM.folLoaded = ym; if(cb) cb(); });
+}
+function folPanel(sid, day, name){
+  var cur = (folMap()[sid] || {})[day] || {};
+  var kind = cur.kind || '';
+  modal('<h2>' + esc(name) + '</h2>' +
+    '<p class="lead" style="margin-top:6px">' + friLabel(day) + '</p>' +
+    '<div class="row" style="margin-top:12px;gap:8px">' +
+      '<button class="pill" data-k="phone">افتقاد تليفوني</button>' +
+      '<button class="pill" data-k="home">افتقاد منزلي</button>' +
+    '</div>' +
+    '<textarea id="fp-note" placeholder="مثال: غير متاح" style="width:100%;margin-top:12px;min-height:74px;padding:10px;border:1px solid var(--line);border-radius:10px;font-family:inherit;font-size:14px;resize:vertical"></textarea>' +
+    '<div class="row" style="margin-top:14px;gap:8px">' +
+      '<button class="btn" id="fp-save">حفظ</button>' +
+      '<button class="btn ghost" id="fp-cancel">إلغاء</button>' +
+    '</div>');
+  var ta = document.querySelector('#fp-note');
+  if(ta) ta.value = cur.note || '';
+  var ks = document.querySelectorAll('#modalbox .pill[data-k]');
+  function paintKinds(){
+    for(var j = 0; j < ks.length; j++){ ks[j].classList.toggle('p', ks[j].getAttribute('data-k') === kind); }
+  }
+  paintKinds();
+  for(var i = 0; i < ks.length; i++){
+    ks[i].onclick = function(){
+      var k = this.getAttribute('data-k');
+      kind = (kind === k) ? '' : k;
+      paintKinds();
+    };
+  }
+  var cs = document.querySelector('#fp-cancel');
+  if(cs) cs.onclick = function(){ closeModal(); };
+  var sv = document.querySelector('#fp-save');
+  if(sv) sv.onclick = function(){
+    var note = ta ? ta.value.trim() : '';
+    rpc('followup_set', { p_code:servant().code, p_class:MEM.cls, p_entry:MEM.entry, p_id:sid, p_week:day, p_kind:kind, p_note:note })
+      .then(function(ok){
+        if(ok !== true){ toast('ماحصلش الحفظ'); return; }
+        closeModal(); MEM.folLoaded = null; paintFollow(document.querySelector('#pane'));
+      }).catch(function(){ toast('مش قادر أوصل للسيرفر'); });
+  };
+}
 function paintFollow(p){
   var list = MEM.data.students || [];
   if(!list.length){ p.innerHTML = '<div class="card empty">مفيش مخدومين</div>'; return; }
@@ -994,11 +1048,11 @@ function paintFollow(p){
   var sbS = 'background:#f8f4e9;padding:5px 2px;font-size:9.5px;font-weight:700;color:#8a8172;text-align:center';
   var grid =
     '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;background:#fff">' +
-    '<table class="t" style="table-layout:fixed;width:' + (96 + days.length * 82) + 'px;min-width:0;border-collapse:separate;border-spacing:0">' +
-      '<colgroup><col style="width:96px">' + days.map(function(){ return '<col style="width:82px">'; }).join('') + '</colgroup>' +
+    '<table class="t" style="table-layout:fixed;width:100%;min-width:0;border-collapse:separate;border-spacing:0">' +
+      '<colgroup><col style="width:32%">' + days.map(function(){ return '<col style="width:' + (68 / days.length) + '%">'; }).join('') + '</colgroup>' +
       '<thead><tr>' +
         '<th style="' + nmS + 'background:#f8f4e9;z-index:5">الاسم</th>' +
-        days.map(function(d){ return '<th style="' + hdS + '">' + friLabel(d) + '</th>'; }).join('') +
+        days.map(function(d){ return '<th style="' + hdS + '">' + d.slice(8,10) + ' / ' + d.slice(5,7) + '</th>'; }).join('') +
       '</tr></thead><tbody id="folb"></tbody></table></div>';
   p.innerHTML =
     '<div class="banner blue"><span>☎️</span><div>علّم الافتقاد لكل جمعة: تليفوني أو منزلي، وملاحظة لو محتاج.</div></div>' +
@@ -1020,7 +1074,7 @@ function paintFollow(p){
     var note = (f.note || '').trim();
     return '<td style="padding:4px 3px;text-align:center;border-top:1px solid var(--line2)">' +
       '<button data-sid="' + sid + '" data-d="' + d + '" ' +
-      'style="position:relative;width:74px;height:30px;border-radius:9px;border:1px solid ' + (k ? '#bfe3ca' : 'var(--line)') + ';background:' + (k ? '#e8f5ec' : '#fff') + ';color:' + (k ? '#1f6b3b' : '#c9c1b2') + ';font-size:10px;font-weight:800;font-family:inherit;cursor:pointer">' +
+      'style="position:relative;width:100%;height:30px;padding:0 2px;border-radius:9px;border:1px solid ' + (k ? '#bfe3ca' : 'var(--line)') + ';background:' + (k ? '#e8f5ec' : '#fff') + ';color:' + (k ? '#1f6b3b' : '#c9c1b2') + ';font-size:9.5px;font-weight:800;font-family:inherit;cursor:pointer;white-space:nowrap">' +
       lbl +
       (note ? '<span style="position:absolute;top:-3px;inset-inline-start:-3px;width:8px;height:8px;border-radius:50%;background:#8a6a1e"></span>' : '') +
       '</button></td>';
