@@ -720,6 +720,7 @@ function renderClass(code){
       '<button data-t="weekly"><span class="ti">📅</span> المتابعة الأسبوعية</button>' +
       '<button data-t="honor"><span class="ti">🏆</span> لوحة الشرف</button>' +
       '<button data-t="io"><span class="ti">⇅</span> استيراد وتصدير</button>' +
+      '<button data-t="me"><span class="ti">🙋</span> صفحتي</button>' +
     '</div>' +
     '<div id="pane"></div>';
   $('#btn-add').onclick = function(){ withEdit(function(){ studentForm(null); }); };
@@ -758,7 +759,83 @@ function paintTab(){
   if(MEM.tab === 'follow') return paintFollow(p);
   if(MEM.tab === 'weekly') return paintWeekly(p);
   if(MEM.tab === 'honor') return paintHonor(p);
+  if(MEM.tab === 'me') return paintMe(p);
   return paintIO(p);
+}
+
+/* ---------- صفحتي ---------- */
+var ME = {};
+function paintMe(p){
+  var s = servant();
+  if(!s){ p.innerHTML = '<div class="card empty">سجّل دخول الأول.</div>'; return; }
+  if(ME.prof && ME.prof.id){ meCard(p); return; }
+  p.innerHTML = '<div class="card empty"><div class="i">⏳</div>بيحمّل صفحتك…</div>';
+  rpc('servant_profile', { p_code:s.code }).then(function(d){
+    if(!d){ p.innerHTML = '<div class="card empty">مش قادر أحمّل بياناتك.</div>'; return; }
+    ME.prof = d; meCard(p);
+  }).catch(function(){ p.innerHTML = '<div class="card empty">مش قادر أوصل للسيرفر.</div>'; });
+}
+function meCard(p){
+  var d = ME.prof || {}, s = servant() || {};
+  var nm = d.name || s.name || '';
+  var ph = d.photo || '';
+  var kv = 'width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;font-family:inherit;font-size:14px;background:#fff';
+  var ro = kv + ';background:#f6f3ea;color:#6b7684';
+  p.innerHTML =
+    '<div class="card">' +
+      '<div style="display:flex;align-items:center;gap:14px">' +
+        '<span class="ava lg" id="me-ava">' + (ph ? '<img src="' + esc(ph) + '" alt="">' : esc(String(nm).trim().charAt(0) || '؟')) + '</span>' +
+        '<div class="ph-b">' +
+          '<label class="btn small ghost" for="me-photo">📷 غيّر الصورة</label>' +
+          '<input type="file" id="me-photo" accept="image/*" class="filehide">' +
+          (ph ? '<button class="btn small ghost" type="button" id="me-photo-del">شيل الصورة</button>' : '') +
+        '</div>' +
+      '</div>' +
+      '<div class="muted" id="me-note" style="margin:8px 0 14px">' + (ph ? 'صورتك محفوظة.' : 'الصورة اختيارية — لو مفيش صورة بيظهر أول حرف من اسمك.') + '</div>' +
+      '<div class="kv">' +
+        '<div><span>الاسم</span><input id="me-name" style="' + kv + '" value="' + esc(nm) + '"></div>' +
+        '<div><span>الإيميل</span><input id="me-email" dir="ltr" style="' + kv + '" value="' + esc(d.email || '') + '"></div>' +
+        '<div><span>رقم الموبايل</span><input dir="ltr" style="' + ro + '" value="' + esc(d.phone || '—') + '" disabled></div>' +
+        '<div><span>الكود</span><input dir="ltr" style="' + ro + '" value="' + esc(d.code || '') + '" disabled></div>' +
+        '<div><span>الفصل</span><input style="' + ro + '" value="' + esc(classInfo(d.class_code).name) + '" disabled></div>' +
+      '</div>' +
+      '<div class="muted" style="margin-top:8px">الرقم والكود للعرض بس. لو محتاج تغييرهم كلم الأدمن.</div>' +
+      '<div class="row" style="margin-top:14px"><button class="btn primary" id="me-save">حفظ البيانات</button></div>' +
+    '</div>';
+  var inp = document.querySelector('#me-photo');
+  if(inp) inp.onchange = function(e){
+    var f = e.target.files && e.target.files[0]; if(!f) return;
+    var note = document.querySelector('#me-note'); if(note) note.textContent = 'بيصغّر الصورة…';
+    shrinkImage(f, function(data){
+      if(!data){ if(note) note.textContent = 'الصورة مش مقروة — جرّب صورة تانية'; return; }
+      rpc('servant_set_photo', { p_code:s.code, p_photo:data }).then(function(r){
+        if(r && r.ok){ ME.prof.photo = data; toast('اتحفظت الصورة'); paintMe(document.querySelector('#pane')); }
+        else if(note) note.textContent = (r && r.error) ? r.error : 'ماحصلش الحفظ';
+      }).catch(function(){ if(note) note.textContent = 'مش قادر أوصل للسيرفر'; });
+    });
+  };
+  var del = document.querySelector('#me-photo-del');
+  if(del) del.onclick = function(){
+    askConfirm('مسح الصورة', 'هتمسح صورتك وبيظهر أول حرف من اسمك.', 'امسح الصورة', function(){
+      rpc('servant_set_photo', { p_code:s.code, p_photo:'' }).then(function(r){
+        if(r && r.ok){ ME.prof.photo = ''; toast('اتمسحت'); paintMe(document.querySelector('#pane')); } else toast('ماحصلش');
+      }).catch(function(){ toast('مش قادر أوصل للسيرفر'); });
+    });
+  };
+  var sv = document.querySelector('#me-save');
+  if(sv) sv.onclick = function(){
+    var n2 = ((document.querySelector('#me-name') || {}).value || '').trim();
+    var e2 = ((document.querySelector('#me-email') || {}).value || '').trim();
+    sv.disabled = true; sv.textContent = 'بيحفظ…';
+    rpc('servant_update', { p_code:s.code, p_name:n2, p_email:e2 }).then(function(r){
+      sv.disabled = false; sv.textContent = 'حفظ البيانات';
+      if(r && r.ok){
+        ME.prof.name = n2; ME.prof.email = e2;
+        var cur = servant() || {}; cur.name = n2; setServant(cur);
+        toast('اتحفظت بياناتك'); hdr();
+      } else toast((r && r.error) ? r.error : 'ماحصلش');
+    }).catch(function(){ sv.disabled = false; sv.textContent = 'حفظ البيانات'; toast('مش قادر أوصل للسيرفر'); });
+  };
 }
 
 /* ---------- باسورد التعديل ---------- */
@@ -837,14 +914,16 @@ function studentCard(id){
     }).join('') + '</div>' +
     '<div class="row" style="margin-top:14px">' +
       '<button class="btn small" id="c-edit">تعديل البيانات</button>' +
-      '<button class="btn small ghost" id="c-arch">أرشفة</button>' +
+      '<button class="btn small ghost" id="c-arch" style="color:#a13a3a;border-color:#f0c2c2">حذف المخدوم</button>' +
     '</div>');
   $('#c-edit').onclick = function(){ withEdit(function(){ studentForm(st); }); };
   $('#c-arch').onclick = function(){
     withEdit(function(){
-      if(!confirm('تأرشف ' + st.name + '؟ مش هيظهر في القايمة، وبياناته بتفضل محفوظة.')) return;
-      rpc('student_archive', { p_code:servant().code, p_class:MEM.cls, p_edit:MEM.edit, p_id:st.id, p_active:false })
-        .then(function(ok){ if(ok===true){ toast('اتأرشف'); closeModal(); MEM.data=null; loadClass(); } else toast('ماحصلش'); });
+      askConfirm('حذف مخدوم', 'هتحذف ' + st.name + ' نهائيًا من قاعدة البيانات، ومعاه الافتقاد والمتابعة والنقاط بتاعته. مش هينفع ترجّعه.', 'احذف', function(){
+        rpc('student_delete', { p_code:servant().code, p_class:MEM.cls, p_edit:MEM.edit, p_id:st.id })
+          .then(function(ok){ if(ok===true){ toast('اتحذف'); closeModal(); MEM.data=null; loadClass(); } else toast('ماحصلش'); })
+          .catch(function(){ toast('مش قادر أوصل للسيرفر'); });
+      });
     });
   };
 }
@@ -1091,6 +1170,17 @@ function weeklyMap(){
     m[w.sid][String(w.day).slice(0,10)] = w;
   });
   return m;
+}
+function askConfirm(title, text, okLabel, fn){
+  modal('<h2>' + esc(title) + '</h2>' +
+    '<p class="lead" style="margin-top:8px">' + esc(text) + '</p>' +
+    '<div class="row" style="margin-top:16px;gap:9px">' +
+      '<button class="btn ghost" id="ac-no">إلغاء</button>' +
+      '<button class="btn" id="ac-yes" style="background:#a13a3a;border-color:#a13a3a;color:#fff">' + esc(okLabel) + '</button>' +
+    '</div>');
+  var n = document.querySelector('#ac-no'), y = document.querySelector('#ac-yes');
+  if(n) n.onclick = function(){ closeModal(); };
+  if(y) y.onclick = function(){ closeModal(); fn(); };
 }
 function askLogout(doIt){
   modal('<h2>تسجيل الخروج</h2>' +
@@ -1642,8 +1732,12 @@ function paintAdmin(d){
       '<td dir="ltr" style="text-align:right;font-size:12px">' + esc(s.email||'—') + '</td>' +
       '<td dir="ltr" style="text-align:right">' + esc(s.phone||'—') + '</td>' +
       '<td dir="ltr" style="text-align:right;white-space:nowrap">' + esc(fmtDT(s.last_login)) + '</td>' +
-      '<td><button class="btn small ' + (s.blocked?'wine':'ghost') + '" data-b="' + s.id + '" data-v="' + (s.blocked?0:1) + '">' +
-        (s.blocked ? 'فك الحظر' : 'حظر') + '</button></td></tr>';
+      '<td style="white-space:nowrap">' +
+        '<button class="btn small ' + (s.blocked?'wine':'ghost') + '" data-b="' + s.id + '" data-v="' + (s.blocked?0:1) + '">' +
+          (s.blocked ? 'فك الحظر' : 'حظر') + '</button>' +
+        (s.photo ? ' <button class="btn small ghost" data-ph="' + s.id + '" data-n="' + esc(s.name) + '">مسح الصورة</button>' : '') +
+        ' <button class="btn small ghost" data-del="' + s.id + '" data-n="' + esc(s.name) + '" style="color:#a13a3a;border-color:#f0c2c2">حذف الحساب</button>' +
+      '</td></tr>';
   }).join('');
   $$('#svb button[data-b]').forEach(function(b){
     b.onclick = function(){
@@ -1651,6 +1745,26 @@ function paintAdmin(d){
       if(block && !confirm('تحظر الخادم؟ مش هيقدر يدخل الموقع.')) return;
       rpc('admin_block', { p_admin:adminPass(), p_id:id, p_blocked:block }).then(function(ok){
         if(ok === true){ toast(block?'اتحظر':'اتفك الحظر'); renderAdmin(); } else toast('ماحصلش');
+      });
+    };
+  });
+  $$('#svb button[data-ph]').forEach(function(b){
+    b.onclick = function(){
+      var id = b.getAttribute('data-ph'), nm = b.getAttribute('data-n');
+      askConfirm('مسح صورة الخادم', 'هتمسح صورة ' + nm + '، وبيظهر أول حرف من اسمه.', 'امسح الصورة', function(){
+        rpc('admin_servant_photo_clear', { p_admin:adminPass(), p_id:id }).then(function(ok){
+          if(ok === true){ toast('اتمسحت الصورة'); renderAdmin(); } else toast('ماحصلش');
+        }).catch(function(){ toast('مش قادر أوصل للسيرفر'); });
+      });
+    };
+  });
+  $$('#svb button[data-del]').forEach(function(b){
+    b.onclick = function(){
+      var id = b.getAttribute('data-del'), nm = b.getAttribute('data-n');
+      askConfirm('حذف حساب خادم', 'هتحذف حساب ' + nm + ' نهائيًا. مش هينفع يدخل الموقع تاني، ومش هينفع ترجّعه.', 'احذف الحساب', function(){
+        rpc('admin_servant_delete', { p_admin:adminPass(), p_id:id }).then(function(ok){
+          if(ok === true){ toast('اتحذف الحساب'); renderAdmin(); } else toast('ماحصلش');
+        }).catch(function(){ toast('مش قادر أوصل للسيرفر'); });
       });
     };
   });
