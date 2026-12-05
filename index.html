@@ -293,6 +293,7 @@ footer.site .copy{color:#a9c0dd;margin-top:12px;font-size:11.5px}
 @media print{header.site,footer.site,#support,.nav,.tabs,.btn{display:none!important}}
 
 main,#app{min-width:0;max-width:100%}
+button.btn,a.btn{min-height:40px}
 #nav{display:flex;flex-wrap:nowrap;gap:5px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 #nav a,#nav button{min-height:40px;display:inline-flex;align-items:center}
 .classcard{min-height:136px}
@@ -386,6 +387,14 @@ function toast(msg){
 }
 function modal(html){
   $('#modalbox').innerHTML = html; $('#modal').classList.add('on');
+  $$('#modalbox input, #modalbox select, #modalbox textarea').forEach(function(el){
+    if(el.getAttribute('aria-label') || el.getAttribute('aria-labelledby')) return;
+    if(el.id && document.querySelector('label[for="' + el.id + '"]')) return;
+    var fld = el.closest ? el.closest('.field') : null;
+    var lb = fld ? fld.querySelector('label') : null;
+    var txt = lb ? lb.textContent.trim() : (el.getAttribute('placeholder') || '');
+    if(txt) el.setAttribute('aria-label', txt);
+  });
   var mm = $('#modal');
   if(mm && !mm.__wired){
     mm.__wired = 1;
