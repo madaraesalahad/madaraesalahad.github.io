@@ -393,6 +393,7 @@ function toast(msg){
 }
 function modal(html){
   $('#modalbox').innerHTML = html; $('#modal').classList.add('on');
+  if(typeof demoGuardClass === 'function') demoGuardClass();
   $$('#modalbox input, #modalbox select, #modalbox textarea').forEach(function(el){
     if(el.getAttribute('aria-label') || el.getAttribute('aria-labelledby')) return;
     if(el.id && document.querySelector('label[for="' + el.id + '"]')) return;
@@ -1532,9 +1533,9 @@ function demoGuardClass(){
   };
   block(document.querySelector('#btn-add'));
   block(document.querySelector('#imp-go'));
-  $$('#pane button[data-p]').forEach(block);
-  $$('#pane button[data-chg]').forEach(block);
-  var f = document.querySelector('#pane input[type=file]'); if(f) f.disabled = true;
+  $$('#app button[data-p], #modalbox button[data-p]').forEach(block);
+  $$('#app button[data-chg], #modalbox button[data-chg]').forEach(block);
+  $$('#app input[type=file], #modalbox input[type=file]').forEach(function(i){ i.disabled = true; });
 }
 function drawAmanah(p, ym, d){
   var isDemo = (servant() && servant().class_code === 'demo');
@@ -2031,6 +2032,7 @@ function handleImport(e){
             MEM.data = null; loadClass();
           }).catch(function(){ btn.disabled = false; btn.textContent = 'حفظ في الفصل'; toast('مش قادر أوصل للسيرفر'); });
       }); };
+      if(typeof demoGuardClass === 'function') demoGuardClass();
     }catch(err){
       box.innerHTML = '<div class="banner wine">' + (typeof XLSX === 'undefined' ? 'مكتبة قراءة الإكسل مش محمّلة — اتأكد من النت وجرّب تاني، أو حوّل الملف لـ CSV.' : 'الملف مش مقروء. احفظه من إكسل بصيغة xlsx أو CSV UTF-8 وجرّب تاني.') + '</div>';
     }
