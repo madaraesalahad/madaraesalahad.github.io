@@ -1441,7 +1441,7 @@ function drawAmanah(p, ym, d){
   var F = [['mass','قداس'],['service','خدمة'],['prep','تحضير']];
   var days = all;
   var N = all.length;
-  var CW = 44, NW = 120;
+  var CW = 44, NW = 120, RCW = 78;
   var map = {};
   (d.rows || []).forEach(function(r){
     var day = String(r.day).slice(0, 10);
@@ -1523,18 +1523,18 @@ function drawAmanah(p, ym, d){
       var c = { mass:0, service:0, prep:0 };
       all.forEach(function(dd){ var r = (map[sv.id] || {})[dd]; if(r){ F.forEach(function(x){ if(r[x[0]]) c[x[0]]++; }); } });
       function one(v){
-        return '<td style="text-align:center;padding:9px 1px;border-top:1px solid var(--line2);white-space:normal">' +
-          '<b style="font-size:12.5px">' + ar(v) + ' من ' + ar(N) + '</b>' +
-          '<div style="font-size:10px;color:#8a8172">' + ar(Math.round(v * 100 / N)) + '%</div></td>';
+        return '<td style="text-align:center;padding:10px 4px;border-top:1px solid var(--line2);white-space:nowrap">' +
+          '<b style="font-size:13px">' + ar(v) + ' من ' + ar(N) + '</b>' +
+          '<div style="font-size:10.5px;color:#8a8172;margin-top:2px">' + ar(Math.round(v * 100 / N)) + '%</div></td>';
       }
       return '<tr><td style="' + nmR + '">' + esc(sv.name) + '</td>' + F.map(function(x){ return one(c[x[0]]); }).join('') + '</tr>';
     }).join('');
     box.innerHTML =
       '<h2 style="margin:0 0 9px;font-size:15px">تقرير ' + MONTH_AR[+ym.slice(5, 7) - 1] + ' ' + ym.slice(0, 4) + '</h2>' +
       '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;background:#fff">' +
-      '<table class="t" style="table-layout:fixed;width:' + (NW + F.length * CW) + 'px;min-width:0;border-collapse:separate;border-spacing:0">' +
-        '<colgroup><col style="width:' + NW + 'px">' + F.map(function(){ return '<col style="width:' + CW + 'px">'; }).join('') + '</colgroup>' +
-        '<thead><tr><th style="' + nmS + 'background:#f8f4e9;z-index:5">الاسم</th>' + F.map(function(x){ return '<th style="' + sbS + 'background:#f8f4e9;font-size:9px">' + x[1] + '</th>'; }).join('') + '</tr></thead>' +
+      '<table class="t" style="table-layout:fixed;width:' + (NW + F.length * RCW) + 'px;min-width:0;border-collapse:separate;border-spacing:0">' +
+        '<colgroup><col style="width:' + NW + 'px">' + F.map(function(){ return '<col style="width:' + RCW + 'px">'; }).join('') + '</colgroup>' +
+        '<thead><tr><th style="' + nmS + 'background:#f8f4e9;z-index:5">الاسم</th>' + F.map(function(x){ return '<th style="' + sbS + 'background:#f8f4e9;font-size:10.5px;padding:8px 2px">' + x[1] + '</th>'; }).join('') + '</tr></thead>' +
         '<tbody>' + body + '</tbody></table></div>';
   }
   rows(); report();
