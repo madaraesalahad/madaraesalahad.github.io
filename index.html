@@ -238,6 +238,7 @@ function googleResolve(){
   }).catch(function(){ toast('مش قادر أوصل للسيرفر'); });
 }
 function googleProfile(email){
+  if($('#g-save')) return;
   modal('<h2>آخر خطوة</h2><p class="lead">جوجل أكد إنك ' + esc(email) + '. اكتب بياناتك عشان الخدمة تعرفك.</p>' +
     '<div class="kv">' +
       '<div><span>الاسم</span><input id="g-name" autocomplete="name"></div>' +
@@ -276,7 +277,7 @@ function render(){
   if(r[0]==='guide') return renderGuide();
   return renderHome();
 }
-window.addEventListener('hashchange', function(){ MEM.cls=null; MEM.data=null; MEM.tab='students'; render(); });
+window.addEventListener('hashchange', function(){ MEM.cls=null; MEM.data=null; MEM.tab='students'; render(); if(authTok() && !servant()) setTimeout(googleResolve, 150); });
 
 /* ================= الرئيسية ================= */
 function renderHome(){
@@ -1141,7 +1142,7 @@ function renderGuide(){
 /* ================= بداية ================= */
 var OAUTH = grabOAuth();
 render();
-if(OAUTH && OAUTH.ok){ googleResolve(); }
+if(OAUTH && OAUTH.ok){ setTimeout(googleResolve, 400); }
 else if(OAUTH && OAUTH.error){ setTimeout(function(){ modal('<h2>جوجل مارضيش يدخّلك</h2><p class="lead">' + esc(OAUTH.error) + '</p><button class="btn primary" onclick="closeModal()">تمام</button>'); }, 60); }
 else if(authTok()){ googleResolve(); }
 </script>
