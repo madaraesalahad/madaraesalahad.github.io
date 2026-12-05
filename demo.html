@@ -1166,8 +1166,8 @@ function paintWeekly(p){
   function cellHTML(id, d, f, on){
     return '<td style="padding:4px 3px;text-align:center;border-top:1px solid var(--line2)">' +
       '<button class="pill' + (on ? ' p' : '') + '" data-f="' + f + '" data-id="' + id + '" data-d="' + d + '" ' +
-      'style="display:block;margin:0 auto;min-width:26px;width:26px;height:26px;min-height:0;padding:0;border-radius:50%;font-size:13px;font-weight:900;line-height:1;' +
-      (on ? 'background:#2f6b46;border-color:#2f6b46;color:#fff;' : 'color:#c9c1b2;') +
+      'style="display:flex;align-items:center;justify-content:center;margin:0 auto;box-sizing:border-box;min-width:26px;width:26px;height:26px;min-height:0;padding:0;border-radius:50%;font-size:13px;font-weight:900;line-height:1;' +
+      (on ? 'background:#e8f5ec;border-color:#bfe3ca;color:#1f6b3b;' : 'background:#fff;color:#c9c1b2;') +
       '" aria-label="' + f + '">' + (on ? '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" style="display:block"><path d="M12 3.2v17.6M7.2 8.6h9.6" stroke="#111" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>' : '') + '</button></td>';
   }
   function rows(){
