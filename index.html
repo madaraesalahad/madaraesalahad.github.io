@@ -1772,6 +1772,7 @@ function normDate(v){
     if(dt.getFullYear() !== y || dt.getMonth() !== m-1 || dt.getDate() !== d) return '';
     return y + '-' + p2(m) + '-' + p2(d);
   }
+  function yy(n){ if(n >= 100) return n; return n < 70 ? 2000 + n : 1900 + n; }
   if(Object.prototype.toString.call(v) === '[object Date]'){
     if(isNaN(v.getTime())) return '';
     return ok(v.getFullYear(), v.getMonth()+1, v.getDate());
@@ -1782,12 +1783,32 @@ function normDate(v){
     return ok(d0.getUTCFullYear(), d0.getUTCMonth()+1, d0.getUTCDate());
   }
   var s = String(v).trim();
+  if(/[\u0660-\u0669\u06F0-\u06F9]/.test(s)){
+    s = s.replace(/[\u0660-\u0669]/g, function(ch){ return String(ch.charCodeAt(0) - 0x0660); })
+         .replace(/[\u06F0-\u06F9]/g, function(ch){ return String(ch.charCodeAt(0) - 0x06F0); });
+  }
   var m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
   if(m) return ok(+m[1], +m[2], +m[3]);
   m = s.match(/^(\d{1,2})\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*(\d{4})/);
   if(m) return ok(+m[3], +m[2], +m[1]);
+  m = s.match(/^(\d{1,2})\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*(\d{2})$/);
+  if(m) return ok(yy(+m[3]), +m[2], +m[1]);
+  var MON = {jan:1,january:1,feb:2,february:2,mar:3,march:3,apr:4,april:4,may:5,jun:6,june:6,jul:7,july:7,aug:8,august:8,sep:9,sept:9,september:9,oct:10,october:10,nov:11,november:11,dec:12,december:12};
+  m = s.match(/^(\d{1,2})[\s\-\/.,]+([A-Za-z]{3,9})[\s\-\/.,]+(\d{2,4})$/);
+  if(m && MON[m[2].toLowerCase()]) return ok(yy(+m[3]), MON[m[2].toLowerCase()], +m[1]);
+  m = s.match(/^([A-Za-z]{3,9})[\s\-\/.,]+(\d{1,2})[\s\-\/.,]+(\d{2,4})$/);
+  if(m && MON[m[1].toLowerCase()]) return ok(yy(+m[3]), MON[m[1].toLowerCase()], +m[2]);
   return '';
 }
+
+var IMPORT_HEAD = {
+  'الاسم رباعي':'name','الاسم':'name','تاريخ الميلاد':'birth','السنة الدراسية':'school_year','العنوان':'address',
+  'موبايل الولد':'phone','موبايل الأب':'phone_father','موبايل الأم':'phone_mother',
+  'وظيفة الأب':'job_father','وظيفة الأم':'job_mother','الأخوات':'siblings',
+  'تواريخ ميلاد الأخوات':'siblings_births','ميلاد الأخوات':'siblings_births',
+  'أب اعتراف الولد':'confessor','أب اعتراف الأب':'confessor_father','أب اعتراف الأم':'confessor_mother','ملاحظات':'notes',
+  'المركز':'rank','النقاط':'points','القداس %':'mass_pct','تونية / إيشارب %':'tonia_pct','التونية %':'tonia_pct','الخدمة %':'service_pct'
+};
 
 function ensureXLSX(cb){
   if(window.XLSX){ cb(true); return; }
@@ -1884,10 +1905,10 @@ function handleImport(e){
   rd.onload = function(ev){
     try{
       if(isCsv && /\ufffd/.test(String(ev.target.result))){ box.innerHTML = '<div class="banner wine">ترميز الملف مش UTF-8. احفظه من إكسل بصيغة CSV UTF-8 أو xlsx وجرّب تاني.</div>'; return; }
-      var wb = isCsv ? XLSX.read(String(ev.target.result).replace(/^\ufeff/,''), { type:'string' }) : XLSX.read(new Uint8Array(ev.target.result), { type:'array' });
+      var wb = isCsv ? XLSX.read(String(ev.target.result).replace(/^\ufeff/,''), { type:'string', cellDates:true }) : XLSX.read(new Uint8Array(ev.target.result), { type:'array', cellDates:true });
       var students = [], points = {}, warns = [];
       wb.SheetNames.forEach(function(sn){
-        var rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header:1, raw:false, cellDates:true, defval:'' });
+        var rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header:1, raw:true, cellDates:true, defval:'' });
         if(!rows.length) return;
         var head = rows[0].map(function(h){ return String(h||'').replace(/^\ufeff/,'').replace(/[\u200e\u200f]/g,'').trim(); });
         var map = {};
