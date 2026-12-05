@@ -995,7 +995,7 @@ function paintFollow(p){
       '<colgroup><col style="width:32%">' + days.map(function(){ return '<col style="width:' + (68 / days.length) + '%">'; }).join('') + '</colgroup>' +
       '<thead><tr>' +
         '<th style="' + nmS + 'background:#f8f4e9;z-index:5">الاسم</th>' +
-        days.map(function(d){ return '<th style="' + hdS + '">' + d.slice(8,10) + ' / ' + d.slice(5,7) + '</th>'; }).join('') +
+        days.map(function(d){ return '<th style="' + hdS + '">' + '<span dir="ltr">' + d.slice(8,10) + '/' + d.slice(5,7) + '</span>' + '</th>'; }).join('') +
       '</tr></thead><tbody id="folb"></tbody></table></div>';
   p.innerHTML =
     '<div class="banner blue"><span>☎️</span><div>علّم الافتقاد لكل جمعة: تليفوني أو منزلي، وملاحظة لو محتاج.</div></div>' +
