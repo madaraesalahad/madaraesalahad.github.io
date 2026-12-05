@@ -1998,6 +1998,30 @@ function renderAdmin(){
   renderAdminInner();
 }
 
+var IS_DEMO = (location.pathname.indexOf('demo') >= 0);
+function demoAdminData(d){
+  if(!IS_DEMO) return d;
+  d = d || {};
+  d.servants = [{ id:'demo-1', name:'مخدوم تجربة', email:'demo@example.com', phone:'01000000000',
+                  code:'DEMO01', class_code:'demo', last_login:'2026-01-01T10:00:00Z', photo:null, blocked:false }];
+  d.activity = [];
+  d.counts = { servants:1, students:12, service_month:36, followups:4 };
+  if(d.classes) d.classes = (d.classes||[]).map(function(c){ return { code:c.code, entry:!!c.entry, edit:!!c.edit }; });
+  d.master = true;
+  return d;
+}
+function demoGuard(){
+  if(!IS_DEMO) return;
+  var block = function(b){
+    if(!b) return;
+    b.disabled = true;
+    b.onclick = function(e){ if(e) e.preventDefault(); toast('الديمو للعرض بس — مفيش تعديل على بيانات حقيقية'); };
+  };
+  ['#adm-clear-log','#adm-backup','#adm-report','#ap-save','#jk-btn','#jk-clear'].forEach(function(s){ block($(s)); });
+  $$('#svb button').forEach(block);
+  $$('#pwb button').forEach(block);
+  $$('#pwb input').forEach(function(i){ i.disabled = true; });
+}
 function renderAdminInner(){
   var app = $('#app');
   var pass = adminPass();
@@ -2030,6 +2054,7 @@ function renderAdminInner(){
   app.innerHTML = '<h1>صفحة الأدمن</h1><div class="muted">بيحمّل…</div>';
   rpc('admin_data', { p_admin:pass }).then(function(d){
     if(!d){ sessionStorage.removeItem(K_ADMIN); renderAdmin(); return; }
+    d = demoAdminData(d);
     MEM.admin = d;
     paintAdmin(d);
   }).catch(function(){ app.innerHTML = '<div class="card empty">مش قادر أوصل للسيرفر</div>'; });
@@ -2304,6 +2329,7 @@ function paintAdmin(d){
     });
   };
   $('#adm-report').onclick = function(){ printReport(d); };
+  demoGuard();
 }
 
 function askRange(cb){
