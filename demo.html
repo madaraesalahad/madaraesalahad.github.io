@@ -179,9 +179,9 @@ table.t tbody tr:hover td{background:#fdfbf5}
   padding:12px 18px;border-radius:14px;font-size:13.5px;opacity:0;transition:.25s;z-index:90;pointer-events:none;
   max-width:90vw;text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.3)}
 .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
-#support{position:fixed;bottom:14px;inset-inline-end:14px;z-index:60;display:inline-flex;align-items:center;justify-content:center;
-  width:46px;height:46px;background:linear-gradient(135deg,#3d8a58,#2f6b46);color:#fff;padding:0;border-radius:50%;
-  font-size:20px;line-height:1;box-shadow:0 8px 20px rgba(47,107,70,.32);transition:.18s}
+#support{position:fixed;bottom:14px;left:14px !important;right:auto !important;inset-inline-start:auto !important;inset-inline-end:auto !important;z-index:60;display:inline-flex;align-items:center;justify-content:center;
+  gap:6px;background:linear-gradient(135deg,#3d8a58,#2f6b46);color:#fff;padding:9px 14px;border-radius:999px;
+  font-weight:800;font-size:12px;line-height:1;box-shadow:0 8px 20px rgba(47,107,70,.32);transition:.18s}
 #support:hover{transform:translateY(-2px)}
 main{padding-bottom:56px;flex:1 0 auto}
 .g3{grid-template-columns:1fr}
@@ -305,7 +305,7 @@ footer.site .copy{color:#a9c0dd;margin-top:12px;font-size:11.5px}
     <div class="copy">اتعملت بحب لخدمة الأطفال — 2026</div>
   </div>
 </footer>
-<a id="support" href="#" target="_blank" rel="noopener" aria-label="عندك مشكلة؟" title="عندك مشكلة؟"><span aria-hidden="true">💬</span></a>
+<a id="support" href="#" target="_blank" rel="noopener" title="عندك مشكلة؟"><span aria-hidden="true">💬</span> عندك مشكلة؟</a>
 <div class="modal" id="modal"><div class="box" id="modalbox"></div></div>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -1120,7 +1120,6 @@ function paintWeekly(p){
     box.innerHTML =
       '<div class="row between" style="align-items:center;margin-bottom:8px">' +
         '<h2 style="margin:0;font-size:15px">تقرير ' + MONTH_AR[+ym.slice(5,7) - 1] + ' ' + ym.slice(0,4) + '</h2>' +
-        '<button class="btn small" id="wk-refresh">احسب النسب من الشهر ده</button>' +
       '</div>' +
       '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;background:#fff">' +
       '<table class="t" style="table-layout:fixed;width:288px;min-width:0;border-collapse:separate;border-spacing:0">' +
@@ -1153,22 +1152,32 @@ function paintWeekly(p){
   if(pv) pv.onclick = function(){ MEM.weekMonth = shiftMonth(ym, -1); paintWeekly(p); };
   if(nx) nx.onclick = function(){ MEM.weekMonth = shiftMonth(ym, 1); paintWeekly(p); };
 }
+function honorStats(){
+  var ym = MEM.weekMonth || todayISO().slice(0,7);
+  var days = monthFridays(ym), N = days.length, mm = weeklyMap(), out = {};
+  (MEM.data.students||[]).forEach(function(st){
+    var c = { m:0, t:0, s:0 };
+    days.forEach(function(d){ var w = (mm[st.id] || {})[d]; if(w){ if(w.m) c.m++; if(w.t) c.t++; if(w.s) c.s++; } });
+    out[st.id] = { m: N ? Math.round(c.m*100/N) : 0, t: N ? Math.round(c.t*100/N) : 0, s: N ? Math.round(c.s*100/N) : 0, n: N };
+  });
+  return out;
+}
 /* ---------- لوحة الشرف ---------- */
 function paintHonor(p){
   var list = (MEM.data.students||[]).slice();
+  var hs = honorStats();
   list.sort(function(a,b){
     return (Number(b.points)||0) - (Number(a.points)||0) ||
-           (Number(b.mass_pct)||0) - (Number(a.mass_pct)||0) ||
-           (Number(b.tonia_pct)||0) - (Number(a.tonia_pct)||0);
+           ((hs[b.id]?hs[b.id].m:0) - (hs[a.id]?hs[a.id].m:0)) ||
+           ((hs[b.id]?hs[b.id].t:0) - (hs[a.id]?hs[a.id].t:0));
   });
   if(!list.length){ p.innerHTML = '<div class="card empty">مفيش مخدومين</div>'; return; }
   p.innerHTML = '<div class="banner blue"><span>🏆</span><div>الترتيب بالنقاط، وبعدها نسبة القداس وتونية / إيشارب. النسب بتتعدل من «تعديل النقاط»، أو تتحدّث أوتوماتيك من المتابعة الأسبوعية.</div></div>' +
-    '<div class="row" style="margin-bottom:10px"><button class="btn small" id="h-refresh">احسب النسب من المتابعة الأسبوعية</button></div>' +
     '<div class="podium">' + list.map(function(st, i){
       return '<div class="rankrow">' +
         '<div class="n' + (i===0?' g1':'') + '">' + ar(i+1) + '</div>' +
         '<div class="nm">' + esc(st.name) +
-          '<div class="sub">قداس ' + ar(st.mass_pct||0) + '% · تونية/إيشارب ' + ar(st.tonia_pct||0) + '% · خدمة ' + ar(st.service_pct||0) + '%</div></div>' +
+          '<div class="sub">قداس ' + ar(hs[st.id]?hs[st.id].m:0) + '% · إيشارب ' + ar(hs[st.id]?hs[st.id].t:0) + '% · خدمة ' + ar(hs[st.id]?hs[st.id].s:0) + '% · من ' + ar(hs[st.id]?hs[st.id].n:0) + ' جمعة</div></div>' +
         '<div class="sc">' + ar(st.points||0) + ' نقطة</div>' +
         '<button class="btn small ghost" data-p="' + st.id + '">تعديل النقاط</button></div>';
     }).join('') + '</div>';
