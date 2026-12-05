@@ -582,7 +582,7 @@ function renderHome(){
     '<div class="grid g4">' +
       '<div class="tip"><div class="n">✓</div><b>حضور وغياب</b><div class="muted">بتنبيه لو مخدوم غاب مرتين ورا بعض.</div></div>' +
       '<div class="tip"><div class="n">☎</div><b>افتقاد ومتابعة</b><div class="muted">ملاحظات أسبوعية لكل مخدوم.</div></div>' +
-      '<div class="tip"><div class="n">★</div><b>لوحة شرف</b><div class="muted">ترتيب بالنقاط ونسب القداس والتونية.</div></div>' +
+      '<div class="tip"><div class="n">★</div><b>لوحة شرف</b><div class="muted">ترتيب بالنقاط ونسب القداس وتونية / إيشارب.</div></div>' +
       '<div class="tip"><div class="n">⇅</div><b>استيراد من إكسل</b><div class="muted">ترفع شيت الأسماء مرة واحدة.</div></div>' +
     '</div>';
 
@@ -987,49 +987,146 @@ function weeklyMap(){
   });
   return m;
 }
+var MONTH_AR = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+function monthFridays(ym){
+  var y = +ym.slice(0,4), mo = +ym.slice(5,7), out = [], last = new Date(y, mo, 0).getDate();
+  for(var dd = 1; dd <= last; dd++){
+    if(new Date(y, mo-1, dd).getDay() === 5) out.push(y + '-' + p2(mo) + '-' + p2(dd));
+  }
+  return out;
+}
+function friLabel(d){
+  return 'الجمعة ' + (+d.slice(8,10)) + ' / ' + (+d.slice(5,7)) + ' / ' + d.slice(0,4);
+}
+function shiftMonth(ym, n){
+  var y = +ym.slice(0,4), mo = +ym.slice(5,7) + n;
+  while(mo < 1){ mo += 12; y--; }
+  while(mo > 12){ mo -= 12; y++; }
+  return y + '-' + p2(mo);
+}
 function paintWeekly(p){
   var list = MEM.data.students || [];
-  var day = MEM.weekDay || lastFriday();
-  MEM.weekDay = day;
   if(!list.length){ p.innerHTML = '<div class="card empty">مفيش مخدومين</div>'; return; }
+  var ym = MEM.weekMonth || todayISO().slice(0,7);
+  MEM.weekMonth = ym;
+  var days = monthFridays(ym), N = days.length;
+  var nmS = 'position:sticky;inset-inline-start:0;background:#fff;z-index:3;text-align:right;white-space:nowrap;padding:8px 10px;font-weight:800;font-size:12.5px';
+  var hdS = 'background:#f8f4e9;white-space:nowrap;padding:7px 6px;font-size:11.5px;font-weight:800;color:#7c7364;text-align:center';
+  var sbS = 'background:#f8f4e9;padding:5px 4px;font-size:10.5px;font-weight:700;color:#8a8172;white-space:nowrap;text-align:center';
+  var grid =
+    '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;background:#fff">' +
+    '<table class="t" style="width:auto;min-width:0;border-collapse:separate;border-spacing:0">' +
+      '<thead><tr>' +
+        '<th rowspan="2" style="' + nmS + 'background:#f8f4e9;z-index:5">الاسم</th>' +
+        days.map(function(d){ return '<th colspan="3" style="' + hdS + '">' + friLabel(d) + '</th>'; }).join('') +
+      '</tr><tr>' +
+        days.map(function(){
+          return '<th style="' + sbS + '">قداس</th><th style="' + sbS + '">تونية / إيشارب</th><th style="' + sbS + '">خدمة</th>';
+        }).join('') +
+      '</tr></thead><tbody id="wkb"></tbody></table></div>';
   p.innerHTML =
-    '<div class="banner blue"><span>📅</span><div>كل جمعة بتعلّم: حضّر القداس، لبس التونية، خدم. «خدمة» معناها إنه حاضر، فمش محتاج تسجّل حضور تاني. النسب في لوحة الشرف بتتحسب من دي.</div></div>' +
-    '<div class="row" style="margin-bottom:10px"><label class="muted">جمعة</label>' +
-      '<input type="date" id="wk-day" value="' + day + '" style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit">' +
-      '<span class="muted" id="wk-sum"></span></div>' +
-    '<div class="tw wk"><table class="t wk"><thead><tr><th>الاسم</th><th>القداس</th><th>التونية</th><th>الخدمة</th></tr></thead><tbody id="wkb"></tbody></table></div>';
+    '<div class="banner blue"><span>📅</span><div>في كل جمعة علّم: قداس، تونية / إيشارب، خدمة. «خدمة» معناها إنه حاضر. النسب ولوحة الشرف بتتحسب من تكات الشهر اللي مختاره.</div></div>' +
+    '<div class="row" style="margin-bottom:10px;align-items:center;gap:8px">' +
+      '<label class="muted">الشهر</label>' +
+      '<button class="btn small ghost" id="wk-prev">‹</button>' +
+      '<input type="month" id="wk-month" value="' + ym + '" style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit">' +
+      '<button class="btn small ghost" id="wk-next">›</button>' +
+      '<span class="muted" id="wk-sum"></span>' +
+    '</div>' +
+    (N ? grid : '<div class="card empty">مفيش جمعات في الشهر ده</div>') +
+    '<div id="wk-rep" style="margin-top:16px"></div>';
+  function cellHTML(id, d, f, on){
+    return '<td style="padding:4px 3px;text-align:center;border-top:1px solid var(--line2)">' +
+      '<button class="pill' + (on ? ' p' : '') + '" data-f="' + f + '" data-id="' + id + '" data-d="' + d + '" ' +
+      'style="min-width:34px;min-height:0;height:27px;padding:0 6px;font-size:12px;border-radius:9px">' + (on ? '✓' : '·') + '</button></td>';
+  }
   function rows(){
     var mm = weeklyMap();
-    $('#wkb').innerHTML = list.map(function(st){
-      var w = (mm[st.id]||{})[day] || {};
-      function pill(f, label){
-        var on = !!w[f];
-        return '<button class="pill ' + (on ? 'p' : '') + '" data-f="' + f + '" data-id="' + st.id + '">' + label + (on ? ' ✓' : '') + '</button>';
-      }
-      return '<tr><td><b>' + esc(st.name) + '</b></td><td>' + pill('m','قداس') + '</td><td>' + pill('t','تونية') + '</td><td>' + pill('s','خدمة') + '</td></tr>';
+    var html = list.map(function(st){
+      var row = '<tr><td style="' + nmS + '">' + esc(st.name) + '</td>';
+      days.forEach(function(d){
+        var w = (mm[st.id] || {})[d] || {};
+        ['m','t','s'].forEach(function(f){ row += cellHTML(st.id, d, f, !!w[f]); });
+      });
+      return row + '</tr>';
     }).join('');
-    var c = {m:0,t:0,s:0};
-    list.forEach(function(st){ var w=(mm[st.id]||{})[day]; if(w){ if(w.m)c.m++; if(w.t)c.t++; if(w.s)c.s++; } });
-    $('#wk-sum').textContent = 'قداس ' + ar(c.m) + ' — تونية ' + ar(c.t) + ' — خدمة ' + ar(c.s);
-    $$('#wkb button[data-f]').forEach(function(b){
-      b.onclick = function(){
-        var id = b.getAttribute('data-id'), f = b.getAttribute('data-f');
-        var cur = ((weeklyMap()[id]||{})[day]||{})[f];
-        var old = (weeklyMap()[id]||{})[day] || {};
-        rpc('weekly_set', { p_code:servant().code, p_class:MEM.cls, p_entry:MEM.entry, p_id:id, p_day:day, p_field:f, p_val:!cur })
+    var b = document.querySelector('#wkb');
+    if(b) b.innerHTML = html;
+    var sum = document.querySelector('#wk-sum');
+    if(sum) sum.textContent = ar(N) + ' جمع في الشهر';
+    var btns = document.querySelectorAll('#wkb button[data-f]');
+    for(var i = 0; i < btns.length; i++){
+      btns[i].onclick = function(){
+        var btn = this;
+        var id = btn.getAttribute('data-id'), f = btn.getAttribute('data-f'), d = btn.getAttribute('data-d');
+        var old = (weeklyMap()[id] || {})[d] || {};
+        var cur = !!old[f];
+        rpc('weekly_set', { p_code:servant().code, p_class:MEM.cls, p_entry:MEM.entry, p_id:id, p_day:d, p_field:f, p_val:!cur })
           .then(function(ok){
             if(ok !== true){ toast('ماحصلش الحفظ'); return; }
-            MEM.data.weekly = (MEM.data.weekly||[]).filter(function(w){ return !(w.sid===id && String(w.day).slice(0,10)===day); });
-            MEM.data.weekly.push({ sid:id, day:day, m: f==='m' ? !cur : !!old.m, t: f==='t' ? !cur : !!old.t, s: f==='s' ? !cur : !!old.s });
-            rows();
+            MEM.data.weekly = (MEM.data.weekly || []).filter(function(w){ return !(w.sid === id && String(w.day).slice(0,10) === d); });
+            MEM.data.weekly.push({ sid:id, day:d, m: f === 'm' ? !cur : !!old.m, t: f === 't' ? !cur : !!old.t, s: f === 's' ? !cur : !!old.s });
+            rows(); report();
           }).catch(function(){ toast('مش قادر أوصل للسيرفر'); });
       };
-    });
+    }
   }
-  rows();
-  $('#wk-day').onchange = function(e){ MEM.weekDay = e.target.value; paintWeekly(p); };
+  function report(){
+    var box = document.querySelector('#wk-rep');
+    if(!box) return;
+    if(!N){ box.innerHTML = ''; return; }
+    var mm = weeklyMap();
+    var tot = { m:0, t:0, s:0 };
+    var nmR = 'position:sticky;inset-inline-start:0;background:#fff;z-index:3;text-align:right;white-space:nowrap;padding:9px 10px;font-weight:700;font-size:12.5px';
+    var rowsHtml = list.map(function(st){
+      var c = { m:0, t:0, s:0 };
+      days.forEach(function(d){ var w = (mm[st.id] || {})[d]; if(w){ if(w.m) c.m++; if(w.t) c.t++; if(w.s) c.s++; } });
+      tot.m += c.m; tot.t += c.t; tot.s += c.s;
+      function one(v){
+        return '<td style="text-align:center;padding:8px 6px;border-top:1px solid var(--line2);white-space:nowrap">' +
+          '<b style="font-size:12.5px">' + ar(v) + ' / ' + ar(N) + '</b>' +
+          '<div style="font-size:10.5px;color:#8a8172">' + ar(Math.round(v * 100 / N)) + '%</div></td>';
+      }
+      return '<tr><td style="' + nmR + '">' + esc(st.name) + '</td>' + one(c.m) + one(c.t) + one(c.s) + '</tr>';
+    }).join('');
+    var allN = N * list.length;
+    function oneT(v){
+      return '<td style="text-align:center;padding:9px 6px;white-space:nowrap"><b>' + ar(v) + ' / ' + ar(allN) + '</b>' +
+        '<div style="font-size:10.5px;color:#8a8172">' + ar(Math.round(v * 100 / allN)) + '%</div></td>';
+    }
+    box.innerHTML =
+      '<div class="row between" style="align-items:center;margin-bottom:8px">' +
+        '<h2 style="margin:0;font-size:15px">تقرير ' + MONTH_AR[+ym.slice(5,7) - 1] + ' ' + ym.slice(0,4) + '</h2>' +
+        '<button class="btn small" id="wk-refresh">احسب النسب من الشهر ده</button>' +
+      '</div>' +
+      '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;background:#fff">' +
+      '<table class="t" style="width:auto;min-width:0;border-collapse:separate;border-spacing:0">' +
+        '<thead><tr>' +
+          '<th style="' + nmS + 'background:#f8f4e9;z-index:5">الاسم</th>' +
+          '<th style="' + sbS + '">قداس</th><th style="' + sbS + '">تونية / إيشارب</th><th style="' + sbS + '">خدمة</th>' +
+        '</tr></thead><tbody>' + rowsHtml +
+          '<tr style="background:#fdfbf5"><td style="' + nmR + 'background:#fdfbf5">إجمالي الكلاس</td>' + oneT(tot.m) + oneT(tot.t) + oneT(tot.s) + '</tr>' +
+        '</tbody></table></div>';
+    var rb = document.querySelector('#wk-refresh');
+    if(rb) rb.onclick = function(){
+      var y2 = +ym.slice(0,4), m2 = +ym.slice(5,7);
+      var lastD = new Date(y2, m2, 0).getDate();
+      withEdit(function(){
+        rpc('weekly_refresh', { p_code:servant().code, p_class:MEM.cls, p_edit:MEM.edit, p_from:(ym + '-01'), p_to:(ym + '-' + p2(lastD)), p_section:MEM.section })
+          .then(function(res){
+            if(!res || !res.ok){ toast((res && res.error) || 'ماحصلش'); return; }
+            toast('اتحسبت نسب ' + ar(res.students) + ' مخدوم من ' + MONTH_AR[m2 - 1]); MEM.data = null; loadClass();
+          }).catch(function(){ toast('مش قادر أوصل للسيرفر'); });
+      });
+    };
+  }
+  rows(); report();
+  var mo = document.querySelector('#wk-month');
+  if(mo) mo.onchange = function(e){ MEM.weekMonth = e.target.value || ym; paintWeekly(p); };
+  var pv = document.querySelector('#wk-prev'), nx = document.querySelector('#wk-next');
+  if(pv) pv.onclick = function(){ MEM.weekMonth = shiftMonth(ym, -1); paintWeekly(p); };
+  if(nx) nx.onclick = function(){ MEM.weekMonth = shiftMonth(ym, 1); paintWeekly(p); };
 }
-
 /* ---------- لوحة الشرف ---------- */
 function paintHonor(p){
   var list = (MEM.data.students||[]).slice();
@@ -1039,13 +1136,13 @@ function paintHonor(p){
            (Number(b.tonia_pct)||0) - (Number(a.tonia_pct)||0);
   });
   if(!list.length){ p.innerHTML = '<div class="card empty">مفيش مخدومين</div>'; return; }
-  p.innerHTML = '<div class="banner blue"><span>🏆</span><div>الترتيب بالنقاط، وبعدها نسبة القداس والتونية. النسب بتتعدل من «تعديل النقاط»، أو تتحدّث أوتوماتيك من المتابعة الأسبوعية.</div></div>' +
+  p.innerHTML = '<div class="banner blue"><span>🏆</span><div>الترتيب بالنقاط، وبعدها نسبة القداس وتونية / إيشارب. النسب بتتعدل من «تعديل النقاط»، أو تتحدّث أوتوماتيك من المتابعة الأسبوعية.</div></div>' +
     '<div class="row" style="margin-bottom:10px"><button class="btn small" id="h-refresh">احسب النسب من المتابعة الأسبوعية</button></div>' +
     '<div class="podium">' + list.map(function(st, i){
       return '<div class="rankrow">' +
         '<div class="n' + (i===0?' g1':'') + '">' + ar(i+1) + '</div>' +
         '<div class="nm">' + esc(st.name) +
-          '<div class="sub">قداس ' + ar(st.mass_pct||0) + '% · تونية ' + ar(st.tonia_pct||0) + '% · خدمة ' + ar(st.service_pct||0) + '%</div></div>' +
+          '<div class="sub">قداس ' + ar(st.mass_pct||0) + '% · تونية/إيشارب ' + ar(st.tonia_pct||0) + '% · خدمة ' + ar(st.service_pct||0) + '%</div></div>' +
         '<div class="sc">' + ar(st.points||0) + ' نقطة</div>' +
         '<button class="btn small ghost" data-p="' + st.id + '">تعديل النقاط</button></div>';
     }).join('') + '</div>';
@@ -1072,7 +1169,7 @@ function pointsForm(st){
     '<div class="kv" style="margin-top:10px">' +
       '<div><span>النقاط</span><input id="p-points" type="number" step="0.5" value="' + esc(st.points||0) + '"></div>' +
       '<div><span>القداس %</span><input id="p-mass" type="number" step="1" value="' + esc(st.mass_pct||0) + '"></div>' +
-      '<div><span>التونية %</span><input id="p-tonia" type="number" step="1" value="' + esc(st.tonia_pct||0) + '"></div>' +
+      '<div><span>تونية / إيشارب %</span><input id="p-tonia" type="number" step="1" value="' + esc(st.tonia_pct||0) + '"></div>' +
       '<div><span>الخدمة %</span><input id="p-service" type="number" step="1" value="' + esc(st.service_pct||0) + '"></div>' +
     '</div>' +
     '<div class="row" style="margin-top:14px"><button class="btn primary" id="p-save">حفظ</button>' +
@@ -1104,7 +1201,7 @@ function exportStudents(){
     ['phone','تليفون الولد'],['phone_father','تليفون الأب'],['phone_mother','تليفون الأم'],
     ['job_father','وظيفة الأب'],['job_mother','وظيفة الأم'],['siblings','الأخوات'],['siblings_births','ميلاد الأخوات'],
     ['confessor','أب اعتراف الولد'],['confessor_father','أب اعتراف الأب'],['confessor_mother','أب اعتراف الأم'],
-    ['notes','ملاحظات'],['points','النقاط'],['mass_pct','القداس %'],['tonia_pct','التونية %'],['service_pct','الخدمة %']];
+    ['notes','ملاحظات'],['points','النقاط'],['mass_pct','القداس %'],['tonia_pct','تونية / إيشارب %'],['service_pct','الخدمة %']];
   var rows = [cols.map(function(c){ return c[1]; })];
   (MEM.data.students||[]).forEach(function(st){
     rows.push(cols.map(function(c){ return c[0]==='birth' ? fmtDate(st.birth) : (st[c[0]]==null?'':st[c[0]]); }));
@@ -1139,7 +1236,7 @@ var IMPORT_HEAD = {
   'تليفون الولد':'phone','تليفون الأب':'phone_father','تليفون الأم':'phone_mother',
   'وظيفة الأب':'job_father','وظيفة الأم':'job_mother','الأخوات':'siblings','تواريخ ميلاد الأخوات':'siblings_births',
   'أب اعتراف الولد':'confessor','أب اعتراف الأب':'confessor_father','أب اعتراف الأم':'confessor_mother','ملاحظات':'notes',
-  'المركز':'rank','النقاط':'points','القداس %':'mass_pct','التونية %':'tonia_pct','الخدمة %':'service_pct'
+  'المركز':'rank','النقاط':'points','القداس %':'mass_pct','تونية / إيشارب %':'tonia_pct','التونية %':'tonia_pct','الخدمة %':'service_pct'
 };
 function paintIO(p){
   p.innerHTML =
@@ -1507,10 +1604,10 @@ function renderGuide(){
       '<p>اختار الأسبوع، واكتب ملاحظة قدام كل مخدوم (اتصلنا بيه، زارنا، محتاج متابعة)، وبعدين دوس حفظ.</p></div>' +
 
     '<div class="card" style="margin-bottom:14px"><h2>6. المتابعة الأسبوعية</h2>' +
-      '<p>علّم قدام كل مخدوم في الأيام: القداس، التونية، والخدمة. بعد ما تخلص دوس «حساب النسب» عشان النسب تتحدث من اللي علّمته.</p></div>' +
+      '<p>علّم قدام كل مخدوم في الأيام: القداس، تونية / إيشارب، والخدمة. بعد ما تخلص دوس «حساب النسب» عشان النسب تتحدث من اللي علّمته.</p></div>' +
 
     '<div class="card" style="margin-bottom:14px"><h2>7. لوحة الشرف</h2>' +
-      '<p>الترتيب بالنقاط، وبعده نسبة القداس والتونية. النقاط والنسب بتتعدل من «تعديل النقاط»، والزرار ده محتاج باسورد التعديل.</p></div>' +
+      '<p>الترتيب بالنقاط، وبعده نسبة القداس وتونية / إيشارب. النقاط والنسب بتتعدل من «تعديل النقاط»، والزرار ده محتاج باسورد التعديل.</p></div>' +
 
     '<div class="card" style="margin-bottom:14px"><h2>8. الاستيراد والتصدير</h2>' +
       '<p>الاستيراد بياخد ملف إكسل (xlsx) أو csv فيه شيت بأسماء المخدومين، وأعمدة زي تاريخ الميلاد والتليفونات، وشيت تاني للنقاط لو موجود.</p>' +
