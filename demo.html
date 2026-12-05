@@ -1343,11 +1343,33 @@ function paintAdmin(d){
     '<button class="btn" id="adm-report">تقرير الشهر للطباعة</button></div>' +
     '<div class="row between" style="margin:20px 0 8px"><h2 style="margin:0">سجل النشاط</h2>' +
       '<button class="btn small ghost" id="adm-clear-log">مسح السجل</button></div>' +
-    '<div style="max-height:360px;overflow:auto"><table class="t"><thead><tr><th>الوقت</th><th>مين</th><th>عمل إيه</th><th>تفاصيل</th></tr></thead><tbody>' +
-      ((d.activity||[]).length ? (d.activity||[]).map(function(a){
-        return '<tr><td dir="ltr" style="text-align:right;white-space:nowrap">' + esc(fmtDT(a.at)) + '</td><td>' + esc(a.actor) + '</td>' +
-          '<td>' + esc(a.action) + '</td><td class="muted">' + esc(a.detail||'') + '</td></tr>';
-      }).join('') : '<tr><td colspan="4" class="muted">مفيش نشاط مسجّل</td></tr>') + '</tbody></table></div>';
+    '<div class="row" style="margin-bottom:10px">' +
+      '<select id="act-who" style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit"><option value="">كل الخدام</option>' +
+        Array.from(new Set((d.activity||[]).map(function(a){ return a.actor; }).filter(Boolean))).map(function(a){ return '<option value="' + esc(a) + '">' + esc(a) + '</option>'; }).join('') +
+      '</select>' +
+      '<input id="act-q" placeholder="دور على كلمة…" style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit">' +
+      '<input type="date" id="act-from" style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit">' +
+      '<span class="muted" id="act-n"></span></div>' +
+    '<div style="max-height:360px;overflow:auto"><table class="t"><thead><tr><th>الوقت</th><th>مين</th><th>عمل إيه</th><th>تفاصيل</th></tr></thead><tbody id="actb"></tbody></table></div>';
+  function paintAct(){
+    var who = ($('#act-who')||{}).value || '';
+    var q = (($('#act-q')||{}).value || '').trim();
+    var from = ($('#act-from')||{}).value || '';
+    var rows = (d.activity||[]).filter(function(a){
+      if(who && a.actor !== who) return false;
+      if(from && String(a.at).slice(0,10) < from) return false;
+      if(q && ((a.actor||'')+' '+(a.action||'')+' '+(a.detail||'')).indexOf(q) < 0) return false;
+      return true;
+    });
+    var tb = $('#actb'); if(!tb) return;
+    tb.innerHTML = rows.length ? rows.map(function(a){
+      return '<tr><td dir="ltr" style="text-align:right;white-space:nowrap">' + esc(fmtDT(a.at)) + '</td><td>' + esc(a.actor) + '</td>' +
+        '<td>' + esc(a.action) + '</td><td class="muted">' + esc(a.detail||'') + '</td></tr>';
+    }).join('') : '<tr><td colspan="4" class="muted">مفيش نتايج</td></tr>';
+    var nn = $('#act-n'); if(nn) nn.textContent = 'بيبان ' + ar(rows.length) + ' من ' + ar((d.activity||[]).length);
+  }
+  ['#act-who','#act-q','#act-from'].forEach(function(sel){ var el = $(sel); if(el){ el.oninput = paintAct; el.onchange = paintAct; } });
+  paintAct();
 
   $('#adm-out').onclick = function(){ sessionStorage.removeItem(K_ADMIN); renderAdmin(); };
 
