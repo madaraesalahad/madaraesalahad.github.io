@@ -808,6 +808,19 @@ function renderClass(code){
   if(!MEM.data) loadClass(); else paintTab();
 }
 
+function renderClassSub(){
+  var sub = $('#cls-sub');
+  if(!sub || !MEM.data) return;
+  var days = {};
+  (MEM.data.weekly||[]).forEach(function(w){ if(w && (w.m || w.t || w.s)) days[String(w.day).slice(0,10)] = 1; });
+  var dl = Object.keys(days).sort();
+  var lastD = dl.length ? fmtDate(dl[dl.length-1]) : '—';
+  sub.innerHTML =
+    '<span class="chip green">المخدومين: ' + ar((MEM.data.students||[]).length) + '</span>' +
+    '<span class="chip blue">جمعات مسجّلة: ' + ar(dl.filter(function(x){ return x.slice(0,7) === todayISO().slice(0,7); }).length) + ' من ' + ar(monthFridays(todayISO().slice(0,7)).length) + '</span>' +
+    '<span class="chip gold">آخر جمعة: ' + esc(lastD) + '</span>';
+}
+
 function loadClass(){
   var s = servant();
   $('#pane').innerHTML = '<div class="card empty"><div class="i">⏳</div>بيحمّل بيانات الفصل…</div>';
@@ -819,15 +832,7 @@ function loadClass(){
         if(r && r.ok){ s.class_code = MEM.cls; setServant(s); }
       }).catch(function(){});
     }
-    var days = {};
-    (d.weekly||[]).forEach(function(w){ if(w.m || w.t || w.s) days[String(w.day).slice(0,10)] = 1; });
-    var dl = Object.keys(days).sort();
-    var lastD = dl.length ? fmtDate(dl[dl.length-1]) : '—';
-    var sub = $('#cls-sub');
-    if(sub) sub.innerHTML =
-      '<span class="chip green">المخدومين: ' + ar((d.students||[]).length) + '</span>' +
-      '<span class="chip blue">جمعات مسجّلة: ' + ar(dl.filter(function(x){ return x.slice(0,7) === todayISO().slice(0,7); }).length) + ' من ' + ar(monthFridays(todayISO().slice(0,7)).length) + '</span>' +
-      '<span class="chip gold">آخر جمعة: ' + esc(lastD) + '</span>';
+    renderClassSub();
     paintTab();
   }).catch(function(){ toast('مش قادر أوصل للسيرفر'); });
 }
@@ -1386,7 +1391,7 @@ function paintWeekly(p){
             if(ok !== true){ toast((ok && ok.error) || 'ماحصلش الحفظ — جرّب تاني'); return; }
             MEM.data.weekly = (MEM.data.weekly || []).filter(function(w){ return !(w.sid === id && String(w.day).slice(0,10) === d); });
             MEM.data.weekly.push({ sid:id, day:d, m: f === 'm' ? !cur : !!old.m, t: f === 't' ? !cur : !!old.t, s: f === 's' ? !cur : !!old.s });
-            rows(); report();
+            renderClassSub(); rows(); report();
           }).catch(function(){ toast('مش قادر أوصل للسيرفر'); });
       };
     }
@@ -1845,6 +1850,7 @@ function xlsxCols(){
     ['notes','ملاحظات'],['points','النقاط'],['mass_pct','القداس %'],['tonia_pct','تونية / إيشارب %'],['service_pct','الخدمة %']];
 }
 function exportStudentsXLSX(){
+  toast('بيتجهّز…');
   ensureXLSX(function(ok){
     if(!ok){ toast('مكتبة الإكسل مش رجعت — جرّب تاني'); return; }
     var cols = xlsxCols(), aoa = [cols.map(function(c){ return c[1]; })];
@@ -1866,6 +1872,7 @@ function exportStudentsXLSX(){
   });
 }
 function downloadTemplate(){
+  toast('بيتجهّز…');
   ensureXLSX(function(ok){
     if(!ok){ toast('مكتبة الإكسل مش رجعت — جرّب تاني'); return; }
     var head = ['الاسم رباعي','تاريخ الميلاد','السنة الدراسية','العنوان','موبايل الولد','موبايل الأب','موبايل الأم','وظيفة الأب','وظيفة الأم','الأخوات','تواريخ ميلاد الأخوات','أب اعتراف الولد','أب اعتراف الأب','أب اعتراف الأم','ملاحظات','النقاط'];
