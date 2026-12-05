@@ -234,6 +234,13 @@ footer.site .copy{color:#a9c0dd;margin-top:12px;font-size:11.5px}
   table.t.stu td:nth-child(1){grid-area:name;font-weight:800;font-size:14.5px;color:var(--ink)}
   table.t.stu td:nth-child(4){grid-area:phone;color:#7c7364;font-size:12.5px;direction:ltr;text-align:right}
   table.t.stu td:nth-child(5){grid-area:btn;align-self:center;justify-self:end;margin:0}
+  .tw.wk{overflow:visible;border:0;background:transparent;box-shadow:none;border-radius:0}
+  table.t.wk{min-width:0}
+  table.t.wk thead{display:none}
+  table.t.wk tbody{display:block}
+  table.t.wk tr{display:block;border:1px solid var(--line);border-radius:14px;padding:11px 13px;margin-bottom:9px;background:#fff;box-shadow:var(--shadow-sm)}
+  table.t.wk td{display:inline-block;border:0;padding:0;width:auto;margin-inline-end:7px;text-align:right}
+  table.t.wk td:first-child{display:block;width:100%;margin:0 0 9px;font-weight:800;font-size:14.5px;color:var(--ink)}
   table.t.sv{min-width:0}
   table.t.sv thead{display:none}
   table.t.sv tbody{display:block}
@@ -843,13 +850,16 @@ function paintAttendance(p){
       Object.keys(warn).map(function(id){
         var st = list.filter(function(x){ return x.id===id; })[0];
         return st ? esc(st.name) + ' (' + ar(warn[id]) + ' غياب ورا بعض)' : '';
-      }).filter(Boolean).join(' — ') + '. يستاهلوا افتقاد.</div></div>' : '') +
+      }).filter(Boolean).join(' — ') + '. يستاهلوا افتقاد.' +
+        '<div style="margin-top:9px"><button class="btn small" id="att-follow">افتح الافتقاد على الأسماء دي</button></div></div></div>' : '') +
     '<div class="row" style="margin-bottom:10px"><label class="muted">يوم الحضور</label>' +
       '<input type="date" id="att-day" value="' + day + '" style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit">' +
       '<span class="muted" id="att-sum"></span></div>' +
     (list.length ? '<div class="tw"><table class="t"><thead><tr><th>الاسم</th><th>الحالة</th></tr></thead><tbody id="attb"></tbody></table></div>'
                  : '<div class="card empty">مفيش مخدومين</div>');
   if(!list.length) return;
+  var fbtn = $('#att-follow');
+  if(fbtn) fbtn.onclick = function(){ MEM.followIds = Object.keys(warn); MEM.tab = 'follow'; paintTab(); };
   function paintRows(){
     var mm = attMap();
     $('#attb').innerHTML = list.map(function(st){
@@ -884,10 +894,16 @@ function paintAttendance(p){
 /* ---------- الافتقاد ---------- */
 function paintFollow(p){
   var list = MEM.data.students || [];
+  var onlyIds = MEM.followIds || null;
   var week = MEM.followWeek || todayISO();
   MEM.followWeek = week;
   var fups = (MEM.data.followups||[]).slice().sort(function(a,b){ return String(b.week).localeCompare(String(a.week)); });
+  if(onlyIds && onlyIds.length){
+    list = list.filter(function(st){ return onlyIds.indexOf(st.id) >= 0; });
+  }
   p.innerHTML =
+    (onlyIds && onlyIds.length ? '<div class="banner wine"><span>⚠️</span><div>بيفلتر على <b>' + ar(onlyIds.length) + '</b> مخدوم من تنبيه الغياب (غيبتين ورا بعض).' +
+      '<div style="margin-top:9px"><button class="btn small" id="f-all">إظهار كل المخدومين</button></div></div></div>' : '') +
     '<div class="row" style="margin-bottom:10px"><label class="muted">أسبوع الافتقاد</label>' +
       '<input type="date" id="f-week" value="' + week + '" style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit"></div>' +
     (list.length ? '<div class="tw"><table class="t"><thead><tr><th>الاسم</th><th>ملاحظة الافتقاد</th><th></th></tr></thead><tbody id="fb"></tbody></table></div>'
@@ -900,7 +916,9 @@ function paintFollow(p){
           '<td>' + esc(f.note||'—') + '</td><td class="muted">' + esc(f.by||'') + '</td></tr>';
       }).join('') + '</tbody></table>'
       : '<div class="card empty">لسه مفيش افتقاد مسجل</div>');
-  if(!list.length) return;
+  var allBtn = $('#f-all');
+  if(allBtn) allBtn.onclick = function(){ MEM.followIds = null; paintFollow(p); };
+  if(!list.length){ return; }
   $('#fb').innerHTML = list.map(function(st){
     return '<tr><td><b>' + esc(st.name) + '</b></td>' +
       '<td><input data-id="' + st.id + '" placeholder="اتصلنا / زارنا / محتاج متابعة…" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:9px;font-family:inherit"></td>' +
@@ -945,7 +963,7 @@ function paintWeekly(p){
     '<div class="row" style="margin-bottom:10px"><label class="muted">جمعة</label>' +
       '<input type="date" id="wk-day" value="' + day + '" style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit">' +
       '<span class="muted" id="wk-sum"></span></div>' +
-    '<div class="tw"><table class="t"><thead><tr><th>الاسم</th><th>القداس</th><th>التونية</th><th>الخدمة</th></tr></thead><tbody id="wkb"></tbody></table></div>';
+    '<div class="tw wk"><table class="t wk"><thead><tr><th>الاسم</th><th>القداس</th><th>التونية</th><th>الخدمة</th></tr></thead><tbody id="wkb"></tbody></table></div>';
   function rows(){
     var mm = weeklyMap();
     $('#wkb').innerHTML = list.map(function(st){
