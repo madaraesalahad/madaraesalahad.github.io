@@ -203,17 +203,18 @@ footer.site .copy{color:#a9c0dd;margin-top:12px;font-size:11.5px}
 @media(max-width:640px){
   html,body{max-width:100%;overflow-x:hidden}
   main,#app,.wrap{min-width:0;max-width:100%}
+  .tabs{position:relative;-webkit-mask-image:linear-gradient(to left,#000 84%,rgba(0,0,0,.15) 100%);mask-image:linear-gradient(to left,#000 84%,rgba(0,0,0,.15) 100%)}
   .tabs button{flex:0 0 auto;white-space:nowrap}
   .tw.sw{overflow:visible;border:0;background:transparent;box-shadow:none;border-radius:0}
   table.t.stu{min-width:0}
   table.t.stu thead{display:none}
   table.t.stu tbody{display:block}
-  table.t.stu tr{display:block;border:1px solid var(--line);border-radius:14px;padding:11px 13px;margin-bottom:10px;background:#fff;box-shadow:var(--shadow-sm)}
+  table.t.stu tr{display:grid;grid-template-columns:1fr auto;grid-template-areas:"name btn" "phone btn";column-gap:10px;row-gap:2px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:10px 13px;margin-bottom:9px;background:#fff;box-shadow:var(--shadow-sm)}
   table.t.stu td{display:block;border:0;padding:0;text-align:right;width:auto}
   table.t.stu td:nth-child(2),table.t.stu td:nth-child(3){display:none}
-  table.t.stu td:nth-child(1){font-weight:800;font-size:14.5px;color:var(--ink)}
-  table.t.stu td:nth-child(4){color:#7c7364;font-size:12.5px;margin-top:3px;direction:ltr;text-align:right}
-  table.t.stu td:nth-child(5){margin-top:9px}
+  table.t.stu td:nth-child(1){grid-area:name;font-weight:800;font-size:14.5px;color:var(--ink)}
+  table.t.stu td:nth-child(4){grid-area:phone;color:#7c7364;font-size:12.5px;direction:ltr;text-align:right}
+  table.t.stu td:nth-child(5){grid-area:btn;align-self:center;justify-self:end;margin:0}
   table.t{min-width:440px}
   table.t th,table.t td{padding:9px 8px;font-size:12.4px}
   #support{padding:9px 14px;font-size:12.5px;bottom:12px;inset-inline-start:12px}
