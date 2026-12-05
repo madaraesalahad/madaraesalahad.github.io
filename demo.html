@@ -1133,7 +1133,7 @@ function handleImport(e){
           if(k){ map[k] = i; }
           if(k === 'points' || k === 'rank') isPoints = true;
         });
-        if(!map.name) return;
+        if(map.name === undefined) return;
         for(var r=1; r<rows.length; r++){
           var row = rows[r];
           var obj = {};
