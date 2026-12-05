@@ -151,7 +151,7 @@ li{margin-bottom:7px}
 .tabs button.on .ti{filter:grayscale(1) brightness(2)}
 
 /* ---------- tabs ---------- */
-.tabs{display:flex;gap:8px;overflow:auto;padding:4px 0 6px;margin:14px 0 12px;scrollbar-width:none}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0 6px;margin:14px 0 12px}
 .tabs::-webkit-scrollbar{display:none}
 .tabs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 15px;font-family:inherit;
   font-size:13px;font-weight:800;color:#5f5748;cursor:pointer;white-space:nowrap;transition:.15s;box-shadow:var(--shadow-sm)}
@@ -272,7 +272,7 @@ footer.site .copy{color:#a9c0dd;margin-top:12px;font-size:11.5px}
 @media(max-width:520px){
   .brand b{font-size:14.5px}
   .brand span{font-size:10.5px}
-  .nav{gap:5px;padding-inline:4px}
+  .nav{gap:5px;padding-inline:10px}
   .nav a,.nav button{padding:6px 9px;font-size:11.5px}
   .hero{padding:18px 16px;border-radius:22px}
   .hero-art{display:none}
@@ -745,6 +745,7 @@ function renderClass(code){
       '<button data-t="honor"><span class="ti">🏆</span> لوحة الشرف</button>' +
       '<button data-t="io"><span class="ti">⇅</span> استيراد وتصدير</button>' +
     '</div>' +
+    '<div class="muted" style="margin:-6px 0 10px">لو الجدول أعرض من الشاشة، اسحبه جانبيًا عشان تشوف باقي الأعمدة.</div>' +
     '<div id="pane"></div>';
   $('#btn-add').onclick = function(){ withEdit(function(){ studentForm(null); }); };
   var bsec = $('#btn-sec');
@@ -898,7 +899,7 @@ function withEdit(fn){
 function paintStudents(p){
   var list = MEM.data.students || [];
   if(!list.length){
-    p.innerHTML = '<div class="card empty"><div class="i">🧒</div><b>لسه مفيش مخدومين</b><div>ضيف أول مخدوم، أو استورد من إكسل.</div></div>';
+    p.innerHTML = '<div class="card empty"><div class="i">🧒</div><b>لسه مفيش مخدومين</b><div>ضيف أول مخدوم من زرار «+ مخدوم».</div></div>';
     return;
   }
   p.innerHTML = '<div class="field" style="margin-bottom:8px"><input id="q" placeholder="دوّر بالاسم أو الموبايل…"></div>' +
@@ -1279,14 +1280,14 @@ function paintWeekly(p){
     '<div class="banner blue"><span>📅</span><div>علّم في كل جمعة: قداس، تونية / إيشارب، خدمة. «خدمة» = حاضر.</div></div>' +
     '<div class="row" style="margin-bottom:10px;align-items:center;gap:8px">' +
       '<label class="muted">الشهر</label>' +
-      '<button class="btn small ghost" id="wk-prev">‹</button>' +
+      '<button class="btn small ghost" id="wk-prev">›</button>' +
       '<select id="wk-m" style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit;background:#fff">' +
         MONTH_AR.map(function(nm2, i2){ return '<option value="' + p2(i2+1) + '"' + (+ym.slice(5,7) === i2+1 ? ' selected' : '') + '>' + nm2 + '</option>'; }).join('') +
       '</select>' +
       '<select id="wk-y" style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit;background:#fff">' +
         wkYearOpts(ym) +
       '</select>' +
-      '<button class="btn small ghost" id="wk-next">›</button>' +
+      '<button class="btn small ghost" id="wk-next">‹</button>' +
       '<span class="muted" id="wk-sum"></span>' +
     '</div>' +
     (N ? grid : '<div class="card empty">مفيش جمعات في الشهر ده</div>') +
