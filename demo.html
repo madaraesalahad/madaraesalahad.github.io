@@ -341,6 +341,7 @@ var MEM = { cls:null, entry:null, edit:null, data:null, tab:'students', section:
 /* ================= أدوات ================= */
 function $(s, r){ return (r||document).querySelector(s); }
 function $$(s, r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); }
+function nrm(v){ return String(v==null?'':v).replace(/[\u064B-\u0652\u0640\u0670]/g,'').replace(/[\u0623\u0625\u0622\u0671]/g,'\u0627').replace(/\u0649/g,'\u064A').replace(/\u0629/g,'\u0647').replace(/\s+/g,' ').trim(); }
 function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g, function(c){
   return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
 function ar(n){ return String(n==null?'':n); }
@@ -877,6 +878,9 @@ function withEdit(fn){
   setTimeout(function(){ var el=$('#m-p'); if(el) el.focus(); }, 60);
   $('#m-ok').onclick = function(){
     var v = $('#m-p').value;
+    var em1 = $('#m-f').querySelector('.errmsg');
+    if(!v){ if(em1) em1.textContent = 'اكتب الباسورد'; $('#m-f').classList.add('err'); return; }
+    if(em1) em1.textContent = 'الباسورد غلط';
     var btn = $('#m-ok'); btn.disabled = true; btn.textContent = 'بيتأكد…';
     rpc('class_check', { p_code:servant().code, p_class:MEM.cls, p_pass:v, p_kind:'edit' }).then(function(ok){
       btn.disabled = false; btn.textContent = 'تمام';
@@ -899,8 +903,8 @@ function paintStudents(p){
     q = (q||'').trim();
     var rows = list.filter(function(st){
       if(!q) return true;
-      var hay = (st.name||'')+' '+(st.phone||'')+' '+(st.phone_father||'')+' '+(st.phone_mother||'');
-      return hay.indexOf(q) !== -1;
+      var hay = nrm((st.name||'')+' '+(st.phone||'')+' '+(st.phone_father||'')+' '+(st.phone_mother||''));
+      return hay.indexOf(nrm(q)) !== -1;
     });
     $('#tb').innerHTML = rows.map(function(st){
       return '<tr data-id="' + st.id + '"><td><div class="nmrow">' + avaHTML(st) + '<div class="nmtx"><b>' + esc(st.name) + '</b>' +
@@ -1025,6 +1029,9 @@ function studentForm(st){
     $$('#modalbox input[data-k]').forEach(function(el){ obj[el.getAttribute('data-k')] = el.value.trim(); });
     obj.photo = photoVal;
     if(!obj.name || obj.name.length < 2){ toast('اكتب الاسم'); return; }
+    var badPh = '';
+    ['phone','phone_father','phone_mother'].forEach(function(k){ var pv = String(obj[k]||'').replace(/[^0-9]/g,''); if(pv && !/^01[0-9]{9}$/.test(pv)) badPh = k; });
+    if(badPh){ toast('رقم الموبايل لازم ١١ رقم ويبدأ بـ 01'); return; }
     var btn = $('#s-save'); btn.disabled = true; btn.textContent = 'بيحفظ…';
     rpc('student_save', { p_code:servant().code, p_class:MEM.cls, p_edit:MEM.edit, p_student:obj, p_section:MEM.section }).then(function(res){
       btn.disabled = false; btn.textContent = 'حفظ';
@@ -1400,7 +1407,9 @@ function amGate(p){
   var b = document.querySelector('#am-ok'), inp = document.querySelector('#am-p');
   function go(){
     var v = (inp.value || '').trim();
-    if(!v){ document.querySelector('#am-f').classList.add('err'); return; }
+    var emj = document.querySelector('#am-f .errmsg');
+    if(!v){ if(emj) emj.textContent = 'اكتب الباسورد'; document.querySelector('#am-f').classList.add('err'); return; }
+    if(emj) emj.textContent = 'الباسورد غلط';
     b.disabled = true; b.textContent = 'بيتأكد…';
     rpc('sv_month', { p_code:servant().code, p_pass:v, p_ym:(MEM.amMonth || todayISO().slice(0,7)) }).then(function(d){
       b.disabled = false; b.textContent = 'فتح';
@@ -1776,9 +1785,12 @@ function handleImport(e){
   var box = $('#imp-prev');
   box.innerHTML = '<div class="muted">بيقرا الملف…</div>';
   var rd = new FileReader();
+  var isCsv = /\.csv$/i.test(f.name || '') || /csv/i.test(f.type || '');
+  if(isCsv){ rd.readAsText(f, 'utf-8'); } else { rd.readAsArrayBuffer(f); }
   rd.onload = function(ev){
     try{
-      var wb = XLSX.read(new Uint8Array(ev.target.result), { type:'array' });
+      if(isCsv && /\ufffd/.test(String(ev.target.result))){ box.innerHTML = '<div class="banner wine">ترميز الملف مش UTF-8. احفظه من إكسل بصيغة CSV UTF-8 أو xlsx وجرّب تاني.</div>'; return; }
+      var wb = isCsv ? XLSX.read(String(ev.target.result).replace(/^\ufeff/,''), { type:'string' }) : XLSX.read(new Uint8Array(ev.target.result), { type:'array' });
       var students = [], points = {}, warns = [];
       wb.SheetNames.forEach(function(sn){
         var rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header:1, raw:true, defval:'' });
@@ -1831,7 +1843,7 @@ function handleImport(e){
           if(p.service_pct !== '' && p.service_pct != null) st.service_pct = String(p.service_pct);
         }
       });
-      if(!students.length){ box.innerHTML = '<div class="banner wine">مفيش صفوف فيها أسماء في الملف.</div>'; return; }
+      if(!students.length){ box.innerHTML = '<div class="banner wine">' + (typeof XLSX === 'undefined' ? 'مكتبة قراءة الإكسل مش محمّلة — اتأكد من النت وجرّب تاني.' : 'الملف مش مقروء أو مفيهوش صفوف فيها أسماء. احفظه من إكسل بصيغة xlsx أو CSV UTF-8.') + '</div>'; return; }
       window.__imp = students;
       box.innerHTML =
         '<div class="banner green"><span>✓</span><div>اتقري <b>' + ar(students.length) + '</b> مخدوم. راجعهم قبل الحفظ.</div></div>' +
@@ -1853,10 +1865,9 @@ function handleImport(e){
           }).catch(function(){ btn.disabled = false; btn.textContent = 'حفظ في الفصل'; toast('مش قادر أوصل للسيرفر'); });
       }); };
     }catch(err){
-      box.innerHTML = '<div class="banner wine">الملف مش مقروء. جرّب تحفظه من إكسل بصيغة xlsx تاني.</div>';
+      box.innerHTML = '<div class="banner wine">' + (typeof XLSX === 'undefined' ? 'مكتبة قراءة الإكسل مش محمّلة — اتأكد من النت وجرّب تاني، أو حوّل الملف لـ CSV.' : 'الملف مش مقروء. احفظه من إكسل بصيغة xlsx أو CSV UTF-8 وجرّب تاني.') + '</div>';
     }
   };
-  rd.readAsArrayBuffer(f);
 }
 
 /* ================= الخصوصية ================= */
@@ -1998,7 +2009,7 @@ function paintAdmin(d){
     var rows = (d.activity||[]).filter(function(a){
       if(who && a.actor !== who) return false;
       if(from && String(a.at).slice(0,10) < from) return false;
-      if(q && ((a.actor||'')+' '+(a.action||'')+' '+(a.detail||'')).indexOf(q) < 0) return false;
+      if(q && nrm((a.actor||'')+' '+(a.action||'')+' '+(a.detail||'')).indexOf(nrm(q)) < 0) return false;
       return true;
     });
     var tb = $('#actb'); if(!tb) return;
