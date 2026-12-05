@@ -2304,6 +2304,9 @@ function renderGuide(){
 }
 
 /* ================= بداية ================= */
+if(location.pathname.indexOf('demo') < 0){
+  try{ var _sv = servant(); if(_sv && _sv.class_code === 'demo'){ setServant(null); setAuthTok(null); } }catch(e){}
+}
 var OAUTH = grabOAuth();
 render();
 if(OAUTH && OAUTH.ok){ setTimeout(googleResolve, 400); }
