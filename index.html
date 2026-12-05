@@ -553,9 +553,11 @@ window.addEventListener('hashchange', function(){ MEM.cls=null; MEM.section=null
 /* ================= الرئيسية ================= */
 function bdayHTML(l){
   if(!l || !l.length) return '';
-  return '<h2 class="sec">مواليد الأسبوع 🎂</h2><div class="grid g3">' + l.map(function(x){
-    var when = x.in_days === 0 ? 'النهارده' : (x.in_days === 1 ? 'بعد يوم' : (x.in_days === 2 ? 'بعد يومين' : 'بعد ' + ar(x.in_days) + ' أيام'));
-    return '<div class="card" style="padding:14px 16px"><b>' + esc(x.name) + '</b>' +
+  return '<h2 class="sec">مواليد الشهر 🎂</h2><div class="grid g3">' + l.map(function(x){
+    var d = x.in_days;
+    var when = d === 0 ? 'النهارده' : (d === 1 ? 'بعد يوم' : (d === 2 ? 'بعد يومين' : (d > 2 ? 'بعد ' + ar(d) + ' أيام' : (d === -1 ? 'كان امبارح' : (d === -2 ? 'كان أول امبارح' : 'عدّى ' + ar(-d) + ' أيام')))));
+    var sec = x.section === 'boys' ? 'أولاد' : (x.section === 'girls' ? 'بنات' : '');
+    return '<div class="card" style="padding:14px 16px"><b>' + esc(x.name) + '</b>' + (sec ? ' <span class="chip">' + esc(sec) + '</span>' : '') +
       '<div class="muted" style="margin-top:5px">' + esc(when) + ' — ' + esc(String(x.birth).slice(8,10) + '/' + String(x.birth).slice(5,7)) + '</div></div>';
   }).join('') + '</div>';
 }
@@ -589,7 +591,7 @@ function renderHome(){
     $$('.classcard', box).forEach(function(el){
       el.onclick = function(){ location.hash = '#/class/' + el.getAttribute('data-c'); };
     });
-    rpc('birthdays_week', { p_code: s.code }).then(function(res){
+    rpc('birthdays_month', { p_code: s.code }).then(function(res){
       if(!res || !res.ok) return;
       window.__bd = res.list || [];
       var bx = $('#bday'); if(bx) bx.innerHTML = bdayHTML(window.__bd);
