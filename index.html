@@ -348,8 +348,8 @@ function fmtDT(v){
 var CLASS_NAMES = { demo:'أولى وتانية', nurs:'حضانة', g12:'أولى وتانية', g34:'تالتة ورابعة', g56:'خامسة وسادسة' };
 function classInfo(code){
   for(var i=0;i<CFG.classes.length;i++) if(CFG.classes[i].code===code) return CFG.classes[i];
-  if(CLASS_NAMES[code]) return { code:code, name:CLASS_NAMES[code], icon:'📁', split:(code!=='nurs') };
-  return { code:code, name:code, icon:'📁', split:false };
+  if(code && CLASS_NAMES[code]) return { code:code, name:CLASS_NAMES[code], icon:'📁', split:(code!=='nurs') };
+  return { code:code||'', name:'بدون فصل', icon:'📁', split:false };
 }
 function secInfo(code){
   for(var i=0;i<SECTIONS.length;i++) if(SECTIONS[i].code===code) return SECTIONS[i];
@@ -369,7 +369,8 @@ function hdr(){
     '<a href="#/admin" class="'+(route()[0]==='admin'?'on':'')+'">الأدمن</a>';
   var b = $('#btn-out'); if(b) b.onclick = function(){ localStorage.removeItem(K_SERVANT); setAuthTok(null); MEM.cls=null; location.hash='#/'; render(); };
   var sup = $('#support');
-  var who = s ? ('أنا ' + s.name + ' — فصل ' + classInfo(s.class_code).name + '. ') : '';
+  var cn0 = s ? classInfo(s.class_code).name : '';
+  var who = s ? ('أنا ' + s.name + (cn0 && cn0 !== 'بدون فصل' ? ' — فصل ' + cn0 : '') + '. ') : '';
   sup.href = 'https://wa.me/' + CFG.wa + '?text=' + encodeURIComponent(who + 'عندي مشكلة في الموقع: ');
 }
 
