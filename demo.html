@@ -1017,7 +1017,7 @@ function shiftMonth(ym, n){
 }
 function wkYearOpts(ym){
   var cur = +todayISO().slice(0,4), sel = +ym.slice(0,4), ys = [];
-  for(var y2 = cur - 2; y2 <= cur + 2; y2++) ys.push(y2);
+  for(var y2 = cur; y2 <= cur + 4; y2++) ys.push(y2);
   if(ys.indexOf(sel) < 0){ ys.push(sel); ys.sort(function(a2, b2){ return a2 - b2; }); }
   return ys.map(function(y2){ return '<option value="' + y2 + '"' + (sel === y2 ? ' selected' : '') + '>' + y2 + '</option>'; }).join('');
 }
