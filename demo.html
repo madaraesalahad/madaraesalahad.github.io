@@ -179,7 +179,7 @@ table.t tbody tr:hover td{background:#fdfbf5}
   padding:12px 18px;border-radius:14px;font-size:13.5px;opacity:0;transition:.25s;z-index:90;pointer-events:none;
   max-width:90vw;text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.3)}
 .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
-#support{position:fixed;bottom:16px;inset-inline-start:16px;z-index:60;display:inline-flex;align-items:center;gap:7px;
+#support{position:fixed;bottom:16px;inset-inline-end:16px;z-index:60;display:inline-flex;align-items:center;gap:7px;
   background:linear-gradient(135deg,#3d8a58,#2f6b46);color:#fff;padding:12px 18px;border-radius:999px;
   font-weight:800;font-size:13.5px;box-shadow:0 10px 26px rgba(47,107,70,.35);transition:.18s}
 #support:hover{transform:translateY(-2px)}
@@ -400,7 +400,7 @@ function hdr(){
     '<a href="#/guide" class="'+(route()[0]==='guide'?'on':'')+'">دليل الاستخدام</a>' +
     (s ? '<button id="btn-out">تسجيل خروج</button>' : '') +
     '';
-  var b = $('#btn-out'); if(b) b.onclick = function(){ localStorage.removeItem(K_SERVANT); setAuthTok(null); MEM.cls=null; location.hash='#/'; render(); };
+  var b = $('#btn-out'); if(b) b.onclick = function(){ askLogout(function(){ localStorage.removeItem(K_SERVANT); setAuthTok(null); MEM.cls=null; location.hash='#/'; render(); }); };
   var sup = $('#support');
   var cn0 = s ? classInfo(s.class_code).name : '';
   var who = s ? ('أنا ' + s.name + (cn0 && cn0 !== 'بدون فصل' ? ' — فصل ' + cn0 : '') + '. ') : '';
@@ -987,6 +987,17 @@ function weeklyMap(){
   });
   return m;
 }
+function askLogout(doIt){
+  modal('<h2>تسجيل الخروج</h2>' +
+    '<p class="lead" style="margin-top:8px">هل أنت متأكد من تسجيل الخروج؟</p>' +
+    '<div class="row" style="margin-top:16px;gap:9px">' +
+      '<button class="btn ghost" id="lo-cancel">إلغاء</button>' +
+      '<button class="btn" id="lo-ok">موافق</button>' +
+    '</div>');
+  var c = document.querySelector('#lo-cancel'), o = document.querySelector('#lo-ok');
+  if(c) c.onclick = function(){ closeModal(); };
+  if(o) o.onclick = function(){ closeModal(); doIt(); };
+}
 var MONTH_AR = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 function monthFridays(ym){
   var y = +ym.slice(0,4), mo = +ym.slice(5,7), out = [], last = new Date(y, mo, 0).getDate();
@@ -1480,7 +1491,7 @@ function paintAdmin(d){
   ['#act-who','#act-q','#act-from'].forEach(function(sel){ var el = $(sel); if(el){ el.oninput = paintAct; el.onchange = paintAct; } });
   paintAct();
 
-  $('#adm-out').onclick = function(){ sessionStorage.removeItem(K_ADMIN); renderAdmin(); };
+  $('#adm-out').onclick = function(){ askLogout(function(){ sessionStorage.removeItem(K_ADMIN); renderAdmin(); }); };
 
   $('#adm-clear-log').onclick = function(){
     if(!confirm('هيمسح كل سجل النشاط نهائي، ومش هيرجع تاني. متأكد؟')) return;
