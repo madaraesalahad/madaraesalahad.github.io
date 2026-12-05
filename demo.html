@@ -584,11 +584,13 @@ function renderHome(){
     var code = $('#l-code').value.trim().toUpperCase();
     if(code.length !== 6){ $('#f-code').classList.add('err'); return; }
     var btn = e.target.querySelector('button'); btn.disabled = true; btn.textContent = 'بيدخل…';
-    rpc('servant_login', { p_code:code }).then(function(res){
+    rpc('demo_login', { p_code:code }).then(function(res){
       btn.disabled = false; btn.textContent = 'دخول';
       if(!res || !res.ok){
         if(res && res.blocked){ modal('<h2>حسابك موقوف</h2><p class="lead">الحساب اتحظر. كلم المسؤول.</p><button class="btn primary" onclick="closeModal()">تمام</button>'); return; }
-        $('#f-code').classList.add('err'); return;
+        $('#f-code').classList.add('err');
+        if(res && res.error){ var em = $('#f-code .errmsg'); if(em) em.textContent = res.error; }
+        return;
       }
       setServant(res.servant); location.hash = '#/'; render();
     }).catch(function(){ btn.disabled = false; btn.textContent = 'دخول'; toast('مش قادر أوصل للسيرفر'); });
