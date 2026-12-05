@@ -1697,6 +1697,14 @@ function paintAdmin(d){
     '<h2 style="margin:20px 0 8px">أدوات</h2>' +
     '<div class="row"><button class="btn" id="adm-backup">نسخة احتياطية (ملف)</button>' +
     '<button class="btn" id="adm-report">تقرير الشهر للطباعة</button></div>' +
+    '<h2 style="margin:20px 0 8px">باسورد الأدمن</h2>' +
+    '<div class="card" style="max-width:520px">' +
+      '<div class="field"><label>الباسورد الحالي</label><input id="ap-old" type="password" autocomplete="current-password"></div>' +
+      '<div class="field"><label>الباسورد الجديد</label><input id="ap-new" type="password" autocomplete="new-password"></div>' +
+      '<div class="field"><label>تأكيد الباسورد الجديد</label><input id="ap-new2" type="password" autocomplete="new-password"></div>' +
+      '<button class="btn primary" id="ap-save">غيّر باسورد الأدمن</button>' +
+      '<div class="muted" style="margin-top:8px">الباسورد بيتحفظ مشفّر ومش بيتعرض. لازم تكتب الحالي عشان تغيّره.</div>' +
+    '</div>' +
     '<div class="row between" style="margin:20px 0 8px"><h2 style="margin:0">سجل النشاط</h2>' +
       '<button class="btn small ghost" id="adm-clear-log">مسح السجل</button></div>' +
     '<div class="row" style="margin-bottom:10px">' +
@@ -1815,24 +1823,59 @@ function paintAdmin(d){
 
   $('#pwb').innerHTML = CFG.classes.map(function(cl){
     var row = (d.classes||[]).filter(function(x){ return x.code === cl.code; })[0] || {};
+    function pwRow(kind, label, saved){
+      return '<div class="field" style="margin-top:10px" data-pw="' + cl.code + '-' + kind + '" data-saved="' + (saved ? '1' : '0') + '">' +
+        '<label>' + label + '</label>' +
+        '<div class="row" style="gap:8px;align-items:center;flex-wrap:nowrap">' +
+          '<input type="password" data-c="' + cl.code + '" data-k="' + kind + '" autocomplete="new-password" placeholder="' + (saved ? '••••••' : '٤ حروف على الأقل') + '" style="flex:1;min-width:0">' +
+          (saved ? '<span class="chip green">محفوظ ✓</span>' : '') +
+          '<button class="btn small ' + (saved ? 'ghost' : 'primary') + '" data-chg="' + cl.code + '-' + kind + '">' + (saved ? 'تغيير' : 'حفظ') + '</button>' +
+        '</div></div>';
+    }
     return '<div class="card"><b>' + cl.icon + ' ' + esc(cl.name) + '</b>' +
       (row.ready ? ' <span class="chip green">جاهز</span>' : ' <span class="chip wine">لسه مقفول</span>') +
-      '<div class="field" style="margin-top:10px"><label>باسورد الدخول</label><input type="text" data-c="' + cl.code + '" data-k="entry" placeholder="باسورد الفصل"></div>' +
-      '<div class="field"><label>باسورد الإضافة والتعديل</label><input type="text" data-c="' + cl.code + '" data-k="edit" placeholder="باسورد التعديل"></div>' +
-      '<button class="btn small primary" data-set="' + cl.code + '">حفظ باسوردات الفصل</button></div>';
+      pwRow('entry', 'باسورد الدخول', !!row.ready) +
+      pwRow('edit', 'باسورد الإضافة والتعديل', !!row.ready_edit) +
+      '</div>';
   }).join('');
-  $$('#pwb button[data-set]').forEach(function(b){
+  $$('#pwb button[data-chg]').forEach(function(b){
     b.onclick = function(){
-      var code = b.getAttribute('data-set');
-      var en = $('input[data-c="' + code + '"][data-k="entry"]').value;
-      var ed = $('input[data-c="' + code + '"][data-k="edit"]').value;
-      if(en.length < 4 || ed.length < 4){ toast('الباسورد ٤ حروف على الأقل'); return; }
-      rpc('class_set_passwords', { p_admin:adminPass(), p_class:code, p_entry:en, p_edit:ed }).then(function(ok){
-        if(ok === true){ toast('اتحفظ'); renderAdmin(); } else toast('ماحصلش');
-      });
+      var wrap = b.parentNode.parentNode;
+      var inp = wrap.querySelector('input');
+      var v = (inp.value || '').trim();
+      if(!v){
+        inp.placeholder = 'الباسورد الجديد';
+        inp.focus();
+        b.textContent = 'حفظ';
+        b.className = 'btn small primary';
+        return;
+      }
+      if(v.length < 4){ toast('الباسورد ٤ حروف على الأقل'); return; }
+      var lbl = b.textContent;
+      b.disabled = true; b.textContent = 'بيحفظ…';
+      rpc('class_set_one', { p_admin:adminPass(), p_class:inp.getAttribute('data-c'), p_kind:inp.getAttribute('data-k'), p_pass:v }).then(function(ok){
+        b.disabled = false;
+        if(ok === true){ toast('اتحفظ'); renderAdmin(); }
+        else { b.textContent = lbl; toast('ماحصلش'); }
+      }).catch(function(){ b.disabled = false; b.textContent = lbl; toast('مش قادر أوصل للسيرفر'); });
     };
   });
 
+  $('#ap-save').onclick = function(){
+    var o = ($('#ap-old') || {}).value || '', n1 = ($('#ap-new') || {}).value || '', n2 = ($('#ap-new2') || {}).value || '';
+    if(!o){ toast('اكتب الباسورد الحالي'); return; }
+    if(n1.length < 6){ toast('الباسورد الجديد ٦ حروف على الأقل'); return; }
+    if(n1 !== n2){ toast('التأكيد مش مطابق'); return; }
+    var b = $('#ap-save'); b.disabled = true; b.textContent = 'بيغيّر…';
+    rpc('admin_set_password', { p_old:o, p_new:n1 }).then(function(ok){
+      b.disabled = false; b.textContent = 'غيّر باسورد الأدمن';
+      if(ok === true){
+        sessionStorage.setItem(K_ADMIN, n1);
+        ['#ap-old','#ap-new','#ap-new2'].forEach(function(sl){ var el = $(sl); if(el) el.value = ''; });
+        toast('اتغير باسورد الأدمن');
+      } else toast('الباسورد الحالي غلط');
+    }).catch(function(){ b.disabled = false; b.textContent = 'غيّر باسورد الأدمن'; toast('مش قادر أوصل للسيرفر'); });
+  };
   $('#adm-backup').onclick = function(){
     rpc('admin_backup', { p_admin:adminPass() }).then(function(dump){
       if(!dump){ toast('ماحصلش'); return; }
