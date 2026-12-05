@@ -4,116 +4,197 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>خدمة ابتدائي — كنيسة العذراء مريم ببرك الخيام</title>
-<meta name="theme-color" content="#1f4f8b">
+<meta name="theme-color" content="#2f6b46">
+<meta name="description" content="خدمة ابتدائي — كنيسة العذراء مريم ببرك الخيام. متابعة المخدومين والحضور والافتقاد لكل فصل.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#faf7f0; --card:#fff; --line:#ece3d1; --ink:#2b2620; --muted:#6d6457;
-  --green:#3f6b46; --green-d:#2f5236; --gold:#8a6a1e; --wine:#7a2230; --blue:#1f4f8b;
-  --r:14px; --shadow:0 10px 30px rgba(40,30,10,.08);
+  --bg:#fbf8f1; --card:#fff; --line:#ece1cd; --line2:#f4ecdc;
+  --ink:#241f18; --muted:#736a5a;
+  --green:#2f6b46; --green-2:#3d8a58; --green-soft:#eaf3ec;
+  --gold:#c19a2b; --gold-soft:#fbf3dd;
+  --wine:#8a2b3a; --blue:#1f4f8b; --blue-soft:#e9f0fa;
+  --r:20px;
+  --shadow:0 14px 34px rgba(63,45,15,.08), 0 2px 6px rgba(63,45,15,.04);
+  --shadow-sm:0 4px 14px rgba(63,45,15,.07);
 }
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
-body{background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.7}
-a{color:var(--blue);text-decoration:none}
-.wrap{max-width:1040px;margin:0 auto;padding:0 14px}
-header.site{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30}
-header.site .in{display:flex;align-items:center;gap:12px;padding:10px 0;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:10px;min-width:0}
-.brand img{width:40px;height:40px;border-radius:10px;background:#eef3fa}
-.brand b{display:block;font-size:15px;line-height:1.3}
-.brand span{display:block;font-size:11.5px;color:var(--muted)}
-.nav{margin-inline-start:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-.nav a,.nav button{font-size:13px;font-weight:700;padding:7px 11px;border-radius:10px;border:1px solid transparent;background:none;color:#4d463a;cursor:pointer;font-family:inherit}
-.nav a:hover,.nav button:hover{background:#f4efe2}
-.nav .on{background:#eef3fa;color:var(--blue)}
-h1{font-size:26px;margin:18px 0 6px;line-height:1.3}
-h2{font-size:19px;margin:0 0 4px}
-.lead{color:var(--muted);margin:0 0 14px;font-size:14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--shadow)}
-.grid{display:grid;gap:12px}
-.g2{grid-template-columns:1fr}
-.g4{grid-template-columns:repeat(2,1fr)}
-@media(min-width:760px){.g4{grid-template-columns:repeat(4,1fr)}.g2{grid-template-columns:1fr 1fr}}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:12px;border:1px solid var(--line);
-  background:#fff;color:var(--ink);font-family:inherit;font-size:14px;font-weight:800;padding:10px 16px;cursor:pointer;transition:.15s}
-.btn:hover{transform:translateY(-1px)}
-.btn.primary{background:var(--green);border-color:var(--green);color:#fff}
-.btn.primary:hover{background:var(--green-d)}
-.btn.wine{background:var(--wine);border-color:var(--wine);color:#fff}
-.btn.ghost{background:#fff}
-.btn.small{padding:6px 10px;font-size:12.5px;border-radius:10px}
-.btn:disabled{opacity:.55;cursor:default;transform:none}
-.field{margin-bottom:12px}
-.field label{display:block;font-size:12.5px;font-weight:800;color:#5f5748;margin-bottom:5px}
-.field input,.field select,.field textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:11px;
-  font-family:inherit;font-size:15px;background:#fff;color:var(--ink)}
-.field input:focus,.field select:focus,.field textarea:focus{outline:2px solid #cfe0f7;border-color:#b9d2f0}
-.field .errmsg{display:none;color:var(--wine);font-size:12px;margin-top:4px}
-.field.err input,.field.err select{border-color:var(--wine)}
-.field.err .errmsg{display:block}
-.banner{display:flex;gap:10px;align-items:flex-start;border-radius:12px;padding:12px 14px;font-size:13.5px;margin:12px 0;border:1px solid}
-.banner.blue{background:#eef3fa;border-color:#cfe0f7;color:#1b3d6b}
-.banner.wine{background:#fbf0f1;border-color:#f0d3d6;color:#6c1f2a}
-.banner.green{background:#f0f6f1;border-color:#d5e6d8;color:#2b5236}
-.banner b{font-weight:800}
-.chip{display:inline-block;font-size:11.5px;font-weight:800;padding:3px 9px;border-radius:8px;background:#f4efe2;color:#6d6457}
-.chip.blue{background:#eef3fa;color:var(--blue)}
-.chip.green{background:#eef6ef;color:var(--green)}
-.chip.wine{background:#fbf0f1;color:var(--wine)}
-.chip.gold{background:#fbf5e6;color:var(--gold)}
-.classcard{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:16px;cursor:pointer;transition:.15s;box-shadow:var(--shadow)}
-.classcard:hover{transform:translateY(-2px);border-color:#cfd9c6}
-.classcard .ico{font-size:22px}
-.classcard b{display:block;font-size:16px;margin:6px 0 2px}
-.classcard small{color:var(--muted);font-size:12px}
-.tabs{display:flex;gap:6px;overflow:auto;padding-bottom:4px;margin:14px 0 10px}
-.tabs button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 13px;font-family:inherit;
-  font-size:13px;font-weight:800;color:#5f5748;cursor:pointer;white-space:nowrap}
-.tabs button.on{background:var(--green);border-color:var(--green);color:#fff}
-table.t{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
-table.t th,table.t td{padding:9px 10px;border-top:1px solid #f1ece0;text-align:right;font-size:13px;vertical-align:middle}
-table.t th{background:#f7f4ec;font-size:11.5px;color:#7c7364;font-weight:800;border-top:0}
-table.t tr:hover td{background:#fcfaf4}
-.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.row.between{justify-content:space-between}
-.muted{color:var(--muted);font-size:12.5px}
-.kv{display:grid;grid-template-columns:1fr;gap:6px}
-@media(min-width:620px){.kv{grid-template-columns:1fr 1fr}}
-.kv div{background:#fcfaf4;border:1px solid #f1ece0;border-radius:10px;padding:8px 10px;font-size:13px}
-.kv span{display:block;font-size:11px;color:var(--muted);font-weight:800}
-.modal{position:fixed;inset:0;background:rgba(20,16,10,.45);display:none;align-items:flex-start;justify-content:center;padding:16px;z-index:60;overflow:auto}
-.modal.on{display:flex}
-.modal .box{background:#fff;border-radius:16px;max-width:720px;width:100%;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.25);margin:24px 0}
-.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(20px);background:#2b2620;color:#fff;
-  padding:10px 16px;border-radius:12px;font-size:13.5px;opacity:0;transition:.25s;z-index:90;pointer-events:none;max-width:90vw;text-align:center}
-.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
-#support{position:fixed;bottom:16px;inset-inline-end:16px;background:#25d366;color:#fff;border-radius:999px;
-  padding:11px 16px;font-size:13.5px;font-weight:800;box-shadow:0 8px 24px rgba(37,211,102,.35);z-index:50;display:inline-flex;gap:6px;align-items:center}
-#support:hover{transform:translateY(-2px)}
-.stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}
-.stat b{display:block;font-size:22px;font-weight:800}
-.stat span{font-size:11.5px;color:var(--muted)}
-.podium{display:grid;gap:10px}
-.rankrow{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
-.rankrow .n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:12.5px;background:#f4efe2;color:#6d6457}
-.rankrow .n.g1{background:#fbf5e6;color:var(--gold)}
-.rankrow .nm{flex:1;font-weight:800;font-size:13.5px}
-.rankrow .sc{font-weight:800;color:var(--gold);font-size:13px;white-space:nowrap}
-.rankrow .sub{font-size:11px;color:var(--muted)}
-.empty{text-align:center;padding:28px 12px;color:var(--muted)}
-.empty .i{font-size:30px;margin-bottom:6px}
-.pill{display:inline-flex;gap:4px;align-items:center;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:800;border:1px solid var(--line);background:#fff;cursor:pointer;font-family:inherit}
-.pill.p{background:#eef6ef;border-color:#cfe4d3;color:#2b5236}
-.pill.a{background:#fbf0f1;border-color:#f0d3d6;color:#6c1f2a}
-.pill.e{background:#fbf5e6;border-color:#efe0bd;color:#7a5c14}
-.hidden{display:none!important}
-code{direction:ltr;unicode-bidi:isolate;display:inline-block;font-family:ui-monospace,Menlo,monospace;font-size:.9em;
-  background:#f2ecdd;border-radius:6px;padding:1px 6px}
-@media print{
-  header.site,#support,.tabs,.noprint{display:none!important}
-  body{background:#fff}
-  .card,table.t{box-shadow:none}
+body{
+  background:
+    radial-gradient(900px 420px at 92% -10%, rgba(63,138,88,.15), transparent 62%),
+    radial-gradient(760px 400px at 4% 2%, rgba(193,154,43,.14), transparent 62%),
+    var(--bg);
+  color:var(--ink);
+  font-family:'Cairo',"Segoe UI",Tahoma,system-ui,-apple-system,sans-serif;
+  font-size:15.5px; line-height:1.75; min-height:100vh;
+  -webkit-font-smoothing:antialiased;
 }
+a{color:var(--blue);text-decoration:none}
+.wrap{max-width:1060px;margin:0 auto;padding:0 16px}
+
+/* ---------- header ---------- */
+header.site{
+  position:sticky;top:0;z-index:40;
+  background:linear-gradient(120deg,#2b6342 0%,#2f6b46 48%,#26577f 135%);
+  box-shadow:0 8px 26px rgba(24,52,38,.18);
+  border-bottom:3px solid var(--gold);
+}
+header.site .in{display:flex;align-items:center;gap:14px;padding:11px 0;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.brand img{width:44px;height:44px;border-radius:13px;background:#fff;padding:4px;object-fit:contain;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.brand b{display:block;font-size:16px;line-height:1.35;color:#fff;font-weight:800}
+.brand span{display:block;font-size:11.5px;color:#dbead7;line-height:1.45}
+.nav{margin-inline-start:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.nav a,.nav button{
+  font-size:13px;font-weight:700;padding:8px 13px;border-radius:999px;
+  border:1px solid rgba(255,255,255,.24);background:rgba(255,255,255,.1);
+  color:#f5faf4;cursor:pointer;font-family:inherit;transition:.18s;white-space:nowrap;
+}
+.nav a:hover,.nav button:hover{background:rgba(255,255,255,.22)}
+.nav .on{background:#fff;color:var(--green);border-color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.16)}
+
+/* ---------- type ---------- */
+h1{font-size:clamp(23px,4.6vw,32px);margin:22px 0 6px;line-height:1.35;font-weight:800;letter-spacing:-.2px}
+h2{font-size:clamp(17px,2.6vw,20px);margin:0 0 6px;font-weight:800}
+h3{font-size:15px;margin:0 0 4px;font-weight:800}
+.lead{color:var(--muted);margin:0 0 14px;font-size:14.5px;line-height:1.75}
+.sec{margin:26px 0 10px}
+.muted{color:var(--muted);font-size:12.8px;line-height:1.65}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;background:#f3efe4;padding:2px 7px;border-radius:7px;font-size:.95em}
+ol,ul{padding-inline-start:22px;margin:6px 0 0}
+li{margin-bottom:7px}
+
+/* ---------- hero ---------- */
+.hero{
+  position:relative;overflow:hidden;margin-top:18px;padding:22px 20px;
+  background:linear-gradient(135deg,#fffdf8,#f7f2e5 72%);
+  border:1px solid var(--line);border-radius:26px;box-shadow:var(--shadow);
+  display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;
+}
+.hero:before{content:"";position:absolute;inset:auto -70px -100px auto;width:250px;height:250px;border-radius:50%;
+  background:radial-gradient(circle at 30% 30%, rgba(63,138,88,.20), rgba(63,138,88,0) 70%);pointer-events:none}
+.hero:after{content:"";position:absolute;top:-46px;inset-inline-start:-30px;width:150px;height:150px;border-radius:50%;
+  border:2px dashed rgba(193,154,43,.35);pointer-events:none}
+.hero h1{margin:0 0 4px}
+.hero-art{display:flex;gap:8px;font-size:28px;line-height:1}
+.hero-art span{display:grid;place-items:center;width:58px;height:58px;border-radius:20px;background:#fff;
+  border:1px solid var(--line2);box-shadow:var(--shadow-sm)}
+.codechip{display:inline-flex;align-items:center;gap:8px;margin-top:12px;background:var(--blue-soft);color:#1b3d6b;
+  border:1px solid #d3e2f5;border-radius:999px;padding:7px 14px;font-size:13.5px;font-weight:700}
+.codechip code{background:#fff;letter-spacing:2px;font-weight:800;color:var(--blue)}
+
+/* ---------- grid ---------- */
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:1fr}
+.g4{grid-template-columns:1fr}
+.stats{grid-template-columns:1fr 1fr}
+@media(min-width:680px){.g2{grid-template-columns:1fr 1fr}.g4{grid-template-columns:1fr 1fr}.stats{grid-template-columns:1fr 1fr}}
+@media(min-width:980px){.g4{grid-template-columns:repeat(4,1fr)}.stats{grid-template-columns:repeat(4,1fr)}}
+
+/* ---------- cards ---------- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--shadow)}
+.card.empty{text-align:center;padding:34px 18px;color:var(--muted)}
+.card.empty .i{font-size:38px;display:block;margin-bottom:8px}
+.card.empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
+.classcard{position:relative;background:linear-gradient(160deg,#fff,#fdfbf4);border:1px solid var(--line);
+  border-radius:22px;padding:18px;cursor:pointer;transition:.2s;box-shadow:var(--shadow-sm);overflow:hidden}
+.classcard:hover{transform:translateY(-3px);border-color:#d9cdb2;box-shadow:var(--shadow)}
+.classcard .ico{display:grid;place-items:center;width:52px;height:52px;border-radius:17px;margin-bottom:10px;
+  background:linear-gradient(140deg,var(--green-soft),#fff);border:1px solid #dceade;font-size:24px}
+.classcard b{display:block;font-size:16.5px;margin:0 0 3px;font-weight:800}
+.classcard small{color:var(--muted);font-size:12.5px}
+.stat{background:linear-gradient(160deg,#fff,#fdfbf3);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:var(--shadow-sm)}
+.stat b{display:block;font-size:26px;line-height:1.25;color:var(--green);font-weight:800}
+.stat span{font-size:12px;color:var(--muted);font-weight:700}
+
+/* ---------- buttons ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:14px;border:1px solid var(--line);
+  background:#fff;color:var(--ink);font-family:inherit;font-size:14px;font-weight:800;padding:11px 18px;cursor:pointer;
+  transition:.18s;min-height:44px;box-shadow:var(--shadow-sm)}
+.btn:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(63,45,15,.11)}
+.btn:active{transform:none}
+.btn.primary{background:linear-gradient(135deg,var(--green-2),var(--green));border-color:transparent;color:#fff;
+  box-shadow:0 8px 20px rgba(47,107,70,.25)}
+.btn.primary:hover{background:linear-gradient(135deg,#44995f,#2f6b46)}
+.btn.wine{background:linear-gradient(135deg,#a13a49,var(--wine));border-color:transparent;color:#fff}
+.btn.ghost{background:#fff}
+.btn.small{padding:8px 13px;font-size:12.8px;border-radius:11px;min-height:38px}
+.btn:disabled{opacity:.6;cursor:default;transform:none;box-shadow:none}
+.btn.wide{width:100%}
+
+/* ---------- fields ---------- */
+.field{margin-bottom:13px}
+.field label{display:block;font-size:12.5px;font-weight:800;color:#5d5546;margin-bottom:6px}
+.field input,.field select,.field textarea{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;
+  font-family:inherit;font-size:15px;background:#fff;color:var(--ink);min-height:48px;transition:.15s}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:#9cc7a8;box-shadow:0 0 0 4px rgba(63,138,88,.12)}
+.field .errmsg{display:none;color:var(--wine);font-size:12px;margin-top:5px;font-weight:700}
+.field.err input,.field.err select{border-color:#dda7ae;background:#fdf7f8}
+.field.err .errmsg{display:block}
+
+/* ---------- banners + chips ---------- */
+.banner{display:flex;gap:10px;align-items:flex-start;border-radius:16px;padding:13px 15px;font-size:13.5px;
+  margin:12px 0;border:1px solid;line-height:1.65}
+.banner.blue{background:var(--blue-soft);border-color:#d3e2f5;color:#1b3d6b}
+.banner.wine{background:#fbf0f1;border-color:#f0d3d6;color:#6c1f2a}
+.banner.green{background:var(--green-soft);border-color:#d5e6d8;color:#2b5236}
+.banner b{font-weight:800}
+.chip{display:inline-block;font-size:11.5px;font-weight:800;padding:4px 10px;border-radius:999px;background:#f3efe4;color:#6d6457}
+.chip.blue{background:var(--blue-soft);color:var(--blue)}
+.chip.green{background:var(--green-soft);color:var(--green)}
+.chip.wine{background:#fbf0f1;color:var(--wine)}
+.chip.gold{background:var(--gold-soft);color:#8a6a1e}
+
+/* ---------- tabs ---------- */
+.tabs{display:flex;gap:8px;overflow:auto;padding:4px 0 6px;margin:14px 0 12px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 15px;font-family:inherit;
+  font-size:13px;font-weight:800;color:#5f5748;cursor:pointer;white-space:nowrap;transition:.15s;box-shadow:var(--shadow-sm)}
+.tabs button.on{background:linear-gradient(135deg,var(--green-2),var(--green));border-color:transparent;color:#fff;
+  box-shadow:0 6px 16px rgba(47,107,70,.22)}
+
+/* ---------- tables ---------- */
+.tw{overflow:auto;border-radius:18px;border:1px solid var(--line);background:#fff;box-shadow:var(--shadow-sm)}
+table.t{width:100%;border-collapse:collapse;background:#fff;min-width:440px}
+table.t th,table.t td{padding:11px 12px;border-top:1px solid var(--line2);text-align:right;font-size:13.2px;vertical-align:middle}
+table.t th{background:#f8f4e9;font-size:11.5px;color:#7c7364;font-weight:800;border-top:0}
+table.t tbody tr:hover td{background:#fdfbf5}
+
+/* ---------- misc ---------- */
+.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.row.between{justify-content:space-between}
+.kv{display:grid;grid-template-columns:1fr;gap:8px}
+@media(min-width:620px){.kv{grid-template-columns:1fr 1fr}}
+.kv>div{background:#fdfbf4;border:1px solid var(--line2);border-radius:14px;padding:9px 12px;font-size:13px}
+.kv span{display:block;font-size:11px;color:var(--muted);font-weight:800;margin-bottom:2px}
+.modal{position:fixed;inset:0;background:rgba(28,22,14,.42);display:none;align-items:flex-start;justify-content:center;
+  padding:16px;z-index:70;overflow:auto}
+.modal.on{display:flex}
+.modal .box{background:#fff;border-radius:24px;max-width:660px;width:100%;padding:22px;
+  box-shadow:0 24px 70px rgba(0,0,0,.28);margin:26px 0}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:#241f18;color:#fff;
+  padding:12px 18px;border-radius:14px;font-size:13.5px;opacity:0;transition:.25s;z-index:90;pointer-events:none;
+  max-width:90vw;text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.3)}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+#support{position:fixed;bottom:16px;inset-inline-start:16px;z-index:60;display:inline-flex;align-items:center;gap:7px;
+  background:linear-gradient(135deg,#3d8a58,#2f6b46);color:#fff;padding:12px 18px;border-radius:999px;
+  font-weight:800;font-size:13.5px;box-shadow:0 10px 26px rgba(47,107,70,.35);transition:.18s}
+#support:hover{transform:translateY(-2px)}
+main{padding-bottom:92px}
+@media(max-width:520px){
+  .brand b{font-size:14.5px}
+  .brand span{font-size:10.5px}
+  .nav a,.nav button{padding:7px 11px;font-size:12px}
+  .hero{padding:18px 16px;border-radius:22px}
+  .hero-art{display:none}
+  .card{padding:15px;border-radius:18px}
+  .hero:after{display:none}
+}
+@media print{header.site,#support,.nav,.tabs,.btn{display:none!important}}
+
 </style>
 </head>
 <body>
@@ -127,7 +208,7 @@ code{direction:ltr;unicode-bidi:isolate;display:inline-block;font-family:ui-mono
   </div>
 </header>
 <main class="wrap" id="app"></main>
-<a id="support" href="#" target="_blank" rel="noopener">عندك مشكلة؟</a>
+<a id="support" href="#" target="_blank" rel="noopener"><span aria-hidden="true">💬</span> عندك مشكلة؟</a>
 <div class="modal" id="modal"><div class="box" id="modalbox"></div></div>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -138,15 +219,19 @@ var CFG = {
   key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1wbXRubnhob3RpdW9ybnpsaG56Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MjY1NTEsImV4cCI6MjExMjAwMjU1MX0.TtwVCWqbjRfcULcWbVLl9-qNZ4_zib7BxWO94s3Y7_g',
   wa: '201206720833',
   classes: [
-    { code:'nurs', name:'حضانة',        icon:'🌱', hint:'من ٣ لـ ٥ سنين' },
-    { code:'g12',  name:'أولى وتانية',  icon:'📗', hint:'ابتدائي' },
-    { code:'g34',  name:'تالتة ورابعة', icon:'📘', hint:'ابتدائي' },
-    { code:'g56',  name:'خامسة وسادسة', icon:'📙', hint:'ابتدائي' }
+    { code:'nurs', name:'حضانة',        icon:'🌱', hint:'من 3 لـ 5 سنين', split:false },
+    { code:'g12',  name:'أولى وتانية',  icon:'📗', hint:'ابتدائي — أولاد وبنات', split:true },
+    { code:'g34',  name:'تالتة ورابعة', icon:'📘', hint:'ابتدائي — أولاد وبنات', split:true },
+    { code:'g56',  name:'خامسة وسادسة', icon:'📙', hint:'ابتدائي — أولاد وبنات', split:true }
   ]
 };
+var SECTIONS = [
+  { code:'boys',  name:'أولاد', icon:'👦', hint:'قسم الأولاد' },
+  { code:'girls', name:'بنات', icon:'👧', hint:'قسم البنات' }
+];
 var K_SERVANT = 'ss.servant.v1';
 var K_ADMIN = 'ss.admin.v1';
-var MEM = { cls:null, entry:null, edit:null, data:null, tab:'students' };
+var MEM = { cls:null, entry:null, edit:null, data:null, tab:'students', section:null };
 
 /* ================= أدوات ================= */
 function $(s, r){ return (r||document).querySelector(s); }
@@ -174,7 +259,16 @@ function fmtDT(v){
 }
 function classInfo(code){
   for(var i=0;i<CFG.classes.length;i++) if(CFG.classes[i].code===code) return CFG.classes[i];
-  return { code:code, name:code, icon:'📁' };
+  return { code:code, name:code, icon:'📁', split:false };
+}
+function secInfo(code){
+  for(var i=0;i<SECTIONS.length;i++) if(SECTIONS[i].code===code) return SECTIONS[i];
+  return { code:code||'', name:'', icon:'' };
+}
+function secLabel(){
+  var ci = classInfo(MEM.cls);
+  if(!ci.split) return 'الفصل كله';
+  return secInfo(MEM.section).name || '—';
 }
 function hdr(){
   var s = servant();
@@ -278,7 +372,7 @@ function render(){
   if(r[0]==='privacy') return renderPrivacy();
   return renderHome();
 }
-window.addEventListener('hashchange', function(){ MEM.cls=null; MEM.data=null; MEM.tab='students'; render(); if(authTok() && !servant()) setTimeout(googleResolve, 150); });
+window.addEventListener('hashchange', function(){ MEM.cls=null; MEM.section=null; MEM.data=null; MEM.tab='students'; render(); if(authTok() && !servant()) setTimeout(googleResolve, 150); });
 
 /* ================= الرئيسية ================= */
 function renderHome(){
@@ -286,8 +380,13 @@ function renderHome(){
   var app = $('#app');
   if(s){
     app.innerHTML =
-      '<h1>أهلًا ' + esc(s.name) + '</h1>' +
-      '<p class="lead">اختار فصلك، وهيتطلب منك باسورد الفصل. كودك: <code>' + esc(s.code) + '</code></p>' +
+      '<section class="hero">' +
+        '<div><h1 style="margin:0 0 4px">أهلًا ' + esc(s.name) + ' 👋</h1>' +
+        '<p class="lead" style="margin:0">اختار فصلك، وهيتطلب منك باسورد الفصل.</p>' +
+        '<div class="codechip">كودك: <code>' + esc(s.code) + '</code></div></div>' +
+        '<div class="hero-art" aria-hidden="true"><span>🌱</span><span>📗</span><span>✨</span></div>' +
+      '</section>' +
+      '<h2 class="sec">الفصول</h2>' +
       '<div class="grid g4" id="classes"></div>' +
       '<div class="banner blue" style="margin-top:16px"><span>ℹ️</span><div>باسوردات الفصول بيحطها الأدمن. لو الفصل لسه مقفول، كلم المسؤول.</div></div>';
     var box = $('#classes');
@@ -305,12 +404,16 @@ function renderHome(){
   /* جوجل: الباب ده متقفل لحد ما نرجعله. لما يتفتح، اعرض #gbox ووصّل الدخول بـ Supabase Auth. */
   var GOOGLE_ON = true;
   app.innerHTML =
-    '<h1>خدمة ابتدائي</h1>' +
-    '<p class="lead">سجّل مرة واحدة، وخد كود من 6 حروف تدخل بيه من أي جهاز.</p>' +
-    '<div id="gbox" style="margin-bottom:12px"></div>' +
-    '<div class="grid g2">' +
+    '<section class="hero">' +
+      '<div><h1 style="margin:0 0 6px">خدمة ابتدائي</h1>' +
+      '<p class="lead" style="margin:0">سجّل مرة واحدة، وخد كود من 6 حروف، وتدخل بيه من أي جهاز.</p></div>' +
+      '<div class="hero-art" aria-hidden="true"><span>🌱</span><span>📗</span><span>✨</span></div>' +
+    '</section>' +
+    '<div id="gbox" style="margin-top:16px"></div>' +
+    '<div class="grid g2" style="margin-top:14px">' +
       '<div class="card">' +
         '<h2>أول مرة معانا</h2>' +
+        '<p class="lead">اكتب بياناتك وهتاخد كودك على طول.</p>' +
         '<form id="f-reg" novalidate>' +
           '<div class="field" id="f-name"><label for="r-name">الاسم</label><input id="r-name" autocomplete="name"><div class="errmsg">اكتب اسمك</div></div>' +
           '<div class="field" id="f-phone"><label for="r-phone">رقم الموبايل</label><input id="r-phone" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx"><div class="errmsg">رقم الموبايل مش صح</div></div>' +
@@ -387,6 +490,26 @@ function renderHome(){
 }
 
 /* ================= صفحة الفصل ================= */
+function renderSectionPick(code, ci){
+  var app = $('#app');
+  app.innerHTML =
+    '<h1>' + ci.icon + ' ' + esc(ci.name) + '</h1>' +
+    '<p class="lead">اختار القسم اللي هتشتغل فيه. المخدومين والحضور والافتقاد ولوحة الشرف بيتفصلوا حسب القسم.</p>' +
+    '<div class="grid g2" id="secbox"></div>' +
+    '<div class="muted" style="margin-top:12px">باسورد الفصل واحد للقسمين، وتقدر تبدّل القسم في أي وقت من غير باسورد.</div>';
+  var box = $('#secbox');
+  box.innerHTML = SECTIONS.map(function(x){
+    return '<div class="classcard" data-s="' + x.code + '">' +
+      '<div class="ico">' + x.icon + '</div><b>' + esc(x.name) + '</b><small>' + esc(x.hint) + '</small></div>';
+  }).join('');
+  $$('.classcard', box).forEach(function(el){
+    el.onclick = function(){
+      MEM.section = el.getAttribute('data-s'); MEM.data = null; MEM.tab = 'students';
+      renderClass(code);
+    };
+  });
+}
+
 function renderClass(code){
   var s = servant();
   var app = $('#app');
@@ -411,17 +534,23 @@ function renderClass(code){
       rpc('class_open', { p_code:s.code, p_class:code, p_pass:p }).then(function(ok){
         btn.disabled = false; btn.textContent = 'افتح الفصل';
         if(ok !== true){ $('#f-pass').classList.add('err'); return; }
-        MEM.cls = code; MEM.entry = p; MEM.edit = null; MEM.tab = 'students'; MEM.data = null;
+        MEM.cls = code; MEM.entry = p; MEM.edit = null; MEM.tab = 'students'; MEM.data = null; MEM.section = null;
         renderClass(code);
       }).catch(function(){ btn.disabled = false; btn.textContent = 'افتح الفصل'; toast('مش قادر أوصل للسيرفر'); });
     };
     return;
   }
+  if(ci.split && !MEM.section){ renderSectionPick(code, ci); return; }
   app.innerHTML =
     '<div class="row between" style="margin-top:14px">' +
-      '<div><h1 style="margin:0">' + ci.icon + ' ' + esc(ci.name) + '</h1>' +
+      '<div><h1 style="margin:0">' + ci.icon + ' ' + esc(ci.name) +
+        (ci.split ? ' <span class="chip green">' + esc(secInfo(MEM.section).icon + ' ' + secInfo(MEM.section).name) + '</span>' : '') +
+      '</h1>' +
       '<div class="muted" id="cls-sub">بيحمّل…</div></div>' +
-      '<button class="btn small ghost" id="btn-add">+ ضيف مخدوم</button>' +
+      '<div class="row">' +
+        (ci.split ? '<button class="btn small ghost" id="btn-sec">تغيير القسم</button>' : '') +
+        '<button class="btn small ghost" id="btn-add">+ ضيف مخدوم</button>' +
+      '</div>' +
     '</div>' +
     '<div class="tabs" id="tabs">' +
       '<button data-t="students">المخدومين</button>' +
@@ -433,6 +562,8 @@ function renderClass(code){
     '</div>' +
     '<div id="pane"></div>';
   $('#btn-add').onclick = function(){ withEdit(function(){ studentForm(null); }); };
+  var bsec = $('#btn-sec');
+  if(bsec) bsec.onclick = function(){ MEM.section = null; MEM.data = null; MEM.tab = 'students'; renderClass(code); };
   $$('#tabs button').forEach(function(b){
     b.onclick = function(){ MEM.tab = b.getAttribute('data-t'); paintTab(); };
   });
@@ -442,7 +573,7 @@ function renderClass(code){
 function loadClass(){
   var s = servant();
   $('#pane').innerHTML = '<div class="card empty"><div class="i">⏳</div>بيحمّل بيانات الفصل…</div>';
-  rpc('class_view', { p_code:s.code, p_class:MEM.cls, p_pass:MEM.entry }).then(function(d){
+  rpc('class_view', { p_code:s.code, p_class:MEM.cls, p_pass:MEM.entry, p_section:MEM.section }).then(function(d){
     if(!d){ toast('مش قادر أفتح الفصل — جرّب تدخل تاني'); MEM.entry = null; renderClass(MEM.cls); return; }
     MEM.data = d;
     var sub = $('#cls-sub');
@@ -489,7 +620,7 @@ function paintStudents(p){
     return;
   }
   p.innerHTML = '<div class="field" style="margin-bottom:8px"><input id="q" placeholder="دوّر بالاسم أو التليفون…"></div>' +
-    '<table class="t"><thead><tr><th>الاسم</th><th>السنة</th><th>الميلاد</th><th>تليفون</th><th></th></tr></thead><tbody id="tb"></tbody></table>';
+    '<div class="tw"><table class="t"><thead><tr><th>الاسم</th><th>السنة</th><th>الميلاد</th><th>تليفون</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>';
   function paint(q){
     q = (q||'').trim();
     var rows = list.filter(function(st){
@@ -582,7 +713,7 @@ function studentForm(st){
     $$('#modalbox input[data-k]').forEach(function(el){ obj[el.getAttribute('data-k')] = el.value.trim(); });
     if(!obj.name || obj.name.length < 2){ toast('اكتب الاسم'); return; }
     var btn = $('#s-save'); btn.disabled = true; btn.textContent = 'بيحفظ…';
-    rpc('student_save', { p_code:servant().code, p_class:MEM.cls, p_edit:MEM.edit, p_student:obj }).then(function(res){
+    rpc('student_save', { p_code:servant().code, p_class:MEM.cls, p_edit:MEM.edit, p_student:obj, p_section:MEM.section }).then(function(res){
       btn.disabled = false; btn.textContent = 'حفظ';
       if(!res || !res.ok){ toast((res&&res.error)||'ماحصلش الحفظ'); return; }
       toast('اتحفظ'); closeModal(); MEM.data = null; loadClass();
@@ -627,7 +758,7 @@ function paintAttendance(p){
     '<div class="row" style="margin-bottom:10px"><label class="muted">يوم الحضور</label>' +
       '<input type="date" id="att-day" value="' + day + '" style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit">' +
       '<span class="muted" id="att-sum"></span></div>' +
-    (list.length ? '<table class="t"><thead><tr><th>الاسم</th><th>الحالة</th></tr></thead><tbody id="attb"></tbody></table>'
+    (list.length ? '<div class="tw"><table class="t"><thead><tr><th>الاسم</th><th>الحالة</th></tr></thead><tbody id="attb"></tbody></table></div>'
                  : '<div class="card empty">مفيش مخدومين</div>');
   if(!list.length) return;
   function paintRows(){
@@ -670,7 +801,7 @@ function paintFollow(p){
   p.innerHTML =
     '<div class="row" style="margin-bottom:10px"><label class="muted">أسبوع الافتقاد</label>' +
       '<input type="date" id="f-week" value="' + week + '" style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit"></div>' +
-    (list.length ? '<table class="t"><thead><tr><th>الاسم</th><th>ملاحظة الافتقاد</th><th></th></tr></thead><tbody id="fb"></tbody></table>'
+    (list.length ? '<div class="tw"><table class="t"><thead><tr><th>الاسم</th><th>ملاحظة الافتقاد</th><th></th></tr></thead><tbody id="fb"></tbody></table></div>'
                  : '<div class="card empty">مفيش مخدومين</div>') +
     '<h2 style="margin:18px 0 8px">آخر الافتقادات</h2>' +
     (fups.length ? '<table class="t"><thead><tr><th>التاريخ</th><th>الاسم</th><th>الملاحظة</th><th>الخادم</th></tr></thead><tbody>' +
@@ -725,7 +856,7 @@ function paintWeekly(p){
     '<div class="row" style="margin-bottom:10px"><label class="muted">جمعة</label>' +
       '<input type="date" id="wk-day" value="' + day + '" style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit">' +
       '<span class="muted" id="wk-sum"></span></div>' +
-    '<table class="t"><thead><tr><th>الاسم</th><th>القداس</th><th>التونية</th><th>الخدمة</th></tr></thead><tbody id="wkb"></tbody></table>';
+    '<div class="tw"><table class="t"><thead><tr><th>الاسم</th><th>القداس</th><th>التونية</th><th>الخدمة</th></tr></thead><tbody id="wkb"></tbody></table></div>';
   function rows(){
     var mm = weeklyMap();
     $('#wkb').innerHTML = list.map(function(st){
@@ -781,7 +912,7 @@ function paintHonor(p){
   if(rf) rf.onclick = function(){
     withEdit(function(){
       var yr = new Date().getFullYear();
-      rpc('weekly_refresh', { p_code:servant().code, p_class:MEM.cls, p_edit:MEM.edit, p_from:(yr+'-01-01'), p_to:(yr+'-12-31') })
+      rpc('weekly_refresh', { p_code:servant().code, p_class:MEM.cls, p_edit:MEM.edit, p_from:(yr+'-01-01'), p_to:(yr+'-12-31'), p_section:MEM.section })
         .then(function(res){
           if(!res || !res.ok){ toast((res&&res.error)||'ماحصلش'); return; }
           toast('اتحسبت نسب ' + ar(res.students) + ' مخدوم'); MEM.data = null; loadClass();
@@ -809,7 +940,7 @@ function pointsForm(st){
     var obj = { id: st.id, name: st.name, points: $('#p-points').value, mass_pct: $('#p-mass').value,
       tonia_pct: $('#p-tonia').value, service_pct: $('#p-service').value };
     var btn = $('#p-save'); btn.disabled = true; btn.textContent = 'بيحفظ…';
-    rpc('student_save', { p_code:servant().code, p_class:MEM.cls, p_edit:MEM.edit, p_student:obj }).then(function(res){
+    rpc('student_save', { p_code:servant().code, p_class:MEM.cls, p_edit:MEM.edit, p_student:obj, p_section:MEM.section }).then(function(res){
       btn.disabled = false; btn.textContent = 'حفظ';
       if(!res || !res.ok){ toast('ماحصلش الحفظ'); return; }
       toast('اتحفظ'); closeModal(); MEM.data = null; loadClass();
@@ -873,6 +1004,7 @@ function paintIO(p){
   p.innerHTML =
     '<div class="grid g2">' +
       '<div class="card"><h2>استيراد من إكسل</h2>' +
+        '<div class="banner blue"><span>📥</span><div>هيتم الاستيراد في قسم <b>' + esc(secLabel()) + '</b>. لو الملف بتاع القسم التاني، غيّر القسم من فوق الأول.</div></div>' +
         '<p class="lead">ارفع ملف .xlsx أو .csv. البيانات بتتعرض قبل الحفظ، ومش بيتحفظ حاجة غير لما توافق.</p>' +
         '<input type="file" id="imp-file" accept=".xlsx,.xls,.csv" style="width:100%">' +
         '<div id="imp-prev" style="margin-top:12px"></div></div>' +
@@ -960,7 +1092,7 @@ function handleImport(e){
         '<button class="btn primary" id="imp-go" style="margin-top:12px;width:100%">حفظ في الفصل</button>';
       $('#imp-go').onclick = function(){
         var btn = $('#imp-go'); btn.disabled = true; btn.textContent = 'بيحفظ…';
-        rpc('import_students', { p_code:servant().code, p_class:MEM.cls, p_edit:MEM.edit, p_rows:window.__imp })
+        rpc('import_students', { p_code:servant().code, p_class:MEM.cls, p_edit:MEM.edit, p_rows:window.__imp, p_section:MEM.section })
           .then(function(res){
             btn.disabled = false; btn.textContent = 'حفظ في الفصل';
             if(!res || !res.ok){ toast((res&&res.error)||'ماحصلش الحفظ'); return; }
@@ -992,7 +1124,31 @@ function renderPrivacy(){
 }
 
 /* ================= الأدمن ================= */
+function adminDenied(){
+  $('#app').innerHTML = '<h1>صفحة الأدمن</h1>' +
+    '<div class="card" style="max-width:560px">' +
+      '<div class="banner wine"><span>🔒</span><div><b>الصفحة مش متاحة.</b> صفحة الأدمن بتتفتح من حساب الأدمن بس. لو انت المسؤول، سجّل خروج وادخل تاني بحساب جوجل بإيميل الأدمن.</div></div>' +
+      '<a class="btn primary" href="#/">رجوع للرئيسية</a></div>';
+}
+
 function renderAdmin(){
+  var app = $('#app');
+  var sv = servant();
+  if(!sv){
+    app.innerHTML = '<h1>صفحة الأدمن</h1>' +
+      '<div class="card" style="max-width:560px">' +
+        '<div class="banner wine"><span>🔒</span><div><b>الصفحة مش متاحة.</b> صفحة الأدمن بتتفتح من حساب الأدمن بس، ولازم تكون داخل الأول.</div></div>' +
+        '<a class="btn primary" href="#/">رجوع للرئيسية</a></div>';
+    return;
+  }
+  app.innerHTML = '<h1>صفحة الأدمن</h1><div class="muted">بيتأكد من الحساب…</div>';
+  rpc('admin_gate', { p_code: sv.code }).then(function(g){
+    if(!g || !g.ok){ adminDenied(); return; }
+    renderAdminInner();
+  }).catch(function(){ app.innerHTML = '<div class="card empty">مش قادر أوصل للسيرفر</div>'; });
+}
+
+function renderAdminInner(){
   var app = $('#app');
   var pass = adminPass();
   if(!pass){
@@ -1035,14 +1191,14 @@ function paintAdmin(d){
   app.innerHTML =
     '<div class="row between"><h1 style="margin:0">صفحة الأدمن</h1>' +
       '<button class="btn small ghost" id="adm-out">خروج من الأدمن</button></div>' +
-    '<div class="grid g4" style="margin-top:12px">' +
+    '<div class="grid stats" style="margin-top:12px">' +
       '<div class="stat"><b>' + ar(c.servants||0) + '</b><span>خادم مسجّل</span></div>' +
       '<div class="stat"><b>' + ar(c.students||0) + '</b><span>مخدوم</span></div>' +
       '<div class="stat"><b>' + ar(c.attendance||0) + '</b><span>حضور مسجّل</span></div>' +
       '<div class="stat"><b>' + ar(c.followups||0) + '</b><span>افتقاد</span></div>' +
     '</div>' +
     '<h2 style="margin:20px 0 8px">الخدام</h2>' +
-    '<table class="t"><thead><tr><th>الاسم</th><th>الكود</th><th>الفصل</th><th>الإيميل</th><th>التليفون</th><th>آخر دخول</th><th></th></tr></thead><tbody id="svb"></tbody></table>' +
+    '<div class="tw"><table class="t"><thead><tr><th>الاسم</th><th>الكود</th><th>الفصل</th><th>الإيميل</th><th>التليفون</th><th>آخر دخول</th><th></th></tr></thead><tbody id="svb"></tbody></table></div>' +
     '<h2 style="margin:20px 0 8px">باسوردات الفصول</h2>' +
     '<div class="grid g2" id="pwb"></div>' +
     '<h2 style="margin:20px 0 8px">أدوات</h2>' +
@@ -1152,22 +1308,51 @@ function printReport(d){
 function renderGuide(){
   $('#app').innerHTML =
     '<h1>دليل الاستخدام</h1>' +
-    '<div class="card" style="margin-bottom:12px"><h2>للخادم</h2>' +
-      '<ol><li>افتح اللينك، وسجّل باسمك ورقمك والفصل اللي بتخدم فيه.</li>' +
-      '<li>هيظهرلك كود من ٦ حروف — صوره، هو مفتاحك من أي جهاز.</li>' +
-      '<li>اختار فصلك، واكتب باسورد الفصل (من أمين الفصل أو الأدمن).</li>' +
-      '<li>جوه الفصل: المخدومين، الحضور والغياب، الافتقاد، لوحة الشرف، والاستيراد والتصدير.</li>' +
-      '<li>الإضافة والتعديل بيطلبوا باسورد تانية — باسورد التعديل.</li></ol></div>' +
-    '<div class="card" style="margin-bottom:12px"><h2>الحضور والغياب</h2>' +
-      '<p>اختار اليوم، ودوس حاضر/غايب/بعذر قدام كل اسم. الموقع بيحفظ أول ما تدوس. لو حد غاب مرتين ورا بعض، بيظهرلك تنبيه فوق.</p></div>' +
-    '<div class="card" style="margin-bottom:12px"><h2>الافتقاد</h2>' +
-      '<p>اختار أسبوع، واكتب ملاحظة قدام كل مخدوم (اتصلنا، زارنا، محتاج متابعة…)، ودوس حفظ.</p></div>' +
-    '<div class="card" style="margin-bottom:12px"><h2>لوحة الشرف</h2>' +
-      '<p>الترتيب بالنقاط، وبعدها نسبة القداس والتونية. النقاط والنسب بتتعدل من «تعديل النقاط» (محتاجة باسورد التعديل).</p></div>' +
-    '<div class="card" style="margin-bottom:12px"><h2>الاستيراد من إكسل</h2>' +
-      '<p>ارفع ملف xlsx فيه شيت بأسماء المخدومين (وأعمدة زي تاريخ الميلاد والتليفونات)، وشيت تاني للنقاط لو موجود. الموقع بيعرض اللي اتقرا قبل الحفظ، وبيحذّرك من التواريخ الغلط.</p></div>' +
-    '<div class="card"><h2>للأدمن</h2>' +
-      '<p>صفحة الأدمن فيها: الخدام وكوداتهم، مين دخل وامتى، حظر وفك حظر، باسوردات الفصول، سجل النشاط، نسخة احتياطية، وتقرير شهري للطباعة.</p></div>';
+    '<p class="lead">كل اللي محتاج تعرفه عشان تشتغل على الموقع، خطوة بخطوة.</p>' +
+
+    '<div class="card" style="margin-bottom:14px"><h2>1. التسجيل والدخول</h2><ol>' +
+      '<li>افتح الموقع وسجّل: اسمك، رقم الموبايل، والفصل اللي بتخدم فيه. أو ادخل بحساب جوجل.</li>' +
+      '<li>الموقع هيديك كود من 6 حروف. صوّره أو اكتبه في مكان أمين، لأنه مفتاحك من أي جهاز.</li>' +
+      '<li>لو رجعت تاني، اكتب الكود في خانة «عندك كود؟» وهتدخل على طول.</li>' +
+    '</ol></div>' +
+
+    '<div class="card" style="margin-bottom:14px"><h2>2. فتح الفصل واختيار القسم</h2><ol>' +
+      '<li>من الرئيسية اختار فصلك، واكتب باسورد الفصل (بتاخده من أمين الفصل أو من الأدمن).</li>' +
+      '<li>فصول أولى وتانية، وتالتة ورابعة، وخامسة وسادسة مقسومة قسمين: أولاد وبنات. بعد الباسورد هيظهرلك اختيار القسم، تختار وتدخل على طول من غير باسورد تانية.</li>' +
+      '<li>حضانة مفيهاش تقسيم، بتدخل عليها مباشرة.</li>' +
+      '<li>كل حاجة جوه الصفحة بتخص القسم اللي انت فيه: المخدومين، الحضور، الافتقاد، المتابعة الأسبوعية، ولوحة الشرف. لو عايز تشتغل في القسم التاني، دوس «تغيير القسم» من فوق.</li>' +
+      '<li>باسورد الفصل واحد للفصل كله، والقسمين بيدخلوا بيه.</li>' +
+    '</ol></div>' +
+
+    '<div class="card" style="margin-bottom:14px"><h2>3. المخدومين</h2>' +
+      '<p>قايمة المخدومين بتظهر بالاسم. دوّر بالاسم أو التليفون، ودوس «البطاقة» عشان تشوف بيانات المخدوم كاملة أو تعدّلها.</p>' +
+      '<p class="muted">الإضافة والتعديل محتاجين باسورد التعديل بتاع الفصل.</p></div>' +
+
+    '<div class="card" style="margin-bottom:14px"><h2>4. الحضور والغياب</h2>' +
+      '<p>اختار اليوم، ودوس حاضر أو غايب أو بعذر قدام كل اسم. الحفظ بيحصل أول ما تدوس، من غير زرار حفظ.</p>' +
+      '<p>لو مخدوم غاب مرتين على التوالي، هيظهرلك تنبيه فوق الصفحة عشان تفتقده.</p></div>' +
+
+    '<div class="card" style="margin-bottom:14px"><h2>5. الافتقاد</h2>' +
+      '<p>اختار الأسبوع، واكتب ملاحظة قدام كل مخدوم (اتصلنا بيه، زارنا، محتاج متابعة)، وبعدين دوس حفظ.</p></div>' +
+
+    '<div class="card" style="margin-bottom:14px"><h2>6. المتابعة الأسبوعية</h2>' +
+      '<p>علّم قدام كل مخدوم في الأيام: القداس، التونية، والخدمة. بعد ما تخلص دوس «حساب النسب» عشان النسب تتحدث من اللي علّمته.</p></div>' +
+
+    '<div class="card" style="margin-bottom:14px"><h2>7. لوحة الشرف</h2>' +
+      '<p>الترتيب بالنقاط، وبعده نسبة القداس والتونية. النقاط والنسب بتتعدل من «تعديل النقاط»، والزرار ده محتاج باسورد التعديل.</p></div>' +
+
+    '<div class="card" style="margin-bottom:14px"><h2>8. الاستيراد والتصدير</h2>' +
+      '<p>الاستيراد بياخد ملف إكسل (xlsx) أو csv فيه شيت بأسماء المخدومين، وأعمدة زي تاريخ الميلاد والتليفونات، وشيت تاني للنقاط لو موجود.</p>' +
+      '<p><b>مهم:</b> الملف مفيهوش عمود بيقول ولد ولا بنت، فالاستيراد بيحط كل الأسماء في القسم اللي انت فاتحه. اختار القسم الأول من «تغيير القسم»، وبعد كده استورد ملف القسم ده.</p>' +
+      '<p>الموقع بيعرض اللي اتقرا من الملف قبل الحفظ، وبيحذّرك من التواريخ الغلط، ومش بيحفظ حاجة غير لما توافق.</p>' +
+      '<p>التصدير بيطلع ملف CSV بكل المخدومين أو بالحضور، وبيتفتح في إكسل.</p></div>' +
+
+    '<div class="card" style="margin-bottom:14px"><h2>9. صفحة الأدمن</h2>' +
+      '<p>صفحة الأدمن بتتفتح من حساب الأدمن بس (إيميل جوجل المسؤول)، ومحتاجة باسورد الأدمن كمان. أي حساب تاني هيلاقي رسالة إن الصفحة مش متاحة.</p>' +
+      '<p>فيها: الخدام وكوداتهم وآخر دخول، حظر وفك حظر، باسوردات الفصول، سجل النشاط وزرار مسحه، نسخة احتياطية، وتقرير شهري للطباعة.</p></div>' +
+
+    '<div class="card"><h2>10. محتاج مساعدة؟</h2>' +
+      '<p>لو نسيت الكود أو باسورد الفصل، أو حصلت مشكلة، دوس زرار «عندك مشكلة؟» اللي تحت، وهيفتح واتساب برسالة جاهزة فيها اسمك وفصلك.</p></div>';
 }
 
 /* ================= بداية ================= */
