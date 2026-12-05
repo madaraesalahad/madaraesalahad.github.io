@@ -480,7 +480,7 @@ function renderHome(){
         '<div><h1 style="margin:0 0 4px">أهلًا ' + esc(s.name) + ' 👋</h1>' +
         '<p class="lead" style="margin:0">اختار فصلك، وهيتطلب منك باسورد الفصل.</p>' +
         '<div class="codechip">كودك: <code>' + esc(s.code) + '</code></div>' +
-        '<span class="chip gold" style="margin-inline-start:8px">فصلك: ' + esc(classInfo(s.class_code).name) + '</span></div>' +
+        (classInfo(s.class_code).name !== 'بدون فصل' ? '<span class="chip gold" style="margin-inline-start:8px">فصلك: ' + esc(classInfo(s.class_code).name) + '</span>' : '') + '</div>' +
       '</section>' +
       '<h2 class="sec">الفصول</h2>' +
       '<div class="grid g4" id="classes"></div>' +
