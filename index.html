@@ -1320,9 +1320,9 @@ function paintWeekly(p){
       btns[i].onclick = function(){
         var btn = this;
         var id = btn.getAttribute('data-id'), f = btn.getAttribute('data-f'), d = btn.getAttribute('data-d');
-        if(d > todayISO()){ toast('مش ينفع تعلّم جمعات لسه جاية'); return; }
         var old = (weeklyMap()[id] || {})[d] || {};
         var cur = !!old[f];
+        if(d > todayISO() && !cur){ toast('مش ينفع تعلّم جمعات لسه جاية'); return; }
         rpc('weekly_set', { p_code:servant().code, p_class:MEM.cls, p_entry:MEM.entry, p_id:id, p_day:d, p_field:f, p_val:!cur })
           .then(function(ok){
             if(ok !== true){ toast((ok && ok.error) || 'ماحصلش الحفظ — جرّب تاني'); return; }
