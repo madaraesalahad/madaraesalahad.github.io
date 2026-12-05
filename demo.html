@@ -1316,11 +1316,12 @@ function paintWeekly(p){
       btns[i].onclick = function(){
         var btn = this;
         var id = btn.getAttribute('data-id'), f = btn.getAttribute('data-f'), d = btn.getAttribute('data-d');
+        if(d > todayISO()){ toast('مش ينفع تعلّم جمعات لسه جاية'); return; }
         var old = (weeklyMap()[id] || {})[d] || {};
         var cur = !!old[f];
         rpc('weekly_set', { p_code:servant().code, p_class:MEM.cls, p_entry:MEM.entry, p_id:id, p_day:d, p_field:f, p_val:!cur })
           .then(function(ok){
-            if(ok !== true){ toast('ماحصلش الحفظ'); return; }
+            if(ok !== true){ toast((ok && ok.error) || 'ماحصلش الحفظ — جرّب تاني'); return; }
             MEM.data.weekly = (MEM.data.weekly || []).filter(function(w){ return !(w.sid === id && String(w.day).slice(0,10) === d); });
             MEM.data.weekly.push({ sid:id, day:d, m: f === 'm' ? !cur : !!old.m, t: f === 't' ? !cur : !!old.t, s: f === 's' ? !cur : !!old.s });
             rows(); report();
@@ -1514,7 +1515,7 @@ function drawAmanah(p, ym, d){
         var sid = btn.getAttribute('data-sid'), f = btn.getAttribute('data-f'), dd = btn.getAttribute('data-d');
         var cur = !!(((map[sid] || {})[dd] || {})[f]);
         rpc('sv_set', { p_code:servant().code, p_pass:MEM.amPass, p_sid:sid, p_day:dd, p_field:f, p_val:!cur }).then(function(ok){
-          if(ok !== true){ toast('ماحصلش الحفظ'); return; }
+          if(ok !== true){ toast((ok && ok.error) || 'ماحصلش الحفظ — جرّب تاني'); return; }
           map[sid] = map[sid] || {};
           map[sid][dd] = map[sid][dd] || { sid:sid, day:dd };
           map[sid][dd][f] = !cur;
@@ -1591,8 +1592,14 @@ function drawAmanah(p, ym, d){
             if(!nm) continue;
             var ph = iP >= 0 ? String(rs[r][iP] || '').replace(/[^0-9]/g, '') : '';
             var cn = iC >= 0 ? String(rs[r][iC] || '').trim() : '';
-            var cc = '';
-            CFG.classes.forEach(function(cl){ if(cn && (cn === cl.name || cn.indexOf(cl.name) >= 0)) cc = cl.code; });
+            var cc = '', cn2 = nrm(cn);
+            CFG.classes.forEach(function(cl){ if(cn2 && (cn2 === nrm(cl.name) || cn2.indexOf(nrm(cl.name)) >= 0)) cc = cl.code; });
+            if(!cc && cn2){
+              if(/حضان/.test(cn2)) cc = 'nurs';
+              else if(/اولي|اول/.test(cn2)) cc = 'g12';
+              else if(/تالت|ثالث/.test(cn2)) cc = 'g34';
+              else if(/خامس|سادس/.test(cn2)) cc = 'g56';
+            }
             recs.push({ name:nm, phone:ph, cls:cc });
           }
         });
