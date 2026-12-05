@@ -408,7 +408,7 @@ function hdr(){
     '<a href="#/guide" class="'+(route()[0]==='guide'?'on':'')+'">دليل الاستخدام</a>' +
     (s ? '<a href="#/me" class="'+(route()[0]==='me'?'on':'')+'">صفحتي</a>' : '') +
     (s ? '<a href="#/amanah" class="'+(route()[0]==='amanah'?'on':'')+'">أمناء الخدمة</a>' : '') +
-    (s ? '<button id="btn-out">تسجيل خروج</button>' : '') +
+    (s ? '<button id="btn-out">خروج</button>' : '') +
     '<a href="#/admin" class="'+(route()[0]==='admin'?'on':'')+'">الأدمن</a>';
   var b = $('#btn-out'); if(b) b.onclick = function(){ askLogout(function(){ localStorage.removeItem(K_SERVANT); setAuthTok(null); MEM.cls=null; location.hash='#/'; render(); }); };
   var sup = $('#support');
@@ -514,7 +514,7 @@ window.addEventListener('hashchange', function(){ MEM.cls=null; MEM.section=null
 function bdayHTML(l){
   if(!l || !l.length) return '';
   return '<h2 class="sec">مواليد الأسبوع 🎂</h2><div class="grid g3">' + l.map(function(x){
-    var when = x.in_days === 0 ? 'النهارده' : 'بعد ' + ar(x.in_days) + ' يوم';
+    var when = x.in_days === 0 ? 'النهارده' : (x.in_days === 1 ? 'بعد يوم' : (x.in_days === 2 ? 'بعد يومين' : 'بعد ' + ar(x.in_days) + ' أيام'));
     return '<div class="card" style="padding:14px 16px"><b>' + esc(x.name) + '</b>' +
       '<div class="muted" style="margin-top:5px">' + esc(when) + ' — ' + esc(String(x.birth).slice(8,10) + '/' + String(x.birth).slice(5,7)) + '</div></div>';
   }).join('') + '</div>';
@@ -538,7 +538,7 @@ function renderHome(){
       '<div class="grid g3">' +
         '<div class="tip"><div class="n">1</div><b>افتح فصلك</b><div class="muted">اختار الفصل واكتب الباسورد اللي خدته من أمين الفصل.</div></div>' +
         '<div class="tip"><div class="n">2</div><b>اختار القسم</b><div class="muted">أولاد ولا بنات لو الفصل متقسّم. حضانة بتدخل على طول.</div></div>' +
-        '<div class="tip"><div class="n">3</div><b>علّم واحفظ</b><div class="muted">الحضور بيتحفظ أول ما تدوس، والنسب بتتحسب لوحدها.</div></div>' +
+        '<div class="tip"><div class="n">3</div><b>علّم واحفظ</b><div class="muted">علّم الخانة وهتتحفظ لوحدها، والنسب بتتحسب أوتوماتيك.</div></div>' +
       '</div>';
     var box = $('#classes');
     box.innerHTML = CFG.classes.map(function(c){
@@ -562,7 +562,7 @@ function renderHome(){
   app.innerHTML =
     '<section class="hero">' +
       '<div><h1 style="margin:0 0 6px">خدمة ابتدائي</h1>' +
-      '<p class="lead" style="margin:0">سجّل مرة واحدة، وخد كود من 6 حروف، وتدخل بيه من أي جهاز.</p></div>' +
+      '<p class="lead" style="margin:0">سجّل مرة واحدة، وخد كود من 6 حروف وأرقام، وتدخل بيه من أي جهاز.</p></div>' +
     '</section>' +
     '<div id="gbox" style="margin-top:16px"></div>' +
     '<div class="grid g2" style="margin-top:14px">' +
@@ -592,7 +592,7 @@ function renderHome(){
     '</div>' +
     '<h2 class="sec">الموقع فيه إيه؟</h2>' +
     '<div class="grid g4">' +
-      '<div class="tip"><div class="n">✓</div><b>حضور وغياب</b><div class="muted">بتنبيه لو مخدوم غاب مرتين ورا بعض.</div></div>' +
+      
       '<div class="tip"><div class="n">☎</div><b>افتقاد ومتابعة</b><div class="muted">ملاحظات أسبوعية لكل مخدوم.</div></div>' +
       '<div class="tip"><div class="n">★</div><b>لوحة شرف</b><div class="muted">ترتيب بالنقاط ونسب القداس وتونية / إيشارب.</div></div>' +
       '<div class="tip"><div class="n">⇅</div><b>استيراد من إكسل</b><div class="muted">ترفع شيت الأسماء مرة واحدة.</div></div>' +
@@ -761,7 +761,7 @@ function loadClass(){
     var sub = $('#cls-sub');
     if(sub) sub.innerHTML =
       '<span class="chip green">المخدومين: ' + ar((d.students||[]).length) + '</span>' +
-      '<span class="chip blue">جُمَع مسجّلة: ' + ar(dl.length) + '</span>' +
+      '<span class="chip blue">جمعات مسجّلة: ' + ar(dl.length) + '</span>' +
       '<span class="chip gold">آخر جمع: ' + esc(lastD) + '</span>';
     paintTab();
   }).catch(function(){ toast('مش قادر أوصل للسيرفر'); });
@@ -887,7 +887,7 @@ function paintStudents(p){
     return;
   }
   p.innerHTML = '<div class="field" style="margin-bottom:8px"><input id="q" placeholder="دوّر بالاسم أو التليفون…"></div>' +
-    '<div class="tw sw"><table class="t stu"><thead><tr><th>الاسم</th><th>السنة</th><th>الميلاد</th><th>تليفون</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>';
+    '<div class="tw sw"><table class="t stu"><thead><tr><th>الاسم</th><th>السنة</th><th>الميلاد</th><th>موبايل</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>';
   function paint(q){
     q = (q||'').trim();
     var rows = list.filter(function(st){
@@ -918,9 +918,9 @@ function studentCard(id){
     ['تاريخ الميلاد', fmtDate(st.birth)],
     ['السنة الدراسية', st.school_year],
     ['العنوان', st.address],
-    ['تليفون الولد', st.phone],
-    ['تليفون الأب', st.phone_father],
-    ['تليفون الأم', st.phone_mother],
+    ['موبايل الولد', st.phone],
+    ['موبايل الأب', st.phone_father],
+    ['موبايل الأم', st.phone_mother],
     ['وظيفة الأب', st.job_father],
     ['وظيفة الأم', st.job_mother],
     ['الأخوات', st.siblings],
@@ -958,9 +958,9 @@ function studentForm(st){
     ['birth','تاريخ الميلاد (سنة-شهر-يوم)', false, 'date'],
     ['school_year','السنة الدراسية', false],
     ['address','العنوان', false],
-    ['phone','تليفون الولد', false, 'tel'],
-    ['phone_father','تليفون الأب', false, 'tel'],
-    ['phone_mother','تليفون الأم', false, 'tel'],
+    ['phone','موبايل الولد', false, 'tel'],
+    ['phone_father','موبايل الأب', false, 'tel'],
+    ['phone_mother','موبايل الأم', false, 'tel'],
     ['job_father','وظيفة الأب', false],
     ['job_mother','وظيفة الأم', false],
     ['siblings','الأخوات', false],
@@ -1166,7 +1166,7 @@ function paintFollow(p){
           '<th style="' + nmR + 'background:#f8f4e9;z-index:5">الاسم</th>' +
           '<th style="' + sbS + '">تليفوني</th><th style="' + sbS + '">منزلي</th>' +
         '</tr></thead><tbody>' + rowsHtml +
-          '<tr style="background:#fdfbf5"><td style="' + nmR + 'background:#fdfbf5">إجمالي الكلاس</td>' +
+          '<tr style="background:#fdfbf5"><td style="' + nmR + 'background:#fdfbf5">إجمالي الفصل</td>' +
             '<td style="text-align:center;padding:9px 2px"><b>' + ar(tp) + '</b></td>' +
             '<td style="text-align:center;padding:9px 2px"><b>' + ar(th) + '</b></td></tr>' +
         '</tbody></table></div>';
@@ -1348,7 +1348,7 @@ function paintWeekly(p){
           '<th style="' + nmS + 'background:#f8f4e9;z-index:5">الاسم</th>' +
           '<th style="' + sbS + '">قداس</th><th style="' + sbS + '">تونية / إيشارب</th><th style="' + sbS + '">خدمة</th>' +
         '</tr></thead><tbody>' + rowsHtml +
-          '<tr style="background:#fdfbf5"><td style="' + nmR + 'background:#fdfbf5">إجمالي الكلاس</td>' + oneT(tot.m) + oneT(tot.t) + oneT(tot.s) + '</tr>' +
+          '<tr style="background:#fdfbf5"><td style="' + nmR + 'background:#fdfbf5">إجمالي الفصل</td>' + oneT(tot.m) + oneT(tot.t) + oneT(tot.s) + '</tr>' +
         '</tbody></table></div>';
     var rb = document.querySelector('#wk-refresh');
     if(rb) rb.onclick = function(){
@@ -1439,7 +1439,8 @@ function amAddServant(after){
   };
 }
 function drawAmanah(p, ym, d){
-  var list = d.servants || [];
+  var isDemo = (servant() && servant().class_code === 'demo');
+  var list = (d.servants || []).filter(function(s){ return isDemo || s.class_code !== 'demo'; });
   var all = monthFridays(ym);
   var F = [['mass','قداس'],['service','خدمة'],['prep','تحضير']];
   var days = all;
@@ -1483,7 +1484,7 @@ function drawAmanah(p, ym, d){
     (days.length ? grid : '<div class="card empty">مفيش جمعات في الشهر ده</div>') +
     '<div class="row" style="margin-top:14px;gap:8px;flex-wrap:wrap">' +
       '<button class="btn small primary" id="am-add">+ ضيف خادم</button>' +
-      '<button class="btn small ghost" id="am-ex">تصدير الشهر (إكسل)</button>' +
+      '<button class="btn small ghost" id="am-ex">تصدير الشهر (CSV)</button>' +
       '<label class="btn small ghost" for="am-file" style="cursor:pointer;margin:0">استيراد خدام (إكسل)</label>' +
       '<input type="file" id="am-file" accept=".xlsx,.xls,.csv" class="filehide">' +
     '</div>' +
@@ -1595,7 +1596,7 @@ function drawAmanah(p, ym, d){
       askConfirm('استيراد خدام', 'هيتم إضافة ' + ar(recs.length) + ' خادم من الملف. اللي موجود بنفس الاسم والرقم هيتساب.', 'استورد', function(){
         var i = 0, added = 0, skipped = 0;
         (function next(){
-          if(i >= recs.length){ toast('اتضاف ' + ar(added) + '، واتساب ' + ar(skipped)); paintAmanah(p); return; }
+          if(i >= recs.length){ toast('اتضاف ' + ar(added) + '، واتخطّى ' + ar(skipped)); paintAmanah(p); return; }
           var r0 = recs[i++];
           rpc('sv_add', { p_code:servant().code, p_pass:MEM.amPass, p_name:r0.name, p_phone:r0.phone, p_class:r0.cls }).then(function(r){
             if(r && r.ok) added++; else skipped++;
@@ -1635,7 +1636,7 @@ function paintHonor(p){
            ((hs[b.id]?hs[b.id].t:0) - (hs[a.id]?hs[a.id].t:0));
   });
   if(!list.length){ p.innerHTML = '<div class="card empty">مفيش مخدومين</div>'; return; }
-  p.innerHTML = '<div class="banner blue"><span>🏆</span><div>الترتيب بالنقاط، وبعدها نسبة القداس وتونية / إيشارب. النسب بتتعدل من «تعديل النقاط»، أو تتحدّث أوتوماتيك من المتابعة الأسبوعية.</div></div>' +
+  p.innerHTML = '<div class="banner blue"><span>🏆</span><div>الترتيب بالنقاط، وبعدها نسبة القداس وتونية / إيشارب والخدمة. النسب بتتعدل من «تعديل النقاط»، أو تتحدّث أوتوماتيك من المتابعة الأسبوعية.</div></div>' +
     '<div class="podium">' + list.map(function(st, i){
       return '<div class="rankrow">' +
         '<div class="n' + (i===0?' g1':'') + '">' + ar(i+1) + '</div>' +
@@ -1696,7 +1697,7 @@ function download(name, text, mime){
 }
 function exportStudents(){
   var cols = [['name','الاسم'],['birth','تاريخ الميلاد'],['school_year','السنة الدراسية'],['address','العنوان'],
-    ['phone','تليفون الولد'],['phone_father','تليفون الأب'],['phone_mother','تليفون الأم'],
+    ['phone','موبايل الولد'],['phone_father','موبايل الأب'],['phone_mother','موبايل الأم'],
     ['job_father','وظيفة الأب'],['job_mother','وظيفة الأم'],['siblings','الأخوات'],['siblings_births','ميلاد الأخوات'],
     ['confessor','أب اعتراف الولد'],['confessor_father','أب اعتراف الأب'],['confessor_mother','أب اعتراف الأم'],
     ['notes','ملاحظات'],['points','النقاط'],['mass_pct','القداس %'],['tonia_pct','تونية / إيشارب %'],['service_pct','الخدمة %']];
@@ -1731,7 +1732,7 @@ function normDate(v){
 }
 var IMPORT_HEAD = {
   'الاسم رباعي':'name','الاسم':'name','تاريخ الميلاد':'birth','السنة الدراسية':'school_year','العنوان':'address',
-  'تليفون الولد':'phone','تليفون الأب':'phone_father','تليفون الأم':'phone_mother',
+  'موبايل الولد':'phone','موبايل الأب':'phone_father','موبايل الأم':'phone_mother',
   'وظيفة الأب':'job_father','وظيفة الأم':'job_mother','الأخوات':'siblings','تواريخ ميلاد الأخوات':'siblings_births',
   'أب اعتراف الولد':'confessor','أب اعتراف الأب':'confessor_father','أب اعتراف الأم':'confessor_mother','ملاحظات':'notes',
   'المركز':'rank','النقاط':'points','القداس %':'mass_pct','تونية / إيشارب %':'tonia_pct','التونية %':'tonia_pct','الخدمة %':'service_pct'
@@ -1743,13 +1744,13 @@ function paintIO(p){
         '<div class="banner blue"><span>📥</span><div>هيتم الاستيراد في قسم <b>' + esc(secLabel()) + '</b>. لو الملف بتاع القسم التاني، غيّر القسم من فوق الأول.</div></div>' +
         '<p class="lead">ارفع ملف .xlsx أو .csv. البيانات بتتعرض قبل الحفظ، ومش بيتحفظ حاجة غير لما توافق.</p>' +
         '<label class="filebox" for="imp-file"><span class="fb-ic">📄</span>' +
-        '<span id="imp-name">اختار ملف من جهازك (.xlsx أو .csv)</span></label>' +
+        '<span id="imp-name">اختار ملف من جهازك <span dir="ltr">(.xlsx / .csv)</span></span></label>' +
         '<input type="file" id="imp-file" accept=".xlsx,.xls,.csv" class="filehide">' +
         '<div id="imp-prev" style="margin-top:12px"></div></div>' +
       '<div class="card"><h2>تصدير</h2>' +
         '<p class="lead">بيتفتح في إكسل على الموبايل أو الكمبيوتر.</p>' +
         '<div class="row"><button class="btn" id="ex-students">تصدير المخدومين (CSV)</button>' +
-        '<button class="btn" id="ex-att">تصدير الحضور (CSV)</button></div>' +
+        '</div>' +
         '<div class="muted" style="margin-top:10px">التصدير بيشمل كل بيانات المخدومين والنقاط.</div></div>' +
     '</div>';
   $('#ex-students').onclick = exportStudents;
@@ -1948,7 +1949,7 @@ function paintAdmin(d){
       '<div class="stat"><b>' + ar(c.followups||0) + '</b><span>افتقاد</span></div>' +
     '</div>' +
     '<h2 style="margin:20px 0 8px">الخدام</h2>' +
-    '<div class="tw sw"><table class="t sv"><thead><tr><th>الاسم</th><th>الكود</th><th>الفصل</th><th>الإيميل</th><th>التليفون</th><th>آخر دخول</th><th></th></tr></thead><tbody id="svb"></tbody></table></div>' +
+    '<div class="tw sw"><table class="t sv"><thead><tr><th>الاسم</th><th>الكود</th><th>الفصل</th><th>الإيميل</th><th>الموبايل</th><th>آخر دخول</th><th></th></tr></thead><tbody id="svb"></tbody></table></div>' +
     '<h2 style="margin:20px 0 8px">باسوردات الفصول</h2>' +
     '<div class="grid g2" id="pwb"></div>' +
     '<h2 style="margin:20px 0 8px">أدوات</h2>' +
@@ -2211,7 +2212,7 @@ function renderGuide(){
 
     '<div class="card" style="margin-bottom:14px"><h2>1. التسجيل والدخول</h2><ol>' +
       '<li>افتح الموقع وسجّل: اسمك، رقم الموبايل، والفصل اللي بتخدم فيه. أو ادخل بحساب جوجل.</li>' +
-      '<li>الموقع هيديك كود من 6 حروف. صوّره أو اكتبه في مكان أمين، لأنه مفتاحك من أي جهاز.</li>' +
+      '<li>الموقع هيديك كود من 6 حروف وأرقام. صوّره أو اكتبه في مكان أمين، لأنه مفتاحك من أي جهاز.</li>' +
       '<li>لو رجعت تاني، اكتب الكود في خانة «عندك كود؟» وهتدخل على طول.</li>' +
     '</ol></div>' +
 
@@ -2232,16 +2233,16 @@ function renderGuide(){
       '<p>يعني خدمة واحدة كفاية، ومش محتاج تسجّل الحضور مرتين.</p></div>' +
 
     '<div class="card" style="margin-bottom:14px"><h2>5. الافتقاد</h2>' +
-      '<p>صفحة الافتقاد شبكة شهرية: من فوق اختار الشهر والسنة، وهتلاقي جُمَع الشهر كلها أعمدة، وأسماء المخدومين صفوف.</p>' +
+      '<p>صفحة الافتقاد شبكة شهرية: من فوق اختار الشهر والسنة، وهتلاقي جمعات الشهر كلها أعمدة، وأسماء المخدومين صفوف.</p>' +
       '<p>دوس على خانة المخدوم في الجمعة اللي عايزها، وهتفتح نافذة تختار فيها «افتقاد تليفوني» أو «افتقاد منزلي»، وتكتب ملاحظة لو محتاج (زي: غير متاح)، وبعدين دوس حفظ.</p>' +
       '<p>الخانة بعد الحفظ بتتحول خضرا ومكتوب فيها نوع الافتقاد، ولو فيه ملاحظة بيظهر نقطة صغيرة على طرف الخانة.</p>' +
       '<p>لو عايز تشيل افتقاد اتسجل بالغلط: افتح الخانة تاني، ودوس على النوع المختار عشان يتشال، وامسح الملاحظة، واحفظ.</p>' +
-      '<p>تحت الشبكة تقرير افتقاد الشهر: عدد الافتقادات التليفونية والمنزلية لكل مخدوم، وفي الآخر إجمالي الكلاس.</p></div>' +
+      '<p>تحت الشبكة تقرير افتقاد الشهر: عدد الافتقادات التليفونية والمنزلية لكل مخدوم، وفي الآخر إجمالي الفصل.</p></div>' +
 
     '<div class="card" style="margin-bottom:14px"><h2>6. المتابعة الأسبوعية</h2>' +
-      '<p>من فوق اختار الشهر والسنة. الشبكة بتعرض جُمَع الشهر أعمدة، وتحت كل جمعة 3 دواير لكل مخدوم: قداس، تونية / إيشارب، وخدمة.</p>' +
+      '<p>من فوق اختار الشهر والسنة. الشبكة بتعرض جمعات الشهر أعمدة، وتحت كل جمعة 3 دواير لكل مخدوم: قداس، تونية / إيشارب، وخدمة.</p>' +
       '<p>دوس على الدايرة عشان تعلّمها؛ الدايرة بتتحول خضرا وعليها علامة صليب سودا. تدوس عليها تاني عشان تشيل العلامة.</p>' +
-      '<p>تحت الشبكة تقرير الشهر: عدد كل نوع لكل مخدوم ونسبته، وسطر «إجمالي الكلاس». مفيش زرار حساب، النسب بتتحدث لوحدها من اللي علّمته.</p></div>' +
+      '<p>تحت الشبكة تقرير الشهر: عدد كل نوع لكل مخدوم ونسبته، وسطر «إجمالي الفصل». مفيش زرار حساب، النسب بتتحدث لوحدها من اللي علّمته.</p></div>' +
 
     '<div class="card" style="margin-bottom:14px"><h2>7. لوحة الشرف</h2>' +
       '<p>الترتيب بالنقاط، وبعده نسبة القداس والتونية / الإيشارب والخدمة لكل مخدوم في الشهر اللي مختاره في «المتابعة الأسبوعية». مفيش زرار حساب: النسب بتتحسب لوحدها من علامات المتابعة الأسبوعية.</p>' +
