@@ -264,6 +264,7 @@ footer.site .copy{color:#a9c0dd;margin-top:12px;font-size:11.5px}
   table.t.sv td:nth-child(1){flex:1 1 100%;font-weight:800;font-size:14.5px;color:var(--ink)}
   table.t.sv td:nth-child(2){background:#eef3fb;border-radius:8px;padding:2px 8px;font-weight:800;color:var(--blue)}
   table.t.sv td:nth-child(4),table.t.sv td:nth-child(6){display:none}
+  .sv-sub{display:block!important}
   table.t.sv td:nth-child(7){margin-inline-start:auto}
   table.t{min-width:440px}
   table.t th,table.t td{padding:9px 8px;font-size:12.4px}
@@ -284,6 +285,7 @@ footer.site .copy{color:#a9c0dd;margin-top:12px;font-size:11.5px}
 .ava{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:34px;height:34px;border-radius:50%;overflow:hidden;background:#eef3fb;color:var(--blue);font-weight:800;font-size:14px;line-height:1;border:1px solid var(--line)}
 .ava img{width:100%;height:100%;object-fit:cover;display:block}
 .ava.lg{width:76px;height:76px;font-size:26px;border-width:2px;background:var(--blue-soft)}
+.sv-sub{display:none;font-size:11px;color:#8a8172;margin-top:3px;line-height:1.6}
 .nmrow{display:flex;align-items:center;gap:9px;min-width:0}
 .nmtx{min-width:0}
 .ph{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
@@ -852,7 +854,7 @@ function meCard(p){
   if(del) del.onclick = function(){
     askConfirm('مسح الصورة', 'هتمسح صورتك وبيظهر أول حرف من اسمك.', 'امسح الصورة', function(){
       rpc('servant_set_photo', { p_code:s.code, p_photo:'' }).then(function(r){
-        if(r && r.ok){ ME.prof.photo = ''; toast('اتمسحت'); paintMe(document.querySelector('#pane')); } else toast('ماحصلش');
+        if(r && r.ok){ ME.prof.photo = ''; toast('اتمسحت'); paintMe(document.querySelector('#pane')); } else toast('ماحصلش — جرّب تاني');
       }).catch(function(){ toast('مش قادر أوصل للسيرفر'); });
     });
   };
@@ -958,7 +960,7 @@ function studentCard(id){
     withEdit(function(){
       askConfirm('حذف مخدوم', 'هتحذف ' + st.name + ' نهائيًا من قاعدة البيانات، ومعاه الافتقاد والمتابعة والنقاط بتاعته. مش هينفع ترجّعه.', 'احذف', function(){
         rpc('student_delete', { p_code:servant().code, p_class:MEM.cls, p_edit:MEM.edit, p_id:st.id })
-          .then(function(ok){ if(ok===true){ toast('اتحذف'); closeModal(); MEM.data=null; loadClass(); } else toast('ماحصلش'); })
+          .then(function(ok){ if(ok===true){ toast('اتحذف'); closeModal(); MEM.data=null; loadClass(); } else toast('ماحصلش — جرّب تاني'); })
           .catch(function(){ toast('مش قادر أوصل للسيرفر'); });
       });
     });
@@ -1101,7 +1103,7 @@ function folPanel(sid, day, name){
 }
 function paintFollow(p){
   var list = MEM.data.students || [];
-  if(!list.length){ p.innerHTML = '<div class="card empty">مفيش مخدومين</div>'; return; }
+  if(!list.length){ p.innerHTML = '<div class="card empty"><div class="i">🧒</div>مفيش مخدومين</div>'; return; }
   var ym = MEM.folMonth || todayISO().slice(0,7);
   MEM.folMonth = ym;
   var days = monthFridays(ym), N = days.length;
@@ -1127,7 +1129,7 @@ function paintFollow(p){
         wkYearOpts(ym) +
       '</select>' +
     '</div>' +
-    (N ? grid : '<div class="card empty">مفيش جمعات في الشهر ده</div>') +
+    (N ? grid : '<div class="card empty"><div class="i">📅</div>مفيش جمعات في الشهر ده</div>') +
     '<div id="fol-rep" style="margin-top:16px"></div>';
   function cell(sid, d){
     var f = (folMap()[sid] || {})[d] || {};
@@ -1255,7 +1257,7 @@ function wkYearOpts(ym){
 }
 function paintWeekly(p){
   var list = MEM.data.students || [];
-  if(!list.length){ p.innerHTML = '<div class="card empty">مفيش مخدومين</div>'; return; }
+  if(!list.length){ p.innerHTML = '<div class="card empty"><div class="i">🧒</div>مفيش مخدومين</div>'; return; }
   var ym = MEM.weekMonth || todayISO().slice(0,7);
   MEM.weekMonth = ym;
   var days = monthFridays(ym), N = days.length;
@@ -1288,7 +1290,7 @@ function paintWeekly(p){
       '<button class="btn small ghost" id="wk-next">‹</button>' +
       '<span class="muted" id="wk-sum"></span>' +
     '</div>' +
-    (N ? grid : '<div class="card empty">مفيش جمعات في الشهر ده</div>') +
+    (N ? grid : '<div class="card empty"><div class="i">📅</div>مفيش جمعات في الشهر ده</div>') +
     '<div id="wk-rep" style="margin-top:16px"></div>';
   function cellHTML(id, d, f, on){
     return '<td style="padding:4px 3px;text-align:center;border-top:1px solid var(--line2)">' +
@@ -1487,7 +1489,7 @@ function drawAmanah(p, ym, d){
       '<select id="am-y" style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit;background:#fff">' + wkYearOpts(ym) + '</select>' +
       '<span class="muted">' + ar(N) + ' جمعات في الشهر</span>' +
     '</div>' +
-    (days.length ? grid : '<div class="card empty">مفيش جمعات في الشهر ده</div>') +
+    (days.length ? grid : '<div class="card empty"><div class="i">📅</div>مفيش جمعات في الشهر ده</div>') +
     '<div class="row" style="margin-top:14px;gap:8px;flex-wrap:wrap">' +
       '<button class="btn small primary" id="am-add">+ ضيف خادم</button>' +
       '<button class="btn small ghost" id="am-ex">تصدير الشهر (CSV)</button>' +
@@ -1647,7 +1649,7 @@ function paintHonor(p){
            ((hs[b.id]?hs[b.id].m:0) - (hs[a.id]?hs[a.id].m:0)) ||
            ((hs[b.id]?hs[b.id].t:0) - (hs[a.id]?hs[a.id].t:0));
   });
-  if(!list.length){ p.innerHTML = '<div class="card empty">مفيش مخدومين</div>'; return; }
+  if(!list.length){ p.innerHTML = '<div class="card empty"><div class="i">🧒</div>مفيش مخدومين</div>'; return; }
   p.innerHTML = '<div class="banner blue"><span>🏆</span><div>الترتيب بالنقاط، وبعدها نسبة القداس وتونية / إيشارب والخدمة. النسب بتتحسب أوتوماتيك من «المتابعة الأسبوعية».</div></div>' +
     '<div class="podium">' + list.map(function(st, i){
       return '<div class="rankrow">' +
@@ -2015,13 +2017,14 @@ function paintAdmin(d){
       if(typeof n === 'number' && n >= 0){
         toast(n > 0 ? 'اتمسح السجل: ' + ar(n) + ' سطر' : 'السجل فاضي أصلاً');
         renderAdmin();
-      } else toast('ماحصلش');
+      } else toast('ماحصلش — جرّب تاني');
     }).catch(function(){ b.disabled = false; b.textContent = 'مسح السجل'; toast('مش قادر أوصل للسيرفر'); });
     });
   };
 
   $('#svb').innerHTML = (d.servants||[]).map(function(s){
-    return '<tr><td>' + avaHTML({name:s.name, photo:s.photo}) + ' <b>' + esc(s.name) + '</b>' + (s.blocked ? ' <span class="chip wine">محظور</span>' : '') + '</td>' +
+    return '<tr><td>' + avaHTML({name:s.name, photo:s.photo}) + ' <b>' + esc(s.name) + '</b>' + (s.blocked ? ' <span class="chip wine">محظور</span>' : '') +
+      '<div class="sv-sub">' + esc(s.email || '—') + ' · آخر دخول ' + esc(fmtDT(s.last_login)) + '</div></td>' +
       '<td><code>' + esc(s.code) + '</code></td><td>' + esc(classInfo(s.class_code).name) + '</td>' +
       '<td dir="ltr" style="text-align:right;font-size:12px">' + esc(s.email||'—') + '</td>' +
       '<td dir="ltr" style="text-align:right">' + esc(s.phone||'—') + '</td>' +
@@ -2039,7 +2042,7 @@ function paintAdmin(d){
       var id = b.getAttribute('data-b'), block = b.getAttribute('data-v') === '1';
       function goBlock(){
         rpc('admin_block', { p_admin:adminPass(), p_id:id, p_blocked:block }).then(function(ok){
-          if(ok === true){ toast(block?'اتحظر':'اتفك الحظر'); renderAdmin(); } else toast('ماحصلش');
+          if(ok === true){ toast(block?'اتحظر':'اتفك الحظر'); renderAdmin(); } else toast((ok && ok.error) || 'ماحصلش الحظر — جرّب تاني');
         });
       }
       if(block){ askConfirm('حظر خادم', 'تحظر الخادم؟ مش هيقدر يدخل الموقع.', 'احظره', goBlock); return; }
@@ -2051,7 +2054,7 @@ function paintAdmin(d){
       var id = b.getAttribute('data-ph'), nm = b.getAttribute('data-n');
       askConfirm('مسح صورة الخادم', 'هتمسح صورة ' + nm + '، وبيظهر أول حرف من اسمه.', 'امسح الصورة', function(){
         rpc('admin_servant_photo_clear', { p_admin:adminPass(), p_id:id }).then(function(ok){
-          if(ok === true){ toast('اتمسحت الصورة'); renderAdmin(); } else toast('ماحصلش');
+          if(ok === true){ toast('اتمسحت الصورة'); renderAdmin(); } else toast((ok && ok.error) || 'ماحصلش مسح الصورة — جرّب تاني');
         }).catch(function(){ toast('مش قادر أوصل للسيرفر'); });
       });
     };
@@ -2078,7 +2081,7 @@ function paintAdmin(d){
         if(n2.length < 2){ toast('اكتب الاسم'); return; }
         askConfirm('تأكيد التعديل', 'هتحفظ بيانات ' + n2 + '؟', 'حفظ', function(){
           rpc('admin_servant_update', { p_admin:adminPass(), p_id:id, p_name:n2, p_phone:p2, p_class:c2 }).then(function(r){
-            if(r === true){ toast('اتحفظ'); renderAdmin(); } else toast('ماحصلش');
+            if(r === true){ toast('اتحفظ'); renderAdmin(); } else toast('ماحصلش — جرّب تاني');
           }).catch(function(){ toast('مش قادر أوصل للسيرفر'); });
         });
       };
@@ -2089,7 +2092,7 @@ function paintAdmin(d){
       var id = b.getAttribute('data-del'), nm = b.getAttribute('data-n');
       askConfirm('حذف حساب خادم', 'هتحذف حساب ' + nm + ' نهائيًا. مش هينفع يدخل الموقع تاني، ومش هينفع ترجّعه.', 'احذف الحساب', function(){
         rpc('admin_servant_delete', { p_admin:adminPass(), p_id:id }).then(function(ok){
-          if(ok === true){ toast('اتحذف الحساب'); renderAdmin(); } else toast('ماحصلش');
+          if(ok === true){ toast('اتحذف الحساب'); renderAdmin(); } else toast((ok && ok.error) || 'ماحصلش حذف الحساب — جرّب تاني');
         }).catch(function(){ toast('مش قادر أوصل للسيرفر'); });
       });
     };
@@ -2130,7 +2133,7 @@ function paintAdmin(d){
       rpc('class_set_one', { p_admin:adminPass(), p_class:inp.getAttribute('data-c'), p_kind:inp.getAttribute('data-k'), p_pass:v }).then(function(ok){
         b.disabled = false;
         if(ok === true){ toast('اتحفظ'); renderAdmin(); }
-        else { b.textContent = lbl; toast('ماحصلش'); }
+        else { b.textContent = lbl; toast('ماحصلش — جرّب تاني'); }
       }).catch(function(){ b.disabled = false; b.textContent = lbl; toast('مش قادر أوصل للسيرفر'); });
     };
   });
@@ -2144,14 +2147,14 @@ function paintAdmin(d){
     rpc('admin_set_master', { p_admin:adminPass(), p_pass:v }).then(function(ok){
       b.disabled = false;
       if(ok === true){ inp.value = ''; toast('اتحفظ باسورد الجوكر'); renderAdmin(); }
-      else { b.textContent = 'حفظ'; toast('ماحصلش'); }
+      else { b.textContent = 'حفظ'; toast('ماحصلش — جرّب تاني'); }
     }).catch(function(){ b.disabled = false; b.textContent = 'حفظ'; toast('مش قادر أوصل للسيرفر'); });
   };
   var jkc = $('#jk-clear');
   if(jkc) jkc.onclick = function(){
     askConfirm('مسح باسورد الجوكر', 'هيتوقف عن فتح الفصول وصفحة الأدمن. باقي الباسوردات زي ما هي.', 'امسح', function(){
       rpc('admin_set_master', { p_admin:adminPass(), p_pass:'' }).then(function(ok){
-        if(ok === true){ toast('اتمسح'); renderAdmin(); } else toast('ماحصلش');
+        if(ok === true){ toast('اتمسح'); renderAdmin(); } else toast((ok && ok.error) || 'ماحصلش المسح — جرّب تاني');
       }).catch(function(){ toast('مش قادر أوصل للسيرفر'); });
     });
   };
@@ -2172,7 +2175,7 @@ function paintAdmin(d){
   };
   $('#adm-backup').onclick = function(){
     rpc('admin_backup', { p_admin:adminPass() }).then(function(dump){
-      if(!dump){ toast('ماحصلش'); return; }
+      if(!dump){ toast('مش قادر أجيب النسخة — جرّب تاني'); return; }
       download('نسخة-خدمة-ابتدائي-' + todayISO() + '.json', JSON.stringify(dump, null, 2), 'application/json');
       toast('النسخة اتنزّلت');
     });
@@ -2197,7 +2200,7 @@ function askRange(cb){
 function printReport(d){
   askRange(function(from, to){
   rpc('admin_report', { p_admin:adminPass(), p_from:from, p_to:to }).then(function(rep){
-    if(!rep){ toast('ماحصلش'); return; }
+    if(!rep){ toast('مش قادر أجيب التقرير — جرّب تاني'); return; }
     var w = window.open('', '_blank');
     if(!w){ toast('المتصفح منع فتح صفحة الطباعة'); return; }
     var html = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير مدارس الأحد</title>' +
