@@ -858,7 +858,7 @@ function paintAttendance(p){
     $('#attb').innerHTML = list.map(function(st){
       var cur = (mm[st.id]||{})[day] || '';
       return '<tr><td><b>' + esc(st.name) + '</b></td><td>' +
-        '<button class="pill p' + (cur==='present'?' p':'') + '" data-s="present" data-id="' + st.id + '">حاضر</button> ' +
+        '<button class="pill' + (cur==='present'?' p':'') + '" data-s="present" data-id="' + st.id + '">حاضر</button> ' +
         '<button class="pill' + (cur==='absent'?' a':'') + '" data-s="absent" data-id="' + st.id + '">غايب</button> ' +
         '<button class="pill' + (cur==='excused'?' e':'') + '" data-s="excused" data-id="' + st.id + '">بعذر</button>' +
         '</td></tr>';
