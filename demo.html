@@ -79,9 +79,6 @@ li{margin-bottom:7px}
 .hero:after{content:"";position:absolute;top:-46px;inset-inline-start:-30px;width:150px;height:150px;border-radius:50%;
   border:2px dashed rgba(193,154,43,.35);pointer-events:none}
 .hero h1{margin:0 0 4px}
-.hero-art{display:flex;gap:8px;font-size:28px;line-height:1}
-.hero-art span{display:grid;place-items:center;width:58px;height:58px;border-radius:20px;background:#fff;
-  border:1px solid var(--line2);box-shadow:var(--shadow-sm)}
 .codechip{display:inline-flex;align-items:center;gap:8px;margin-top:12px;background:var(--blue-soft);color:#1b3d6b;
   border:1px solid #d3e2f5;border-radius:999px;padding:7px 14px;font-size:13.5px;font-weight:700}
 .codechip code{background:#fff;letter-spacing:2px;font-weight:800;color:var(--blue)}
@@ -406,7 +403,6 @@ function renderHome(){
         '<div><h1 style="margin:0 0 4px">أهلًا ' + esc(s.name) + ' 👋</h1>' +
         '<p class="lead" style="margin:0">اختار فصلك، وهيتطلب منك باسورد الفصل.</p>' +
         '<div class="codechip">كودك: <code>' + esc(s.code) + '</code></div></div>' +
-        '<div class="hero-art" aria-hidden="true"><span>🌱</span><span>📗</span><span>✨</span></div>' +
       '</section>' +
       '<h2 class="sec">الفصول</h2>' +
       '<div class="grid g4" id="classes"></div>' +
@@ -435,7 +431,6 @@ function renderHome(){
     '<section class="hero">' +
       '<div><h1 style="margin:0 0 6px">خدمة ابتدائي</h1>' +
       '<p class="lead" style="margin:0">سجّل مرة واحدة، وخد كود من 6 حروف، وتدخل بيه من أي جهاز.</p></div>' +
-      '<div class="hero-art" aria-hidden="true"><span>🌱</span><span>📗</span><span>✨</span></div>' +
     '</section>' +
     '<div id="gbox" style="margin-top:16px"></div>' +
     '<div class="grid g2" style="margin-top:14px">' +
