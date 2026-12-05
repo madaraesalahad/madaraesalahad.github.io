@@ -907,7 +907,7 @@ function studentForm(st){
   };
   $('#s-save').onclick = function(){
     var obj = { id: st.id || '' };
-    $('#modalbox input[data-k]').forEach(function(el){ obj[el.getAttribute('data-k')] = el.value.trim(); });
+    $$('#modalbox input[data-k]').forEach(function(el){ obj[el.getAttribute('data-k')] = el.value.trim(); });
     obj.photo = photoVal;
     if(!obj.name || obj.name.length < 2){ toast('اكتب الاسم'); return; }
     var btn = $('#s-save'); btn.disabled = true; btn.textContent = 'بيحفظ…';
