@@ -1048,14 +1048,27 @@ function paintAdmin(d){
     '<h2 style="margin:20px 0 8px">أدوات</h2>' +
     '<div class="row"><button class="btn" id="adm-backup">نسخة احتياطية (ملف)</button>' +
     '<button class="btn" id="adm-report">تقرير الشهر للطباعة</button></div>' +
-    '<h2 style="margin:20px 0 8px">سجل النشاط</h2>' +
+    '<div class="row between" style="margin:20px 0 8px"><h2 style="margin:0">سجل النشاط</h2>' +
+      '<button class="btn small ghost" id="adm-clear-log">مسح السجل</button></div>' +
     '<div style="max-height:360px;overflow:auto"><table class="t"><thead><tr><th>الوقت</th><th>مين</th><th>عمل إيه</th><th>تفاصيل</th></tr></thead><tbody>' +
-      (d.activity||[]).map(function(a){
+      ((d.activity||[]).length ? (d.activity||[]).map(function(a){
         return '<tr><td dir="ltr" style="text-align:right;white-space:nowrap">' + esc(fmtDT(a.at)) + '</td><td>' + esc(a.actor) + '</td>' +
           '<td>' + esc(a.action) + '</td><td class="muted">' + esc(a.detail||'') + '</td></tr>';
-      }).join('') + '</tbody></table></div>';
+      }).join('') : '<tr><td colspan="4" class="muted">مفيش نشاط مسجّل</td></tr>') + '</tbody></table></div>';
 
   $('#adm-out').onclick = function(){ sessionStorage.removeItem(K_ADMIN); renderAdmin(); };
+
+  $('#adm-clear-log').onclick = function(){
+    if(!confirm('هيمسح كل سجل النشاط نهائي، ومش هيرجع تاني. متأكد؟')) return;
+    var b = $('#adm-clear-log'); b.disabled = true; b.textContent = 'بيمسح…';
+    rpc('admin_clear_activity', { p_admin:adminPass() }).then(function(n){
+      b.disabled = false; b.textContent = 'مسح السجل';
+      if(typeof n === 'number' && n >= 0){
+        toast(n > 0 ? 'اتمسح السجل: ' + ar(n) + ' سطر' : 'السجل فاضي أصلاً');
+        renderAdmin();
+      } else toast('ماحصلش');
+    }).catch(function(){ b.disabled = false; b.textContent = 'مسح السجل'; toast('مش قادر أوصل للسيرفر'); });
+  };
 
   $('#svb').innerHTML = (d.servants||[]).map(function(s){
     return '<tr><td><b>' + esc(s.name) + '</b>' + (s.blocked ? ' <span class="chip wine">محظور</span>' : '') + '</td>' +
