@@ -1293,7 +1293,7 @@ function paintWeekly(p){
     var b = document.querySelector('#wkb');
     if(b) b.innerHTML = html;
     var sum = document.querySelector('#wk-sum');
-    if(sum) sum.textContent = ar(N) + ' جمع في الشهر';
+    if(sum) sum.textContent = ar(N) + ' جمعات في الشهر';
     var btns = document.querySelectorAll('#wkb button[data-f]');
     for(var i = 0; i < btns.length; i++){
       btns[i].onclick = function(){
@@ -1637,7 +1637,7 @@ function paintHonor(p){
       return '<div class="rankrow">' +
         '<div class="n' + (i===0?' g1':'') + '">' + ar(i+1) + '</div>' +
         '<div class="nm">' + esc(st.name) +
-          '<div class="sub">قداس ' + ar(hs[st.id]?hs[st.id].m:0) + '% · تونية / إيشارب ' + ar(hs[st.id]?hs[st.id].t:0) + '% · خدمة ' + ar(hs[st.id]?hs[st.id].s:0) + '% · من ' + ar(hs[st.id]?hs[st.id].n:0) + ' جمعة</div></div>' +
+          '<div class="sub">قداس ' + ar(hs[st.id]?hs[st.id].m:0) + '% · تونية / إيشارب ' + ar(hs[st.id]?hs[st.id].t:0) + '% · خدمة ' + ar(hs[st.id]?hs[st.id].s:0) + '% · من ' + ar(hs[st.id]?hs[st.id].n:0) + ' جمعات</div></div>' +
         '<div class="sc">' + ar(effPoints(st,hs)) + ' نقطة</div>' +
         '<button class="btn small ghost" data-p="' + st.id + '">تعديل النقاط</button></div>';
     }).join('') + '</div>';
