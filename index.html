@@ -241,6 +241,14 @@ footer.site .copy{color:#a9c0dd;margin-top:12px;font-size:11.5px}
   table.t.wk tr{display:block;border:1px solid var(--line);border-radius:14px;padding:11px 13px;margin-bottom:9px;background:#fff;box-shadow:var(--shadow-sm)}
   table.t.wk td{display:inline-block;border:0;padding:0;width:auto;margin-inline-end:7px;text-align:right}
   table.t.wk td:first-child{display:block;width:100%;margin:0 0 9px;font-weight:800;font-size:14.5px;color:var(--ink)}
+  .tw.fu{overflow:visible;border:0;background:transparent;box-shadow:none;border-radius:0}
+  table.t.fu{min-width:0}
+  table.t.fu thead{display:none}
+  table.t.fu tbody{display:block}
+  table.t.fu tr{display:block;border:1px solid var(--line);border-radius:14px;padding:11px 13px;margin-bottom:9px;background:#fff;box-shadow:var(--shadow-sm)}
+  table.t.fu td{display:block;border:0;padding:0;width:auto;text-align:right}
+  table.t.fu td:nth-child(2){margin:8px 0}
+  table.t.fu td:nth-child(3) .btn{width:100%}
   table.t.sv{min-width:0}
   table.t.sv thead{display:none}
   table.t.sv tbody{display:block}
@@ -909,7 +917,7 @@ function paintFollow(p){
       '<div style="margin-top:9px"><button class="btn small" id="f-all">إظهار كل المخدومين</button></div></div></div>' : '') +
     '<div class="row" style="margin-bottom:10px"><label class="muted">أسبوع الافتقاد</label>' +
       '<input type="date" id="f-week" value="' + week + '" style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit"></div>' +
-    (list.length ? '<div class="tw"><table class="t"><thead><tr><th>الاسم</th><th>ملاحظة الافتقاد</th><th></th></tr></thead><tbody id="fb"></tbody></table></div>'
+    (list.length ? '<div class="tw fu"><table class="t fu"><thead><tr><th>الاسم</th><th>ملاحظة الافتقاد</th><th></th></tr></thead><tbody id="fb"></tbody></table></div>'
                  : '<div class="card empty">مفيش مخدومين</div>') +
     '<h2 style="margin:18px 0 8px">آخر الافتقادات</h2>' +
     (fups.length ? '<table class="t"><thead><tr><th>التاريخ</th><th>الاسم</th><th>الملاحظة</th><th>الخادم</th></tr></thead><tbody>' +
