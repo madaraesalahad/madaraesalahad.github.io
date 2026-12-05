@@ -1735,6 +1735,7 @@ function paintAdmin(d){
       '<td style="white-space:nowrap">' +
         '<button class="btn small ' + (s.blocked?'wine':'ghost') + '" data-b="' + s.id + '" data-v="' + (s.blocked?0:1) + '">' +
           (s.blocked ? 'فك الحظر' : 'حظر') + '</button>' +
+        ' <button class="btn small ghost" data-ed="' + s.id + '" data-n="' + esc(s.name) + '" data-p="' + esc(s.phone || '') + '">تعديل</button>' +
         (s.photo ? ' <button class="btn small ghost" data-ph="' + s.id + '" data-n="' + esc(s.name) + '">مسح الصورة</button>' : '') +
         ' <button class="btn small ghost" data-del="' + s.id + '" data-n="' + esc(s.name) + '" style="color:#a13a3a;border-color:#f0c2c2">حذف الحساب</button>' +
       '</td></tr>';
@@ -1756,6 +1757,29 @@ function paintAdmin(d){
           if(ok === true){ toast('اتمسحت الصورة'); renderAdmin(); } else toast('ماحصلش');
         }).catch(function(){ toast('مش قادر أوصل للسيرفر'); });
       });
+    };
+  });
+  $$('#svb button[data-ed]').forEach(function(b){
+    b.onclick = function(){
+      var id = b.getAttribute('data-ed'), nm0 = b.getAttribute('data-n'), ph0 = b.getAttribute('data-p');
+      modal('<h2>تعديل بيانات خادم</h2>' +
+        '<div class="kv" style="margin-top:10px">' +
+          '<div><span>الاسم</span><input id="as-name" value="' + esc(nm0) + '"></div>' +
+          '<div><span>رقم الموبايل</span><input id="as-phone" dir="ltr" value="' + esc(ph0) + '"></div>' +
+        '</div>' +
+        '<div class="muted" style="margin-top:8px">الفصل والكود مش بيتغيروا من هنا.</div>' +
+        '<div class="row" style="margin-top:14px;gap:9px"><button class="btn" id="as-save">حفظ</button><button class="btn ghost" id="as-cancel">إلغاء</button></div>');
+      document.querySelector('#as-cancel').onclick = function(){ closeModal(); };
+      document.querySelector('#as-save').onclick = function(){
+        var n2 = ((document.querySelector('#as-name') || {}).value || '').trim();
+        var p2 = ((document.querySelector('#as-phone') || {}).value || '').trim();
+        if(n2.length < 2){ toast('اكتب الاسم'); return; }
+        askConfirm('تأكيد التعديل', 'هتحفظ بيانات ' + n2 + '؟', 'حفظ', function(){
+          rpc('admin_servant_update', { p_admin:adminPass(), p_id:id, p_name:n2, p_phone:p2 }).then(function(r){
+            if(r === true){ toast('اتحفظ'); renderAdmin(); } else toast('ماحصلش');
+          }).catch(function(){ toast('مش قادر أوصل للسيرفر'); });
+        });
+      };
     };
   });
   $$('#svb button[data-del]').forEach(function(b){
