@@ -1927,8 +1927,14 @@ function renderAdminInner(){
 }
 
 function paintAdmin(d){
+  d = d || {};
+  var dm = {};
+  (d.servants||[]).forEach(function(s){ if(s && s.class_code === 'demo') dm[s.name] = 1; });
+  if(d.servants) d.servants = d.servants.filter(function(s){ return s && s.class_code !== 'demo'; });
+  if(d.activity) d.activity = d.activity.filter(function(x){ return !(x && dm[x.actor]); });
   var app = $('#app');
   var c = d.counts || {};
+  if(c.servants != null) c.servants = Math.max(0, (Number(c.servants)||0) - Object.keys(dm).length);
   app.innerHTML =
     '<div class="row between"><h1 style="margin:0">صفحة الأدمن</h1>' +
       '<button class="btn small ghost" id="adm-out">خروج من الأدمن</button></div>' +
