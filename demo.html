@@ -460,6 +460,14 @@ function render(){
 window.addEventListener('hashchange', function(){ MEM.cls=null; MEM.section=null; MEM.data=null; MEM.tab='students'; render(); if(authTok() && !servant()) setTimeout(googleResolve, 150); });
 
 /* ================= الرئيسية ================= */
+function bdayHTML(l){
+  if(!l || !l.length) return '';
+  return '<h2 class="sec">مواليد الأسبوع 🎂</h2><div class="grid g3">' + l.map(function(x){
+    var when = x.in_days === 0 ? 'النهارده' : 'بعد ' + ar(x.in_days) + ' يوم';
+    return '<div class="card" style="padding:14px 16px"><b>' + esc(x.name) + '</b>' +
+      '<div class="muted" style="margin-top:5px">' + esc(when) + ' — ' + esc(fmtDate(x.birth).slice(0,5)) + '</div></div>';
+  }).join('') + '</div>';
+}
 function renderHome(){
   var s = servant();
   var app = $('#app');
@@ -473,7 +481,7 @@ function renderHome(){
       '</section>' +
       '<h2 class="sec">الفصول</h2>' +
       '<div class="grid g4" id="classes"></div>' +
-      '<div id="bday"></div>' +
+      '<div id="bday">' + bdayHTML(window.__bd) + '</div>' +
       '<div class="banner blue" style="margin-top:16px"><span>ℹ️</span><div>باسوردات الفصول بيحطها الأدمن. لو الفصل لسه مقفول، كلم المسؤول.</div></div>' +
       '<h2 class="sec">3 خطوات وتبدأ</h2>' +
       '<div class="grid g3">' +
@@ -491,14 +499,9 @@ function renderHome(){
       el.onclick = function(){ location.hash = '#/class/' + el.getAttribute('data-c'); };
     });
     rpc('birthdays_week', { p_code: s.code }).then(function(res){
-      var bx = $('#bday'); if(!bx || !res || !res.ok) return;
-      var l = res.list || [];
-      if(!l.length) return;
-      bx.innerHTML = '<h2 class="sec">مواليد الأسبوع 🎂</h2><div class="grid g3">' + l.map(function(x){
-        var when = x.in_days === 0 ? 'النهارده' : 'بعد ' + ar(x.in_days) + ' يوم';
-        return '<div class="card" style="padding:14px 16px"><b>' + esc(x.name) + '</b>' +
-          '<div class="muted" style="margin-top:5px">' + esc(when) + ' — ' + esc(fmtDate(x.birth).slice(0,5)) + '</div></div>';
-      }).join('') + '</div>';
+      if(!res || !res.ok) return;
+      window.__bd = res.list || [];
+      var bx = $('#bday'); if(bx) bx.innerHTML = bdayHTML(window.__bd);
     }).catch(function(){});
     return;
   }
