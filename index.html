@@ -292,7 +292,12 @@ footer.site .copy{color:#a9c0dd;margin-top:12px;font-size:11.5px}
 @media(max-width:520px){.ava.lg{width:64px;height:64px;font-size:22px}}
 @media print{header.site,footer.site,#support,.nav,.tabs,.btn{display:none!important}}
 
-#nav{display:flex;flex-wrap:wrap;gap:5px}
+main,#app{min-width:0;max-width:100%}
+#nav{display:flex;flex-wrap:nowrap;gap:5px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+#nav a,#nav button{min-height:40px;display:inline-flex;align-items:center}
+.classcard{min-height:136px}
+.rankrow{flex-wrap:wrap}
+.rankrow .sub{flex:1 1 100%}
 #nav::-webkit-scrollbar{display:none}
 #nav a,#nav button{font-size:12px!important;padding:6px 8px!important;white-space:nowrap!important;line-height:1.2!important}
 </style>
@@ -320,7 +325,6 @@ footer.site .copy{color:#a9c0dd;margin-top:12px;font-size:11.5px}
 <a id="support" href="#" target="_blank" rel="noopener" style="left:14px !important;right:auto !important;bottom:14px" title="عندك مشكلة؟"><span aria-hidden="true">💬</span> عندك مشكلة؟</a>
 <div class="modal" id="modal"><div class="box" id="modalbox"></div></div>
 <div class="toast" id="toast"></div>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
 /* ================= الإعدادات ================= */
 var CFG = {
@@ -382,6 +386,22 @@ function toast(msg){
 }
 function modal(html){
   $('#modalbox').innerHTML = html; $('#modal').classList.add('on');
+  var mm = $('#modal');
+  if(mm && !mm.__wired){
+    mm.__wired = 1;
+    mm.addEventListener('click', function(ev){ if(ev.target === mm) closeModal(); });
+    mm.addEventListener('keydown', function(ev){
+      if(ev.key === 'Escape'){ closeModal(); return; }
+      if(ev.key !== 'Tab') return;
+      var f = mm.querySelectorAll('input,select,textarea,button,a[href]');
+      if(!f.length) return;
+      var first = f[0], last = f[f.length-1];
+      if(ev.shiftKey && document.activeElement === first){ ev.preventDefault(); last.focus(); }
+      else if(!ev.shiftKey && document.activeElement === last){ ev.preventDefault(); first.focus(); }
+    });
+  }
+  var f0 = $('#modalbox').querySelector('input,select,textarea,button');
+  if(f0) setTimeout(function(){ try{ f0.focus(); }catch(e){} }, 40);
   try{ history.pushState({ mb:1 }, '', ''); window.addEventListener('popstate', function(){ if($('#modal').classList.contains('on')) closeModal(); }, { once:true }); }catch(e){}
 }
 function closeModal(){ $('#modal').classList.remove('on'); }
@@ -619,10 +639,10 @@ function renderHome(){
   $('#f-reg').onsubmit = function(e){
     e.preventDefault();
     var name = $('#r-name').value.trim(), phone = $('#r-phone').value.replace(/[^0-9]/g,''), cls = $('#r-class').value;
-    if(!/^01[0-9]{9}$/.test(phone)){ $('#f-phone').classList.add('err'); toast('رقم الموبايل لازم ١١ رقم ويبدأ بـ 01'); return; }
+    if(!/^01[0-9]{9}$/.test(phone)){ $('#f-phone').classList.add('err'); toast('رقم الموبايل لازم 11 رقم ويبدأ بـ 01'); return; }
     var bad = false;
     if(name.length < 3){ $('#f-name').classList.add('err'); bad = true; } else $('#f-name').classList.remove('err');
-    if(phone.length < 8){ $('#f-phone').classList.add('err'); bad = true; } else $('#f-phone').classList.remove('err');
+    if(!/^01[0-9]{9}$/.test(phone)){ $('#f-phone').classList.add('err'); bad = true; } else $('#f-phone').classList.remove('err');
     if(!cls){ $('#f-class').classList.add('err'); bad = true; } else $('#f-class').classList.remove('err');
     if(bad) return;
     var btn = e.target.querySelector('button'); btn.disabled = true; btn.textContent = 'بيتم التسجيل…';
@@ -901,7 +921,7 @@ function withEdit(fn){
 function paintStudents(p){
   var list = MEM.data.students || [];
   if(!list.length){
-    p.innerHTML = '<div class="card empty"><div class="i">🧒</div><b>لسه مفيش مخدومين</b><div>ضيف أول مخدوم من زرار «+ مخدوم».</div></div>';
+    p.innerHTML = '<div class="card empty"><div class="i">🧒</div><b>لسه مفيش مخدومين</b><div>ضيف أول مخدوم من زرار «+ ضيف مخدوم».</div></div>';
     return;
   }
   p.innerHTML = '<div class="field" style="margin-bottom:8px"><input id="q" placeholder="دوّر بالاسم أو الموبايل…"></div>' +
@@ -1038,7 +1058,7 @@ function studentForm(st){
     if(!obj.name || obj.name.length < 2){ toast('اكتب الاسم'); return; }
     var badPh = '';
     ['phone','phone_father','phone_mother'].forEach(function(k){ var pv = String(obj[k]||'').replace(/[^0-9]/g,''); if(pv && !/^01[0-9]{9}$/.test(pv)) badPh = k; });
-    if(badPh){ toast('رقم الموبايل لازم ١١ رقم ويبدأ بـ 01'); return; }
+    if(badPh){ toast('رقم الموبايل لازم 11 رقم ويبدأ بـ 01'); return; }
     var btn = $('#s-save'); btn.disabled = true; btn.textContent = 'بيحفظ…';
     rpc('student_save', { p_code:servant().code, p_class:MEM.cls, p_edit:MEM.edit, p_student:obj, p_section:MEM.section }).then(function(res){
       btn.disabled = false; btn.textContent = 'حفظ';
@@ -1181,7 +1201,7 @@ function paintFollow(p){
         '<h2 style="margin:0;font-size:15px">تقرير افتقاد ' + MONTH_AR[+ym.slice(5,7) - 1] + ' ' + ym.slice(0,4) + '</h2>' +
       '</div>' +
       '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;background:#fff">' +
-      '<table class="t" style="table-layout:fixed;width:288px;min-width:0;border-collapse:separate;border-spacing:0">' +
+      '<table class="t" style="table-layout:fixed;width:100%;min-width:0;border-collapse:separate;border-spacing:0">' +
         '<colgroup><col style="width:160px"><col style="width:64px"><col style="width:64px"></colgroup>' +
         '<thead><tr>' +
           '<th style="' + nmR + 'background:#f8f4e9;z-index:5">الاسم</th>' +
@@ -1361,7 +1381,7 @@ function paintWeekly(p){
         '<h2 style="margin:0;font-size:15px">تقرير ' + MONTH_AR[+ym.slice(5,7) - 1] + ' ' + ym.slice(0,4) + '</h2>' +
       '</div>' +
       '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;background:#fff">' +
-      '<table class="t" style="table-layout:fixed;width:288px;min-width:0;border-collapse:separate;border-spacing:0">' +
+      '<table class="t" style="table-layout:fixed;width:100%;min-width:0;border-collapse:separate;border-spacing:0">' +
         '<colgroup><col style="width:96px"><col style="width:64px"><col style="width:64px"><col style="width:64px"></colgroup>' +
         '<thead><tr>' +
           '<th style="' + nmS + 'background:#f8f4e9;z-index:5">الاسم</th>' +
@@ -1546,7 +1566,7 @@ function drawAmanah(p, ym, d){
     box.innerHTML =
       '<h2 style="margin:0 0 9px;font-size:15px">تقرير ' + MONTH_AR[+ym.slice(5, 7) - 1] + ' ' + ym.slice(0, 4) + '</h2>' +
       '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;background:#fff">' +
-      '<table class="t" style="table-layout:fixed;width:' + (NW + F.length * RCW) + 'px;min-width:0;border-collapse:separate;border-spacing:0">' +
+      '<table class="t" style="table-layout:fixed;width:100%;min-width:0;border-collapse:separate;border-spacing:0">' +
         '<colgroup><col style="width:' + NW + 'px">' + F.map(function(){ return '<col style="width:' + RCW + 'px">'; }).join('') + '</colgroup>' +
         '<thead><tr><th style="' + nmS + 'background:#f8f4e9;z-index:5">الاسم</th>' + F.map(function(x){ return '<th style="' + sbS + 'background:#f8f4e9;font-size:10.5px;padding:8px 2px">' + x[1] + '</th>'; }).join('') + '</tr></thead>' +
         '<tbody>' + body + '</tbody></table></div>';
@@ -1575,6 +1595,7 @@ function drawAmanah(p, ym, d){
   document.querySelector('#am-file').onchange = function(e){
     var f = e.target.files && e.target.files[0];
     if(!f) return;
+    if(typeof XLSX === 'undefined'){ ensureXLSX(function(ok){ if(ok){ e.target.dispatchEvent(new Event('change')); } else toast('مكتبة الإكسل مش رجعت — جرّب تاني'); }); return; }
     var rd = new FileReader();
     rd.onload = function(ev){
       var recs = [];
@@ -1678,7 +1699,7 @@ function pointsForm(st){
     '<button class="btn ghost" onclick="closeModal()">إلغاء</button></div>');
   $('#p-save').onclick = function(){
     var pv = parseFloat($('#p-points').value);
-    if(!isFinite(pv) || pv < 0 || pv > 100){ toast('النقاط لازم رقم من ٠ لـ ١٠٠'); return; }
+    if(!isFinite(pv) || pv < 0 || pv > 100){ toast('النقاط لازم رقم من 0 لـ 100'); return; }
     var obj = { id: st.id, name: st.name, points: String(pv) };
     var btn = $('#p-save'); btn.disabled = true; btn.textContent = 'بيحفظ…';
     rpc('student_save', { p_code:servant().code, p_class:MEM.cls, p_edit:MEM.edit, p_student:obj, p_section:MEM.section }).then(function(res){
@@ -1711,15 +1732,6 @@ function exportStudents(){
   });
   download('مخدومين-' + classInfo(MEM.cls).name + '-' + todayISO() + '.csv', '\ufeff' + rows.map(function(r){ return r.map(csvEsc).join(','); }).join('\r\n'));
 }
-function exportAttendance(){
-  var rows = [['الاسم','اليوم','الحالة']];
-  var names = {};
-  (MEM.data.students||[]).forEach(function(st){ names[st.id] = st.name; });
-  (MEM.data.attendance||[]).slice().sort(function(a,b){ return String(a.day).localeCompare(String(b.day)); }).forEach(function(a){
-    rows.push([names[a.sid]||'', String(a.day).slice(0,10), a.status==='present'?'حاضر':a.status==='absent'?'غايب':'بعذر']);
-  });
-  download('حضور-' + classInfo(MEM.cls).name + '-' + todayISO() + '.csv', '\ufeff' + rows.map(function(r){ return r.map(csvEsc).join(','); }).join('\r\n'));
-}
 function normDate(v){
   if(v == null || v === '') return '';
   if(typeof v === 'number'){
@@ -1741,6 +1753,52 @@ var IMPORT_HEAD = {
   'أب اعتراف الولد':'confessor','أب اعتراف الأب':'confessor_father','أب اعتراف الأم':'confessor_mother','ملاحظات':'notes',
   'المركز':'rank','النقاط':'points','القداس %':'mass_pct','تونية / إيشارب %':'tonia_pct','التونية %':'tonia_pct','الخدمة %':'service_pct'
 };
+function ensureXLSX(cb){
+  if(window.XLSX){ cb(true); return; }
+  if(window.__xlsxLoading){ window.__xlsxQ.push(cb); return; }
+  window.__xlsxQ = [cb]; window.__xlsxLoading = true;
+  var sc = document.createElement('script');
+  sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+  sc.integrity = 'sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw';
+  sc.crossOrigin = 'anonymous';
+  sc.onload = function(){ window.__xlsxLoading = false; (window.__xlsxQ||[]).forEach(function(f){ try{ f(!!window.XLSX); }catch(e){} }); window.__xlsxQ = []; };
+  sc.onerror = function(){ window.__xlsxLoading = false; (window.__xlsxQ||[]).forEach(function(f){ try{ f(false); }catch(e){} }); window.__xlsxQ = []; };
+  document.head.appendChild(sc);
+}
+function xlsxCols(){
+  return [['name','الاسم'],['birth','تاريخ الميلاد'],['school_year','السنة الدراسية'],['address','العنوان'],
+    ['phone','موبايل الولد'],['phone_father','موبايل الأب'],['phone_mother','موبايل الأم'],
+    ['job_father','وظيفة الأب'],['job_mother','وظيفة الأم'],['siblings','الأخوات'],['siblings_births','ميلاد الأخوات'],
+    ['confessor','أب اعتراف الولد'],['confessor_father','أب اعتراف الأب'],['confessor_mother','أب اعتراف الأم'],
+    ['notes','ملاحظات'],['points','النقاط'],['mass_pct','القداس %'],['tonia_pct','تونية / إيشارب %'],['service_pct','الخدمة %']];
+}
+function exportStudentsXLSX(){
+  ensureXLSX(function(ok){
+    if(!ok){ toast('مكتبة الإكسل مش رجعت — جرّب تاني'); return; }
+    var cols = xlsxCols(), aoa = [cols.map(function(c){ return c[1]; })];
+    (MEM.data.students||[]).forEach(function(st){
+      aoa.push(cols.map(function(c){ return c[0]==='birth' ? fmtDate(st.birth) : (st[c[0]]==null?'':st[c[0]]); }));
+    });
+    var ws = XLSX.utils.aoa_to_sheet(aoa), wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'المخدومين');
+    var out = XLSX.write(wb, { bookType:'xlsx', type:'array' });
+    download('مخدومين-' + classInfo(MEM.cls).name + '-' + todayISO() + '.xlsx', new Blob([out], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    toast('اتنزّل');
+  });
+}
+function downloadTemplate(){
+  ensureXLSX(function(ok){
+    if(!ok){ toast('مكتبة الإكسل مش رجعت — جرّب تاني'); return; }
+    var head = ['الاسم رباعي','تاريخ الميلاد','السنة الدراسية','العنوان','موبايل الولد','موبايل الأب','موبايل الأم','وظيفة الأب','وظيفة الأم','الأخوات','تواريخ ميلاد الأخوات','أب اعتراف الولد','أب اعتراف الأب','أب اعتراف الأم','ملاحظات','النقاط'];
+    var ex = ['مثال: مينا سمير فؤاد','2016-05-12','أولى ابتدائي','العنوان','01000000000','01000000000','01000000000','موظف','ربة منزل','أخ وأخت','2019-01-01','أب اعتراف الولد','أب اعتراف الأب','أب اعتراف الأم','ملاحظات','20'];
+    var ws = XLSX.utils.aoa_to_sheet([head, ex]), wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'المخدومين');
+    var out = XLSX.write(wb, { bookType:'xlsx', type:'array' });
+    download('تمبليت-استيراد-مخدومين.xlsx', new Blob([out], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    toast('التمبليت اتنزّل');
+  });
+}
+
 function paintIO(p){
   p.innerHTML =
     '<div class="grid g2">' +
@@ -1753,17 +1811,25 @@ function paintIO(p){
         '<div id="imp-prev" style="margin-top:12px"></div></div>' +
       '<div class="card"><h2>تصدير</h2>' +
         '<p class="lead">بيتفتح في إكسل على الموبايل أو الكمبيوتر.</p>' +
-        '<div class="row"><button class="btn" id="ex-students">تصدير المخدومين (CSV)</button>' +
-        '</div>' +
+        '<div class="row" style="flex-wrap:wrap"><button class="btn" id="ex-students">تصدير المخدومين (CSV)</button>' +
+        '<button class="btn" id="ex-xlsx">تصدير إكسل (xlsx)</button></div>' +
+        '<div class="row" style="margin-top:8px"><button class="btn small ghost" id="ex-tpl">نزّل تمبليت استيراد</button></div>' +
         '<div class="muted" style="margin-top:10px">التصدير بيشمل كل بيانات المخدومين والنقاط.</div></div>' +
     '</div>';
   $('#ex-students').onclick = exportStudents;
+  $('#ex-xlsx').onclick = exportStudentsXLSX;
+  $('#ex-tpl').onclick = downloadTemplate;
   $('#imp-file').onchange = handleImport;
 }
 
 function handleImport(e){
   var f = e.target.files && e.target.files[0];
   if(!f) return;
+  if(typeof XLSX === 'undefined'){
+    var pb0 = $('#imp-prev'); if(pb0) pb0.innerHTML = '<div class="muted">بيحمّل مكتبة الإكسل…</div>';
+    ensureXLSX(function(ok){ if(ok){ handleImport(e); } else { var q0 = $('#imp-prev'); if(q0) q0.innerHTML = '<div class="banner wine">مكتبة قراءة الإكسل مش رجعت — اتأكد من النت وجرّب تاني، أو حوّل الملف لـ CSV.</div>'; } });
+    return;
+  }
   var nm = document.getElementById('imp-name');
   if(nm) nm.textContent = f.name;
   var fb = document.querySelector('.filebox'); if(fb) fb.classList.add('has');
@@ -1873,13 +1939,6 @@ function renderPrivacy(){
 }
 
 /* ================= الأدمن ================= */
-function adminDenied(){
-  $('#app').innerHTML = '<h1>صفحة الأدمن</h1>' +
-    '<div class="card" style="max-width:560px">' +
-      '<div class="banner wine"><span>🔒</span><div><b>الصفحة مش متاحة.</b> صفحة الأدمن بتتفتح من حساب الأدمن بس. لو انت المسؤول، سجّل خروج وادخل تاني بحساب جوجل بإيميل الأدمن.</div></div>' +
-      '<a class="btn primary" href="#/">رجوع للرئيسية</a></div>';
-}
-
 function renderAdmin(){
   var app = $('#app');
   var sv = servant();
@@ -1899,7 +1958,7 @@ function renderAdminInner(){
   if(!pass){
     rpc('admin_ready').then(function(ready){
       app.innerHTML = '<h1>صفحة الأدمن</h1>' +
-        (ready ? '<p class="lead">اكتب باسورد الأدمن.</p>' : '<div class="banner blue"><span>🔑</span><div><b>أول مرة:</b> اختار باسورد الأدمن. خليه ٦ حروف على الأقل، ومتقولهوش لحد.</div></div>') +
+        (ready ? '<p class="lead">اكتب باسورد الأدمن.</p>' : '<div class="banner blue"><span>🔑</span><div><b>أول مرة:</b> اختار باسورد الأدمن. خليه 6 حروف على الأقل، ومتقولهوش لحد.</div></div>') +
         '<div class="card" style="max-width:420px">' +
           '<form id="f-adm" novalidate>' +
             (ready ? '' : '<div class="field" id="a-old"><label>باسورد قديم (سيبها فاضية أول مرة)</label><input id="ad-old" type="password"></div>') +
@@ -1969,7 +2028,7 @@ function paintAdmin(d){
       '<div class="muted" style="margin-bottom:10px">باسورد واحد بيفتح أي فصل (دخول وإضافة) وبيفتح صفحة الأدمن كمان، وكل فصل بباسورده زي ما هو.</div>' +
       '<div class="field" data-pw="joker" data-saved="' + (d.master ? '1' : '0') + '"><label>باسورد الجوكر</label>' +
         '<div class="row" style="gap:8px;align-items:center;flex-wrap:nowrap">' +
-          '<input type="password" id="jk-pass" autocomplete="new-password" placeholder="' + (d.master ? '••••••' : '٤ حروف على الأقل') + '" style="flex:1;min-width:0">' +
+          '<input type="password" id="jk-pass" autocomplete="new-password" placeholder="' + (d.master ? '••••••' : '4 حروف على الأقل') + '" style="flex:1;min-width:0">' +
           (d.master ? '<span class="chip green">محفوظ ✓</span>' : '') +
           '<button class="btn small ' + (d.master ? 'ghost' : 'primary') + '" id="jk-btn">' + (d.master ? 'تغيير' : 'حفظ') + '</button>' +
         '</div></div>' +
@@ -2102,7 +2161,7 @@ function paintAdmin(d){
       return '<div class="field" style="margin-top:10px" data-pw="' + cl.code + '-' + kind + '" data-saved="' + (saved ? '1' : '0') + '">' +
         '<label>' + label + '</label>' +
         '<div class="row" style="gap:8px;align-items:center;flex-wrap:nowrap">' +
-          '<input type="password" data-c="' + cl.code + '" data-k="' + kind + '" autocomplete="new-password" placeholder="' + (saved ? '••••••' : '٤ حروف على الأقل') + '" style="flex:1;min-width:0">' +
+          '<input type="password" data-c="' + cl.code + '" data-k="' + kind + '" autocomplete="new-password" placeholder="' + (saved ? '••••••' : '4 حروف على الأقل') + '" style="flex:1;min-width:0">' +
           (saved ? '<span class="chip green">محفوظ ✓</span>' : '') +
           '<button class="btn small ' + (saved ? 'ghost' : 'primary') + '" data-chg="' + cl.code + '-' + kind + '">' + (saved ? 'تغيير' : 'حفظ') + '</button>' +
         '</div></div>';
@@ -2125,7 +2184,7 @@ function paintAdmin(d){
         b.className = 'btn small primary';
         return;
       }
-      if(v.length < 4){ toast('الباسورد ٤ حروف على الأقل'); return; }
+      if(v.length < 4){ toast('الباسورد 4 حروف على الأقل'); return; }
       var lbl = b.textContent;
       b.disabled = true; b.textContent = 'بيحفظ…';
       rpc('class_set_one', { p_admin:adminPass(), p_class:inp.getAttribute('data-c'), p_kind:inp.getAttribute('data-k'), p_pass:v }).then(function(ok){
@@ -2140,7 +2199,7 @@ function paintAdmin(d){
     var b = $('#jk-btn'), inp = $('#jk-pass');
     var v = (inp.value || '').trim();
     if(!v){ inp.placeholder = 'باسورد الجوكر الجديد'; inp.focus(); b.textContent = 'حفظ'; b.className = 'btn small primary'; return; }
-    if(v.length < 4){ toast('الباسورد ٤ حروف على الأقل'); return; }
+    if(v.length < 4){ toast('الباسورد 4 حروف على الأقل'); return; }
     b.disabled = true; b.textContent = 'بيحفظ…';
     rpc('admin_set_master', { p_admin:adminPass(), p_pass:v }).then(function(ok){
       b.disabled = false;
@@ -2159,7 +2218,7 @@ function paintAdmin(d){
   $('#ap-save').onclick = function(){
     var o = ($('#ap-old') || {}).value || '', n1 = ($('#ap-new') || {}).value || '', n2 = ($('#ap-new2') || {}).value || '';
     if(!o){ toast('اكتب الباسورد الحالي'); return; }
-    if(n1.length < 6){ toast('الباسورد الجديد ٦ حروف على الأقل'); return; }
+    if(n1.length < 6){ toast('الباسورد الجديد 6 حروف على الأقل'); return; }
     if(n1 !== n2){ toast('التأكيد مش مطابق'); return; }
     var b = $('#ap-save'); b.disabled = true; b.textContent = 'بيغيّر…';
     rpc('admin_set_password', { p_old:o, p_new:n1 }).then(function(ok){
@@ -2338,10 +2397,10 @@ function renderGuide(){
 
     '<div class="card" style="margin-bottom:14px"><h2>7. لوحة الشرف</h2>' +
       '<p>الترتيب بالنقاط، وبعده نسبة القداس والتونية / الإيشارب والخدمة لكل مخدوم في الشهر اللي مختاره في «المتابعة الأسبوعية». مفيش زرار حساب: النسب بتتحسب لوحدها من علامات المتابعة الأسبوعية.</p>' +
-      '<p>النسب مش بتتكتب بإيدك: بتتحسب أوتوماتيك من علامات «المتابعة الأسبوعية». اللي بتعدله بنفسك هو النقاط، من «تعديل النقاط»، والزرار ده محتاج باسورد التعديل.</p></div>' +
+      '<p>اللي بتعدله بنفسك هو النقاط، من «تعديل النقاط»، والزرار ده محتاج باسورد التعديل.</p></div>' +
 
     '<div class="card" style="margin-bottom:14px"><h2>8. الاستيراد والتصدير</h2>' +
-      '<p>الاستيراد بياخد ملف إكسل (xlsx) أو csv فيه شيت بأسماء المخدومين، وأعمدة زي تاريخ الميلاد والموبايلات، وشيت تاني للنقاط لو موجود.</p>' +
+      '<p>الاستيراد بياخد ملف إكسل (xlsx) أو csv فيه شيت بأسماء المخدومين، وأعمدة زي تاريخ الميلاد والموبايلات والنقاط (لو موجودة في نفس الشيت).</p>' +
       '<p><b>مهم:</b> الملف مفيهوش عمود بيقول ولد ولا بنت، فالاستيراد بيحط كل الأسماء في القسم اللي انت فاتحه. اختار القسم الأول من «تغيير القسم»، وبعد كده استورد ملف القسم ده.</p>' +
       '<p>الموقع بيعرض اللي اتقرا من الملف قبل الحفظ، وبيحذّرك من التواريخ الغلط، ومش بيحفظ حاجة غير لما توافق.</p>' +
       '<p>التصدير بيطلع ملف CSV بكل المخدومين، وبيتفتح في إكسل.</p></div>' +
@@ -2364,7 +2423,7 @@ function renderGuide(){
       '<p>تحت الشبكة تقرير الشهر: كل خادم ونسبة القداس والخدمة والتحضير من عدد جمعات الشهر.</p></div>' +
 
     '<div class="card" style="margin-bottom:14px"><h2>12. حساب الأدمن والجوكر</h2>' +
-      '<p>حساب الأدمن بيدخل من صفحة الأدمن بباسورد الأدمن، ومش بيتفتح لأي حد تاني.</p>' +
+      '<p>صفحة الأدمن بتتفتح من أي حساب خادم معاه باسورد الأدمن، والباسورد هو الحماية.</p>' +
       '<p>«الجوكر» باسورد واحد بيفتح أي فصل من غير باسورد الفصل، وبيفتح صفحة الأدمن و«أمناء الخدمة» كمان.</p>' +
       '<p class="muted">باسورد الأدمن وباسورد الجوكر مش بيتكتبوا في الموقع ولا في الدليل. لو محتاجهم كلم مسؤول الخدمة.</p></div>' +
 
