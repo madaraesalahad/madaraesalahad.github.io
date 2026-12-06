@@ -355,6 +355,51 @@ var K_SERVANT = 'ss.servant.v1';
 var K_ADMIN = 'ss.admin.v1';
 var MEM = { cls:null, entry:null, edit:null, data:null, tab:'students', section:null };
 
+/* ===== فتح باسورد الإضافة على الجهاز =====
+   الباسورد بيتكتب مرة واحدة على الجهاز/المتصفح ده، وبعدها يفضل مفتوح
+   للمدة اللي تحت (بالساعات)، أو لحد ما الخادمة تقفله بنفسها من زرار «اقفل».
+   الفتح محفوظ على الجهاز بس — أي جهاز تاني بيفضل مقفول. */
+var K_EDIT = 'ss.edit.v1';
+var EDIT_HOURS = 8;
+var EDIT_MS = EDIT_HOURS * 60 * 60 * 1000;
+
+function editUnlockGet(){
+  try{
+    var v = JSON.parse(localStorage.getItem(K_EDIT) || 'null');
+    if(!v || !v.p || !v.exp) return null;
+    if(Date.now() > Number(v.exp)){ localStorage.removeItem(K_EDIT); return null; }
+    var s = servant();
+    if(!s || !s.code || s.code !== v.code) return null;
+    return v;
+  }catch(e){ return null; }
+}
+function editUnlockSet(pass){
+  var s = servant() || {};
+  try{
+    localStorage.setItem(K_EDIT, JSON.stringify({
+      p: pass,
+      exp: Date.now() + EDIT_MS,
+      code: s.code || '',
+      cls: MEM.cls || ''
+    }));
+  }catch(e){}
+}
+function editUnlockClear(){
+  try{ localStorage.removeItem(K_EDIT); }catch(e){}
+  MEM.edit = null;
+  paintEditState();
+}
+function paintEditState(){
+  var box = $('#edit-state');
+  if(box){
+    box.innerHTML = MEM.edit
+      ? '<span class="chip gold">🔓 الإضافة مفتوحة على الجهاز ده — ' + ar(EDIT_HOURS) + ' ساعات</span>'
+      : '';
+  }
+  var lb = $('#btn-lock');
+  if(lb) lb.style.display = MEM.edit ? '' : 'none';
+}
+
 /* ================= أدوات ================= */
 function $(s, r){ return (r||document).querySelector(s); }
 function $$(s, r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); }
@@ -840,7 +885,14 @@ function renderClass(code){
         btn.disabled = false; btn.textContent = 'افتح الفصل';
         if(ok !== true){ $('#f-pass').classList.add('err'); return; }
         MEM.cls = code; MEM.entry = p; MEM.edit = null; MEM.tab = 'students'; MEM.data = null; MEM.section = null;
+        var u0 = editUnlockGet();
+        if(u0 && u0.cls === code) MEM.edit = u0.p;
         renderClass(code);
+        if(u0 && u0.cls === code){
+          rpc('class_check', { p_code:s.code, p_class:code, p_pass:u0.p, p_kind:'edit' }).then(function(ok){
+            if(ok !== true){ editUnlockClear(); }
+          }).catch(function(){});
+        }
       }).catch(function(err){ btn.disabled = false; btn.textContent = 'افتح الفصل'; toast(errMsg(err)); });
     };
     return;
@@ -851,9 +903,11 @@ function renderClass(code){
       '<div><h1 style="margin:0">' + ci.icon + ' ' + esc(ci.name) +
         (ci.split ? ' <span class="chip green">' + esc(secInfo(MEM.section).icon + ' ' + secInfo(MEM.section).name) + '</span>' : '') +
       '</h1>' +
-      '<div class="chips" id="cls-sub">بيحمّل…</div></div>' +
+      '<div class="chips" id="cls-sub">بيحمّل…</div>' +
+      '<div class="chips" id="edit-state"></div></div>' +
       '<div class="row">' +
         (ci.split ? '<button class="btn small ghost" id="btn-sec">تغيير القسم</button>' : '') +
+        '<button class="btn small ghost" id="btn-lock" style="display:none">🔒 اقفل الإضافة</button>' +
         '<button class="btn small ghost" id="btn-add">+ ضيف مخدوم</button>' +
       '</div>' +
     '</div>' +
@@ -867,6 +921,13 @@ function renderClass(code){
     '<div class="muted" style="margin:-6px 0 10px">لو الجدول أعرض من الشاشة، اسحبه جانبيًا عشان تشوف باقي الأعمدة.</div>' +
     '<div id="pane"></div>';
   $('#btn-add').onclick = function(){ withEdit(function(){ studentForm(null); }); };
+  var lbtn = $('#btn-lock');
+  if(lbtn) lbtn.onclick = function(){
+    askConfirm('قفل الإضافة', 'هيتطلب باسورد الإضافة تاني على الجهاز ده لما تحب تضيف أو تعدّل مخدوم.', 'اقفل', function(){
+      editUnlockClear(); toast('اتقفل — هيتطلب الباسورد تاني');
+    });
+  };
+  paintEditState();
   var bsec = $('#btn-sec');
   if(bsec) bsec.onclick = function(){ MEM.section = null; MEM.data = null; MEM.tab = 'students'; renderClass(code); };
   $$('#tabs button').forEach(function(b){
@@ -1001,7 +1062,9 @@ function meCard(p){
 /* ---------- باسورد التعديل ---------- */
 function withEdit(fn){
   if(MEM.edit) return fn();
-  modal('<h2>باسورد التعديل</h2><p class="lead">الإضافة والتعديل محتاجين باسورد التعديل بتاع الفصل.</p>' +
+  var u = editUnlockGet();
+  if(u && u.cls === MEM.cls){ MEM.edit = u.p; paintEditState(); return fn(); }
+  modal('<h2>باسورد التعديل</h2><p class="lead">باسورد التعديل بتاع الفصل. هيتكتب مرة واحدة على الجهاز ده، وبعد كده مش هيسألك تاني لمدة ' + ar(EDIT_HOURS) + ' ساعات — ولو الجهاز مش بتاعك اقفليه من زرار «اقفل الإضافة».</p>' +
     '<div class="field" id="m-f"><label for="m-p">الباسورد</label><input id="m-p" type="password" autocomplete="off"><div class="errmsg">الباسورد غلط</div></div>' +
     '<button class="btn primary" id="m-ok" style="width:100%">تمام</button>');
   setTimeout(function(){ var el=$('#m-p'); if(el) el.focus(); }, 60);
@@ -1014,7 +1077,7 @@ function withEdit(fn){
     rpc('class_check', { p_code:servant().code, p_class:MEM.cls, p_pass:v, p_kind:'edit' }).then(function(ok){
       btn.disabled = false; btn.textContent = 'تمام';
       if(ok !== true){ $('#m-f').classList.add('err'); return; }
-      MEM.edit = v; closeModal(); fn();
+      MEM.edit = v; editUnlockSet(v); paintEditState(); closeModal(); fn();
     }).catch(function(err){ btn.disabled = false; btn.textContent = 'تمام'; toast(errMsg(err)); });
   };
 }
