@@ -2030,17 +2030,20 @@ var IMPORT_HEAD = {
 'المركز':'rank','النقاط':'points','القداس %':'mass_pct','تونية / إيشارب %':'tonia_pct','التونية %':'tonia_pct','الخدمة %':'service_pct'
 };
 function ensureXLSX(cb){
-if(window.XLSX){ cb(true); return; }
-if(navigator.onLine === false){ cb(false); return; }
-if(window.__xlsxLoading){ window.__xlsxQ.push(cb); return; }
-window.__xlsxQ = [cb]; window.__xlsxLoading = true;
-var sc = document.createElement('script');
-sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
-sc.integrity = 'sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw';
-sc.crossOrigin = 'anonymous';
-sc.onload = function(){ window.__xlsxLoading = false; (window.__xlsxQ||[]).forEach(function(f){ try{ f(!!window.XLSX); }catch(e){} }); window.__xlsxQ = []; };
-sc.onerror = function(){ window.__xlsxLoading = false; (window.__xlsxQ||[]).forEach(function(f){ try{ f(false); }catch(e){} }); window.__xlsxQ = []; };
-document.head.appendChild(sc);
+  if(window.XLSX){ cb(true); return; }
+  if(window.__xlsxLoading){ window.__xlsxQ.push(cb); return; }
+  window.__xlsxQ = [cb]; window.__xlsxLoading = true;
+  function done(ok){ window.__xlsxLoading = false; var q = window.__xlsxQ || []; window.__xlsxQ = []; q.forEach(function(f){ try{ f(!!ok); }catch(e){} }); }
+  function add(src, integ, next){
+    var sc = document.createElement('script'); sc.src = src;
+    if(integ){ sc.integrity = integ; sc.crossOrigin = 'anonymous'; }
+    sc.onload = function(){ done(!!window.XLSX); };
+    sc.onerror = function(){ next ? next() : done(false); };
+    document.head.appendChild(sc);
+  }
+  add('xlsx.full.min.js', 0, function(){
+    add('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js', 'sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw', 0);
+  });
 }
 function xlsxCols(){
 return [['name','الاسم'],['birth','تاريخ الميلاد'],['school_year','السنة الدراسية'],['address','العنوان'],
@@ -2052,7 +2055,7 @@ return [['name','الاسم'],['birth','تاريخ الميلاد'],['school_yea
 function exportStudentsXLSX(){
 toast('بيتجهّز…');
 ensureXLSX(function(ok){
-if(!ok){ toast('مفيش نت — استخدم «تصدير المخدومين (CSV)» اللي شغال من غير نت'); return; }
+if(!ok){ toast('مكتبة الإكسل مش جاهزة — استخدم «تصدير المخدومين (CSV)» أو افتح الصفحة مرة والنت شغال'); return; }
 var cols = xlsxCols(), aoa = [cols.map(function(c){ return c[1]; })];
 var hs = honorStats();
 (MEM.data.students||[]).forEach(function(st){
@@ -2074,7 +2077,7 @@ toast('اتنزّل');
 function downloadTemplate(){
 toast('بيتجهّز…');
 ensureXLSX(function(ok){
-if(!ok){ toast('مفيش نت — استخدم «تصدير المخدومين (CSV)» اللي شغال من غير نت'); return; }
+if(!ok){ toast('مكتبة الإكسل مش جاهزة — استخدم «تصدير المخدومين (CSV)» أو افتح الصفحة مرة والنت شغال'); return; }
 var head = ['الاسم رباعي','تاريخ الميلاد','السنة الدراسية','العنوان','موبايل الولد','موبايل الأب','موبايل الأم','وظيفة الأب','وظيفة الأم','الأخوات','تواريخ ميلاد الأخوات','أب اعتراف الولد','أب اعتراف الأب','أب اعتراف الأم','ملاحظات','النقاط'];
 var ex = ['مثال: مينا سمير فؤاد','2016-05-12','أولى ابتدائي','العنوان','01000000000','01000000000','01000000000','موظف','ربة منزل','أخ وأخت','2019-01-01','أب اعتراف الولد','أب اعتراف الأب','أب اعتراف الأم','ملاحظات','20'];
 var ws = XLSX.utils.aoa_to_sheet([head, ex]), wb = XLSX.utils.book_new();
@@ -2709,6 +2712,7 @@ $('#app').innerHTML =
 if(location.pathname.indexOf('demo') < 0){
 try{ var _sv = servant(); if(_sv && _sv.class_code === 'demo'){ setServant(null); setAuthTok(null); } }catch(e){}
 }
+if('serviceWorker' in navigator && location.protocol === 'https:'){ try{ navigator.serviceWorker.register('sw.js').catch(function(){}); }catch(e){} }
 var OAUTH = grabOAuth();
 render();
 if(OAUTH && OAUTH.ok){ setTimeout(googleResolve, 400); }
