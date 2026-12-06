@@ -715,12 +715,36 @@ function renderHome(){
     if(!cls){ $('#f-class').classList.add('err'); bad = true; } else $('#f-class').classList.remove('err');
     if(bad) return;
     var btn = e.target.querySelector('button'); btn.disabled = true; btn.textContent = 'بيتم التسجيل…';
-    rpc('servant_register', { p_name:name, p_phone:phone, p_class:cls, p_photo:regPhoto }).then(function(res){
+    var regArgs = { p_name:name, p_phone:phone, p_class:cls, p_photo:regPhoto };
+    function doReg(force){
+    if(force) regArgs.p_force = true;
+    btn.disabled = true; btn.textContent = 'بيتم التسجيل…';
+    rpc('servant_register', regArgs).then(function(res){
       btn.disabled = false; btn.textContent = 'سجّل وخد الكود';
       if(!res || !res.ok){
         if(res && res.exists){
-          modal('<h2>عندك حساب بالفعل</h2><p class="lead">في خادم متسجل بنفس الاسم والرقم. لو ده انت، ادخل بكودك، أو كلم المسؤول لو الكود ضاع.</p>' +
-            '<button class="btn primary" onclick="closeModal()">تمام</button>');
+          modal('<h2>الرقم ده متسجل قبل كده</h2><p class="lead">الرقم ده متسجل باسم <b>' + esc(res.name || '') + '</b>. ده انت؟</p>' +
+            '<div id="ex-a"><button class="btn primary" id="ex-old" style="width:100%">ده أنا — ادخل بكودي</button>' +
+            '<button class="btn" id="ex-new" style="width:100%;margin-top:8px">لا، هعمل حساب جديد</button></div>' +
+            '<div id="ex-b" style="display:none"><div class="field"><label>كودك (6 حروف وأرقام)</label><input id="ex-code" maxlength="6" dir="ltr" style="text-transform:uppercase" autocomplete="off"></div>' +
+            '<button class="btn primary" id="ex-go" style="width:100%">دخول</button>' +
+            '<div class="muted" style="margin-top:8px">ضاع الكود؟ كلم المسؤول عشان يديك واحد جديد.</div></div>' +
+            '<div id="ex-c" style="display:none"><p class="lead">هيتعمل حساب تاني جديد بنفس الرقم، والحساب القديم يفضل زي ما هو. متأكد؟</p>' +
+            '<button class="btn primary" id="ex-yes" style="width:100%">أيوه، اعمل حساب جديد</button>' +
+            '<button class="btn" id="ex-back" style="width:100%;margin-top:8px">رجوع</button></div>');
+          $('#ex-old').onclick = function(){ $('#ex-a').style.display='none'; $('#ex-b').style.display=''; setTimeout(function(){ $('#ex-code').focus(); },50); };
+          $('#ex-new').onclick = function(){ $('#ex-a').style.display='none'; $('#ex-c').style.display=''; };
+          $('#ex-back').onclick = function(){ $('#ex-c').style.display='none'; $('#ex-a').style.display=''; };
+          $('#ex-yes').onclick = function(){ closeModal(); doReg(true); };
+          $('#ex-go').onclick = function(){
+            var c = $('#ex-code').value.trim().toUpperCase();
+            if(!c){ toast('اكتب الكود'); return; }
+            if(c.length !== 6){ toast('الكود لازم 6 حروف أو أرقام'); return; }
+            rpc('servant_login', { p_code:c }).then(function(r2){
+              if(!r2 || !r2.ok){ toast(r2 && r2.blocked ? 'الحساب موقوف. كلم المسؤول.' : ((r2 && r2.error) || 'الكود غلط')); return; }
+              closeModal(); setServant(r2.servant); location.hash = '#/'; render();
+            }).catch(function(err){ toast(errMsg(err)); });
+          };
           return;
         }
         toast((res && res.error) || 'التسجيل ماحصلش — جرّب تاني');
@@ -735,6 +759,8 @@ function renderHome(){
         closeModal(); location.hash = '#/'; render();
       };
     }).catch(function(err){ btn.disabled = false; btn.textContent = 'سجّل وخد الكود'; toast(errMsg(err)); });
+    }
+    doReg(false);
   };
 
   $('#f-login').onsubmit = function(e){
