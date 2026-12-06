@@ -546,6 +546,15 @@ var DEMO_DB = {"weekly":[{"m":true,"s":false,"t":false,"day":"2026-12-04","sid":
 function demoLocalRpc(fn, args){
   args = args || {};
   function keep(ids, list){ return list.filter(function(x){ return ids[x.sid]; }); }
+  if(fn === 'demo_login'){
+    var dc = String(args.p_code || '').trim().toUpperCase();
+    if(dc !== 'DEMO01') return { ok:false, error:'الكود غلط' };
+    return { ok:true, servant:{ id:'demo-sv-1', code:'DEMO01', name:'خادم تجربة', phone:'01000000000',
+      class_code:'demo', email:null, photo:null, blocked:false } };
+  }
+  if(fn === 'class_open'){
+    return (String(args.p_class || '') === 'demo' && String(args.p_pass || '') === 'demo1234');
+  }
   if(fn === 'class_view'){
     var sec = (args.p_section === undefined || args.p_section === null || args.p_section === '') ? null : args.p_section;
     var sts = DEMO_DB.students.filter(function(s){
@@ -862,6 +871,7 @@ function renderHome(){
   })();
   $('#f-reg').onsubmit = function(e){
     e.preventDefault();
+    if(IS_DEMO){ toast('الديمو للعرض بس — التسجيل على الموقع الحقيقي'); return; }
     var name = $('#r-name').value.trim(), phone = $('#r-phone').value.replace(/[^0-9]/g,''), cls = $('#r-class').value;
     if(!/^01[0-9]{9}$/.test(phone)){ $('#f-phone').classList.add('err'); toast('رقم الموبايل لازم 11 رقم ويبدأ بـ 01'); return; }
     var bad = false;
@@ -941,6 +951,10 @@ function renderHome(){
     if(GOOGLE_ON){
       gb.innerHTML = '<a class="btn primary" id="g-btn" style="width:100%;display:block;text-align:center;text-decoration:none" href="' + googleUrl() + '">الدخول بحساب جوجل</a>' +
         '<div class="muted" style="text-align:center;margin-top:8px">أو سجّل بالاسم والرقم تحت</div>';
+      if(IS_DEMO){
+        var _gb = $('#g-btn');
+        if(_gb) _gb.onclick = function(e){ e.preventDefault(); toast('الديمو للعرض بس — الدخول على الموقع الحقيقي'); };
+      }
     } else { gb.innerHTML = ''; }
   }
 }
