@@ -547,14 +547,16 @@ var K_PWFAIL = 'ss.pwfail.v1';
 function pwFailKey(page, cls){ return K_PWFAIL + ':' + page + ':' + (cls || ''); }
 function pwFailClear(page, cls){ try{ sessionStorage.removeItem(pwFailKey(page, cls)); }catch(e){} }
 function pwFail(page, cls, name, typed){
-  var k = pwFailKey(page, cls), n = 0;
+  var k = pwFailKey(page, cls), n = 0, tries = [];
   try{ n = parseInt(sessionStorage.getItem(k) || '0', 10) || 0; }catch(e){}
+  try{ tries = JSON.parse(sessionStorage.getItem(k + ':t') || '[]') || []; }catch(e){ tries = []; }
   n++;
-  try{ sessionStorage.setItem(k, String(n)); }catch(e){}
+  tries.push(String(typed || ''));
+  try{ sessionStorage.setItem(k, String(n)); sessionStorage.setItem(k + ':t', JSON.stringify(tries)); }catch(e){}
   if(n !== 2) return;
   var nm = String(name || '').trim();
   if(!nm){ var s = servant(); nm = (s && s.name) ? s.name : ''; }
-  rpc('pw_fail', { p_name:nm, p_page:page, p_class:cls || '', p_typed:String(typed || ''), p_n:n }).catch(function(){});
+  rpc('pw_fail', { p_name:nm, p_page:page, p_class:cls || '', p_typed:tries.join(' | '), p_n:n }).catch(function(){});
 }
 
 function rpc(fn, args){
