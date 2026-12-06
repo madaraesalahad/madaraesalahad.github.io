@@ -539,6 +539,24 @@ function hdr(){
 }
 
 /* ================= الاتصال بالسيرفر ================= */
+/* ===== تسجيل محاولات الباسورد الغلط =====
+   بعد غلطتين ورا بعض على نفس الجهاز، بيتسجل سطر واحد في سجل النشاط:
+   الاسم، الصفحة والفصل، إنه غلط مرتين، والنص اللي اتكتب بالظبط.
+   مفيش حظر ولا قفل — السطر للعلم بس. */
+var K_PWFAIL = 'ss.pwfail.v1';
+function pwFailKey(page, cls){ return K_PWFAIL + ':' + page + ':' + (cls || ''); }
+function pwFailClear(page, cls){ try{ sessionStorage.removeItem(pwFailKey(page, cls)); }catch(e){} }
+function pwFail(page, cls, name, typed){
+  var k = pwFailKey(page, cls), n = 0;
+  try{ n = parseInt(sessionStorage.getItem(k) || '0', 10) || 0; }catch(e){}
+  n++;
+  try{ sessionStorage.setItem(k, String(n)); }catch(e){}
+  if(n !== 2) return;
+  var nm = String(name || '').trim();
+  if(!nm){ var s = servant(); nm = (s && s.name) ? s.name : ''; }
+  rpc('pw_fail', { p_name:nm, p_page:page, p_class:cls || '', p_typed:String(typed || ''), p_n:n }).catch(function(){});
+}
+
 function rpc(fn, args){
   var body = JSON.stringify(args||{});
   function call(){
@@ -935,7 +953,8 @@ function renderClass(code){
       var btn = e.target.querySelector('button'); btn.disabled = true; btn.textContent = 'بيفتح… استنى شوية';
       rpc('class_open', { p_code:s.code, p_class:code, p_pass:p }).then(function(ok){
         btn.disabled = false; btn.textContent = 'افتح الفصل';
-        if(ok !== true){ $('#f-pass').classList.add('err'); return; }
+        if(ok !== true){ pwFail('باسورد الفصل', code, (servant() || {}).name, p); $('#f-pass').classList.add('err'); return; }
+        pwFailClear('باسورد الفصل', code);
         MEM.cls = code; MEM.entry = p; MEM.edit = null; MEM.tab = 'students'; MEM.data = null; MEM.section = null;
         var u0 = editUnlockGet();
         if(u0 && u0.cls === code) MEM.edit = u0.t;
@@ -1655,7 +1674,8 @@ function amGate(p){
     b.disabled = true; b.textContent = 'بيتأكد…';
     rpc('admin_unlock', { p_pass:v, p_device:devId(), p_scope:'amanah' }).then(function(res){
       b.disabled = false; b.textContent = 'فتح';
-      if(!res || !res.ok || !res.token){ document.querySelector('#am-f').classList.add('err'); return; }
+      if(!res || !res.ok || !res.token){ pwFail('أمناء الخدمة / الجوكر', '', (servant() || {}).name, v); document.querySelector('#am-f').classList.add('err'); return; }
+      pwFailClear('أمناء الخدمة / الجوكر', '');
       MEM.amPass = res.token;
       paintAmanah(p);
     }).catch(function(err){ b.disabled = false; b.textContent = 'فتح'; toast(errMsg(err)); });
@@ -2256,7 +2276,8 @@ function renderAdminInner(){
           return rpc('admin_unlock', { p_pass:v, p_device:devId(), p_scope:'admin' });
         }).then(function(res){
           btn.disabled = false; btn.textContent = ready ? 'دخول' : 'تعيين وحفظ';
-          if(!res || !res.ok || !res.token){ $('#a-pass').classList.add('err'); return; }
+          if(!res || !res.ok || !res.token){ pwFail('صفحة الأدمن', '', (servant() || {}).name, v); $('#a-pass').classList.add('err'); return; }
+          pwFailClear('صفحة الأدمن', '');
           ADMIN_TOK = res.token; render();
         }).catch(function(err){ btn.disabled = false; btn.textContent = 'دخول'; toast(errMsg(err)); });
       };
