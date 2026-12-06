@@ -645,7 +645,28 @@ function googleProfile(email){
     }).catch(function(err){ b.disabled=false; b.textContent='حفظ ودخول'; toast(errMsg(err)); });
   };
 }
-function adminPass(){ try{ return sessionStorage.getItem(K_ADMIN); }catch(e){ return null; } }
+/* صفحة الأدمن وأمناء الخدمة: الباسورد مش بيتحفظ على الجهاز خالص.
+   السيرفر بيدّي تصريح مؤقت في الذاكرة بس، وبينتهي أول ما تخرج من الصفحة
+   أو تنقّل لصفحة تانية أو تقفل الموقع. */
+var ADMIN_TOK = null;
+var ADMIN_PAGE = null;
+function adminPass(){ return ADMIN_TOK; }
+function tokLock(tok){
+  if(!tok) return;
+  try{
+    fetch(CFG.url + '/rest/v1/rpc/admin_lock', {
+      method:'POST', keepalive:true,
+      headers:{ 'apikey':CFG.key, 'Authorization':'Bearer '+CFG.key, 'Content-Type':'application/json' },
+      body: JSON.stringify({ p_token: tok })
+    }).catch(function(){});
+  }catch(e){}
+}
+function adminLockNow(){ var t = ADMIN_TOK; ADMIN_TOK = null; MEM.admin = null; tokLock(t); }
+function amanahLockNow(){ var t = MEM.amPass; MEM.amPass = null; tokLock(t); }
+function adminPurgeOld(){
+  try{ sessionStorage.removeItem(K_ADMIN); localStorage.removeItem(K_ADMIN); }catch(e){}
+}
+adminPurgeOld();
 
 /* ================= التوجيه ================= */
 function route(){
@@ -655,6 +676,10 @@ function route(){
 function render(){
   hdr();
   var r = route();
+  var _pg = r[0] || '';
+  if(ADMIN_PAGE === 'admin' && _pg !== 'admin') adminLockNow();
+  if(ADMIN_PAGE === 'amanah' && _pg !== 'amanah') amanahLockNow();
+  ADMIN_PAGE = _pg;
   closeModal();
   if(r[0]==='class' && r[1]) return renderClass(r[1]);
   if(r[0]==='admin') return renderAdmin();
@@ -665,6 +690,10 @@ function render(){
   return renderHome();
 }
 window.addEventListener('hashchange', function(){ MEM.cls=null; MEM.section=null; MEM.data=null; MEM.tab='students'; render(); if(authTok() && !servant()) setTimeout(googleResolve, 150); });
+/* الخروج من الموقع أو إغلاق التاب يقفل الأدمن وأمناء الخدمة فورًا، وعلى السيرفر كمان */
+window.addEventListener('pagehide', function(){ adminLockNow(); amanahLockNow(); });
+window.addEventListener('beforeunload', function(){ adminLockNow(); amanahLockNow(); });
+window.addEventListener('pageshow', function(e){ if(e && e.persisted){ ADMIN_TOK = null; MEM.amPass = null; render(); } });
 
 /* ================= الرئيسية ================= */
 function bdayHTML(l){
@@ -1624,10 +1653,10 @@ function amGate(p){
     if(!v){ if(emj) emj.textContent = 'اكتب الباسورد'; document.querySelector('#am-f').classList.add('err'); return; }
     if(emj) emj.textContent = 'الباسورد غلط';
     b.disabled = true; b.textContent = 'بيتأكد…';
-    rpc('sv_month', { p_code:servant().code, p_pass:v, p_ym:(MEM.amMonth || todayISO().slice(0,7)) }).then(function(d){
+    rpc('admin_unlock', { p_pass:v, p_device:devId(), p_scope:'amanah' }).then(function(res){
       b.disabled = false; b.textContent = 'فتح';
-      if(!d || !d.ok){ document.querySelector('#am-f').classList.add('err'); return; }
-      MEM.amPass = v;
+      if(!res || !res.ok || !res.token){ document.querySelector('#am-f').classList.add('err'); return; }
+      MEM.amPass = res.token;
       paintAmanah(p);
     }).catch(function(err){ b.disabled = false; b.textContent = 'فتح'; toast(errMsg(err)); });
   }
@@ -2220,12 +2249,15 @@ function renderAdminInner(){
         var v = $('#ad-pass').value;
         var btn = e.target.querySelector('button'); btn.disabled = true; btn.textContent = 'بيتأكد…';
         var call = ready
-          ? rpc('admin_login', { p_pass:v })
+          ? Promise.resolve(true)
           : rpc('admin_set_password', { p_old:'', p_new:v });
         call.then(function(ok){
+          if(ok !== true) return null;
+          return rpc('admin_unlock', { p_pass:v, p_device:devId(), p_scope:'admin' });
+        }).then(function(res){
           btn.disabled = false; btn.textContent = ready ? 'دخول' : 'تعيين وحفظ';
-          if(ok !== true){ $('#a-pass').classList.add('err'); return; }
-          sessionStorage.setItem(K_ADMIN, v); render();
+          if(!res || !res.ok || !res.token){ $('#a-pass').classList.add('err'); return; }
+          ADMIN_TOK = res.token; render();
         }).catch(function(err){ btn.disabled = false; btn.textContent = 'دخول'; toast(errMsg(err)); });
       };
     }).catch(function(err){ app.innerHTML = '<div class="card empty">' + esc(errMsg(err)) + '</div>'; });
@@ -2233,7 +2265,7 @@ function renderAdminInner(){
   }
   app.innerHTML = '<h1>صفحة الأدمن</h1><div class="muted">بيحمّل…</div>';
   rpc('admin_data', { p_admin:pass }).then(function(d){
-    if(!d){ sessionStorage.removeItem(K_ADMIN); renderAdmin(); return; }
+    if(!d){ ADMIN_TOK = null; toast('التصريح انتهى — اكتب الباسورد تاني'); renderAdmin(); return; }
     MEM.admin = d;
     paintAdmin(d);
   }).catch(function(err){ app.innerHTML = '<div class="card empty">' + esc(errMsg(err)) + '</div>'; });
@@ -2314,7 +2346,7 @@ function paintAdmin(d){
   ['#act-who','#act-q','#act-from'].forEach(function(sel){ var el = $(sel); if(el){ el.oninput = paintAct; el.onchange = paintAct; } });
   paintAct();
 
-  $('#adm-out').onclick = function(){ askLogout(function(){ sessionStorage.removeItem(K_ADMIN); renderAdmin(); }); };
+  $('#adm-out').onclick = function(){ askLogout(function(){ adminLockNow(); renderAdmin(); }); };
 
   $('#adm-clear-log').onclick = function(){
     askConfirm('مسح سجل النشاط', 'هيمسح كل سجل النشاط نهائي، ومش هيرجع تاني. متأكد؟', 'امسح السجل', function(){
@@ -2473,9 +2505,13 @@ function paintAdmin(d){
     rpc('admin_set_password', { p_old:o, p_new:n1 }).then(function(ok){
       b.disabled = false; b.textContent = 'غيّر باسورد الأدمن';
       if(ok === true){
-        sessionStorage.setItem(K_ADMIN, n1);
-        ['#ap-old','#ap-new','#ap-new2'].forEach(function(sl){ var el = $(sl); if(el) el.value = ''; });
-        toast('اتغير باسورد الأدمن');
+        rpc('admin_unlock', { p_pass:n1, p_device:devId(), p_scope:'admin' }).then(function(res){
+          if(res && res.ok && res.token){ ADMIN_TOK = res.token; }
+          else { ADMIN_TOK = null; }
+          ['#ap-old','#ap-new','#ap-new2'].forEach(function(sl){ var el = $(sl); if(el) el.value = ''; });
+          toast('اتغير باسورد الأدمن');
+          if(!ADMIN_TOK) renderAdmin();
+        }).catch(function(){ ADMIN_TOK = null; toast('اتغير باسورد الأدمن — ادخل تاني'); renderAdmin(); });
       } else toast('الباسورد الحالي غلط');
     }).catch(function(err){ b.disabled = false; b.textContent = 'غيّر باسورد الأدمن'; toast(errMsg(err)); });
   };
