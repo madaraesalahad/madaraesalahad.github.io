@@ -190,7 +190,7 @@ table.t tbody tr:hover td{background:#fdfbf5}
   gap:6px;background:linear-gradient(135deg,#3d8a58,#2f6b46);color:#fff;padding:9px 14px;border-radius:999px;
   font-weight:800;font-size:12px;line-height:1;box-shadow:0 8px 20px rgba(47,107,70,.32);transition:.18s}
 #support:hover{transform:translateY(-2px)}
-main{padding-bottom:56px;flex:1 0 auto}
+main{padding-bottom:96px;flex:1 0 auto}
 .g3{grid-template-columns:1fr}
 @media(min-width:760px){.g3{grid-template-columns:repeat(3,1fr)}}
 footer.site{margin-top:36px;background:linear-gradient(120deg,#16396a,#1f4f8b);color:#eaf1fb;
@@ -271,7 +271,7 @@ footer.site .copy{color:#a9c0dd;margin-top:12px;font-size:11.5px}
   table.t{min-width:440px}
   table.t th,table.t td{padding:9px 8px;font-size:12.4px}
   #support{padding:9px 14px;font-size:12.5px;bottom:12px;inset-inline-start:12px}
-  main{padding-bottom:120px}
+  main{padding-bottom:150px}
 }
 @media(max-width:520px){
   .brand b{font-size:14.5px}
@@ -428,10 +428,15 @@ function fmtDate(v){
   var d = new Date(v); if(isNaN(d)) return String(v);
   return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
 }
+function arDate(v){
+  if(!v) return '';
+  var d = new Date(v); if(isNaN(d)) return String(v);
+  return ar(d.getDate()) + ' ' + (MONTH_AR[d.getMonth()] || '') + ' ' + ar(d.getFullYear());
+}
 function fmtDT(v){
   if(!v) return '—';
   var d = new Date(v); if(isNaN(d)) return String(v);
-  return fmtDate(d)+' '+p2(d.getHours())+':'+p2(d.getMinutes());
+  return arDate(d)+' — '+p2(d.getHours())+':'+p2(d.getMinutes());
 }
 var CLASS_NAMES = { demo:'أولى وتانية', nurs:'حضانة', g12:'أولى وتانية', g34:'تالتة ورابعة', g56:'خامسة وسادسة' };
 function classInfo(code){
@@ -706,7 +711,7 @@ function renderHome(){
     if(!/^01[0-9]{9}$/.test(phone)){ $('#f-phone').classList.add('err'); toast('رقم الموبايل لازم 11 رقم ويبدأ بـ 01'); return; }
     var bad = false;
     if(name.length < 3){ $('#f-name').classList.add('err'); bad = true; } else $('#f-name').classList.remove('err');
-    if(!/^01[0-9]{9}$/.test(phone)){ $('#f-phone').classList.add('err'); bad = true; } else $('#f-phone').classList.remove('err');
+    $('#f-phone').classList.remove('err');
     if(!cls){ $('#f-class').classList.add('err'); bad = true; } else $('#f-class').classList.remove('err');
     if(bad) return;
     var btn = e.target.querySelector('button'); btn.disabled = true; btn.textContent = 'بيتم التسجيل…';
@@ -735,7 +740,8 @@ function renderHome(){
   $('#f-login').onsubmit = function(e){
     e.preventDefault();
     var code = $('#l-code').value.trim().toUpperCase();
-    if(code.length !== 6){ $('#f-code').classList.add('err'); return; }
+    if(!code){ $('#f-code').classList.add('err'); toast('اكتب الكود'); return; }
+    if(code.length !== 6){ $('#f-code').classList.add('err'); toast('الكود لازم 6 حروف أو أرقام'); return; }
     var btn = e.target.querySelector('button'); btn.disabled = true; btn.textContent = 'بيدخل…';
     rpc('demo_login', { p_code:code }).then(function(res){
       btn.disabled = false; btn.textContent = 'دخول';
@@ -847,8 +853,8 @@ function renderClassSub(){
   if(!sub || !MEM.data) return;
   var days = {};
   (MEM.data.weekly||[]).forEach(function(w){ if(w && (w.m || w.t || w.s)) days[String(w.day).slice(0,10)] = 1; });
-  var dl = Object.keys(days).sort();
-  var lastD = dl.length ? fmtDate(dl[dl.length-1]) : '—';
+  var dl = Object.keys(days).filter(function(x){ return new Date(x + 'T12:00:00').getDay() === 5; }).sort();
+  var lastD = dl.length ? arDate(dl[dl.length-1]) : '—';
   sub.innerHTML =
     '<span class="chip green">المخدومين: ' + ar((MEM.data.students||[]).length) + '</span>' +
     '<span class="chip blue">جمعات مسجّلة: ' + ar(dl.filter(function(x){ return x.slice(0,7) === todayISO().slice(0,7); }).length) + ' من ' + ar(monthFridays(todayISO().slice(0,7)).length) + '</span>' +
@@ -1007,7 +1013,7 @@ function paintStudents(p){
       return '<tr data-id="' + st.id + '"><td><div class="nmrow">' + avaHTML(st) + '<div class="nmtx"><b>' + esc(st.name) + '</b>' +
         (st.notes ? '<div class="muted">' + esc(String(st.notes).slice(0,40)) + '</div>' : '') + '</div></div></td>' +
         '<td>' + esc(st.school_year||'—') + '</td>' +
-        '<td dir="ltr" style="text-align:right">' + esc(fmtDate(st.birth)||'—') + '</td>' +
+        '<td style="text-align:right">' + esc(arDate(st.birth)||'—') + '</td>' +
         '<td dir="ltr" style="text-align:right">' + esc(st.phone || st.phone_father || st.phone_mother || '—') + '</td>' +
         '<td><button class="btn small ghost" data-open="' + st.id + '">البطاقة</button></td></tr>';
     }).join('') || '<tr><td colspan="5" class="muted">مفيش نتايج</td></tr>';
@@ -1556,8 +1562,10 @@ function demoGuardAmanah(){
   if(!IS_DEMO) return;
   var block = function(b){
     if(!b) return;
-    b.disabled = true;
-    b.onclick = function(e){ if(e) e.preventDefault(); toast('الديمو للعرض بس — مفيش تعديل على بيانات حقيقية'); };
+    b.removeAttribute('disabled');
+    b.setAttribute('data-demo-lock','1');
+    b.style.opacity = '.55';
+    b.style.cursor = 'not-allowed';
   };
   block(document.querySelector('#am-add'));
   var f = document.querySelector('#am-file'); if(f) f.disabled = true;
@@ -1568,8 +1576,10 @@ function demoGuardClass(){
   if(!IS_DEMO) return;
   var block = function(b){
     if(!b) return;
-    b.disabled = true;
-    b.onclick = function(e){ if(e) e.preventDefault(); toast('الديمو للعرض بس — مفيش تعديل على بيانات حقيقية'); };
+    b.removeAttribute('disabled');
+    b.setAttribute('data-demo-lock','1');
+    b.style.opacity = '.55';
+    b.style.cursor = 'not-allowed';
   };
   block(document.querySelector('#btn-add'));
   block(document.querySelector('#imp-go'));
@@ -1952,8 +1962,8 @@ function downloadTemplate(){
     var ws = XLSX.utils.aoa_to_sheet([head, ex]), wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'المخدومين');
     var out = XLSX.write(wb, { bookType:'xlsx', type:'array' });
-    download('تمبليت-استيراد-مخدومين.xlsx', new Blob([out], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    toast('التمبليت اتنزّل');
+    download('قالب-استيراد-مخدومين.xlsx', new Blob([out], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    toast('القالب اتنزّل');
   });
 }
 
@@ -1971,7 +1981,7 @@ function paintIO(p){
         '<p class="lead">بيتفتح في إكسل على الموبايل أو الكمبيوتر.</p>' +
         '<div class="row" style="flex-wrap:wrap"><button class="btn" id="ex-students">تصدير المخدومين (CSV)</button>' +
         '<button class="btn" id="ex-xlsx">تصدير إكسل (xlsx)</button></div>' +
-        '<div class="row" style="margin-top:8px"><button class="btn small ghost" id="ex-tpl">نزّل تمبليت استيراد</button></div>' +
+        '<div class="row" style="margin-top:8px"><button class="btn small ghost" id="ex-tpl">نزّل قالب استيراد</button></div>' +
         '<div class="muted" style="margin-top:10px">التصدير بيشمل كل بيانات المخدومين والنقاط. النسب بتتحسب على شهر «المتابعة الأسبوعية» المختار، والشهر مكتوب في اسم الملف.</div></div>' +
     '</div>';
   $('#ex-students').onclick = exportStudents;
@@ -2096,7 +2106,7 @@ function renderPrivacy(){
       '<p><b>الصور:</b> الموقع بيخزّن صور المخدومين وصور الخدام اللي بتترفع اختياري، وبتظهر لأمين الفصل والأدمن بس.</p>' +
       '<p><b>ليه:</b> البيانات دي بتستخدم لإدارة الخدمة فقط: حضور وغياب، افتقاد، متابعة أسبوعية، ولوحة شرف.</p>' +
       '<p><b>مين بيشوفها:</b> خدام الفصل المسؤول والأدمن فقط. مفيش إعلانات ولا تتبع، ومفيش بيع أو مشاركة للبيانات مع أي جهة. بس الصفحة بتستخدم خط جوجل (Google Fonts) ومكتبة قراءة إكسل من jsdelivr، ودي بتوصل لسيرفراتهم وقت فتح الصفحة.</p>' +
-      '<p><b>التخزين:</b> البيانات محفوظة على قاعدة بيانات مؤمّنة (Supabase)، والباسوردات متشفرة.</p>' +
+      '<p><b>التخزين:</b> البيانات محفوظة على قاعدة بيانات مؤمّنة (Supabase). باسوردات الفصل والأدمن والجوكر مش بتتخزن زي ما هي: بتتخزن كبصمة (hash) بـ bcrypt، ومش ممكن استرجاع الباسورد الأصلي منها.</p>' +
       '<p><b>حذف البيانات:</b> لو عايز بياناتك أو بيانات مخدوم تتشال، كلم الأدمن على واتساب <span dir="ltr">201206720833</span>.</p>' +
       '<p><b>التواصل:</b> نفس الرقم على واتساب لأي سؤال عن الخصوصية.</p>' +
     '</div></div>';
@@ -2132,14 +2142,23 @@ function demoGuard(){
   if(!IS_DEMO) return;
   var block = function(b){
     if(!b) return;
-    b.disabled = true;
-    b.onclick = function(e){ if(e) e.preventDefault(); toast('الديمو للعرض بس — مفيش تعديل على بيانات حقيقية'); };
+    b.removeAttribute('disabled');
+    b.setAttribute('data-demo-lock','1');
+    b.style.opacity = '.55';
+    b.style.cursor = 'not-allowed';
   };
   ['#adm-clear-log','#adm-backup','#adm-report','#ap-save','#jk-btn','#jk-clear'].forEach(function(s){ block($(s)); });
   $$('#svb button').forEach(block);
   $$('#pwb button').forEach(block);
   $$('#pwb input').forEach(function(i){ i.disabled = true; });
 }
+document.addEventListener('click', function(e){
+  var t = e.target;
+  while(t && t.nodeType === 1){
+    if(t.getAttribute && t.getAttribute('data-demo-lock')){ e.preventDefault(); e.stopPropagation(); toast('الديمو للعرض بس — مفيش تعديل على بيانات حقيقية'); return; }
+    t = t.parentNode;
+  }
+}, true);
 function renderAdminInner(){
   var app = $('#app');
   var pass = adminPass();
@@ -2599,7 +2618,7 @@ function renderGuide(){
       '<p>الاستيراد بياخد ملف إكسل (xlsx) أو csv فيه شيت بأسماء المخدومين، وأعمدة زي تاريخ الميلاد والموبايلات والنقاط (لو موجودة في نفس الشيت).</p>' +
       '<p><b>مهم:</b> الملف مفيهوش عمود بيقول ولد ولا بنت، فالاستيراد بيحط كل الأسماء في القسم اللي انت فاتحه. اختار القسم الأول من «تغيير القسم»، وبعد كده استورد ملف القسم ده.</p>' +
       '<p>الموقع بيعرض اللي اتقرا من الملف قبل الحفظ، وبيحذّرك من التواريخ الغلط، ومش بيحفظ حاجة غير لما توافق.</p>' +
-      '<p>في تاب «استيراد وتصدير»: «تصدير إكسل (xlsx)»، و«نزّل تمبليت استيراد» — ملف جاهز بأسماء الأعمدة الصح تملّاه وترفعه.</p>' +
+      '<p>في تاب «استيراد وتصدير»: «تصدير إكسل (xlsx)»، و«نزّل قالب استيراد» — ملف جاهز بأسماء الأعمدة الصح تملّاه وترفعه.</p>' +
       '<p>ملف التصدير بياخد النسب من شهر «المتابعة الأسبوعية» اللي انت مختاره، والشهر مكتوب في اسم الملف.</p></div>' +
 
     '<div class="card" style="margin-bottom:14px"><h2>9. صفحة الأدمن</h2>' +
