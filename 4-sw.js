@@ -1,0 +1,74 @@
+/* كاش لمكتبة الإكسل بس، عشان التصدير والاستيراد يشتغلوا من غير نت بعد أول زيارة.
+   الصفحات نفسها مش بتتكاش هنا — بتتحدّث من الشبكة عادي. */
+var MS_VER = 'ms-xlsx-v2';
+var MS_ASSETS = ['xlsx.full.min.js'];
+var MS_PAGES = 'ms-pages-v1';
+
+self.addEventListener('install', function(e){
+  e.waitUntil(
+    caches.open(MS_VER).then(function(c){ return c.addAll(MS_ASSETS); })
+      .then(function(){ return self.skipWaiting(); })
+      .catch(function(){})
+  );
+});
+
+self.addEventListener('activate', function(e){
+  e.waitUntil(
+    caches.keys().then(function(keys){
+      return Promise.all(keys.filter(function(k){ return k !== MS_VER && k !== MS_PAGES; })
+        .map(function(k){ return caches.delete(k); }));
+    }).then(function(){ return self.clients.claim(); }).catch(function(){})
+  );
+});
+
+self.addEventListener('fetch', function(e){
+  if(e.request.method !== 'GET') return;
+  var u;
+  try{ u = new URL(e.request.url); }catch(err){ return; }
+  if(u.origin !== self.location.origin) return;
+  if(!/\/xlsx\.full\.min\.js$/.test(u.pathname)) return;
+  e.respondWith(
+    caches.match(e.request, { ignoreSearch:true }).then(function(hit){
+      if(hit) return hit;
+      return fetch(e.request).then(function(res){
+        if(res && res.ok){
+          var cl = res.clone();
+          caches.open(MS_VER).then(function(c){ c.put(e.request, cl); }).catch(function(){});
+        }
+        return res;
+      });
+    })
+  );
+});
+
+/* الصفحات: من الشبكة الأول (عشان أي تعديل يوصل على طول)، والكاش بس لما النت يقع. */
+self.addEventListener('fetch', function(e){
+  if(e.request.method !== 'GET') return;
+  var isNav = (e.request.mode === 'navigate');
+  if(!isNav){
+    var acc = '';
+    try{ acc = e.request.headers.get('accept') || ''; }catch(err){ acc = ''; }
+    if(acc.indexOf('text/html') < 0) return;
+  }
+  var uu;
+  try{ uu = new URL(e.request.url); }catch(err){ return; }
+  if(uu.origin !== self.location.origin) return;
+  e.respondWith(
+    fetch(e.request).then(function(res){
+      if(res && res.ok && res.type === 'basic'){
+        var cl = res.clone();
+        caches.open(MS_PAGES).then(function(c){ c.put(e.request, cl); }).catch(function(){});
+      }
+      return res;
+    }).catch(function(){
+      return caches.match(e.request, { ignoreSearch:true }).then(function(hit){
+        if(hit) return hit;
+        return caches.match('index.html', { ignoreSearch:true });
+      }).then(function(r){
+        if(r) return r;
+        return new Response('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>مفيش نت</title><body style="font-family:Tahoma,Arial;padding:30px;text-align:center"><h1>مفيش نت دلوقتي</h1><p>افتح الصفحة تاني لما النت يرجع.</p></body></html>',
+          { status:503, headers:{ 'Content-Type':'text/html; charset=utf-8' } });
+      });
+    })
+  );
+});
