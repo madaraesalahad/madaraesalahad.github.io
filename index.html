@@ -309,6 +309,13 @@ footer.site .copy{color:#a9c0dd;margin-top:12px;font-size:11.5px}
 body.q-on #support{bottom:98px !important}
 #qbadge.qp{animation:qpulse 1.5s ease-in-out infinite}
 @keyframes qpulse{0%,100%{opacity:1}50%{opacity:.5}}
+.archrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #e8e8e8}
+.archrow:first-child{border-top:0;padding-top:2px}
+.archmain{flex:1;min-width:0}
+.archtop{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.archtop b{overflow-wrap:anywhere;word-break:break-word;font-size:13px}
+.archmeta{font-size:12px;margin-top:2px;overflow-wrap:anywhere}
+.archrow .btn{flex:none;white-space:nowrap}
 @media print{#qbar{display:none!important}}
 @media print{header.site,footer.site,#support,.nav,.tabs,.btn{display:none!important}}
 
@@ -2733,17 +2740,17 @@ var box2 = document.getElementById('arch-box');
 if(!box2) return;
 list = Array.isArray(list) ? list : [];
 if(!list.length){ box2.innerHTML = '<div class="muted">الأرشيف فاضي — مفيش حاجة اتشالت في آخر ٣٠ يوم.</div>'; return; }
-box2.innerHTML = '<div class="tw sw"><table class="t"><thead><tr><th>النوع</th><th>الاسم</th><th>الفصل</th><th>اتشال امتى</th><th>باقي</th><th></th></tr></thead><tbody>' +
-list.map(function(a){
+box2.innerHTML = list.map(function(a){
 var ex = a && a.expires_at ? new Date(a.expires_at).getTime() : 0;
 var days = ex ? Math.max(0, Math.ceil((ex - Date.now()) / 86400000)) : 0;
-return '<tr><td><span class="chip">' + esc(ARCH_KIND[a.kind] || a.kind || '') + '</span></td>' +
-'<td>' + esc(a.label || '—') + '</td>' +
-'<td>' + esc(a.class_code ? classInfo(a.class_code).name : '—') + '</td>' +
-'<td style="white-space:nowrap">' + esc(fmtDT(a.deleted_at)) + '</td>' +
-'<td style="white-space:nowrap">' + (days > 0 ? ar(days) + ' يوم' : 'آخر يوم') + '</td>' +
-'<td><button class="btn small" data-arch="' + esc(a.id) + '" data-n="' + esc(a.label || '') + '">رجّعه</button></td></tr>';
-}).join('') + '</tbody></table></div>' +
+return '<div class="archrow">' +
+'<div class="archmain">' +
+'<div class="archtop"><span class="chip">' + esc(ARCH_KIND[a.kind] || a.kind || '') + '</span><b>' + esc(a.label || '—') + '</b></div>' +
+'<div class="muted archmeta">' + esc(a.class_code ? classInfo(a.class_code).name : '—') + ' — اتشال ' + esc(fmtDT(a.deleted_at)) + ' — ' + (days > 0 ? 'باقي ' + ar(days) + ' يوم' : 'آخر يوم') + '</div>' +
+'</div>' +
+'<button class="btn small" data-arch="' + esc(a.id) + '" data-n="' + esc(a.label || '') + '">رجّعه</button>' +
+'</div>';
+}).join('') +
 '<div class="muted" style="margin-top:8px">اللي باقي له «آخر يوم» هيتمسح نهائي بعد آخر ٢٤ ساعة.</div>';
 $$('#arch-box button[data-arch]').forEach(function(b){
 b.onclick = function(){
