@@ -296,6 +296,20 @@ footer.site .copy{color:#a9c0dd;margin-top:12px;font-size:11.5px}
 .ph{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
 .ph-b{display:flex;gap:8px;flex-wrap:wrap}
 @media(max-width:520px){.ava.lg{width:64px;height:64px;font-size:22px}}
+/* ---------- شريط الحفظ اللي لسه ما اترفعش ---------- */
+#qbar{position:fixed;inset-inline:12px;bottom:12px;z-index:66;display:none;align-items:center;gap:10px;
+  background:#7a3f00;color:#fff;border-radius:16px;padding:10px 12px;
+  box-shadow:0 16px 36px rgba(0,0,0,.28);font-family:inherit;font-size:13px;font-weight:700;line-height:1.35}
+#qbar.on{display:flex}
+#qbar.busy{background:#5c2f00}
+#qbar .qt{flex:1;min-width:0;display:block}
+#qbar .qs{display:block;font-size:11px;font-weight:600;opacity:.9;margin-top:2px}
+#qbar .qb{background:#fff;color:#7a3f00;border:0;border-radius:999px;padding:8px 13px;font:inherit;font-weight:800;font-size:12px;cursor:pointer;white-space:nowrap;min-height:34px}
+#qbar .qb:disabled{opacity:.65;cursor:default}
+body.q-on #support{bottom:98px !important}
+#qbadge.qp{animation:qpulse 1.5s ease-in-out infinite}
+@keyframes qpulse{0%,100%{opacity:1}50%{opacity:.5}}
+@media print{#qbar{display:none!important}}
 @media print{header.site,footer.site,#support,.nav,.tabs,.btn{display:none!important}}
 
 main,#app{min-width:0;max-width:100%}
@@ -391,6 +405,7 @@ button.btn,a.btn{min-height:40px}
 </footer>
 <a id="support" href="#" target="_blank" rel="noopener" style="left:14px !important;right:auto !important;bottom:14px" title="عندك مشكلة؟"><span aria-hidden="true">💬</span> عندك مشكلة؟</a>
 <div class="modal" id="modal"><div class="box" id="modalbox"></div></div>
+<div id="qbar" role="status" aria-live="polite"><span class="qt"><span id="qb-t"></span><span class="qs" id="qb-s"></span></span><button class="qb" id="qb-btn" type="button">ارفع دلوقتي</button></div>
 <div class="toast" id="toast"></div>
 <script>/* ================= الإعدادات ================= */
 var CFG = {
@@ -647,16 +662,54 @@ return 'السيرفر رفض الطلب (' + err.status + ')';
 }
 /* ---- طابور الحفظ الآمن: كل حفظ بيتسجل على الجهاز الأول، وبعدين يترفع ---- */
 var K_QUEUE = 'ss.queue.v1';
+var Q = { timer:null, tries:0, busy:false };
 function qRead(){ try{ var v = JSON.parse(localStorage.getItem(K_QUEUE)||'[]'); return Array.isArray(v) ? v : []; }catch(e){ return []; } }
 function qWrite(l){ try{ localStorage.setItem(K_QUEUE, JSON.stringify(l||[])); }catch(e){} qBadge(); }
-function qBadge(){
-var n = qRead().length, el = document.getElementById('qbadge');
-if(!el) return;
-if(n > 0){ el.textContent = 'لسه مش مرفوع: ' + ar(n); el.style.display = ''; }
-else { el.textContent = ''; el.style.display = 'none'; }
-}
 function qOpId(){ return 'op-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,8); }
 function qDel(op){ qWrite(qRead().filter(function(x){ return x.op !== op; })); }
+function qText(n){
+if(n === 1) return 'فيه عملية حفظ واحدة لسه مش مرفوعة على السيرفر';
+return 'فيه ' + ar(n) + ' عمليات حفظ لسه مش مرفوعة على السيرفر';
+}
+function qBadge(){
+var l = qRead(), n = l.length;
+var chip = document.getElementById('qbadge');
+if(chip){
+if(n > 0){
+chip.textContent = '⚠ ' + ar(n) + ' لسه مش مرفوع';
+chip.style.display = ''; chip.style.background = '#8a5a00'; chip.style.color = '#fff';
+chip.className = 'chip qp';
+} else {
+chip.textContent = ''; chip.style.display = 'none'; chip.className = 'chip';
+}
+}
+var bar = document.getElementById('qbar');
+if(bar){
+if(n > 0){
+bar.classList.add('on');
+document.body.classList.add('q-on');
+var t = document.getElementById('qb-t'), st = document.getElementById('qb-s'), b = document.getElementById('qb-btn');
+if(t) t.textContent = qText(n);
+if(st) st.textContent = Q.busy
+? 'بيحاول يرفع دلوقتي…'
+: (navigator.onLine === false
+? 'النت واقف — هيحاول لوحده أول ما يرجع'
+: (Q.tries ? 'آخر محاولة مانجحتش — هيعيد لوحده' : 'هيعيد لوحده — ومتقفلش الصفحة قبل ما يترفع'));
+if(b){ b.disabled = !!Q.busy; b.textContent = Q.busy ? 'بيرفع…' : 'ارفع دلوقتي'; }
+if(Q.busy) bar.classList.add('busy'); else bar.classList.remove('busy');
+} else {
+bar.classList.remove('on');
+document.body.classList.remove('q-on');
+}
+}
+if(n > 0) qArm(); else qDisarm();
+}
+function qDisarm(){ if(Q.timer){ clearTimeout(Q.timer); Q.timer = null; } Q.tries = 0; }
+function qArm(){
+if(Q.timer || Q.busy || !qRead().length) return;
+var wait = Math.min(60000, 8000 * Math.pow(2, Math.min(Q.tries, 3)));
+Q.timer = setTimeout(function(){ Q.timer = null; qFlush(); }, wait);
+}
 function qSend(e){
 var a = {}, k;
 for(k in e.args){ if(Object.prototype.hasOwnProperty.call(e.args,k)) a[k] = e.args[k]; }
@@ -672,18 +725,35 @@ return 'retry';
 function qSave(fn, args){
 var e = { op:qOpId(), fn:fn, args:args, at:Date.now() };
 var l = qRead(); l.push(e); qWrite(l);
-return qSend(e);
+return qSend(e).then(function(r){ if(r === 'retry'){ Q.tries++; qBadge(); } return r; });
 }
 function qFlush(){
 var l = qRead();
 if(!l.length){ qBadge(); return Promise.resolve(0); }
-var done = 0;
+if(Q.busy) return Promise.resolve(0);
+Q.busy = true; qBadge();
+var done = 0, failed = 0;
 return l.reduce(function(p, e){
-return p.then(function(){ return qSend(e).then(function(r){ if(r === 'ok' || r === 'reject') done++; }); });
-}, Promise.resolve()).then(function(){ qBadge(); return done; });
+return p.then(function(){ return qSend(e).then(function(r){ if(r === 'ok' || r === 'reject') done++; else failed++; }); });
+}, Promise.resolve()).then(function(){
+Q.busy = false;
+if(failed) Q.tries++; else Q.tries = 0;
+qBadge();
+return done;
+}).catch(function(){ Q.busy = false; Q.tries++; qBadge(); return done; });
 }
-window.addEventListener('online', function(){ qFlush().then(function(n){ if(n > 0) toast('اترفع ' + ar(n) + ' حفظ كان مستني النت'); }); });
-setInterval(function(){ if(qRead().length) qFlush(); }, 60000);
+window.addEventListener('online', function(){ Q.tries = 0; qFlush().then(function(n){ if(n > 0) toast('اترفع ' + ar(n) + ' حفظ كان مستني النت'); }); });
+document.addEventListener('visibilitychange', function(){ if(!document.hidden && qRead().length) qFlush(); });
+window.addEventListener('beforeunload', function(ev){
+if(!qRead().length) return;
+ev.preventDefault();
+ev.returnValue = 'فيه حفظ لسه مش مرفوع على السيرفر — لو قفلت الصفحة دلوقتي ممكن يتوه.';
+return ev.returnValue;
+});
+(function(){
+var b = document.getElementById('qb-btn');
+if(b) b.onclick = function(){ Q.tries = 0; qFlush().then(function(n){ if(n > 0) toast('اترفع ' + ar(n)); }); };
+})();
 function servant(){
 try{ var v = JSON.parse(localStorage.getItem(K_SERVANT)||'null'); return v; }catch(e){ return null; }
 }
@@ -1311,9 +1381,9 @@ return '<div><span>' + x[0] + '</span>' + (x[1] ? esc(x[1]) : '<span class="mute
 $('#c-edit').onclick = function(){ withEdit(function(){ studentForm(st); }); };
 $('#c-arch').onclick = function(){
 withEdit(function(){
-askConfirm('حذف مخدوم', 'هتحذف ' + st.name + ' نهائيًا من قاعدة البيانات، ومعاه الافتقاد والمتابعة والنقاط بتاعته. مش هينفع ترجّعه.', 'احذف', function(){
+askConfirm('حذف مخدوم', 'هيتشال ' + st.name + ' من القايمة، ومعاه الافتقاد والمتابعة والنقاط بتاعته. هيروح الأرشيف ٣٠ يوم، وتقدر ترجّعه من صفحة الأدمن.', 'احذف', function(){
 rpc('student_delete', { p_code:servant().code, p_class:MEM.cls, p_edit:'', p_token:MEM.edit, p_device:devId(), p_id:st.id })
-.then(function(ok){ if(ok===true){ toast('اتحذف'); closeModal(); MEM.data=null; loadClass(); } else toast('ماحصلش — جرّب تاني'); })
+.then(function(ok){ if(ok===true){ toast('اتحذف — في الأرشيف ٣٠ يوم'); closeModal(); MEM.data=null; loadClass(); } else toast('ماحصلش — جرّب تاني'); })
 .catch(function(err){ toast(errMsg(err)); });
 });
 });
@@ -2403,6 +2473,11 @@ app.innerHTML =
 '<h2 style="margin:20px 0 8px">أدوات</h2>' +
 '<div class="row"><button class="btn" id="adm-backup">نسخة احتياطية (ملف)</button>' +
 '<button class="btn" id="adm-report">تقرير الشهر للطباعة</button></div>' +
+'<h2 style="margin:20px 0 8px">الأرشيف (٣٠ يوم)</h2>' +
+'<div class="card">' +
+'<div class="muted" style="margin-bottom:10px">أي حذف — مخدوم، خادم، أو علامة متابعة — بيروح هنا لمدة ٣٠ يوم قبل ما يتمسح نهائي. تقدر ترجّع أي حاجة بضغطة.</div>' +
+'<div id="arch-box"><div class="muted">بيحمّل…</div></div>' +
+'</div>' +
 '<h2 style="margin:20px 0 8px">باسورد الأدمن</h2>' +
 '<div class="card" style="max-width:520px">' +
 '<div class="field"><label>الباسورد الحالي</label><input id="ap-old" type="password" autocomplete="current-password"></div>' +
@@ -2531,9 +2606,9 @@ if(r === true){ toast('اتحفظ'); renderAdmin(); } else toast('ماحصلش �
 $$('#svb button[data-del]').forEach(function(b){
 b.onclick = function(){
 var id = b.getAttribute('data-del'), nm = b.getAttribute('data-n');
-askConfirm('حذف حساب خادم', 'هتحذف حساب ' + nm + ' نهائيًا. مش هينفع يدخل الموقع تاني، ومش هينفع ترجّعه.', 'احذف الحساب', function(){
+askConfirm('حذف حساب خادم', 'هيتشال حساب ' + nm + ' ومش هيعرف يدخل الموقع. الحساب هيروح الأرشيف ٣٠ يوم، وتقدر ترجّعه من نفس الصفحة.', 'احذف الحساب', function(){
 rpc('admin_servant_delete', { p_admin:adminPass(), p_id:id }).then(function(ok){
-if(ok === true){ toast('اتحذف الحساب'); renderAdmin(); } else toast((ok && ok.error) || 'ماحصلش حذف الحساب — جرّب تاني');
+if(ok === true){ toast('اتشال — في الأرشيف ٣٠ يوم'); renderAdmin(); } else toast((ok && ok.error) || 'ماحصلش حذف الحساب — جرّب تاني');
 }).catch(function(err){ toast(errMsg(err)); });
 });
 };
@@ -2645,6 +2720,47 @@ toast(read ? 'النسخة اتنزّلت — ' + ar(read) + ' فصل' : 'اتن
 });
 };
 $('#adm-report').onclick = function(){ printReport(d); };
+archLoad();
+}
+/* ---------- الأرشيف: كل حذف بيتحفظ ٣٠ يوم ---------- */
+var ARCH_KIND = { student:'مخدوم', servant:'خادم', weekly:'متابعة أسبوعية', followup:'افتقاد' };
+function archLoad(){
+var box = document.getElementById('arch-box');
+if(!box) return;
+rpc('archive_list', { p_admin:adminPass() }).then(function(list){
+var box2 = document.getElementById('arch-box');
+if(!box2) return;
+list = Array.isArray(list) ? list : [];
+if(!list.length){ box2.innerHTML = '<div class="muted">الأرشيف فاضي — مفيش حاجة اتشالت في آخر ٣٠ يوم.</div>'; return; }
+box2.innerHTML = '<div class="tw sw"><table class="t"><thead><tr><th>النوع</th><th>الاسم</th><th>الفصل</th><th>اتشال امتى</th><th>باقي</th><th></th></tr></thead><tbody>' +
+list.map(function(a){
+var ex = a && a.expires_at ? new Date(a.expires_at).getTime() : 0;
+var days = ex ? Math.max(0, Math.ceil((ex - Date.now()) / 86400000)) : 0;
+return '<tr><td><span class="chip">' + esc(ARCH_KIND[a.kind] || a.kind || '') + '</span></td>' +
+'<td>' + esc(a.label || '—') + '</td>' +
+'<td>' + esc(a.class_code ? classInfo(a.class_code).name : '—') + '</td>' +
+'<td style="white-space:nowrap">' + esc(fmtDT(a.deleted_at)) + '</td>' +
+'<td style="white-space:nowrap">' + (days > 0 ? ar(days) + ' يوم' : 'آخر يوم') + '</td>' +
+'<td><button class="btn small" data-arch="' + esc(a.id) + '" data-n="' + esc(a.label || '') + '">رجّعه</button></td></tr>';
+}).join('') + '</tbody></table></div>' +
+'<div class="muted" style="margin-top:8px">اللي باقي له «آخر يوم» هيتمسح نهائي بعد آخر ٢٤ ساعة.</div>';
+$$('#arch-box button[data-arch]').forEach(function(b){
+b.onclick = function(){
+var id = b.getAttribute('data-arch'), nm = b.getAttribute('data-n');
+askConfirm('رجوع من الأرشيف', 'هترجّع ' + nm + ' زي ما كان؟', 'رجّعه', function(){
+b.disabled = true; b.textContent = 'بيرجّع…';
+rpc('archive_restore', { p_admin:adminPass(), p_id:Number(id) }).then(function(r){
+if(r && r.ok === true){ toast('رجع'); renderAdmin(); return; }
+b.disabled = false; b.textContent = 'رجّعه';
+toast((r && r.error) || 'ماحصلش — جرّب تاني');
+}).catch(function(err){ b.disabled = false; b.textContent = 'رجّعه'; toast(errMsg(err)); });
+});
+};
+});
+}).catch(function(err){
+var box3 = document.getElementById('arch-box');
+if(box3) box3.innerHTML = '<div class="banner wine">' + esc(errMsg(err)) + '</div>';
+});
 }
 function askRange(cb){
 var t = todayISO();
