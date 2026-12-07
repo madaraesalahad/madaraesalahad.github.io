@@ -599,7 +599,7 @@ n.innerHTML = '<a href="#/" class="'+(route()[0]===''?'on':'')+'">الرئيسي
 '<a href="#/guide" class="'+(route()[0]==='guide'?'on':'')+'">دليل الاستخدام</a>' +
 (s ? '<a href="#/me" class="'+(route()[0]==='me'?'on':'')+'">صفحتي</a>' : '') +
 (s ? '<a href="#/amanah" class="'+(route()[0]==='amanah'?'on':'')+'">أمناء الخدمة</a>' : '') +
-(s ? '<a href="#/admin" class="'+(route()[0]==='admin'?'on':'')+'">الأدمن</a>' : '') + '<span id="qbadge" class="chip" style="display:none;background:#8a5a00;color:#fff"></span>';
+(s ? '<a href="#/admin" class="'+(route()[0]==='admin'?'on':'')+'">الأدمن</a>' : '') + '<span id="qbadge" class="chip" style="display:none;background:#8a5a00;color:#fff;white-space:nowrap"></span>';
 n.className = 'nav' + (s ? ' many' : '');
 qBadge();
 var sup = $('#support');
@@ -676,8 +676,9 @@ var l = qRead(), n = l.length;
 var chip = document.getElementById('qbadge');
 if(chip){
 if(n > 0){
-chip.textContent = '⚠ ' + ar(n) + ' لسه مش مرفوع';
-chip.style.display = ''; chip.style.background = '#8a5a00'; chip.style.color = '#fff';
+chip.textContent = '⚠ ' + ar(n);
+chip.title = qText(n);
+chip.style.display = ''; chip.style.background = '#8a5a00'; chip.style.color = '#fff'; chip.style.whiteSpace = 'nowrap';
 chip.className = 'chip qp';
 } else {
 chip.textContent = ''; chip.style.display = 'none'; chip.className = 'chip';
