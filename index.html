@@ -3843,7 +3843,24 @@ function mbAvg(arr){
   return n ? Math.round(s / n) : null;
 }
 function mbPctTxt(p){ return p == null ? '—' : mbAr(p) + '%'; }
-function mbRegDate(st){ var d = st && st.created_at ? String(st.created_at).slice(0,10) : ''; return d || '0000-00-00'; }
+function mbCairoISO(v){
+  var d = (v instanceof Date) ? v : new Date(v);
+  if(!d || isNaN(d.getTime())) return '';
+  try{
+    var parts = new Intl.DateTimeFormat('en-GB', { timeZone:'Africa/Cairo', year:'numeric', month:'2-digit', day:'2-digit' }).formatToParts(d), o = {};
+    parts.forEach(function(p){ o[p.type] = p.value; });
+    if(o.year && o.month && o.day) return o.year + '-' + o.month + '-' + o.day;
+  }catch(e){}
+  var t = new Date(d.getTime() + 2*3600*1000);
+  return t.getUTCFullYear() + '-' + mbP2(t.getUTCMonth()+1) + '-' + mbP2(t.getUTCDate());
+}
+function mbRegDate(st){
+  var raw = (st && st.created_at) ? st.created_at : '';
+  if(!raw) return '0000-00-00';
+  if(typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+  var c = mbCairoISO(raw);
+  return c || String(raw).slice(0,10) || '0000-00-00';
+}
 
 /* الأيام: لكل جمعة عدد المسجلين وقتها، القداس، الخدمة، الافتقاد التليفوني والمنزلي، وهل اليوم متسجل أصلًا */
 function mbDays(sec, fri){
@@ -3876,19 +3893,21 @@ function mbDays(sec, fri){
 function mbPool(dayLists, fri){
   var out = [];
   fri.forEach(function(d, i){
-    var denom = 0, mass = 0, serv = 0, phone = 0, home = 0, attRec = false, folRec = false, secRec = 0;
+    var mass = 0, serv = 0, phone = 0, home = 0, attRec = false, folRec = false, secRec = 0;
+    var denomAll = 0, denomAtt = 0, denomFol = 0;
     dayLists.forEach(function(list){
       var x = list[i]; if(!x) return;
-      denom += x.denom; mass += x.mass; serv += x.serv; phone += x.phone; home += x.home;
-      if(x.attRec){ attRec = true; secRec++; }
-      if(x.folRec) folRec = true;
+      denomAll += x.denom;
+      if(x.attRec){ attRec = true; secRec++; denomAtt += x.denom; mass += x.mass; serv += x.serv; }
+      if(x.folRec){ folRec = true; denomFol += x.denom; phone += x.phone; home += x.home; }
     });
     out.push({
-      d: d, denom: denom, mass: mass, serv: serv, phone: phone, home: home,
+      d: d, denom: attRec ? denomAtt : denomAll, denomAll: denomAll, denomAtt: denomAtt, denomFol: denomFol,
+      mass: mass, serv: serv, phone: phone, home: home,
       attRec: attRec, folRec: folRec, secRec: secRec, secTotal: dayLists.length,
-      pctM: (attRec && denom) ? Math.round(mass * 100 / denom) : null,
-      pctS: (attRec && denom) ? Math.round(serv * 100 / denom) : null,
-      pctP: (folRec && denom) ? Math.round(phone * 100 / denom) : null
+      pctM: (attRec && denomAtt) ? Math.round(mass * 100 / denomAtt) : null,
+      pctS: (attRec && denomAtt) ? Math.round(serv * 100 / denomAtt) : null,
+      pctP: (folRec && denomFol) ? Math.round(phone * 100 / denomFol) : null
     });
   });
   return out;
@@ -4017,11 +4036,16 @@ function mbAttTable(days, roll, students, kids, opts){
     cells += x.folRec ? '<td>' + mbAr(x.home) + '</td>' : '<td class="mb-dash">—</td>';
     return '<tr><td class="n">' + mbEsc(mbShortDate(x.d)) + mark + '</td>' + cells + '</tr>';
   });
-  rows.push('<tr class="tot"><td class="n">الشهر</td><td>' + mbAr(students) + '</td>' +
-    '<td>' + mbAr(roll.sumM) + '</td><td>' + mbPctTxt(roll.pctM) + '</td>' +
-    '<td>' + mbAr(roll.sumS) + '</td><td>' + mbPctTxt(roll.pctS) + '</td>' +
-    '<td>' + mbAr(kids ? kids.phone : roll.sumP) + '</td><td>' + mbPctTxt(roll.pctP) + '</td>' +
+  rows.push('<tr class="tot"><td class="n">إجمالي الشهر</td><td>' + mbAr(students) + '</td>' +
+    '<td>' + mbAr(roll.sumM) + '</td><td class="mb-dash">—</td>' +
+    '<td>' + mbAr(roll.sumS) + '</td><td class="mb-dash">—</td>' +
+    '<td>' + mbAr(kids ? kids.phone : roll.sumP) + '</td><td class="mb-dash">—</td>' +
     '<td>' + mbAr(kids ? kids.home : roll.sumH) + '</td></tr>');
+  rows.push('<tr class="tot"><td class="n">متوسط الشهر</td><td class="mb-dash">—</td>' +
+    '<td class="mb-dash">—</td><td>' + mbPctTxt(roll.pctM) + '</td>' +
+    '<td class="mb-dash">—</td><td>' + mbPctTxt(roll.pctS) + '</td>' +
+    '<td class="mb-dash">—</td><td>' + mbPctTxt(roll.pctP) + '</td>' +
+    '<td class="mb-dash">—</td></tr>');
   return { head: head, rows: rows, partial: partial };
 }
 
@@ -4041,6 +4065,7 @@ function mbGridTable(sec, days, caption){
     var cells = '';
     days.forEach(function(x){
       if(!x.attRec){ cells += '<td colspan="2" class="mb-na"></td>'; return; }
+      if(mbRegDate(st) > x.d){ cells += '<td colspan="2" class="mb-na mb-nb">مش مسجل</td>'; return; }
       var mk = (sec.marks[st.id] || {})[x.d];
       cells += '<td class="mb-mk' + (mk && mk.m ? ' mb-on' : '') + '">' + (mk && mk.m ? CROSS : '') + '</td>';
       cells += '<td class="mb-mk' + (mk && mk.s ? ' mb-on' : '') + '">' + (mk && mk.s ? CROSS : '') + '</td>';
@@ -4080,8 +4105,14 @@ function mbRead(rep){
     bits.push('أعلى حضور خدمة: <b>' + mbEsc(best.name) + '</b> (' + mbPctTxt(best.roll.pctS) + ') — أقل حضور: <b>' + mbEsc(worst.name) + '</b> (' + mbPctTxt(worst.roll.pctS) + ').');
   }
   if(rep.roll.pctS != null && rep.roll.pctM != null){
-    var d = rep.roll.pctS - rep.roll.pctM;
-    bits.push('حضور الخدمة أعلى من القداس بـ <b>' + mbAr(Math.abs(d)) + '</b> نقطة.');
+    var d = rep.roll.pctS - rep.roll.pctM, ad = Math.abs(d);
+    if(!ad){
+      bits.push('حضور القداس وحضور الخدمة متساويين في المتوسط (<b>' + mbPctTxt(rep.roll.pctM) + '</b>).');
+    } else {
+      var hiN = d > 0 ? 'حضور الخدمة' : 'حضور القداس';
+      var loN = d > 0 ? 'حضور القداس' : 'حضور الخدمة';
+      bits.push(hiN + ' أعلى من ' + loN + ' بـ <b>' + mbAr(ad) + '</b> نقطة (' + mbPctTxt(rep.roll.pctM) + ' قداس مقابل ' + mbPctTxt(rep.roll.pctS) + ' خدمة).');
+    }
   }
   var noAtt = 0, noFol = 0, tot = 0;
   rep.classes.forEach(function(c){ c.sections.forEach(function(s){ s.days.forEach(function(x){ tot++; if(!x.attRec) noAtt++; else if(!x.folRec) noFol++; }); }); });
@@ -4109,6 +4140,7 @@ function monthlyUnits(rep, meta){
   var units = [], monthName = mbMonthLabel(rep);
   var friTxt = rep.fri.map(function(d){ return mbAr(+d.slice(8,10)); }).join(' · ');
   var cls = rep.classes;
+  var missN = (rep.missing || []).length;
 
   if(!rep.fri.length){
     units.push({ t: 'block', html:
@@ -4136,9 +4168,18 @@ function monthlyUnits(rep, meta){
     (rep.future.length ? ' · لسه فاضل <b>' + mbAr(rep.future.length) + '</b> جمعة مش في التقرير' : '') + '</div>' +
     '</div>' });
 
+  if(missN){
+    var missNames = [];
+    (rep.missing || []).forEach(function(m){
+      var nm = mbClassName(m.cls) + (m.sec ? ' · ' + mbSecName(m.sec) : '');
+      if(missNames.indexOf(nm) < 0) missNames.push(nm);
+    });
+    units.push({ t: 'block', html: '<div class="mb-warn"><b>التقرير ناقص: ' + mbAr(missN) + ' تحميل فصل فشل.</b> الفصول دي مش داخلة في الأرقام تحت: <b>' + mbEsc(missNames.join(' — ')) + '</b>. النسب محسوبة على الفصول اللي اتقرت بس، ومش بتغطي خدمة ابتدائي كلها. اعمل تحديث للصفحة وجرّب تاني قبل الطباعة.</div>' });
+  }
+
   units.push({ t: 'block', html:
     '<div class="mb-kpis">' +
-    mbKpi('المخدومين المسجلين', mbAr(rep.students), 'خدمة ابتدائي كلها') +
+    mbKpi('المخدومين المسجلين', mbAr(rep.students), missN ? 'الفصول المتاحة بس' : 'خدمة ابتدائي كلها') +
     mbKpi('حضور القداس', mbPctTxt(rep.roll.pctM), 'متوسط الجمعات') +
     mbKpi('حضور الخدمة', mbPctTxt(rep.roll.pctS), 'متوسط الجمعات') +
     mbKpi('افتقاد تليفوني · متوسط التغطية الأسبوعية', mbPctTxt(rep.roll.pctP), 'متوسط ' + mbAr(rep.roll.recP) + ' جمعات مسجّلة') +
@@ -4157,8 +4198,10 @@ function monthlyUnits(rep, meta){
     '• نسبة كل جمعة = الحاضرين من المسجلين في الفصل يوم الجمعة دي (اللي اتسجل بعد الجمعة مش بيتحسب فيها).<br>' +
     '• نسبة الشهر = متوسط نسب الجمعات المسجّلة، مش مجموع ولا تقدير.<br>' +
     '• «—» يعني الجمعة دي مفيهاش أي تسجيل للفصل، فمش داخلة في الحساب ومش محسوبة صفر.<br>' +
-    '• في صف الإجمالي، عمود الافتقاد بيعد الأطفال المختلفين خلال الشهر، والنسبة متوسط الجمعات.<br>' +
-    '• الغياب مش بيتسجل كعلامة: اللي مش متعلّم عليه «خدمة» بيتحسب غايب، فلو التسجيل ناقص في جمعة الغياب فيها بيبان أكبر من الحقيقة.<br>' +
+    '• في جدول الجمعات صفّين تحت: «إجمالي الشهر» بيجمع أعداد الجمعات، و«متوسط الشهر» بيحط متوسط النسب — المجموع والنسبة مش في نفس الصف.<br>' +
+    '• نسبة الفصل أو الابتدائي في أي جمعة = الحاضرين من المسجلين في الأقسام اللي اتسجلت في الجمعة دي بس. القسم اللي مفيهوش تسجيل مش بيدخل في المقام.<br>' +
+    '• «مش مسجل» في شبكة الأسماء = الطفل اتضاف بعد الجمعة دي، فمش غايب ومش داخل في نسبة اليوم.<br>' +
+    '• الغياب مش بيتسجل كعلامة: اللي مش متعلّم عليه «قداس» أو «خدمة» بيتحسب غايب. الفاضي = غايب، والعلامة = حاضر.<br>' +
     '• الافتقاد التليفوني نسبة من كل المسجلين في الفصل، والمنزلي عدد أطفال بس من غير نسبة. مفيش أرقام تونية في التقرير.' +
     '</div>' });
 
@@ -4167,6 +4210,8 @@ function monthlyUnits(rep, meta){
     '<div class="mb-lg"><span class="mb-lbox"><svg viewBox="0 0 24 24" width="11" height="11"><path d="M12 3.2v17.6M7.2 8.6h9.6" stroke="#111" stroke-width="2.8" stroke-linecap="round" fill="none"/></svg></span> حاضر في الجمعة دي</div>' +
     '<div class="mb-lg"><span class="mb-lbox mb-lna">—</span> مفيش تسجيل للجمعة</div>' +
     '<div class="mb-lg"><span class="mb-lbox mb-lem"></span> خانة فاضية = غايب</div>' +
+    '<div class="mb-lg"><b>الفاضي = غايب، والعلامة = حاضر.</b></div>' +
+    '<div class="mb-lg"><span class="mb-lbox mb-lna mb-nb">مش مسجل</span> الطفل اتضاف بعد الجمعة دي</div>' +
     '<div class="mb-lg"><b>ترتيب التقرير:</b> حضانة ← أولى وتانية ← تالتة ورابعة ← خامسة وسادسة ← الملخص</div>' +
     '</div>' });
 
@@ -4178,7 +4223,7 @@ function monthlyUnits(rep, meta){
       var at = mbAttTable(cl.days, cl.roll, cl.students, { phone: cl.phoneKids, home: cl.homeKids }, { multi: true });
       units.push({ t: 'block', html: '<h3 class="mb-h3">حضور الجمعات — الفصل كله<i>القداس والخدمة والافتقاد لكل جمعة</i></h3>', keep: true });
       units.push({ t: 'table', head: at.head, rows: at.rows, min: 3 });
-      units.push({ t: 'block', html: '<div class="mb-foot-note">صف «الشهر»: القداس والخدمة مجموع الجمعات، والافتقاد عدد أطفال مختلفين، والنسب متوسط الجمعات.' + (at.partial ? ' * الجمعة دي متسجلة في قسم واحد بس.' : '') + '</div>' });
+      units.push({ t: 'block', html: '<div class="mb-foot-note"><b>الفاضي = غايب، والعلامة = حاضر.</b> أي جمعة فيها تسجيل ومفيش فيها ولا علامة قداس بتطلع 0% لأن مفيش حد متعلّم عليه حاضر.<br>«إجمالي الشهر» بيجمع أعداد الجمعات، و«متوسط الشهر» بيحط متوسط النسب. عمود الافتقاد بيعد أطفال مختلفين في الشهر.' + (at.partial ? ' * الجمعة دي متسجلة في قسم واحد بس، فالنسبة عليها لوحدها.' : '') + '</div>' });
     }
     cl.sections.forEach(function(sec){
       var title = cl.split ? (mbSecName(sec.sec) + ' · ' + mbAr(sec.students.length) + ' مخدوم') : 'ملخص حضور الجمعات';
@@ -4186,7 +4231,7 @@ function monthlyUnits(rep, meta){
       units.push({ t: 'block', html: '<h3 class="mb-h3">' + mbEsc(title) + '<i>' + (cl.split ? cl.name : '') + '</i></h3>', keep: true });
       var t2 = mbAttTable(sec.days, sec.roll, sec.students.length, kids, { multi: false });
       units.push({ t: 'table', head: t2.head, rows: t2.rows, min: 3 });
-      units.push({ t: 'block', html: '<div class="mb-foot-note">صف «الشهر»: القداس والخدمة مجموع الجمعات، والافتقاد عدد أطفال مختلفين، والنسب متوسط الجمعات.</div>' });
+      units.push({ t: 'block', html: '<div class="mb-foot-note"><b>الفاضي = غايب، والعلامة = حاضر.</b> أي جمعة فيها تسجيل ومفيش فيها ولا علامة قداس بتطلع 0% لأن مفيش حد متعلّم عليه حاضر.<br>«إجمالي الشهر» بيجمع أعداد الجمعات، و«متوسط الشهر» بيحط متوسط النسب. عمود الافتقاد بيعد أطفال مختلفين في الشهر.</div>' });
       if(cl.split) units.push({ t: 'block', html: mbRollStrip(sec.roll, kids, sec.students.length) });
     });
     cl.sections.forEach(function(sec){
@@ -4200,7 +4245,7 @@ function monthlyUnits(rep, meta){
 
   units.push({ t: 'break' });
   units.push({ t: 'block', html:
-    '<div class="mb-band mb-band-sum"><h2>ملخص خدمة ابتدائي</h2><div class="mb-sub">' + mbEsc(monthName) + ' · ' + mbAr(rep.students) + ' مخدوم · ' + mbAr(rep.fri.length) + ' جمعات</div></div>' });
+    '<div class="mb-band mb-band-sum"><h2>ملخص خدمة ابتدائي</h2><div class="mb-sub">' + mbEsc(monthName) + ' · ' + mbAr(rep.students) + ' مخدوم · ' + mbAr(rep.fri.length) + ' جمعات' + (missN ? ' · ناقص ' + mbAr(missN) + ' تحميل فصل' : '') + '</div></div>' });
   units.push({ t: 'block', html:
     '<div class="mb-kpis">' +
     mbKpi('حضور الخدمة', mbPctTxt(rep.roll.pctS), 'كل الابتدائي') +
@@ -4364,6 +4409,9 @@ function monthlyDocHtml(rep, meta){
     + '.mb-sub2{color:#8a8172;font-size:7.6pt}'
     + '.mb-note{border:.3mm solid #e4dbc9;background:#fbf8f1;border-radius:2.5mm;padding:2.6mm 3.4mm;font-size:7.4pt;color:#6f6657;line-height:1.75;margin-top:2.4mm}'
     + '.mb-note b{color:#4a4237}'
+    + '.mb-warn{border:.4mm solid #f2c3bc;background:#fdecea;color:#7d2b22;border-radius:2.5mm;padding:3mm 3.4mm;font-size:8.2pt;line-height:1.7;margin:0 0 3mm}'
+    + '.mb-warn b{color:#a3352b}'
+    + '.mb-nb{font-size:6.6pt!important;color:#a89e8b!important;font-weight:700}'
     + '.mb-legend{display:flex;flex-wrap:wrap;gap:2mm 6mm;margin-top:4mm;font-size:7.9pt;color:#5a5145;align-items:center}'
     + '.mb-lg{display:flex;align-items:center;gap:1.6mm}'
     + '.mb-lbox{display:inline-flex;align-items:center;justify-content:center;width:6mm;height:5mm;border:.25mm solid #bfe3ca;background:#e8f5ec;border-radius:1.2mm}'
@@ -4430,6 +4478,9 @@ function mbScreenCss(){
   + '#mbp .mb-sub2{color:#8a8172;font-size:11.5px}'
   + '#mbp .mb-note{border:1px solid var(--mbln);background:#fbf8f1;border-radius:10px;padding:11px 13px;font-size:12px;color:#6f6657;line-height:1.9;margin-top:12px}'
   + '#mbp .mb-note b{color:#4a4237}'
+  + '#mbp .mb-warn{border:1px solid #f2c3bc;background:#fdecea;color:#7d2b22;border-radius:10px;padding:11px 13px;font-size:12.5px;line-height:1.8;margin:0 0 12px}'
+  + '#mbp .mb-warn b{color:#a3352b}'
+  + '#mbp .mb-nb{font-size:9.5px!important;color:#a89e8b!important;font-weight:700}'
   + '#mbp .mb-legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:10px;font-size:12px;color:#5a5145;align-items:center}'
   + '#mbp .mb-lg{display:flex;align-items:center;gap:6px}'
   + '#mbp .mb-lbox{display:inline-flex;align-items:center;justify-content:center;width:22px;height:18px;border:1px solid #bfe3ca;background:#e8f5ec;border-radius:4px}'
