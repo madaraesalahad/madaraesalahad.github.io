@@ -174,6 +174,9 @@ table.t tbody tr:hover td{background:#fdfbf5}
 
 /* ---------- misc ---------- */
 .row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.adm-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.adm-tools .btn{flex:0 0 auto;max-width:100%;min-width:0}
+@media(max-width:600px){.adm-tools{display:grid;grid-template-columns:1fr;gap:10px}.adm-tools .btn{width:100%;justify-content:center}}
 .row.between{justify-content:space-between}
 .kv{display:grid;grid-template-columns:1fr;gap:8px}
 @media(min-width:620px){.kv{grid-template-columns:1fr 1fr}}
@@ -884,6 +887,10 @@ return 'retry';
 });
 }
 function qSave(fn, args){
+if(fn === 'weekly_set' && args && args.p_day && String(args.p_day).slice(0,10) > todayISO()){
+toast('مش ينفع تعلّم جمعات لسه جاية');
+return Promise.resolve('reject');
+}
 var e = { op:qOpId(), fn:fn, args:args, at:Date.now() };
 var l = qRead(); l.push(e); qWrite(l);
 return qSend(e).then(function(r){ if(r === 'retry'){ Q.tries++; qBadge(); } return r; });
@@ -2147,6 +2154,7 @@ modal('<h2>حضّر النهاردة</h2>' +
 var no = document.querySelector('#ft-no'), yes = document.querySelector('#ft-yes');
 if(no) no.onclick = function(){ closeModal(); };
 if(yes) yes.onclick = function(){
+if(day > todayISO()){ toast('مش ينفع تعلّم جمعات لسه جاية'); return; }
 yes.disabled = true;
 var i = 0, ok = 0, bad = 0, queued = 0;
 function step(){
@@ -2215,10 +2223,11 @@ wkYearOpts(ym) +
 (N ? grid : '<div class="card empty"><div class="i">📅</div>مفيش جمعات في الشهر ده</div>') +
 '<div id="wk-rep" style="margin-top:16px"></div>';
 function cellHTML(id, d, f, on){
+var fut = (d > todayISO());
 return '<td style="padding:4px 3px;text-align:center;border-top:1px solid var(--line2)">' +
-'<button class="pill' + (on ? ' p' : '') + '" data-f="' + f + '" data-id="' + id + '" data-d="' + d + '" ' +
+'<button class="pill' + (on ? ' p' : '') + '" data-f="' + f + '" data-id="' + id + '" data-d="' + d + '" ' + ((fut && !on) ? 'disabled aria-disabled="true" title="الجمعة دي لسه مجتش — مش ينفع تتعلّم" ' : '') +
 'style="display:flex;align-items:center;justify-content:center;margin:0 auto;box-sizing:border-box;min-width:26px;width:26px;height:26px;min-height:0;padding:0;border-radius:50%;font-size:13px;font-weight:900;line-height:1;' +
-(on ? 'background:#e8f5ec;border-color:#bfe3ca;color:#1f6b3b;' : 'background:#fff;color:#c9c1b2;') +
+(on ? 'background:#e8f5ec;border-color:#bfe3ca;color:#1f6b3b;' : (fut ? 'background:#f4f1ea;border-color:#e6dfd0;color:#d8d2c4;cursor:not-allowed;' : 'background:#fff;color:#c9c1b2;')) +
 '" aria-label="' + (f==='m'?'قداس':f==='t'?'تونية / إيشارب':'خدمة') + '">' + (on ? '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" style="display:block"><path d="M12 3.2v17.6M7.2 8.6h9.6" stroke="#111" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>' : '') + '</button></td>';
 }
 function rows(){
@@ -3034,7 +3043,7 @@ app.innerHTML =
 '<h2 style="margin:20px 0 8px">باسوردات الفصول</h2>' +
 '<div class="grid g2" id="pwb"></div>' +
 '<h2 style="margin:20px 0 8px">أدوات</h2>' +
-'<div class="row"><button class="btn" id="adm-backup">نسخة احتياطية (ملف)</button>' +
+'<div class="row adm-tools"><button class="btn" id="adm-backup">نسخة احتياطية (ملف)</button>' +
 '<button class="btn primary" id="adm-month">ملخص الشهر</button>' +
 '<button class="btn" id="adm-report">تقرير الشهر للطباعة</button></div>' +
 '<h2 style="margin:20px 0 8px">الأرشيف (٣٠ يوم)</h2>' +
