@@ -514,9 +514,10 @@ document.addEventListener('click', function(e){
 function two(n){ return (n < 10 ? '0' : '') + n; }
 var d = new Date();
 var iso = d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate());
+var inApp = !!window.AndroidHost;
 var promo = iso <= '2026-12-16';
-var bar = document.getElementById('apkbar'); if(bar) bar.style.display = promo ? '' : 'none';
-var dl = document.getElementById('dl-apk'); if(dl) dl.style.display = promo ? 'none' : '';
+var bar = document.getElementById('apkbar'); if(bar) bar.style.display = (promo && !inApp) ? '' : 'none';
+var dl = document.getElementById('dl-apk'); if(dl) dl.style.display = (!promo && !inApp) ? '' : 'none';
 })();
 </script>
 <a id="support" href="#" target="_blank" rel="noopener" style="left:14px !important;right:auto !important;bottom:14px" title="عندك مشكلة؟"><span aria-hidden="true">💬</span> عندك مشكلة؟</a>
