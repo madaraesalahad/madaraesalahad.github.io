@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- build 2026-12-11T16:05 apk-bar -->
+<!-- build 2026-12-11T18:15 app-links -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -494,6 +494,22 @@ button.btn,a.btn{min-height:40px}
   </div>
 </footer>
 <script>
+(function(){
+if(!window.AndroidHost) return;
+document.addEventListener('click', function(e){
+  var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+  if(!a) return;
+  var h = a.getAttribute('href') || '';
+  var abs = a.href || '';
+  if(!h || h.charAt(0) === '#' || /^javascript:/i.test(h)) return;
+  var out = /^(https?:)?\/\/(wa\.me|api\.whatsapp\.com|web\.whatsapp\.com)/i.test(abs) ||
+            /^(tel|mailto|whatsapp|intent):/i.test(h) ||
+            a.getAttribute('target') === '_blank';
+  if(!out) return;
+  e.preventDefault();
+  try{ location.href = abs || h; }catch(err){}
+}, true);
+})();
 (function(){
 function two(n){ return (n < 10 ? '0' : '') + n; }
 var d = new Date();
@@ -4118,7 +4134,7 @@ var docScript = '(function(){var UNITS=' + unitsJson + ';var RPT=' + pagSrc + ';
 'root.innerHTML=pages.map(function(inner,i){return \'<section class="rpg"><div class="rbody">\'+inner+\'</div>' +
 '<div class="rfoot"><span>تقرير آلي من موقع مدارس الأحد — كنيسة العذراء مريم ببرك الخيام</span>' +
 '<span>صفحة \'+(i+1)+\' من \'+pages.length+\'</span></div></section>\';}).join("");' +
-'window.addEventListener("load",function(){setTimeout(function(){try{window.print()}catch(e){}},450)});})();';
+'window.addEventListener("load",function(){setTimeout(function(){try{if(!window.AndroidHost)window.print()}catch(e){}},450)});})();';
 var css = ''
 + '@page{size:A4;margin:0}'
 + '*{box-sizing:border-box}'
@@ -4822,7 +4838,7 @@ function monthlyDocHtml(rep, meta){
     '<span>صفحة \'+(i+1)+\' من \'+pages.length+\'</span></div></section>\';}).join("");}' +
     'function ratio(){var ns=root.querySelectorAll(".mbbody"),r=1;' +
     'for(var i=0;i<ns.length;i++){ if(ns[i].clientHeight>0){ var q=ns[i].scrollHeight/ns[i].clientHeight; if(q>r) r=q; } } return r;}' +
-    'function done(){' + (meta.noAutoPrint ? '' : 'try{window.print()}catch(e){}') + '}' +
+    'function done(){' + (meta.noAutoPrint ? '' : 'try{if(!window.AndroidHost)window.print()}catch(e){}') + '}' +
     'function step(n){ paint(); setTimeout(function(){ var r=ratio();' +
     'if(r>1.004 && n<4){ F=F*Math.min(1.5,r+0.01); step(n+1); } else { done(); } }, 320); }' +
     'function ready(){' +
