@@ -1,0 +1,23 @@
+name: mk-apk
+on: [push]
+permissions:
+  contents: write
+jobs:
+  mk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: decode-and-verify
+        run: |
+          base64 -d apk15.b64 > madaraesalahad-1.5.apk
+          echo "b431a013667badd87ffcc58a5ffb28e9  madaraesalahad-1.5.apk" | md5sum -c -
+          ls -l madaraesalahad-1.5.apk
+      - name: commit-apk
+        run: |
+          git config user.name "apk-bot"
+          git config user.email "apk-bot@users.noreply.github.com"
+          git add madaraesalahad-1.5.apk
+          git rm -q apk15.b64
+          git rm -q .github/workflows/mk-apk.yml
+          git commit -m "Add android apk 1.5"
+          git push
