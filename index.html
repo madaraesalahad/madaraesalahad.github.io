@@ -968,7 +968,7 @@ return 'السيرفر رفض الطلب (' + err.status + ')';
 }
 /* ---- طابور الحفظ الآمن: كل حفظ بيتسجل على الجهاز الأول، وبعدين يترفع ---- */
 var K_QUEUE = 'ss.queue.v1';
-var Q = { timer:null, tries:0, busy:false };
+var Q = { timer:null, tries:0, busy:false, rej:0 };
 function qRead(){ try{ var v = JSON.parse(localStorage.getItem(K_QUEUE)||'[]'); return Array.isArray(v) ? v : []; }catch(e){ return []; } }
 function qWrite(l){ try{ localStorage.setItem(K_QUEUE, JSON.stringify(l||[])); }catch(e){} qBadge(); }
 function qOpId(){ return 'op-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,8); }
@@ -1010,6 +1010,11 @@ document.body.classList.remove('q-on');
 }
 }
 if(n > 0) qArm(); else qDisarm();
+}
+function qDoneToast(n){
+var rj = Q.rej || 0;
+if(!rj){ if(n > 0) toast('اترفع ' + ar(n) + ' حفظ'); return; }
+toast((n > 0 ? 'اترفع ' + ar(n) + ' حفظ، و' : '') + ar(rj) + ' حفظ ماحصلش (السيرفر رفضه) — جرّب تدخله تاني');
 }
 function qDisarm(){ if(Q.timer){ clearTimeout(Q.timer); Q.timer = null; } Q.tries = 0; }
 function qArm(){
@@ -1076,17 +1081,18 @@ var l = qRead();
 if(!l.length){ qBadge(); return Promise.resolve(0); }
 if(Q.busy) return Promise.resolve(0);
 Q.busy = true; qBadge();
-var done = 0, failed = 0;
+var done = 0, rej = 0, failed = 0;
+Q.rej = 0;
 return l.reduce(function(p, e){
-return p.then(function(){ return qSend(e).then(function(r){ if(r === 'ok' || r === 'reject') done++; else failed++; }); });
+return p.then(function(){ return qSend(e).then(function(r){ if(r === 'ok') done++; else if(r === 'reject') rej++; else failed++; }); });
 }, Promise.resolve()).then(function(){
-Q.busy = false;
+Q.busy = false; Q.rej = rej;
 if(failed) Q.tries++; else Q.tries = 0;
 qBadge();
 return done;
-}).catch(function(){ Q.busy = false; Q.tries++; qBadge(); return done; });
+}).catch(function(){ Q.busy = false; Q.rej = rej; Q.tries++; qBadge(); return done; });
 }
-window.addEventListener('online', function(){ Q.tries = 0; qFlush().then(function(n){ if(n > 0) toast('اترفع ' + ar(n) + ' حفظ كان مستني النت'); }); });
+window.addEventListener('online', function(){ Q.tries = 0; qFlush().then(qDoneToast); });
 document.addEventListener('visibilitychange', function(){ if(!document.hidden && qRead().length) qFlush(); });
 window.addEventListener('beforeunload', function(ev){
 if(!qRead().length) return;
@@ -1096,7 +1102,7 @@ return ev.returnValue;
 });
 (function(){
 var b = document.getElementById('qb-btn');
-if(b) b.onclick = function(){ Q.tries = 0; qFlush().then(function(n){ if(n > 0) toast('اترفع ' + ar(n)); }); };
+if(b) b.onclick = function(){ Q.tries = 0; qFlush().then(qDoneToast); };
 })();
 function servant(){
 try{ var v = JSON.parse(localStorage.getItem(K_SERVANT)||'null'); return v; }catch(e){ return null; }
