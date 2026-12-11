@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- build 2026-12-11T10:25 photos-meetings -->
+<!-- build 2026-12-11T14:20 apk-link -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -214,6 +214,9 @@ footer.site .flinks a{color:#eaf1fb;font-size:12.5px;font-weight:700;padding:7px
   background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18)}
 footer.site .flinks a:hover{background:rgba(255,255,255,.2)}
 footer.site .copy{color:#a9c0dd;margin-top:12px;font-size:11.5px}
+footer.site .dl{margin:10px 0 0;text-align:center}
+footer.site .dl a{color:#c9d9ef;font-size:12px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+footer.site .dl a:hover{color:#fff}
 footer.site .memo{margin:16px auto 0;max-width:340px;text-align:center;padding:12px 18px 13px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid rgba(230,195,106,.38)}
 footer.site .memo .mk{display:block;font-size:11.5px;font-weight:700;color:#e6c36a;letter-spacing:.2px}
 footer.site .memo .md{display:block;font-size:15px;font-weight:800;color:#fff;margin-top:5px;line-height:1.5}
@@ -477,8 +480,20 @@ button.btn,a.btn{min-height:40px}
     </div>
     <div class="memo" role="note"><span class="mk">✦ تأسيس الموقع ✦</span><span class="md">فجر السبت 5 ديسمبر 2026</span><span class="mc">26 هاتور 1743</span></div>
     <div class="copy">اتعملت بحب لخدمة الأطفال — 2026</div>
+    <div class="dl" id="dl-apk"><a href="/madaraesalahad-1.0.apk" download>حمّل تطبيق الأندرويد</a></div>
   </div>
 </footer>
+<script>
+(function(){
+function t(){
+  var el = document.getElementById('dl-apk'); if(!el) return;
+  var h = (location.hash || '').replace(/^#\/?/, '').split('?')[0];
+  el.style.display = (h === '' || h === 'home') ? '' : 'none';
+}
+window.addEventListener('hashchange', t);
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', t); else t();
+})();
+</script>
 <a id="support" href="#" target="_blank" rel="noopener" style="left:14px !important;right:auto !important;bottom:14px" title="عندك مشكلة؟"><span aria-hidden="true">💬</span> عندك مشكلة؟</a>
 <div class="modal" id="modal"><div class="box" id="modalbox"></div></div>
 <div id="qbar" role="status" aria-live="polite"><span class="qt"><span id="qb-t"></span><span class="qs" id="qb-s"></span></span><button class="qb" id="qb-btn" type="button">ارفع دلوقتي</button></div>
