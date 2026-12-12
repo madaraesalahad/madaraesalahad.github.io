@@ -1018,12 +1018,100 @@ function qSend(e){
 var a = {}, k;
 for(k in e.args){ if(Object.prototype.hasOwnProperty.call(e.args,k)) a[k] = e.args[k]; }
 a.p_op = e.op;
+var safe = revSafeName(e.fn), rk = safe ? revKeyOf(e.fn, a) : '';
+if(safe && rk && !REV_OFF[e.fn]){
+a.p_rev = (REV[rk] == null ? 0 : (Number(REV[rk]) || 0));
+return rpc(safe, a).then(function(res){
+var out = revTake(res, rk);
+qDel(e.op);
+return out;
+}).catch(function(err){
+if(revMissing(err)){ REV_OFF[e.fn] = true; return qSend(e); }
+if(err && err.status && err.status >= 400 && err.status < 500 && err.status !== 408 && err.status !== 429 && err.status !== 401 && err.status !== 403){ qDel(e.op); return 'reject'; }
+return 'retry';
+});
+}
 return rpc(e.fn, a).then(function(res){
 if(res === true || (res && res.ok)){ qDel(e.op); return 'ok'; }
 qDel(e.op); return 'reject';
 }).catch(function(err){
 if(err && err.status && err.status >= 400 && err.status < 500 && err.status !== 408 && err.status !== 429 && err.status !== 401 && err.status !== 403){ qDel(e.op); return 'reject'; }
 return 'retry';
+});
+}
+/* ---------- حماية من تعارض الحفظ ----------
+لو حد تاني عدّل نفس الخلية بعد ما فتحت الصفحة، الحفظ بيترفض برسالة واضحة
+بدل ما تعديله يضيع في هدوء. لو الدوال دي لسه مش على السيرفر، الصفحة
+بترجع تحفظ بالطريقة القديمة لوحدها من غير أي رسالة. */
+var K_REV = 'ss.rev.v1';
+var REV = (function(){ try{ return JSON.parse(localStorage.getItem(K_REV) || '{}') || {}; }catch(e){ return {}; } })();
+var REV_OFF = {};
+function revSave(){ try{ localStorage.setItem(K_REV, JSON.stringify(REV)); }catch(e){} }
+function revSafeName(fn){ return fn === 'weekly_set' ? 'weekly_set_safe' : (fn === 'followup_set' ? 'followup_set_safe' : (fn === 'sv_set' ? 'sv_set_safe' : '')); }
+function revKind(fn){ return fn === 'weekly_set' ? 'weekly' : (fn === 'followup_set' ? 'followup' : (fn === 'sv_set' ? 'servant' : '')); }
+function revKeyOf(fn, a){
+var kind = revKind(fn); if(!kind || !a) return '';
+var id = (fn === 'sv_set') ? a.p_sid : a.p_id;
+var day = (fn === 'followup_set') ? a.p_week : a.p_day;
+if(id === undefined || id === null || !day) return '';
+return kind + ':' + String(id) + ':' + String(day).slice(0, 10);
+}
+function revMissing(err){
+if(!err || err.status !== 404) return false;
+return /PGRST202|schema cache|Could not find the function/i.test(String(err.detail || '') + ' ' + String(err.message || ''));
+}
+function revTake(res, key){
+if(res && res.ok === true){ REV[key] = Number(res.rev) || 0; revSave(); return 'ok'; }
+if(res && res.conflict === true){ REV[key] = Number(res.rev) || 0; revSave(); return 'conflict'; }
+return 'reject';
+}
+function revSync(kind, ids, from, to){
+if(!ids || !ids.length || !kind) return Promise.resolve(0);
+return rpc('ss_rev_list', { p_kind:kind, p_ids:ids, p_from:from, p_to:to }).then(function(rows){
+(rows || []).forEach(function(r){
+if(!r || !r.ref) return;
+var day = String(r.day || '').slice(0, 10);
+if(day) REV[kind + ':' + String(r.ref) + ':' + day] = Number(r.rev) || 0;
+});
+revSave();
+return (rows || []).length;
+}).catch(function(){ return 0; });
+}
+function revYear(){
+var ym = MEM.weekMonth || todayISO().slice(0, 7);
+return { from: ym.slice(0, 4) + '-01-01', to: ym.slice(0, 4) + '-12-31' };
+}
+function revSyncClass(d){
+var yr = revYear(), ids = [];
+((d && d.students) || []).forEach(function(x){ if(x && x.id !== undefined && x.id !== null) ids.push(String(x.id)); });
+revSync('weekly', ids, yr.from, yr.to);
+revSync('followup', ids, yr.from, yr.to);
+}
+function conflictReload(which){
+toast('حد تاني عدّل نفس الحاجة — حدّث الصفحة');
+if(which === 'sv'){
+var ap = document.querySelector('#pane');
+if(ap) paintAmanah(ap);
+return;
+}
+cvClear();
+MEM.folLoaded = null;
+loadClass();
+}
+function svSet(args){
+var rk = revKeyOf('sv_set', args);
+if(!rk || REV_OFF.sv_set) return rpc('sv_set', args);
+var a = {}, k;
+for(k in args){ if(Object.prototype.hasOwnProperty.call(args, k)) a[k] = args[k]; }
+a.p_rev = (REV[rk] == null ? 0 : (Number(REV[rk]) || 0));
+return rpc('sv_set_safe', a).then(function(res){
+var out = revTake(res, rk);
+if(out === 'ok') return true;
+if(out === 'conflict') return 'conflict';
+return res;
+}).catch(function(err){
+if(revMissing(err)){ REV_OFF.sv_set = true; delete a.p_rev; return rpc('sv_set', args); }
+throw err;
 });
 }
 /* كاش بيانات الفصل: نفس النداء بيتكرر (كارت الرئيسية + فتح الفصل) */
@@ -1755,6 +1843,7 @@ $('#pane').innerHTML = '<div class="card empty"><div class="i">⏳</div>بيحم
 cvClass(secArg({ p_code:s.code, p_class:MEM.cls, p_pass:MEM.entry, p_section:MEM.section })).then(function(d){
 if(!d){ toast('مش قادر أفتح الفصل — جرّب تدخل تاني'); MEM.entry = null; renderClass(MEM.cls); return; }
 MEM.data = d;
+revSyncClass(d);
 if(s && s.code && !s.class_code){
 rpc('servant_set_class', { p_code:s.code, p_class:MEM.cls }).then(function(r){
 if(r && r.ok){ s.class_code = MEM.cls; setServant(s); }
@@ -2159,6 +2248,7 @@ if(day > todayISO() && kind && !cur.kind){ toast('مش ينفع تعلّم جم�
 qSave('followup_set', { p_code:servant().code, p_class:MEM.cls, p_entry:MEM.entry, p_id:sid, p_week:day, p_kind:kind, p_note:note })
 .then(function(r){
 if(r === 'reject'){ toast('ماحصلش الحفظ'); return; }
+if(r === 'conflict'){ closeModal(); conflictReload(); return; }
 if(r === 'retry') toast('اتحفظ على جهازك — هيترفع لما النت يرجع'); else toast('اتحفظ');
 closeModal(); MEM.folLoaded = null; paintFollow(document.querySelector('#pane'));
 });
@@ -2401,6 +2491,7 @@ if(d > todayISO() && !cur){ toast('مش ينفع تعلّم جمعات لسه ج
 qSave('weekly_set', { p_code:servant().code, p_class:MEM.cls, p_entry:MEM.entry, p_id:id, p_day:d, p_field:f, p_val:!cur })
 .then(function(r){
 if(r === 'reject'){ toast('ماحصلش الحفظ — جرّب تاني'); return; }
+if(r === 'conflict'){ conflictReload(); return; }
 if(r === 'retry') toast('اتحفظ على جهازك — هيترفع لما النت يرجع'); else toast('اتحفظ');
 MEM.data.weekly = (MEM.data.weekly || []).filter(function(w){ return !(w.sid === id && String(w.day).slice(0,10) === d); });
 MEM.data.weekly.push({ sid:id, day:d, m: f === 'm' ? !cur : !!old.m, t: f === 't' ? !cur : !!old.t, s: f === 's' ? !cur : !!old.s });
@@ -2735,6 +2826,10 @@ MEM.amMonth = ym;
 p.innerHTML = '<div class="card empty"><div class="i">⏳</div>بيحمّل…</div>';
 rpc('sv_month', { p_code:servant().code, p_pass:MEM.amPass, p_ym:ym }).then(function(d){
 if(!d || !d.ok){ MEM.amPass = null; amGate(p); return; }
+var svIds = [];
+(d.servants || []).forEach(function(x){ if(x && x.id !== undefined && x.id !== null) svIds.push(String(x.id)); });
+var svYr = revYear();
+revSync('servant', svIds, svYr.from, svYr.to);
 meetLoad(ym, servant().code, MEM.amPass, function(){ drawAmanah(p, ym, d); });
 }).catch(function(err){ p.innerHTML = '<div class="card empty">' + esc(errMsg(err)) + '</div>'; });
 }
@@ -2836,7 +2931,8 @@ btns[i].onclick = function(){
 var btn = this;
 var sid = btn.getAttribute('data-sid'), f = btn.getAttribute('data-f'), dd = btn.getAttribute('data-d');
 var cur = !!(((map[sid] || {})[dd] || {})[f]);
-rpc('sv_set', { p_code:servant().code, p_pass:MEM.amPass, p_sid:sid, p_day:dd, p_field:f, p_val:!cur }).then(function(ok){
+svSet({ p_code:servant().code, p_pass:MEM.amPass, p_sid:sid, p_day:dd, p_field:f, p_val:!cur }).then(function(ok){
+if(ok === 'conflict'){ conflictReload('sv'); return; }
 if(ok !== true){ toast(srvErr(ok, 'ماحصلش الحفظ — جرّب تاني')); return; }
 map[sid] = map[sid] || {};
 map[sid][dd] = map[sid][dd] || { sid:sid, day:dd };
@@ -5701,7 +5797,7 @@ button:not(:disabled):active,.btn:not(:disabled):active,.tabs button:active,.nav
    "البيانات بتتعرض قبل الحفظ، ومش بيتحفظ حاجة غير لما توافق.",
    "الاستيراد بيحصل في القسم اللي انت فاتحه — لو الملف لقسم تاني، غيّر القسم من فوق الأول."
   ],
-  "answer": "استيراد المخدومين من إكسل:\n1. من تاب «استيراد وتصدير» دوس «اختار ملف من جهازك» وارفع ملف .xlsx أو .csv.\n2. البيانات بتتعرض قبل الحفظ، ومش بيتحفظ حاجة غير لما توافق.\n3. لو الملف فيه عمود «القسم» (أولاد / بنات) الصفوف بتروح قسمها زي ما هو مكتوب في الملف، والصفوف اللي من غير قسم بتروح القسم اللي انت فاتحه — فاختار القسم من «تغيير القسم» الأول.\nمحتاج عمود اسم على الأقل، وفي «نزّل قالب استيراد» ملف جاهز بأسماء الأعمدة الصح."
+  "answer": "استيراد المخدومين من إكسل:\n1. من تاب «استيراد وتصدير» دوس «اختار ملف من جهازك» وارفع ملف .xlsx أو .csv.\n2. البيانات بتتعرض قبل الحفظ، ومش بيتحفظ حاجة غير لما توافق.\n3. أول خطوة تختار القسم من خانة «القسم» اللي في تاب «استيراد وتصدير». الصفوف اللي في الملف وعمود «القسم» بتاعها فيه أولاد أو بنات بتروح قسمها زي ما هو مكتوب، والصفوف اللي من غير قسم بتروح القسم اللي اخترته. لو مختارتش قسم، الموقع مش هيقبل ترفع الملف، والصفوف اللي من غير قسم مش بتتحفظ.\nمحتاج عمود اسم على الأقل، وفي «نزّل قالب استيراد» ملف جاهز بأسماء الأعمدة الصح."
  },
  {
   "id": "kb-19",
@@ -5789,7 +5885,7 @@ button:not(:disabled):active,.btn:not(:disabled):active,.tabs button:active,.nav
    "فوق فيه «+ ضيف خادم»، و«تصدير الشهر (CSV)»، و«استيراد خدام (إكسل)».",
    "تحت الشبكة «تقرير» بنسبة القداس والخدمة والتحضير لكل خادم."
   ],
-  "answer": "صفحة «أمناء الخدمة» شبكة شهرية للخدام: لكل جمعة في الشهر 3 خانات — «قداس»، «خدمة»، «تحضير».\n1. بتعلّم الخانة وهتتحفظ لوحدها.\n2. فوق فيه «+ ضيف خادم»، و«تصدير الشهر (CSV)»، و«استيراد خدام (إكسل)».\n3. تحت الشبكة «تقرير» بنسبة القداس والخدمة والتحضير لكل خادم.\nالصفحة بتتفتح بنفس باسورد الأدمن."
+  "answer": "صفحة «أمناء الخدمة» شبكة شهرية للخدام: لكل جمعة في الشهر 3 خانات — «قداس»، «خدمة»، «تحضير».\n1. بتعلّم الخانة وهتتحفظ لوحدها.\n2. فوق فيه «+ ضيف خادم»، و«تصدير الشهر (CSV)»، و«استيراد خدام (إكسل)».\n3. تحت الشبكة «تقرير» بنسبة القداس والخدمة والتحضير لكل خادم.\nالصفحة بتتفتح بباسورد الجوكر (نفس الباسورد اللي بيفتح صفحة الأدمن وكل الفصول)."
  },
  {
   "id": "kb-24",
@@ -5840,7 +5936,7 @@ button:not(:disabled):active,.btn:not(:disabled):active,.tabs button:active,.nav
    "من الشريط اللي فوق دوس «الأدمن».",
    "اكتب باسورد الأدمن ودوس «دخول»."
   ],
-  "answer": "صفحة الأدمن بتتفتح بباسورد الأدمن، وهو مع أمين الخدمة، ولازم تكون داخل الأول.\n1. من الشريط اللي فوق دوس «الأدمن».\n2. اكتب باسورد الأدمن ودوس «دخول».\nمنها بتتابع الخدام، وباسوردات الفصول، والأرشيف، وسجل النشاط، والنسخة الاحتياطية، وتقرير الشهر."
+  "answer": "صفحة الأدمن بتتفتح بباسورد الأدمن (أو بباسورد الجوكر، وهو مع أمين الخدمة)، ولازم تكون داخل الأول.\n1. من الشريط اللي فوق دوس «الأدمن».\n2. اكتب باسورد الأدمن ودوس «دخول».\nمنها بتتابع الخدام، وباسوردات الفصول، والأرشيف، وسجل النشاط، والنسخة الاحتياطية، وتقرير الشهر."
  },
  {
   "id": "kb-27",
@@ -6171,8 +6267,34 @@ button:not(:disabled):active,.btn:not(:disabled):active,.tabs button:active,.nav
   ],
   "steps": [],
   "answer": "التقارير في الموقع في أربع أماكن:\n1. «ملخص الشهر» — من صفحة الأدمن، «أدوات» → «ملخص الشهر». فيه تفصيل كل فصل وقسم بالأسماء والنسب، وجواه زرار «طباعة التقرير» بيطبع نفس الشهر.\n2. «تقرير الشهر للطباعة» — برضه في «أدوات»، بتختار من تاريخ لحد تاريخ وتطبع أو تحفظ PDF.\n3. تقرير الفصل — افتح فصلك، تاب «المتابعة الأسبوعية»: تحت الشبكة جدول الشهر بالقداس والتونية والخدمة لكل مخدوم.\n4. تصدير إكسل/CSV — من تاب «استيراد وتصدير» جوه الفصل."
+ },
+ {
+  "id": "kb-47",
+  "title": "النسب بتتحسب إزاي",
+  "keywords": [
+   "نسبه",
+   "النسب",
+   "المئويه",
+   "نسبه مئويه",
+   "النسب المئويه",
+   "حساب النسب",
+   "ازاي بتتحسب النسب",
+   "نسبه الحضور",
+   "نسبه القداس",
+   "نسبه الخدمه",
+   "نسبه التونيه",
+   "نسب المخدومين",
+   "النسب قليله",
+   "النسب غلط",
+   "نسبه قليله",
+   "percentage",
+   "percent"
+  ],
+  "steps": [],
+  "answer": "النسب بتتحسب لوحدها من «المتابعة الأسبوعية»، وبنفس الطريقة في كل صفحات الموقع:\n1. كل بند لوحده: القداس = عدد الجمعات اللي اتعلّم فيها «قداس»، والتونية / الإيشارب كذلك، والخدمة كذلك.\n2. النسبة = عدد الجمعات اللي اتعلّم فيها البند ÷ عدد الجمعات المسجّلة في الشهر × 100.\n3. «الجمعات المسجّلة» هي الجمعات اللي فيها تسجيل فعلًا، مش كل جمعات الشهر. الجمعة اللي لسه مجتش أو مفيهاش تسجيل مش بتتحسب صفر.\n4. الجمعات اللي مش في تقويم الموقع (زي جمعات الأعياد) مش داخلة في الحساب.\n5. البنود مستقلة: لو اتعلّم «خدمة» بس في جمعة، يبقى الجمعة دي محسوبة في الخدمة بس، والقداس والتونية بتوعها مش محسوبين له.\nالنسب بتظهر في تقرير الفصل، وملخص الشهر، والتقرير المطبوع، ولوحة الشرف، وصفحة أمناء الخدمة. لو النسبة باينة قليلة، اتأكد الأول إن جمعات الشهر اتعلّمت."
  }
-]</script>
+]
+</script>
 <script>
 (function(){
 var WA = '201206720833';
