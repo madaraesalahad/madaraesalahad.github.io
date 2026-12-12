@@ -2269,13 +2269,18 @@ m[f.sid][String(f.day).slice(0,10)] = f;
 });
 return m;
 }
+var FOL_SKIP = 0;
 function folLoad(ym, cb){
+MEM.folErr = 0;
 var y2 = +ym.slice(0,4), m2 = +ym.slice(5,7), lastD = new Date(y2, m2, 0).getDate();
 rpc('followup_month', { p_code:servant().code, p_class:MEM.cls, p_entry:MEM.entry, p_from:(ym + '-01'), p_to:(ym + '-' + p2(lastD)) })
 .then(function(res){ MEM.fol = res || []; MEM.folLoaded = ym; MEM.folErr = 0; if(cb) cb(); })
 .catch(function(){ MEM.fol = []; MEM.folLoaded = ym; MEM.folErr = 1;
 if(!window.FOL_WARNED){ window.FOL_WARNED = 1; toast('مش قادر أجيب متابعة الشهر — جرّب تاني'); }
-if(cb) cb(); });
+if(cb) cb();
+/* نعيد رسم التاب عشان التحذير الثابت يظهر فوق الجدول، من غير ما نعيد النداء */
+if(!document.querySelector('#fol-err')){ FOL_SKIP = 1; var fp2 = document.querySelector('#pane'); if(fp2) paintFollow(fp2); }
+});
 }
 function folPanel(sid, day, name){
 var cur = (folMap()[sid] || {})[day] || {};
@@ -2338,6 +2343,7 @@ var grid =
 days.map(function(d){ return '<th style="' + hdS + '">' + '<span dir="ltr">' + d.slice(8,10) + '/' + d.slice(5,7) + '</span>' + '</th>'; }).join('') +
 '</tr></thead><tbody id="folb"></tbody></table></div>';
 p.innerHTML =
+(MEM.folErr ? '<div class="banner wine" id="fol-err"><span>⚠️</span><div><b>مش قادر أجيب متابعة الشهر من السيرفر.</b> الجدول والتقرير اللي تحت ناقصين — متعتمدهمش. جرّب تحديث الصفحة أو شوف النت.</div></div>' : '') +
 '<div class="banner blue"><span>☎️</span><div>علّم الافتقاد لكل جمعة: تليفوني أو منزلي، وملاحظة لو محتاج.</div></div>' +
 '<div class="row" style="margin-bottom:10px;align-items:center;gap:8px">' +
 '<label class="muted">الشهر</label>' +
@@ -2417,7 +2423,7 @@ box.innerHTML =
 }
 function render(){ rows(); report(); }
 render();
-folLoad(ym, render);
+if(FOL_SKIP){ FOL_SKIP = 0; } else folLoad(ym, render);
 var ms = document.querySelector('#fol-m'), ys = document.querySelector('#fol-y');
 function setYM(){ var m3 = ms ? ms.value : ym.slice(5,7), y3 = ys ? ys.value : ym.slice(0,4); MEM.folMonth = y3 + '-' + m3; MEM.folLoaded = null; paintFollow(p); }
 if(ms) ms.onchange = setYM;
