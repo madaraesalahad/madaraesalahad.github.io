@@ -3801,7 +3801,7 @@ var id = b.getAttribute('data-b'), block = b.getAttribute('data-v') === '1';
 function goBlock(){
 rpc('admin_block', { p_admin:adminPass(), p_id:id, p_blocked:block }).then(function(ok){
 if(ok === true){ toast(block?'اتحظر':'اتفك الحظر'); renderAdmin(); } else toast(srvErr(ok, 'ماحصلش الحظر — جرّب تاني'));
-});
+}).catch(function(err){ toast(errMsg(err)); });
 }
 if(block){ askConfirm('حظر خادم', 'تحظر الخادم؟ مش هيقدر يدخل الموقع.', 'احظره', goBlock); return; }
 goBlock();
