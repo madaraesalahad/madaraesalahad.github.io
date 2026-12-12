@@ -6944,8 +6944,8 @@ info = /^"?[0-9]+(\.[0-9]+)*"?$/.test(t) ? { versionName: t.replace(/"/g, '') } 
 if(!info || !info.versionName) return;
 var vn = String(info.versionName).replace(/[^0-9.]/g, '');
 if(!vn) return;
-var vnAr = vn.replace(/[0-9]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'.charAt(+d); });
-el.innerHTML = '<span class="av-b"><span class="av-dot" aria-hidden="true"></span>نسخة الأندرويد ' + vnAr + '</span>' +
+/* أرقام إنجليزي زي باقي الموقع (1.8) */
+el.innerHTML = '<span class="av-b"><span class="av-dot" aria-hidden="true"></span>نسخة الأندرويد ' + vn + '</span>' +
 '<span class="av-n">لو فيه تحديث جديد بيبان فوق، حدّثه في أقرب وقت.</span>';
 el.hidden = false;
 })();
