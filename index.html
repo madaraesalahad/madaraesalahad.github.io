@@ -3264,16 +3264,21 @@ rd.readAsArrayBuffer(f);
 e.target.value = '';
 };
 }
-function effPoints(st, hs){
-var h = (hs && hs[st.id]) || { m:0, t:0, s:0, n:0 };
-/* الصفر اللي الخادم بيحطه بنفسه بيتخزن «0.0» عشان يتفرّق عن الصفر الجاي من ملف قديم.
-   أي رقم متسجل — حتى الصفر — بيكسب على الحساب الأوتوماتيك. */
+/* النقاط = أوتوماتيك (متوسط نسب القداس والتونية والخدمة) + اليدوي اللي الخادم كتبه.
+   اليدوي إضافة مش بديل: طفل عنده نسبة كاملة + نقطة يدوية يبقى فوق اللي معندوش نقط يدوية.
+   الصفر اليدوي بيتخزن «0.0» عشان يتفرّق عن «مفيش نقاط متسجلة» — والاتنين بيضيفوا صفر. */
+function autoPoints(st, hs){
+var h = (hs && hs[st && st.id]) || { m:0, t:0, s:0, n:0 };
+return Math.round(((h.m || 0) + (h.t || 0) + (h.s || 0)) / 3);
+}
+function manualPoints(st){
 var raw = (st && st.points);
 var txt = (raw === null || raw === undefined) ? '' : String(raw).trim();
 if(txt === '0.0') return 0;
-if(txt !== '' && isFinite(Number(txt)) && Number(txt) > 0) return Number(txt);
-return Math.round(((h.m || 0) + (h.t || 0) + (h.s || 0)) / 3);
+if(txt !== '' && isFinite(Number(txt))) return Number(txt);
+return 0;
 }
+function effPoints(st, hs){ return autoPoints(st, hs) + manualPoints(st); }
 function friWord(n){ n = +n || 0; if(n === 1) return 'جمعة واحدة'; if(n === 2) return 'جمعتين'; if(n >= 3 && n <= 10) return ar(n) + ' جمعات'; return ar(n) + ' جمعة'; }
 function kidWord(n){ n = +n || 0; if(n === 0) return 'مفيش مخدومين'; if(n === 1) return 'مخدوم واحد'; if(n === 2) return 'مخدومين'; if(n >= 3 && n <= 10) return ar(n) + ' مخدومين'; return ar(n) + ' مخدوم'; }
 function recordedFridays(days, mm, list){
