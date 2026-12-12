@@ -1330,8 +1330,9 @@ CFG.classes.map(function(c){ return '<option value="'+c.code+'">'+esc(c.name)+'<
 '<div class="row" style="margin-top:14px"><button class="btn primary" id="g-save">حفظ ودخول</button>' +
 '<button class="btn ghost" onclick="setAuthTok(null);closeModal();render()">إلغاء</button></div>');
 $('#g-save').onclick = function(){
-var nm=$('#g-name').value.trim(), ph=$('#g-phone').value.replace(/[^0-9]/g,''), cl=$('#g-class').value;
-if(nm.length<3 || ph.length<8 || !cl){ toast('كمّل البيانات'); return; }
+var nm=$('#g-name').value.trim(), ph=normPhone($('#g-phone').value), cl=$('#g-class').value;
+if(nm.length<3 || !cl){ toast('كمّل البيانات'); return; }
+if(!ph || !phoneOk(ph)){ toast('رقم الموبايل لازم 11 رقم ويبدأ بـ 01'); return; }
 var b=$('#g-save'); b.disabled=true; b.textContent='بيحفظ…';
 rpcAuth('servant_google', { p_name:nm, p_phone:ph, p_class:cl }).then(function(res){
 b.disabled=false; b.textContent='حفظ ودخول';
@@ -1577,7 +1578,12 @@ return any ? out : null;
 if(classInfo(s.class_code).split){
 Promise.all(SECTIONS.map(function(sec){
 return cvClass({ p_code:s.code, p_class:s.class_code, p_pass:p, p_section:sec.code }).catch(function(){ return null; });
-})).then(function(parts){ var d = mergeCV(parts); if(d) show(d, ''); else show(null, 'err'); })
+})).then(function(parts){
+/* لو قسم منهم ما وصلش، ما ينفعش نعرض أرقام قسم واحد كإنها أرقام الفصل كله */
+var missing = (parts || []).some(function(x){ return !x; });
+if(missing){ show(null, 'err'); return; }
+var d = mergeCV(parts); if(d) show(d, ''); else show(null, 'err');
+})
 .catch(function(){ show(null, 'err'); });
 }else{
 cvClass({ p_code:s.code, p_class:s.class_code, p_pass:p }).then(function(d){
@@ -1715,7 +1721,7 @@ var del = $('#r-photo-del'); if(del) del.onclick = function(){ regPhoto=''; inp.
 })();
 $('#f-reg').onsubmit = function(e){
 e.preventDefault();
-var name = $('#r-name').value.trim(), phone = $('#r-phone').value.replace(/[^0-9]/g,''), cls = $('#r-class').value;
+var name = $('#r-name').value.trim(), phone = normPhone($('#r-phone').value), cls = $('#r-class').value;
 if(!/^01[0-9]{9}$/.test(phone)){ $('#f-phone').classList.add('err'); toast('رقم الموبايل لازم 11 رقم ويبدأ بـ 01'); return; }
 var bad = false;
 if(name.length < 3){ $('#f-name').classList.add('err'); bad = true; } else $('#f-name').classList.remove('err');
@@ -1847,7 +1853,16 @@ var u1 = editUnlockGet();
 if(u1 && u1.cls === code) MEM.edit = u1.t;
 renderClass(code);
 } else { setSharePass(code, ''); renderClass(code); }
-}).catch(function(){ MEM.opening = null; renderClass(code); });
+}).catch(function(){
+/* لو الشبكة قطعت: ما نعملش إعادة محاولة تلقائية — كل فشل كان بيرجّع يعيد النداء
+   على طول ويفضل يلف. بنوقف وندّي زرار «جرّب تاني». */
+MEM.opening = null;
+app.innerHTML = '<h1>' + ci.icon + ' ' + esc(ci.name) + '</h1>' +
+'<div class="card empty"><div class="i">⚠️</div><div style="margin-top:8px">مش قادر أفتح الفصل دلوقتي — اتأكد من النت وجرّب تاني.</div>' +
+'<button class="btn primary" id="cl-try" style="margin-top:12px">جرّب تاني</button></div>';
+var tb = $('#cl-try');
+if(tb) tb.onclick = function(){ tb.disabled = true; tb.textContent = 'بيحاول…'; renderClass(code); };
+});
 return;
 }
 if(MEM.cls !== code || !MEM.entry){
