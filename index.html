@@ -1096,11 +1096,15 @@ return 'reject';
 }
 function revSync(kinds, ids, from, to){
 if(!kinds || !kinds.length || !ids || !ids.length) return Promise.resolve(0);
-var sv = servant() || {}, args = { p_kinds:kinds, p_ids:ids, p_from:from, p_to:to };
-if(sv.code) args.p_code = sv.code;
-/* جلسة الفصل: باسورد الفصل بيفتح المزامنة كمان، مش الكود بس */
-if(MEM.cls) args.p_class = MEM.cls;
-if(MEM.entry) args.p_pass = MEM.entry;
+var sv = servant() || {};
+/* بنبعت السبعة بارامترات كل مرة (بالقيمة أو null) عشان النداء يطابق
+   توقيع واحد بس على السيرفر. خمسة أو ستة بيرجعوا 404 وبنخسر المزامنة في صمت. */
+var args = {
+p_code: sv.code || null,
+p_class: MEM.cls || null,
+p_pass: MEM.entry || null,
+p_kinds: kinds, p_ids: ids, p_from: from, p_to: to
+};
 if(!args.p_code && !(args.p_class && args.p_pass)) return Promise.resolve(0);
 return rpc('ss_rev_list', args).then(function(rows){
 (rows || []).forEach(function(r){
