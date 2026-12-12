@@ -1019,7 +1019,11 @@ function qDisarm(){ if(Q.timer){ clearTimeout(Q.timer); Q.timer = null; } Q.trie
 function qArm(){
 if(Q.timer || Q.busy || !qRead().length) return;
 var wait = Math.min(60000, 8000 * Math.pow(2, Math.min(Q.tries, 3)));
-Q.timer = setTimeout(function(){ Q.timer = null; qFlush(); }, wait);
+Q.timer = setTimeout(function(){
+Q.timer = null;
+/* لو الرفع التلقائي رفض حاجة، لازم نقول — قبل كده كانت بتختفي من الطابور في صمت */
+qFlush().then(function(done){ if(Q.rej) qDoneToast(done); });
+}, wait);
 }
 function qSend(e){
 var a = {}, k;
@@ -1052,9 +1056,14 @@ return 'retry';
 }
 return rpc(e.fn, a).then(function(res){
 if(res === true || (res && res.ok)){ qDel(e.op); return 'ok'; }
+/* السيرفر رفض الحفظ: بنسجّل السبب ونرجّع reject، واللي بينادي بيعرضه.
+   قبل كده كان الرفض بيتمسح من الطابور وبيتعرض كإنه «اتحفظ». */
+Q.rejMsg = (res && (res.error || res.message)) ? String(res.error || res.message) : '';
 qDel(e.op); return 'reject';
 }).catch(function(err){
-if(err && err.status && err.status >= 400 && err.status < 500 && err.status !== 408 && err.status !== 429 && err.status !== 401 && err.status !== 403){ qDel(e.op); return 'reject'; }
+if(err && err.status && err.status >= 400 && err.status < 500 && err.status !== 408 && err.status !== 429 && err.status !== 401 && err.status !== 403){
+Q.rejMsg = errMsg(err); qDel(e.op); return 'reject';
+}
 return 'retry';
 });
 }
@@ -1093,6 +1102,8 @@ return (REV[key] == null ? 0 : (Number(REV[key]) || 0));
 function revTake(res, key){
 if(res && res.ok === true){ REV[key] = Number(res.rev) || 0; revSave(); return 'ok'; }
 if(res && res.conflict === true){ REV[key] = Number(res.rev) || 0; revSave(); return 'conflict'; }
+/* رفض من السيرفر: نسجّل السبب عشان يظهر للمستخدم بدل رسالة عامة */
+Q.rejMsg = (res && (res.error || res.message)) ? String(res.error || res.message) : '';
 return 'reject';
 }
 function revSync(kinds, ids, from, to){
@@ -1209,11 +1220,11 @@ throw e;
 function qSave(fn, args){
 if(fn === 'weekly_set' && args && args.p_day && String(args.p_day).slice(0,10) > todayISO()){
 toast('مش ينفع تعلّم جمعات لسه جاية');
-return Promise.resolve('reject');
+return Promise.resolve('future');
 }
 if(fn === 'followup_set' && args && args.p_week && args.p_kind && String(args.p_week).slice(0,10) > todayISO()){
 toast('مش ينفع تعلّم جمعات لسه جاية');
-return Promise.resolve('reject');
+return Promise.resolve('future');
 }
 var e = { op:qOpId(), fn:fn, args:args, at:Date.now() };
 cvClear();
@@ -2256,7 +2267,10 @@ qSave('student_save', secArg({ p_code:servant().code, p_class:MEM.cls, p_edit:''
 btn.disabled = false; btn.textContent = 'حفظ';
 if(r === 'conflict'){ closeModal(); conflictReload(); return; }
 if(r === 'reject'){ var msg='ماحصلش الحفظ'; toast(msg); var nmEl=document.querySelector('#s-msg'); if(nmEl) nmEl.textContent=msg; return; }
-if(r === 'retry') toast('اتحفظ على جهازك — هيترفع لما النت يرجع'); else toast('اتحفظ');
+if(r === 'retry') toast('اتحفظ على جهازك — هيترفع لما النت يرجع');
+else if(r === 'reject') toast(Q.rejMsg || 'ماحصلش الحفظ — جرّب تاني');
+else if(r === 'future'){ /* الرسالة اتقالت خلاص */ }
+else toast('اتحفظ');
 closeModal(); MEM.data = null; loadClass();
 });
 };
@@ -2326,7 +2340,10 @@ qSave('followup_set', { p_code:servant().code, p_class:MEM.cls, p_entry:MEM.entr
 .then(function(r){
 if(r === 'reject'){ toast('ماحصلش الحفظ'); return; }
 if(r === 'conflict'){ closeModal(); conflictReload(); return; }
-if(r === 'retry') toast('اتحفظ على جهازك — هيترفع لما النت يرجع'); else toast('اتحفظ');
+if(r === 'retry') toast('اتحفظ على جهازك — هيترفع لما النت يرجع');
+else if(r === 'reject') toast(Q.rejMsg || 'ماحصلش الحفظ — جرّب تاني');
+else if(r === 'future'){ /* الرسالة اتقالت خلاص */ }
+else toast('اتحفظ');
 closeModal(); MEM.folLoaded = null; paintFollow(document.querySelector('#pane'));
 });
 };
@@ -2570,7 +2587,10 @@ qSave('weekly_set', { p_code:servant().code, p_class:MEM.cls, p_entry:MEM.entry,
 .then(function(r){
 if(r === 'reject'){ toast('ماحصلش الحفظ — جرّب تاني'); return; }
 if(r === 'conflict'){ conflictReload(); return; }
-if(r === 'retry') toast('اتحفظ على جهازك — هيترفع لما النت يرجع'); else toast('اتحفظ');
+if(r === 'retry') toast('اتحفظ على جهازك — هيترفع لما النت يرجع');
+else if(r === 'reject') toast(Q.rejMsg || 'ماحصلش الحفظ — جرّب تاني');
+else if(r === 'future'){ /* الرسالة اتقالت خلاص */ }
+else toast('اتحفظ');
 MEM.data.weekly = (MEM.data.weekly || []).filter(function(w){ return !(w.sid === id && String(w.day).slice(0,10) === d); });
 MEM.data.weekly.push({ sid:id, day:d, m: f === 'm' ? !cur : !!old.m, t: f === 't' ? !cur : !!old.t, s: f === 's' ? !cur : !!old.s });
 renderClassSub(); rows(); report();
@@ -3257,7 +3277,10 @@ qSave('student_save', secArg({ p_code:servant().code, p_class:MEM.cls, p_edit:''
 btn.disabled = false; btn.textContent = 'حفظ';
 if(r === 'conflict'){ closeModal(); conflictReload(); return; }
 if(r === 'reject'){ toast('ماحصلش الحفظ'); return; }
-if(r === 'retry') toast('اتحفظ على جهازك — هيترفع لما النت يرجع'); else toast('اتحفظ');
+if(r === 'retry') toast('اتحفظ على جهازك — هيترفع لما النت يرجع');
+else if(r === 'reject') toast(Q.rejMsg || 'ماحصلش الحفظ — جرّب تاني');
+else if(r === 'future'){ /* الرسالة اتقالت خلاص */ }
+else toast('اتحفظ');
 closeModal(); MEM.data = null; loadClass();
 });
 };
@@ -4017,7 +4040,10 @@ download('نسخة-مدارس-الأحد-' + todayISO() + '.json', JSON.stringif
 done();
 if(!adm) toast(read ? ('النسخة اتنزّلت — ' + ar(read) + ' فصل، بس من غير الخدام والسجل (التصريح انتهى — ادخل الأدمن تاني)') : 'اتنزّلت، بس مقدرتش أقرا الفصول — جرّب تاني');
 else {
-var tot = (rows || []).length, miss = Math.max(0, tot - read);
+/* العدّاد على نفس أساس read: من غير فصول الديمو، والفشل الحقيقي بس اللي بيتحسب ناقص */
+var real = (rows || []).filter(function(r){ return r && !isDemoClass(r.cls); });
+var tot = real.length;
+var miss = real.filter(function(r){ return r.failed; }).length;
 toast(read ? ('النسخة اتنزّلت — ' + ar(read) + ' من ' + ar(tot) + ' قسم' + (miss ? (' — فيه ' + ar(miss) + ' قسم مش اتقرا، جرّب تاني') : '')) : 'اتنزّلت، بس مقدرتش أقرا الفصول — جرّب تاني');
 }
 }).catch(function(){ done(); toast('مش قادر أجيب النسخة — جرّب تاني'); });
@@ -4096,7 +4122,7 @@ if(i >= combos.length){ cb(out); return; }
 var cc = combos[i][0], sc = combos[i][1]; i++;
 rpc('admin_class_view', secArg({ p_atok:adminPass(), p_class:cc, p_section:sc })).then(function(d){
 out.push({ cls:cc, sec:sc, data:d || null }); next();
-}).catch(function(){ out.push({ cls:cc, sec:sc, data:null }); next(); });
+}).catch(function(){ out.push({ cls:cc, sec:sc, data:null, failed:1 }); next(); });
 })();
 }
 function isDemoClass(c){ return String(c || '') === 'demo'; }
