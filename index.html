@@ -2290,7 +2290,13 @@ FOL_SKIP = 0;
 MEM.folErr = 0;
 var y2 = +ym.slice(0,4), m2 = +ym.slice(5,7), lastD = new Date(y2, m2, 0).getDate();
 rpc('followup_month', { p_code:servant().code, p_class:MEM.cls, p_entry:MEM.entry, p_from:(ym + '-01'), p_to:(ym + '-' + p2(lastD)) })
-.then(function(res){ MEM.fol = res || []; MEM.folLoaded = ym; MEM.folErr = 0; if(cb) cb(); })
+.then(function(res){
+var okArr = Array.isArray(res);
+MEM.fol = okArr ? res : []; MEM.folLoaded = ym; MEM.folErr = okArr ? 0 : 1;
+if(!okArr && !window.FOL_WARNED){ window.FOL_WARNED = 1; toast('مش قادر أجيب متابعة الشهر — جرّب تاني'); }
+if(cb) cb();
+if(!okArr && !document.querySelector('#fol-err')){ FOL_SKIP = 1; var fp3 = document.querySelector('#pane'); if(fp3) paintFollow(fp3); else FOL_SKIP = 0; }
+})
 .catch(function(){ MEM.fol = []; MEM.folLoaded = ym; MEM.folErr = 1;
 if(!window.FOL_WARNED){ window.FOL_WARNED = 1; toast('مش قادر أجيب متابعة الشهر — جرّب تاني'); }
 if(cb) cb();
@@ -3712,7 +3718,7 @@ var __c = admCacheGet();
 if(__c){ MEM.admin = __c.d; paintAdmin(__c.d, 1); }
 else app.innerHTML = '<h1>صفحة الأدمن</h1><div class="muted">بيحمّل…</div>';
 rpc('admin_data', { p_admin:pass }).then(function(d){
-if(!d){ ADMIN_TOK = null; toast('التصريح انتهى — اكتب الباسورد تاني'); renderAdmin(); return; }
+if(!d || d.ok === false){ ADMIN_TOK = null; toast(srvErr(d, 'التصريح انتهى — اكتب الباسورد تاني')); renderAdmin(); return; }
 MEM.admin = d;
 admCacheSet(d);
 paintAdmin(d);
@@ -4061,7 +4067,11 @@ if(!box) return;
 rpc('archive_list', { p_admin:adminPass() }).then(function(list){
 var box2 = document.getElementById('arch-box');
 if(!box2) return;
-list = Array.isArray(list) ? list : [];
+if(!Array.isArray(list)){
+/* رد مش قائمة معناه إن النداء ما نجحش — ما ينفعش نعرضه كإن الأرشيف فاضي */
+var why = (list && (list.error || list.message)) ? String(list.error || list.message) : 'مش قادر أجيب الأرشيف — جرّب تحديث الصفحة';
+box2.innerHTML = '<div class="banner wine">' + esc(why) + '</div>'; return;
+}
 if(!list.length){ box2.innerHTML = '<div class="muted">الأرشيف فاضي — مفيش حاجة اتشالت في آخر ٣٠ يوم.</div>'; return; }
 box2.innerHTML = list.map(function(a){
 var ex = a && a.expires_at ? new Date(a.expires_at).getTime() : 0;
