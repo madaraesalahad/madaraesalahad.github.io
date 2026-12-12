@@ -1,0 +1,26 @@
+name: mk-apk
+on:
+  push:
+    paths:
+      - 'madaraesalahad-1.11.apk.b64'
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: decode and verify
+        run: |
+          base64 -d madaraesalahad-1.11.apk.b64 > madaraesalahad-1.11.apk
+          echo "a9f3f948d7373afc97250ecb59e9402b  madaraesalahad-1.11.apk" | md5sum -c -
+          wc -c madaraesalahad-1.11.apk
+      - name: commit apk
+        run: |
+          git config user.name "mk-apk"
+          git config user.email "actions@users.noreply.github.com"
+          git add madaraesalahad-1.11.apk
+          git rm -q madaraesalahad-1.11.apk.b64
+          git rm -q .github/workflows/mk-apk.yml
+          git commit -m "Add madaraesalahad-1.11.apk (versionCode 12)"
+          git push
