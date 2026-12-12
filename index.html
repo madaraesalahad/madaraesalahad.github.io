@@ -2678,7 +2678,7 @@ paintAmanah(p);
 }
 function amGate(p){
 p.innerHTML =
-'<div class="banner blue"><span>🔐</span><div>الصفحة دي بتتفتح بباسورد الجوكر.</div></div>' +
+'<div class="banner blue"><span>🔐</span><div>الصفحة دي بتتفتح بالجوكر (باسورد أمناء الخدمة).</div></div>' +
 '<div class="card" style="max-width:420px">' +
 '<div class="field" id="am-f"><label for="am-p">باسورد الجوكر</label><input id="am-p" type="password" autocomplete="off"><div class="errmsg">الباسورد غلط</div></div>' +
 '<button class="btn primary" id="am-ok" style="width:100%">فتح</button>' +
@@ -3657,7 +3657,7 @@ if(bad){ toast('مش هينفع أحفظ — فيه ' + ar(bad) + ' صف من غ
 var keys = Object.keys(groups);
 if(!keys.length){ toast('مفيش صفوف تتحفظ'); return; }
 var btn = $('#imp-go'); btn.disabled = true; btn.textContent = 'بيحفظ…';
-var added = 0, updated = 0, doneN = 0, failed = '';
+var added = 0, updated = 0, doneN = 0, failed = '', dupN = 0;
 /* الملفات الكبيرة بتتبعت على دفعات — دفعة واحدة ضخمة بتترفض أو بتقع على الشبكة الضعيفة */
 var CHUNK = 200, jobs = [];
 keys.forEach(function(sec){
@@ -3668,7 +3668,7 @@ for(var i = 0; i < arr.length; i += CHUNK) jobs.push({ sec: sec, rows: arr.slice
 if(doneN >= jobs.length){
 btn.disabled = false; btn.textContent = 'حفظ في الفصل';
 if(failed){ toast(failed); return; }
-toast('تم: جديد ' + ar(added) + ' — متحدّث ' + ar(updated));
+toast('تم: جديد ' + ar(added) + ' — متحدّث ' + ar(updated) + (dupN ? (' — ' + ar(dupN) + ' اسم مكرر اتراجع يدوي') : ''));
 MEM.data = null; loadClass();
 return;
 }
@@ -3677,7 +3677,7 @@ btn.textContent = 'بيحفظ ' + ar(doneN) + '/' + ar(jobs.length) + '…';
 rpc('import_students', secArg({ p_code:servant().code, p_class:MEM.cls, p_edit:'', p_token:MEM.edit, p_device:devId(), p_rows:job.rows, p_section:(impSplit2 ? job.sec : 'all') }))
 .then(function(res){
 if(!res || !res.ok){ failed = srvErr(res, 'ماحصلش الحفظ'); next(); return; }
-cvClear(); added += Number(res.added) || 0; updated += Number(res.updated) || 0; next();
+cvClear(); added += Number(res.added) || 0; updated += Number(res.updated) || 0; dupN += Number(res.dup) || 0; next();
 }).catch(function(err){ failed = errMsg(err); next(); });
 })();
 }); };
@@ -3905,7 +3905,7 @@ modal('<h2>تعديل بيانات خادم</h2>' +
 CFG.classes.map(function(cl){ return '<option value="' + esc(cl.code) + '"' + (cl.code === cl0 ? ' selected' : '') + '>' + esc(cl.name) + '</option>'; }).join('') +
 '</select></div>' +
 '</div>' +
-'<div class="muted" style="margin-top:8px">الفصل هنا للعرض بس ومش بيتغير من الشاشة دي. الدخول بباسورد الفصل، والكود مش بيتغير من هنا.</div>' +
+'<div class="muted" style="margin-top:8px">لو غيّرت الفصل هنا، بيتغيّر فعلًا على السيرفر. الكود مش بيتغير من هنا.</div>' +
 '<div class="row" style="margin-top:14px;gap:9px"><button class="btn" id="as-save">حفظ</button><button class="btn ghost" id="as-cancel">إلغاء</button></div>');
 document.querySelector('#as-cancel').onclick = function(){ closeModal(); };
 document.querySelector('#as-save').onclick = function(){
@@ -5523,18 +5523,18 @@ $('#app').innerHTML =
 '<p>في تاب «استيراد وتصدير»: «تصدير إكسل (xlsx)»، و«نزّل قالب استيراد» — ملف جاهز بأسماء الأعمدة الصح تملّاه وترفعه.</p>' +
 '<p>ملف التصدير بياخد النسب من شهر «المتابعة الأسبوعية» اللي انت مختاره، والشهر مكتوب في اسم الملف.</p></div>' +
 '<div class="card" style="margin-bottom:14px"><h2>9. صفحة الأدمن</h2>' +
-'<p>صفحة الأدمن بتتفتح بباسورد الأدمن (أو بباسورد الجوكر، وهو مع أمين الخدمة)، ولازم تكون داخل الأول.</p>' +
+'<p>صفحة الأدمن بتتفتح بباسورد الأدمن أو بالجوكر (وهو مع أمين الخدمة)، ولازم تكون داخل الأول.</p>' +
 '<p>فيها: الخدام وكوداتهم وآخر دخول، حظر وفك حظر، سجل النشاط وزرار مسحه، نسخة احتياطية، وتقرير شهري للطباعة.</p>' +
 '<p><b>باسوردات الفصول:</b> كل فصل وله خانته، ومكتوب جنبها «محفوظ» لو فيه باسورد. تكتب الجديد وتدوس «تغيير».</p>' +
 '<p><b>باسورد الأدمن:</b> بيتغير من نفس الصفحة — الحالي، والجديد مرتين.</p>' +
-'<p class="muted">باسورد الأدمن مع أمين الخدمة. لو محتاجه كلّمه.</p></div>' +
+'<p class="muted">الجوكر مع أمين الخدمة، وباسورد الأدمن مع الأدمن. لو محتاج واحد منهم كلّم المسؤول.</p></div>' +
 '<div class="card" style="margin-bottom:14px"><h2>10. صفحتي</h2>' +
 '<p>من «صفحتي» فوق في شريط التنقل (بيبان لما تكون داخل بحسابك) تشوف بياناتك: اسمك، صورتك، الإيميل، رقم موبايلك، كودك، والفصل اللي بتخدم فيه.</p>' +
 '<p>تقدر تغير صورتك (أو تشيلها)، وتعدّل اسمك والإيميل وتدوس «حفظ البيانات».</p>' +
 '<p class="muted">رقم الموبايل والكود للعرض بس. الكود هو اللي بتدخل بيه، فلو محتاج تغييرهم كلّم الأدمن.</p></div>' +
 '<div class="card" style="margin-bottom:14px"><h2>11. أمناء الخدمة</h2>' +
 '<p>«أمناء الخدمة» شبكة شهرية للخدام: لكل جمعة في الشهر ثلاث خانات — قداس، خدمة، تحضير. بتعلّم الخانة وهتتحفظ لوحدها.</p>' +
-'<p>الصفحة بتتفتح بنفس باسورد الأدمن، وفيها زرار «ضيف خادم» وتصدير الشهر (CSV) واستيراد خدام من إكسل.</p>' +
+'<p>الصفحة بتتفتح بالجوكر (باسورد أمناء الخدمة، وهو مع أمين الخدمة)، وفيها زرار «ضيف خادم» وتصدير الشهر (CSV) واستيراد خدام من إكسل.</p>' +
 '<p>تحت الشبكة تقرير الشهر: كل خادم وعدد القداس والخدمة والتحضير، ونسبتهم من عدد جمعات الشهر (مكتوب «X من N» جنب كل رقم).</p></div>' +
 '<div class="card"><h2>12. محتاج مساعدة؟</h2>' +
 '<p>لو نسيت الكود أو باسورد الفصل، أو حصلت مشكلة، دوس زرار «مساعدة» اللي فوق في شريط التنقل، واسأله، ولو مش عارف الجواب بيديك زرار تكلّم بيه كيرلس على واتساب. وفيه كمان زرار «عندك مشكلة؟» تحت على الشمال بيفتح واتساب على طول.</p></div>';
@@ -6156,7 +6156,7 @@ button:not(:disabled):active,.btn:not(:disabled):active,.tabs button:active,.nav
    "من الشريط اللي فوق دوس «الأدمن».",
    "اكتب باسورد الأدمن ودوس «دخول»."
   ],
-  "answer": "صفحة الأدمن بتتفتح بباسورد الأدمن (أو بباسورد الجوكر، وهو مع أمين الخدمة)، ولازم تكون داخل الأول.\n1. من الشريط اللي فوق دوس «الأدمن».\n2. اكتب باسورد الأدمن ودوس «دخول».\nمنها بتتابع الخدام، وباسوردات الفصول، والأرشيف، وسجل النشاط، والنسخة الاحتياطية، وتقرير الشهر."
+  "answer": "صفحة الأدمن بتتفتح بباسورد الأدمن أو بالجوكر (وهو مع أمين الخدمة)، ولازم تكون داخل الأول.\n1. من الشريط اللي فوق دوس «الأدمن».\n2. اكتب باسورد الأدمن ودوس «دخول».\nمنها بتتابع الخدام، وباسوردات الفصول، والأرشيف، وسجل النشاط، والنسخة الاحتياطية، وتقرير الشهر."
  },
  {
   "id": "kb-27",
