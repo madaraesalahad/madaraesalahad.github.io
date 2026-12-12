@@ -1029,7 +1029,7 @@ if(a.p_student) a2.p_student = JSON.stringify(a.p_student);
 rk = revKeyOf(e.fn, a2);
 }
 if(safe && rk){
-a2.p_rev = (REV[rk] == null ? 0 : (Number(REV[rk]) || 0));
+a2.p_rev = revPrep(rk);
 return rpc(safe, a2).then(function(res){
 var out = revTake(res, rk);
 qDel(e.op);
@@ -1073,6 +1073,13 @@ function revMissing(err){
 if(!err || err.status !== 404) return false;
 return /PGRST202|schema cache|Could not find the function/i.test(String(err.detail || '') + ' ' + String(err.message || ''));
 }
+var REV_KNOWN = true;
+function revPrep(key){
+/* بنسأل: إحنا عارفين رقم النسخة الحقيقي قبل الحفظ ولا لأ؟
+   لو مش عارفين (مفيش مزامنة)، رسالة التعارض لازم تبقى أهدى وأصدق. */
+REV_KNOWN = !(REV[key] == null || Number(REV[key]) <= 0);
+return (REV[key] == null ? 0 : (Number(REV[key]) || 0));
+}
 function revTake(res, key){
 if(res && res.ok === true){ REV[key] = Number(res.rev) || 0; revSave(); return 'ok'; }
 if(res && res.conflict === true){ REV[key] = Number(res.rev) || 0; revSave(); return 'conflict'; }
@@ -1093,8 +1100,10 @@ return (rows || []).length;
 }).catch(function(){ return 0; });
 }
 function revYear(){
-var ym = MEM.weekMonth || todayISO().slice(0, 7);
-return { from: ym.slice(0, 4) + '-01-01', to: ym.slice(0, 4) + '-12-31' };
+/* مدى واسع (السنة اللي فاتت واللي جاية كمان) عشان صفوف اجتماعات الخدام
+   بتتخزن بأول يوم في الشهر، وأي شهر في أي سنة يبقى جوه المدى. */
+var ym = MEM.weekMonth || todayISO().slice(0, 7), y = +ym.slice(0, 4);
+return { from: (y - 1) + '-01-01', to: (y + 1) + '-12-31' };
 }
 function revSyncClass(d){
 var yr = revYear(), ids = [];
@@ -1104,7 +1113,7 @@ revSync('followup', ids, yr.from, yr.to);
 revSync('student', ids, yr.from, yr.to);
 }
 function conflictReload(which){
-toast('حد تاني عدّل نفس الحاجة — حدّث الصفحة');
+toast(REV_KNOWN ? 'حد تاني عدّل نفس الحاجة — حدّث الصفحة' : 'الصفحة اتحدّثت — دوس تاني');
 if(which === 'sv'){
 var ap = document.querySelector('#pane');
 if(ap) paintAmanah(ap);
@@ -1119,7 +1128,7 @@ var rk = revKeyOf('sv_meet_set', args);
 if(!rk || REV_OFF.sv_meet_set) return rpc('sv_meet_set', args);
 var a = {}, k;
 for(k in args){ if(Object.prototype.hasOwnProperty.call(args, k)) a[k] = args[k]; }
-a.p_rev = (REV[rk] == null ? 0 : (Number(REV[rk]) || 0));
+a.p_rev = revPrep(rk);
 return rpc('sv_meet_set_safe', a).then(function(res){
 var out = revTake(res, rk);
 if(out === 'ok') return true;
@@ -1135,7 +1144,7 @@ var rk = revKeyOf('sv_set', args);
 if(!rk || REV_OFF.sv_set) return rpc('sv_set', args);
 var a = {}, k;
 for(k in args){ if(Object.prototype.hasOwnProperty.call(args, k)) a[k] = args[k]; }
-a.p_rev = (REV[rk] == null ? 0 : (Number(REV[rk]) || 0));
+a.p_rev = revPrep(rk);
 return rpc('sv_set_safe', a).then(function(res){
 var out = revTake(res, rk);
 if(out === 'ok') return true;
