@@ -214,6 +214,11 @@ footer.site .flinks a{color:#eaf1fb;font-size:12.5px;font-weight:700;padding:7px
   background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18)}
 footer.site .flinks a:hover{background:rgba(255,255,255,.2)}
 footer.site .copy{color:#a9c0dd;margin-top:12px;font-size:11.5px}
+footer.site .appver{margin-top:10px;display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;text-align:center;font-size:11.5px;line-height:1.6}
+footer.site .appver[hidden]{display:none !important}
+footer.site .appver .av-b{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.1);border:1px solid rgba(230,195,106,.38);color:#fff;font-weight:800;font-size:11.5px;padding:5px 12px;border-radius:999px}
+footer.site .appver .av-dot{width:6px;height:6px;border-radius:50%;background:#6fcf97;box-shadow:0 0 0 3px rgba(111,207,151,.18);flex:0 0 auto}
+footer.site .appver .av-n{color:#a9c0dd;max-width:100%;word-break:break-word}
 footer.site .memo{margin:16px auto 0;max-width:340px;text-align:center;padding:12px 18px 13px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid rgba(230,195,106,.38)}
 footer.site .memo .mk{display:block;font-size:11.5px;font-weight:700;color:#e6c36a;letter-spacing:.2px}
 footer.site .memo .md{display:block;font-size:15px;font-weight:800;color:#fff;margin-top:5px;line-height:1.5}
@@ -480,6 +485,7 @@ button.btn,a.btn{min-height:40px}
     </div>
     <div class="memo" role="note"><span class="mk">✦ تأسيس الموقع ✦</span><span class="md">فجر السبت 5 ديسمبر 2026</span><span class="mc">26 هاتور 1743</span></div>
     <div class="copy">اتعملت بحب لخدمة الأطفال — 2026</div>
+    <div class="appver" id="app-ver" hidden></div>
   </div>
 </footer>
 <script>
@@ -6906,6 +6912,34 @@ function build(){
 }
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build);
 else build();
+/* ---------- نسخة التطبيق (جوه تطبيق الأندرويد بس) ----------
+   بنقرا النسخة الحقيقية اللي على الجهاز من AndroidHost.
+   في المتصفح أو في نسخة قديمة من التطبيق مفيش getAppVersion،
+   فالسطر بيفضل مخفي من غير أي خطأ. */
+(function(){
+var el = document.getElementById('app-ver');
+if(!el) return;
+var info = null;
+try{
+if(window.AndroidHost && typeof window.AndroidHost.getAppVersion === 'function'){
+var raw = String(window.AndroidHost.getAppVersion() || '');
+var t = raw.replace(/^\s+|\s+$/g, '');
+if(t){
+try{ info = JSON.parse(t); }catch(e1){ info = null; }
+if(!info || typeof info !== 'object'){
+info = /^"?[0-9]+(\.[0-9]+)*"?$/.test(t) ? { versionName: t.replace(/"/g, '') } : null;
+}
+}
+}
+}catch(e2){ info = null; }
+if(!info || !info.versionName) return;
+var vn = String(info.versionName).replace(/[^0-9.]/g, '');
+if(!vn) return;
+var vnAr = vn.replace(/[0-9]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'.charAt(+d); });
+el.innerHTML = '<span class="av-b"><span class="av-dot" aria-hidden="true"></span>نسخة الأندرويد ' + vnAr + '</span>' +
+'<span class="av-n">لو فيه تحديث جديد بيبان فوق، حدّثه في أقرب وقت.</span>';
+el.hidden = false;
+})();
 })();
 
 </script>
