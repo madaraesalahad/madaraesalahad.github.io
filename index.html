@@ -3,7 +3,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>مدارس الأحد — كنيسة العذراء مريم ببرك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
 <meta name="robots" content="noindex,nofollow">
@@ -937,6 +937,18 @@ throw e2;
 throw err;
 });
 }
+/* رسائل السيرفر: بنعرضها بس لو عربي وقصيرة ومفهومة، وغير كده بنعرض البديل العربي */
+function srvErr(e, fb){
+var s = '';
+if(typeof e === 'string') s = e;
+else if(e && typeof e === 'object') s = (e.error || e.message || '');
+s = String(s || '').trim();
+if(!s) return fb;
+if(s.length > 120) return fb;
+if(!/[\u0600-\u06FF]/.test(s)) return fb;
+if(/(PGRST|SQL|JSON|fetch|undefined|null|NaN|HTTP|error|token|rpc|status)/i.test(s)) return fb;
+return s;
+}
 function errMsg(err){
 if(!err) return 'ماحصلش — جرّب تاني';
 if(err.noToken) return 'السيرفر مأكدش الباسورد — العملية اتلغت وماحصلش أي تغيير. اقفل الصفحة وافتحها واكتب الباسورد تاني، ولو المشكلة فضلت كلم الأدمن';
@@ -1153,7 +1165,7 @@ rpcAuth('servant_google', { p_name:nm, p_phone:ph, p_class:cl }).then(function(r
 b.disabled=false; b.textContent='حفظ ودخول';
 if(res && res.ok && res.servant){ closeModal(); setServant(res.servant); MEM.cls=null; location.hash='#/'; render(); return; }
 if(res && res.exists){ toast('في خادم بنفس الاسم والرقم — كلم المسؤول'); return; }
-toast((res && res.error) || 'ماحصلش — جرّب تاني');
+toast(srvErr(res, 'ماحصلش — جرّب تاني'));
 }).catch(function(err){ b.disabled=false; b.textContent='حفظ ودخول'; toast(errMsg(err)); });
 };
 }
@@ -1546,13 +1558,13 @@ var c = $('#ex-code').value.trim().toUpperCase();
 if(!c){ toast('اكتب الكود'); return; }
 if(c.length !== 6){ toast('الكود لازم 6 حروف أو أرقام'); return; }
 rpc('servant_login', { p_code:c }).then(function(r2){
-if(!r2 || !r2.ok){ toast(r2 && r2.blocked ? 'الحساب موقوف. كلم المسؤول.' : ((r2 && r2.error) || 'الكود غلط')); return; }
+if(!r2 || !r2.ok){ toast(r2 && r2.blocked ? 'الحساب موقوف. كلم المسؤول.' : (srvErr(r2, 'الكود غلط'))); return; }
 closeModal(); setServant(r2.servant); location.hash = '#/'; render();
 }).catch(function(err){ toast(errMsg(err)); });
 };
 return;
 }
-toast((res && res.error) || 'التسجيل ماحصلش — جرّب تاني');
+toast(srvErr(res, 'التسجيل ماحصلش — جرّب تاني'));
 return;
 }
 modal('<h2>كودك جاهز 🎉</h2>' +
@@ -2745,7 +2757,7 @@ if(nm.length < 2){ toast('اكتب الاسم'); return; }
 var b = document.querySelector('#am-save'); b.disabled = true; b.textContent = 'بيضيف…';
 rpc('sv_add', { p_code:servant().code, p_pass:MEM.amPass, p_name:nm, p_phone:ph, p_class:cc }).then(function(r){
 b.disabled = false; b.textContent = 'ضيف';
-if(!r || !r.ok){ toast((r && r.error) || 'ماحصلش'); return; }
+if(!r || !r.ok){ toast(srvErr(r, 'ماحصلش')); return; }
 closeModal(); toast('اتضاف — كوده ' + r.code);
 if(after) after();
 }).catch(function(err){ b.disabled = false; b.textContent = 'ضيف'; toast(errMsg(err)); });
@@ -2825,7 +2837,7 @@ var btn = this;
 var sid = btn.getAttribute('data-sid'), f = btn.getAttribute('data-f'), dd = btn.getAttribute('data-d');
 var cur = !!(((map[sid] || {})[dd] || {})[f]);
 rpc('sv_set', { p_code:servant().code, p_pass:MEM.amPass, p_sid:sid, p_day:dd, p_field:f, p_val:!cur }).then(function(ok){
-if(ok !== true){ toast((ok && ok.error) || 'ماحصلش الحفظ — جرّب تاني'); return; }
+if(ok !== true){ toast(srvErr(ok, 'ماحصلش الحفظ — جرّب تاني')); return; }
 map[sid] = map[sid] || {};
 map[sid][dd] = map[sid][dd] || { sid:sid, day:dd };
 map[sid][dd][f] = !cur;
@@ -3397,7 +3409,7 @@ var sec = keys[doneN++];
 btn.textContent = 'بيحفظ ' + ar(doneN) + '/' + ar(keys.length) + '…';
 rpc('import_students', secArg({ p_code:servant().code, p_class:MEM.cls, p_edit:'', p_token:MEM.edit, p_device:devId(), p_rows:groups[sec], p_section:(impSplit2 ? sec : 'all') }))
 .then(function(res){
-if(!res || !res.ok){ failed = (res && res.error) || 'ماحصلش الحفظ'; next(); return; }
+if(!res || !res.ok){ failed = srvErr(res, 'ماحصلش الحفظ'); next(); return; }
 cvClear(); added += Number(res.added) || 0; updated += Number(res.updated) || 0; next();
 }).catch(function(err){ failed = errMsg(err); next(); });
 })();
@@ -3596,7 +3608,7 @@ b.onclick = function(){
 var id = b.getAttribute('data-b'), block = b.getAttribute('data-v') === '1';
 function goBlock(){
 rpc('admin_block', { p_admin:adminPass(), p_id:id, p_blocked:block }).then(function(ok){
-if(ok === true){ toast(block?'اتحظر':'اتفك الحظر'); renderAdmin(); } else toast((ok && ok.error) || 'ماحصلش الحظر — جرّب تاني');
+if(ok === true){ toast(block?'اتحظر':'اتفك الحظر'); renderAdmin(); } else toast(srvErr(ok, 'ماحصلش الحظر — جرّب تاني'));
 });
 }
 if(block){ askConfirm('حظر خادم', 'تحظر الخادم؟ مش هيقدر يدخل الموقع.', 'احظره', goBlock); return; }
@@ -3608,7 +3620,7 @@ b.onclick = function(){
 var id = b.getAttribute('data-ph'), nm = b.getAttribute('data-n');
 askConfirm('مسح صورة الخادم', 'هتمسح صورة ' + nm + '، وبيظهر أول حرف من اسمه.', 'امسح الصورة', function(){
 rpc('admin_servant_photo_clear', { p_admin:adminPass(), p_id:id }).then(function(ok){
-if(ok === true){ toast('اتمسحت الصورة'); renderAdmin(); } else toast((ok && ok.error) || 'ماحصلش مسح الصورة — جرّب تاني');
+if(ok === true){ toast('اتمسحت الصورة'); renderAdmin(); } else toast(srvErr(ok, 'ماحصلش مسح الصورة — جرّب تاني'));
 }).catch(function(err){ toast(errMsg(err)); });
 });
 };
@@ -3669,7 +3681,7 @@ adminStagePass(cls, code, function(){
 وموصلناش هنا غير لما رجع تصريح صحيح. الحذف نفسه بنفس المسار القديم.
 لو الدالة اتقفلت على السيرفر بعدين، هنا المكان اللي بيتبعت فيه p_class/p_token. */
 rpc('admin_servant_delete', { p_admin:adminPass(), p_id:id }).then(function(ok){
-if(ok === true){ toast('اتشال — في الأرشيف ٣٠ يوم'); renderAdmin(); } else toast((ok && ok.error) || 'ماحصلش حذف الحساب — جرّب تاني');
+if(ok === true){ toast('اتشال — في الأرشيف ٣٠ يوم'); renderAdmin(); } else toast(srvErr(ok, 'ماحصلش حذف الحساب — جرّب تاني'));
 }).catch(function(err){ toast(errMsg(err)); });
 });
 });
@@ -3753,7 +3765,7 @@ var jkc = $('#jk-clear');
 if(jkc) jkc.onclick = function(){
 askConfirm('مسح باسورد الجوكر', 'هيتوقف عن فتح الفصول وصفحة الأدمن. باقي الباسوردات زي ما هي.', 'امسح', function(){
 rpc('admin_set_master', { p_admin:adminPass(), p_pass:'' }).then(function(ok){
-if(ok === true){ toast('اتمسح'); renderAdmin(); } else toast((ok && ok.error) || 'ماحصلش المسح — جرّب تاني');
+if(ok === true){ toast('اتمسح'); renderAdmin(); } else toast(srvErr(ok, 'ماحصلش المسح — جرّب تاني'));
 }).catch(function(err){ toast(errMsg(err)); });
 });
 };
@@ -3838,7 +3850,7 @@ b.disabled = true; b.textContent = 'بيرجّع…';
 rpc('archive_restore', { p_admin:adminPass(), p_id:Number(id) }).then(function(r){
 if(r && r.ok === true){ toast('رجع'); renderAdmin(); return; }
 b.disabled = false; b.textContent = 'رجّعه';
-toast((r && r.error) || 'ماحصلش — جرّب تاني');
+toast(srvErr(r, 'ماحصلش — جرّب تاني'));
 }).catch(function(err){ b.disabled = false; b.textContent = 'رجّعه'; toast(errMsg(err)); });
 });
 };
@@ -4191,7 +4203,7 @@ var css = ''
 + '@media print{body{background:#fff}.rwrap{padding:0}.rpg{margin:0;box-shadow:none;break-after:page;page-break-after:always}.rpg:last-child{break-after:auto;page-break-after:auto}.rbtn{display:none!important}}';
 
 return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">' +
-'<meta name="viewport" content="width=device-width,initial-scale=1">' +
+'<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">' +
 '<title>تقرير الحضور والغياب — ' + esc(arDate(rep.from)) + ' إلى ' + esc(arDate(rep.to)) + '</title>' +
 '<style>' + css + '</style></head><body>' +
 '<button class="rbtn" onclick="window.print()">طباعة / حفظ PDF</button>' +
@@ -4255,7 +4267,7 @@ try{ w = window.open('', '_blank'); }catch(e){ w = null; }
 if(w){
 try{
 w.document.open();
-w.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>بيتجهّز التقرير…</title><style>body{font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif;background:#f7f4ec;color:#22303f;margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center}.b{padding:26px 20px}.sp{width:34px;height:34px;margin:0 auto 16px;border:4px solid #e2dbc9;border-top-color:#1f4f8b;border-radius:50%;animation:r 1s linear infinite}@keyframes r{to{transform:rotate(360deg)}}p{margin:0;font-size:15px;font-weight:700;line-height:1.9}</style></head><body><div class="b"><div class="sp"></div><p>بيتجهّز التقرير…</p><p style="font-size:12.5px;font-weight:600;color:#6b6353">استنى لحد ما البيانات تخلص، وبعدها هتلاقي زرار الطباعة.</p></div></body></html>');
+w.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content"><title>بيتجهّز التقرير…</title><style>body{font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif;background:#f7f4ec;color:#22303f;margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center}.b{padding:26px 20px}.sp{width:34px;height:34px;margin:0 auto 16px;border:4px solid #e2dbc9;border-top-color:#1f4f8b;border-radius:50%;animation:r 1s linear infinite}@keyframes r{to{transform:rotate(360deg)}}p{margin:0;font-size:15px;font-weight:700;line-height:1.9}</style></head><body><div class="b"><div class="sp"></div><p>بيتجهّز التقرير…</p><p style="font-size:12.5px;font-weight:600;color:#6b6353">استنى لحد ما البيانات تخلص، وبعدها هتلاقي زرار الطباعة.</p></div></body></html>');
 w.document.close();
 }catch(e){}
 }else{ toast('المتصفح منع فتح النافذة — هنجهّز التقرير وأديك زرار يفتحه'); }
@@ -4929,7 +4941,7 @@ function monthlyDocHtml(rep, meta){
         + '@media print{body{background:#fff}.mbwrap{padding:0}.mbpg{margin:0;box-shadow:none;break-after:page;page-break-after:always}.mbpg:last-child{break-after:auto;page-break-after:auto}}'
     + (meta.extraCss || '');
   return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">' +
-    '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">' +
     '<title>التقرير الشهري الشامل — ' + mbEsc(mbMonthLabel(rep)) + '</title>' +
     '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
     '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap">' +
@@ -5207,7 +5219,7 @@ render();
 /* طابور الحفظ: يظهر العدد اللي لسه مش مرفوع، ويتحاول يرفعه أول ما الصفحة تفتح */
 try{ qBadge(); if(qRead().length && navigator.onLine !== false){ qFlush().then(function(n){ if(n > 0) toast('اترفع ' + ar(n) + ' حفظ كان مستني النت'); }); } }catch(e){}
 if(OAUTH && OAUTH.ok){ setTimeout(googleResolve, 400); }
-else if(OAUTH && OAUTH.error){ setTimeout(function(){ modal('<h2>جوجل مارضيش يدخّلك</h2><p class="lead">' + esc(OAUTH.error) + '</p><button class="btn primary" onclick="closeModal()">تمام</button>'); }, 60); }
+else if(OAUTH && OAUTH.error){ setTimeout(function(){ modal('<h2>جوجل مارضيش يدخّلك</h2><p class="lead">حصلت مشكلة وقت الدخول بجوجل. جرّب تاني، ولو فضلت جرّب تدخل بكودك.</p><button class="btn primary" onclick="closeModal()">تمام</button>'); }, 60); }
 else if(authTok()){ googleResolve(); }</script>
 <style>
 #support{display:none!important}
@@ -5239,6 +5251,9 @@ else if(authTok()){ googleResolve(); }</script>
   font-size:13.5px;padding:10px 16px;cursor:pointer}
 @media(max-width:420px){
   #ssbot{left:8px;right:8px;bottom:8px;width:auto;height:min(50vh,380px);max-height:calc(100vh - 96px);border-radius:16px}
+  @supports (height:100dvh){
+    #ssbot{height:min(50dvh,380px);max-height:calc(100dvh - 96px)}
+  }
   #ssbot .hd{padding:9px 12px}
   #ssbot .hd b{font-size:13.5px}
   #ssbot .hd small{display:none}
