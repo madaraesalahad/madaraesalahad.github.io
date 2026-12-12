@@ -3317,6 +3317,25 @@ withEdit(function(){ pointsForm(st); });
 };
 });
 }
+/* حفظ النقاط لازم يبعت المخدوم كامل: student_save بيستبدل صف المخدوم،
+   فلو بعتنا {id,name,points} بس، باقي البيانات (الموبايل، الميلاد، الصورة…) هتتمسح. */
+function studentFullObj(st, over, cb){
+var o = { id: st.id || '' };
+['name','school_year','address','phone','phone_father','phone_mother','job_father','job_mother','siblings','siblings_births','confessor','confessor_father','confessor_mother','notes'].forEach(function(k){ o[k] = (st[k] == null ? '' : String(st[k])); });
+o.birth = st.birth ? fmtDate(st.birth) : '';
+o.points = (st.points === '0.0' ? 0 : (st.points || 0));
+o.section = isSplitCls() ? (st.section || MEM.section || '') : 'all';
+if(over){ Object.keys(over).forEach(function(k){ o[k] = over[k]; }); }
+if(st.photo){ o.photo = st.photo; cb(o); return; }
+if(!st.ph){ o.photo = ''; cb(o); return; }
+var a = phArgs(st.id, st.section || '');
+if(!a){ cb(null); return; }
+rpc('photo_get', a).then(function(d){
+var src = (typeof d === 'string') ? d : ((d && (d.photo || d.p)) || '');
+if(!src) return cb(null);
+o.photo = src; cb(o);
+}).catch(function(){ cb(null); });
+}
 function pointsForm(st){
 modal('<h2>نقاط ' + esc(st.name) + '</h2>' +
 '<div class="kv" style="margin-top:10px">' +
@@ -3328,8 +3347,9 @@ modal('<h2>نقاط ' + esc(st.name) + '</h2>' +
 $('#p-save').onclick = function(){
 var pv = parseFloat($('#p-points').value);
 if(!isFinite(pv) || pv < 0 || pv > 100){ toast('النقاط لازم رقم من 0 لـ 100'); return; }
-var obj = { id: st.id, name: st.name, points: (pv === 0 ? '0.0' : String(pv)) };
 var btn = $('#p-save'); btn.disabled = true; btn.textContent = 'بيحفظ…';
+studentFullObj(st, { points: (pv === 0 ? '0.0' : String(pv)) }, function(obj){
+if(!obj){ btn.disabled = false; btn.textContent = 'حفظ'; toast('بيانات المخدوم مش كاملة — استنى لحظة وجرّب تاني'); return; }
 qSave('student_save', secArg({ p_code:servant().code, p_class:MEM.cls, p_edit:'', p_token:MEM.edit, p_device:devId(), p_student:obj, p_section:(isSplitCls() ? MEM.section : 'all') })).then(function(r){
 btn.disabled = false; btn.textContent = 'حفظ';
 if(r === 'conflict'){ closeModal(); conflictReload(); return; }
@@ -3338,6 +3358,7 @@ else if(r === 'reject') toast(Q.rejMsg || 'ماحصلش الحفظ — جرّب 
 else if(r === 'future'){ /* الرسالة اتقالت خلاص */ }
 else toast('اتحفظ');
 closeModal(); MEM.data = null; loadClass();
+});
 });
 };
 }
