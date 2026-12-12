@@ -2349,9 +2349,9 @@ var btn = $('#s-save'); btn.disabled = true; btn.textContent = 'بيحفظ…';
 qSave('student_save', secArg({ p_code:servant().code, p_class:MEM.cls, p_edit:'', p_token:MEM.edit, p_device:devId(), p_student:obj, p_section:(isSplitCls() ? MEM.section : 'all') })).then(function(r){
 btn.disabled = false; btn.textContent = 'حفظ';
 if(r === 'conflict'){ closeModal(); conflictReload(); return; }
-if(r === 'reject'){ var msg=rejText('ماحصلش الحفظ'); toast(msg); var nmEl=document.querySelector('#s-msg'); if(nmEl) nmEl.textContent=msg; return; }
+if(r === 'reject'){ var msg='ماحصلش الحفظ'; toast(msg); var nmEl=document.querySelector('#s-msg'); if(nmEl) nmEl.textContent=msg; return; }
 if(r === 'retry') toast('اتحفظ على جهازك — هيترفع لما النت يرجع');
-else if(r === 'reject') toast(rejText('ماحصلش الحفظ — جرّب تاني'));
+else if(r === 'reject') toast('ماحصلش الحفظ — جرّب تاني');
 else if(r === 'future'){ /* الرسالة اتقالت خلاص */ }
 else toast('اتحفظ');
 closeModal(); MEM.data = null; loadClass();
@@ -2427,10 +2427,10 @@ var note = ta ? ta.value.trim() : '';
 if(day > todayISO() && kind && !cur.kind){ toast('مش ينفع تعلّم جمعات لسه جاية'); return; }
 qSave('followup_set', { p_code:servant().code, p_class:MEM.cls, p_entry:MEM.entry, p_id:sid, p_week:day, p_kind:kind, p_note:note })
 .then(function(r){
-if(r === 'reject'){ toast(rejText('ماحصلش الحفظ — جرّب تاني')); return; }
+if(r === 'reject'){ toast('ماحصلش الحفظ — جرّب تاني'); return; }
 if(r === 'conflict'){ closeModal(); conflictReload(); return; }
 if(r === 'retry') toast('اتحفظ على جهازك — هيترفع لما النت يرجع');
-else if(r === 'reject') toast(rejText('ماحصلش الحفظ — جرّب تاني'));
+else if(r === 'reject') toast('ماحصلش الحفظ — جرّب تاني');
 else if(r === 'future'){ /* الرسالة اتقالت خلاص */ }
 else toast('اتحفظ');
 closeModal(); MEM.folLoaded = null; paintFollow(document.querySelector('#pane'));
@@ -2677,10 +2677,10 @@ var cur = !!old[f];
 if(d > todayISO() && !cur){ toast('مش ينفع تعلّم جمعات لسه جاية'); return; }
 qSave('weekly_set', { p_code:servant().code, p_class:MEM.cls, p_entry:MEM.entry, p_id:id, p_day:d, p_field:f, p_val:!cur })
 .then(function(r){
-if(r === 'reject'){ toast(rejText('ماحصلش الحفظ — جرّب تاني')); return; }
+if(r === 'reject'){ toast('ماحصلش الحفظ — جرّب تاني'); return; }
 if(r === 'conflict'){ conflictReload(); return; }
 if(r === 'retry') toast('اتحفظ على جهازك — هيترفع لما النت يرجع');
-else if(r === 'reject') toast(rejText('ماحصلش الحفظ — جرّب تاني'));
+else if(r === 'reject') toast('ماحصلش الحفظ — جرّب تاني');
 else if(r === 'future'){ /* الرسالة اتقالت خلاص */ }
 else toast('اتحفظ');
 MEM.data.weekly = (MEM.data.weekly || []).filter(function(w){ return !(w.sid === id && String(w.day).slice(0,10) === d); });
@@ -2826,7 +2826,7 @@ function meetSet(ym, sid, key, val, done){
     svMeetSet({ p_code:(servant() || {}).code, p_ym:ym, p_sid:sid, p_item:item, p_box:box,
       p_val:!!val, p_exp:MEET_TOK[ym].exp, p_tok:MEET_TOK[ym].tok }).then(function(ok){
       if(ok === 'conflict'){ conflictReload('sv'); fin(); return; }
-      if(ok !== true){ toast(rejText('ماحصلش الحفظ — جرّب تاني')); fin(); return; }
+      if(ok !== true){ toast('ماحصلش الحفظ — جرّب تاني'); fin(); return; }
       var m = MEET_MEM[ym] || (MEET_MEM[ym] = {});
       m[sid] = m[sid] || {};
       if(val) m[sid][key] = 1; else delete m[sid][key];
@@ -3138,7 +3138,7 @@ var sid = btn.getAttribute('data-sid'), f = btn.getAttribute('data-f'), dd = btn
 var cur = !!(((map[sid] || {})[dd] || {})[f]);
 svSet({ p_code:servant().code, p_pass:MEM.amPass, p_sid:sid, p_day:dd, p_field:f, p_val:!cur }).then(function(ok){
 if(ok === 'conflict'){ conflictReload('sv'); return; }
-if(ok !== true){ toast(rejText('ماحصلش الحفظ — جرّب تاني')); return; }
+if(ok !== true){ toast('ماحصلش الحفظ — جرّب تاني'); return; }
 map[sid] = map[sid] || {};
 map[sid][dd] = map[sid][dd] || { sid:sid, day:dd };
 map[sid][dd][f] = !cur;
@@ -3407,7 +3407,7 @@ qSave('student_save', secArg({ p_code:servant().code, p_class:MEM.cls, p_edit:''
 btn.disabled = false; btn.textContent = 'حفظ';
 if(r === 'conflict'){ closeModal(); conflictReload(); return; }
 if(r === 'retry') toast('اتحفظ على جهازك — هيترفع لما النت يرجع');
-else if(r === 'reject') toast(rejText('ماحصلش الحفظ — جرّب تاني'));
+else if(r === 'reject') toast('ماحصلش الحفظ — جرّب تاني');
 else if(r === 'future'){ /* الرسالة اتقالت خلاص */ }
 else toast('اتحفظ');
 closeModal(); MEM.data = null; loadClass();
