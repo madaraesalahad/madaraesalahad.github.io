@@ -384,6 +384,9 @@ button.btn,a.btn{min-height:40px}
 }
 
 /* mobile: support pill sits in the page flow under the footer instead of floating over content */
+@media(max-width:430px){
+  #wk-grid{margin-inline:-13px;border-radius:0;border-inline:0}
+}
 @media(max-width:640px){
   #support{position:static !important;inset:auto !important;display:flex;width:max-content;max-width:100%;
     margin:18px auto 26px;min-height:44px;padding:11px 20px;font-size:13px;
@@ -2155,7 +2158,7 @@ if(!list.length){ p.innerHTML = '<div class="card empty"><div class="i">🧒</di
 var ym = MEM.folMonth || todayISO().slice(0,7);
 MEM.folMonth = ym;
 var days = monthFridays(ym), N = days.length;
-var nmS = 'position:sticky;inset-inline-start:0;background:#fff;z-index:3;text-align:right;padding:7px 8px;font-weight:800;font-size:12px;line-height:1.25;white-space:normal;word-break:break-word';
+var nmS = 'position:sticky;inset-inline-start:0;background:#fff;z-index:3;text-align:right;padding:6px 4px;font-weight:800;font-size:11.5px;line-height:1.25;white-space:normal;word-break:break-word';
 var hdS = 'background:#f8f4e9;padding:6px 2px;font-size:10.5px;font-weight:800;color:#7c7364;text-align:center;white-space:normal;line-height:1.2';
 var sbS = 'background:#f8f4e9;padding:5px 2px;font-size:9.5px;font-weight:700;color:#8a8172;text-align:center';
 var grid =
@@ -2189,9 +2192,9 @@ var k = f.kind || '';
 var fut = (d > todayISO());
 var lbl = k === 'phone' ? 'تليفوني' : (k === 'home' ? 'منزلي' : '—');
 var note = (f.note || '').trim();
-return '<td style="padding:4px 3px;text-align:center;border-top:1px solid var(--line2)">' +
+return '<td style="padding:2px 1px;text-align:center;border-top:1px solid var(--line2)">' +
 '<button data-sid="' + sid + '" data-d="' + d + '" ' + ((fut && !k) ? 'disabled aria-disabled="true" title="الجمعة دي لسه مجتش — مش ينفع تتعلّم" ' : '') +
-'style="position:relative;width:100%;height:30px;padding:0 2px;border-radius:9px;border:1px solid ' + (k ? '#bfe3ca' : (fut ? '#e6dfd0' : 'var(--line)')) + ';background:' + (k ? '#e8f5ec' : (fut ? '#f4f1ea' : '#fff')) + ';color:' + (k ? '#1f6b3b' : (fut ? '#d8d2c4' : '#c9c1b2')) + ';font-size:9.5px;font-weight:800;font-family:inherit;cursor:' + ((fut && !k) ? 'not-allowed' : 'pointer') + ';white-space:nowrap">' +
+'style="position:relative;width:100%;height:36px;padding:0 2px;border-radius:9px;border:1px solid ' + (k ? '#bfe3ca' : (fut ? '#e6dfd0' : 'var(--line)')) + ';background:' + (k ? '#e8f5ec' : (fut ? '#f4f1ea' : '#fff')) + ';color:' + (k ? '#1f6b3b' : (fut ? '#d8d2c4' : '#c9c1b2')) + ';font-size:9.5px;font-weight:800;font-family:inherit;cursor:' + ((fut && !k) ? 'not-allowed' : 'pointer') + ';white-space:nowrap">' +
 lbl +
 (note ? '<span style="position:absolute;top:-3px;inset-inline-start:-3px;width:8px;height:8px;border-radius:50%;background:#8a6a1e"></span>' : '') +
 '</button></td>';
@@ -2323,16 +2326,16 @@ if(!list.length){ p.innerHTML = '<div class="card empty"><div class="i">🧒</di
 var ym = MEM.weekMonth || todayISO().slice(0,7);
 MEM.weekMonth = ym;
 var days = monthFridays(ym), N = days.length;
-var nmS = 'position:sticky;inset-inline-start:0;background:#fff;z-index:3;text-align:right;padding:7px 8px;font-weight:800;font-size:12px;line-height:1.25;white-space:normal;word-break:break-word';
+var nmS = 'position:sticky;inset-inline-start:0;background:#fff;z-index:3;text-align:right;padding:6px 4px;font-weight:800;font-size:11.5px;line-height:1.25;white-space:normal;word-break:break-word';
 var hdS = 'background:#f8f4e9;padding:6px 2px;font-size:10.5px;font-weight:800;color:#7c7364;text-align:center;white-space:normal;line-height:1.2';
 var sbS = 'background:#f8f4e9;padding:4px 2px;font-size:9.5px;font-weight:700;color:#8a8172;text-align:center;white-space:normal;line-height:1.15;word-break:break-word';
 var grid =
-'<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;background:#fff">' +
-'<table class="t" style="table-layout:fixed;width:100%;min-width:' + (96 + days.length * 126) + 'px;border-collapse:separate;border-spacing:0">' +
-'<colgroup><col style="width:96px">' + days.map(function(){ return '<col style="width:42px"><col style="width:42px"><col style="width:42px">'; }).join('') + '</colgroup>' +
+'<div id="wk-grid" style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;background:#fff">' +
+'<table class="t" style="table-layout:fixed;width:100%;min-width:' + (60 + days.length * 99) + 'px;border-collapse:separate;border-spacing:0">' +
+'<colgroup><col style="width:60px">' + days.map(function(){ return '<col style="width:33px"><col style="width:33px"><col style="width:33px">'; }).join('') + '</colgroup>' +
 '<thead><tr>' +
 '<th rowspan="2" style="' + nmS + 'background:#f8f4e9;z-index:5">الاسم</th>' +
-days.map(function(d){ return '<th colspan="3" style="' + hdS + '">' + friLabel(d) + '</th>'; }).join('') +
+days.map(function(d){ return '<th colspan="3" style="' + hdS + '"><span dir="ltr">' + d.slice(8,10) + '/' + d.slice(5,7) + '</span></th>'; }).join('') +
 '</tr><tr>' +
 days.map(function(){
 return '<th style="' + sbS + '">قداس</th><th style="' + sbS + 'font-size:8.5px;line-height:1.05">تونية / إيشارب</th><th style="' + sbS + '">خدمة</th>';
@@ -2355,9 +2358,9 @@ wkYearOpts(ym) +
 '<div id="wk-rep" style="margin-top:16px"></div>';
 function cellHTML(id, d, f, on){
 var fut = (d > todayISO());
-return '<td style="padding:4px 3px;text-align:center;border-top:1px solid var(--line2)">' +
+return '<td style="padding:2px 1px;text-align:center;border-top:1px solid var(--line2)">' +
 '<button class="pill' + (on ? ' p' : '') + '" data-f="' + f + '" data-id="' + id + '" data-d="' + d + '" ' + ((fut && !on) ? 'disabled aria-disabled="true" title="الجمعة دي لسه مجتش — مش ينفع تتعلّم" ' : '') +
-'style="display:flex;align-items:center;justify-content:center;margin:0 auto;box-sizing:border-box;min-width:26px;width:26px;height:26px;min-height:0;padding:0;border-radius:50%;font-size:13px;font-weight:900;line-height:1;' +
+'style="display:flex;align-items:center;justify-content:center;margin:0 auto;box-sizing:border-box;width:100%;max-width:33px;aspect-ratio:1/1;height:auto;min-height:0;padding:0;border-radius:50%;font-size:13px;font-weight:900;line-height:1;' +
 (on ? 'background:#e8f5ec;border-color:#bfe3ca;color:#1f6b3b;' : (fut ? 'background:#f4f1ea;border-color:#e6dfd0;color:#d8d2c4;cursor:not-allowed;' : 'background:#fff;color:#c9c1b2;')) +
 '" aria-label="' + (f==='m'?'قداس':f==='t'?'تونية / إيشارب':'خدمة') + '">' + (on ? '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" style="display:block"><path d="M12 3.2v17.6M7.2 8.6h9.6" stroke="#111" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>' : '') + '</button></td>';
 }
@@ -2557,7 +2560,9 @@ function svSummary(d, ym){
 var days = monthFridays(ym), N = days.length;
 var map = {};
 (d.rows || []).forEach(function(r){ var dd = String(r.day).slice(0,10); if(days.indexOf(dd) < 0) return; map[r.sid] = map[r.sid] || {}; map[r.sid][dd] = r; });
-function pct(v){ return N ? Math.round(v * 100 / N) : 0; }
+var recDays = days.filter(function(dd){ return (d.rows || []).some(function(r){ var x = String(r.day).slice(0,10); return x === dd && (r.mass || r.service || r.prep); }); });
+var Nr = recDays.length;
+function pct(v){ return Nr ? Math.round(v * 100 / Nr) : 0; }
 var list = (d.servants || []).map(function(sv){
 var m = 0, sv2 = 0, pr = 0;
 days.forEach(function(dd){ var r = (map[sv.id] || {})[dd]; if(!r) return; if(r.mass) m++; if(r.service) sv2++; if(r.prep) pr++; });
@@ -2570,8 +2575,8 @@ var tM = 0, tS = 0, tP = 0;
 list.forEach(function(x){ tM += x.m; tS += x.s; tP += x.p; });
 var marks = 0;
 (d.rows || []).forEach(function(r){ var dd2 = String(r.day).slice(0,10); if(days.indexOf(dd2) < 0) return; if(r.mass || r.service || r.prep) marks++; });
-var denom = N * list.length;
-return { days: days, N: N, list: list, totM: tM, totS: tS, totP: tP, marks: marks, firstDay: days[0] || '',
+var denom = Nr * list.length;
+return { days: days, recDays: recDays, N: N, Nr: Nr, list: list, totM: tM, totS: tS, totP: tP, marks: marks, firstDay: days[0] || '',
 avgM: denom ? Math.round(tM * 100 / denom) : 0,
 avgS: denom ? Math.round(tS * 100 / denom) : 0,
 avgP: denom ? Math.round(tP * 100 / denom) : 0,
@@ -2613,7 +2618,7 @@ function svSummaryHTML(sm, ym){
 var mn = MONTH_AR[+ym.slice(5,7) - 1] + ' ' + ym.slice(0,4);
 var nmS2 = 'position:sticky;inset-inline-start:0;background:#fff;z-index:3;text-align:right;padding:9px 9px;font-weight:700;font-size:12px;white-space:normal;word-break:break-word';
 function cellHtml(v, p){
-return '<td style="text-align:center;padding:10px 4px;border-top:1px solid var(--line2);white-space:nowrap"><b style="font-size:13px">' + ar(v) + ' من ' + ar(sm.N) + '</b><div style="font-size:10.5px;color:#8a8172;margin-top:2px">' + ar(p) + '%</div></td>';
+return '<td style="text-align:center;padding:10px 4px;border-top:1px solid var(--line2);white-space:nowrap"><b style="font-size:13px">' + ar(v) + ' من ' + ar(sm.Nr) + '</b><div style="font-size:10.5px;color:#8a8172;margin-top:2px">' + ar(p) + '%</div></td>';
 }
 var body = sm.list.map(function(x){
 var cn = classInfo(x.cls) ? classInfo(x.cls).name : '';
@@ -2625,7 +2630,7 @@ return '<h2 style="margin:24px 0 9px;font-size:15px">ملخص الخدام — '
 (nt ? '<div class="banner blue" style="margin-bottom:10px"><span>ℹ️</span><div>' + esc(nt) + '</div></div>' : '') +
 '<div class="row" style="gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:10px">' +
 '<span class="chip">الخدام: ' + ar(sm.list.length) + '</span>' +
-'<span class="chip">الجمعات: ' + ar(sm.N) + '</span>' +
+'<span class="chip">الجمعات: ' + ar(sm.N) + ' · مسجّلة: ' + ar(sm.Nr) + '</span>' +
 '<span class="chip green">متوسط القداس: ' + ar(sm.avgM) + '%</span>' +
 '<span class="chip green">متوسط الخدمة: ' + ar(sm.avgS) + '%</span>' +
 '<span class="chip green">متوسط التحضير: ' + ar(sm.avgP) + '%</span>' +
@@ -2636,7 +2641,7 @@ return '<h2 style="margin:24px 0 9px;font-size:15px">ملخص الخدام — '
 '<colgroup><col style="width:37%"><col style="width:21%"><col style="width:21%"><col style="width:21%"></colgroup>' +
 '<thead><tr><th style="background:#f8f4e9;text-align:right;padding:9px;font-size:11.5px">اسم الخادم</th><th style="background:#f8f4e9;padding:9px 2px;font-size:11.5px">القداس</th><th style="background:#f8f4e9;padding:9px 2px;font-size:11.5px">الخدمة</th><th style="background:#f8f4e9;padding:9px 2px;font-size:11.5px">تحضير الدرس</th></tr></thead>' +
 '<tbody>' + body + '</tbody></table></div>' +
-'<div class="muted" style="margin-top:8px;font-size:11.5px;line-height:1.8">كل بند بيتحسب لوحده: القداس = اتعلم له «قداس»، الخدمة = اتعلم له «خدمة»، التحضير = اتعلم له «تحضير». النسب من جمعات الشهر في تقويم الموقع (' + ar(sm.N) + ')، والجمعات اللي مش في التقويم مش محسوبة.</div>';
+'<div class="muted" style="margin-top:8px;font-size:11.5px;line-height:1.8">كل بند بيتحسب لوحده: القداس = اتعلم له «قداس»، الخدمة = اتعلم له «خدمة»، التحضير = اتعلم له «تحضير». النسب من الجمعات المسجّلة في الشهر (' + ar(sm.Nr) + ' من ' + ar(sm.N) + ')، والجمعات اللي مش في التقويم مش محسوبة.</div>';
 }
 function svPrintHtml(sm, ym){
 var mn = MONTH_AR[+ym.slice(5,7) - 1] + ' ' + ym.slice(0,4);
@@ -2645,9 +2650,9 @@ var stamp = arDate(new Date()) + ' — ' + p2(new Date().getHours()) + ':' + p2(
 var rows = sm.list.map(function(x, i){
 var cn = classInfo(x.cls) ? classInfo(x.cls).name : '';
 return '<tr><td class="r">' + (i+1) + '</td><td class="nm">' + esc(x.name) + '</td><td class="c sm">' + esc(cn && cn !== 'بدون فصل' ? cn : '—') + '</td>' +
-'<td class="c"><b>' + ar(x.m) + '</b><span class="of"> / ' + ar(sm.N) + '</span></td><td class="c"><b>' + ar(x.mPct) + '%</b></td>' +
-'<td class="c"><b>' + ar(x.s) + '</b><span class="of"> / ' + ar(sm.N) + '</span></td><td class="c"><b>' + ar(x.sPct) + '%</b></td>' +
-'<td class="c"><b>' + ar(x.p) + '</b><span class="of"> / ' + ar(sm.N) + '</span></td><td class="c"><b>' + ar(x.pPct) + '%</b></td>' +
+'<td class="c"><b>' + ar(x.m) + '</b><span class="of"> / ' + ar(sm.Nr) + '</span></td><td class="c"><b>' + ar(x.mPct) + '%</b></td>' +
+'<td class="c"><b>' + ar(x.s) + '</b><span class="of"> / ' + ar(sm.Nr) + '</span></td><td class="c"><b>' + ar(x.sPct) + '%</b></td>' +
+'<td class="c"><b>' + ar(x.p) + '</b><span class="of"> / ' + ar(sm.Nr) + '</span></td><td class="c"><b>' + ar(x.pPct) + '%</b></td>' +
 '<td class="c"><b>' + ar(x.mg || 0) + '</b><span class="of"> / ' + ar(MEET_BOXES) + '</span></td><td class="c"><b>' + ar(Math.round((x.mg || 0) * 100 / MEET_BOXES)) + '%</b></td>' +
 '<td class="c"><b>' + ar(x.mp || 0) + '</b><span class="of"> / ' + ar(MEET_BOXES) + '</span></td><td class="c"><b>' + ar(Math.round((x.mp || 0) * 100 / MEET_BOXES)) + '%</b></td></tr>';
 }).join('');
@@ -2684,7 +2689,7 @@ return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><ti
 '</style></head><body>' +
 '<div class="bar"><button onclick="window.print()">طباعة / حفظ PDF</button></div>' +
 '<div class="hd"><div><h1>كنيسة العذراء مريم ببرك الخيام</h1><p class="sub">مدارس الأحد · ملخص الخدام — ' + esc(mn) + '</p></div>' +
-'<div class="rt">الجمعات: ' + ar(sm.N) + '<br>الخدام: ' + ar(sm.list.length) + '<br>madaraesalahad.github.io</div></div>' +
+'<div class="rt">الجمعات: ' + ar(sm.N) + ' (مسجّلة ' + ar(sm.Nr) + ')<br>الخدام: ' + ar(sm.list.length) + '<br>madaraesalahad.github.io</div></div>' +
 (svNotice(sm, ym) ? '<div class="ntc">' + esc(svNotice(sm, ym)) + '</div>' : '') +
 '<div class="kpis">' +
 '<div class="kpi"><b>' + ar(sm.N) + '</b><span>جمعات الشهر</span></div>' +
@@ -2699,7 +2704,7 @@ return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><ti
 (sm.meet ? '<th>' + esc(MEET_ITEMS[0].label) + '</th><th>نسبته</th><th>' + esc(MEET_ITEMS[1].label) + '</th><th>نسبته</th>' : '') +
 '</tr></thead><tbody>' + rows + '</tbody></table>' +
 (sm.meet ? '<div class="note" style="border-top:0;padding-top:0">اجتماعات الشهر: ' + esc(MEET_ITEMS[0].label) + ' و' + esc(MEET_ITEMS[1].label) + ' — ' + ar(MEET_BOXES) + ' مربعات لكل بند، والنسبة من ' + ar(MEET_BOXES) + ' مش من جمعات الشهر.</div>' : '') +
-'<div class="note">كل بند محسوب لوحده: القداس = اتعلم له «قداس» في الجمعة. الخدمة = اتعلم له «خدمة» في الجمعة. التحضير = اتعلم له «تحضير» في الجمعة. النسب محسوبة على جمعات الشهر في تقويم الموقع (' + ar(sm.N) + ' جمعات)، والجمعات اللي مش في التقويم مش داخلة في الحساب.</div>' +
+'<div class="note">كل بند محسوب لوحده: القداس = اتعلم له «قداس» في الجمعة. الخدمة = اتعلم له «خدمة» في الجمعة. التحضير = اتعلم له «تحضير» في الجمعة. النسب محسوبة على الجمعات المسجّلة في تقويم الموقع (' + ar(sm.Nr) + ' من ' + ar(sm.N) + ')، والجمعات اللي مش في التقويم مش داخلة في الحساب.</div>' +
 '<div class="ft"><span>اتولّد آليًا من موقع مدارس الأحد — ' + esc(stamp) + '</span><span>بواسطة: ' + esc(by) + '</span></div>' +
 '</body></html>';
 }
@@ -2982,8 +2987,12 @@ e.target.value = '';
 }
 function effPoints(st, hs){
 var h = (hs && hs[st.id]) || { m:0, t:0, s:0, n:0 };
-var man = (st.points === '' || st.points == null) ? 0 : Number(st.points);
-if(man > 0) return man;
+/* الصفر اللي الخادم بيحطه بنفسه بيتخزن «0.0» عشان يتفرّق عن الصفر الجاي من ملف قديم.
+   أي رقم متسجل — حتى الصفر — بيكسب على الحساب الأوتوماتيك. */
+var raw = (st && st.points);
+var txt = (raw === null || raw === undefined) ? '' : String(raw).trim();
+if(txt === '0.0') return 0;
+if(txt !== '' && isFinite(Number(txt)) && Number(txt) > 0) return Number(txt);
 return Math.round((h.m + h.t + h.s) / 3);
 }
 function friWord(n){ n = +n || 0; if(n === 1) return 'جمعة واحدة'; if(n === 2) return 'جمعتين'; if(n >= 3 && n <= 10) return ar(n) + ' جمعات'; return ar(n) + ' جمعة'; }
@@ -3039,15 +3048,15 @@ withEdit(function(){ pointsForm(st); });
 function pointsForm(st){
 modal('<h2>نقاط ' + esc(st.name) + '</h2>' +
 '<div class="kv" style="margin-top:10px">' +
-'<div><span>النقاط</span><input id="p-points" type="number" step="0.5" value="' + esc(st.points||0) + '"></div>' +
+'<div><span>النقاط</span><input id="p-points" type="number" step="0.5" value="' + esc(st.points === '0.0' ? 0 : (st.points || 0)) + '"></div>' +
 '</div>' +
-'<div class="muted" style="margin-top:8px">النسب (قداس / تونية / خدمة) بتتحسب لوحدها من المتابعة الأسبوعية.</div>' +
+'<div class="muted" style="margin-top:8px">النسب (قداس / تونية / خدمة) بتتحسب لوحدها من المتابعة الأسبوعية. لو كتبت ٠، النقاط هتتصفّر فعلًا.</div>' +
 '<div class="row" style="margin-top:14px"><button class="btn primary" id="p-save">حفظ</button>' +
 '<button class="btn ghost" onclick="closeModal()">إلغاء</button></div>');
 $('#p-save').onclick = function(){
 var pv = parseFloat($('#p-points').value);
 if(!isFinite(pv) || pv < 0 || pv > 100){ toast('النقاط لازم رقم من 0 لـ 100'); return; }
-var obj = { id: st.id, name: st.name, points: String(pv) };
+var obj = { id: st.id, name: st.name, points: (pv === 0 ? '0.0' : String(pv)) };
 var btn = $('#p-save'); btn.disabled = true; btn.textContent = 'بيحفظ…';
 qSave('student_save', secArg({ p_code:servant().code, p_class:MEM.cls, p_edit:'', p_token:MEM.edit, p_device:devId(), p_student:obj, p_section:(isSplitCls() ? MEM.section : 'all') })).then(function(r){
 btn.disabled = false; btn.textContent = 'حفظ';
@@ -3494,7 +3503,8 @@ app.innerHTML =
 '<h2 style="margin:20px 0 8px">أدوات</h2>' +
 '<div class="row adm-tools"><button class="btn" id="adm-backup">نسخة احتياطية (ملف)</button>' +
 '<button class="btn primary" id="adm-month">ملخص الشهر</button>' +
-'<button class="btn" id="adm-report">تقرير الشهر للطباعة</button></div>' +
+'<button class="btn" id="adm-report">تقرير الشهر للطباعة</button>' +
+'<a class="btn" href="d-2f7c9.html" target="_blank" rel="noopener" id="adm-demo" title="بيانات وهمية للتدريب — مش بيانات الخدمة">نسخة تجريبية للتدريب</a></div>' +
 '<h2 style="margin:20px 0 8px">الخدام</h2>' +
 '<div class="tw sw sc svw"><table class="t sv"><thead><tr><th>الاسم</th><th>الكود</th><th>الفصل</th><th>الموبايل</th><th>آخر دخول</th><th></th></tr></thead><tbody id="svb"></tbody></table></div>' +
 '<h2 style="margin:20px 0 8px">باسوردات الفصول</h2>' +
