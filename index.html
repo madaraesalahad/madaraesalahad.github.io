@@ -748,6 +748,15 @@ function todayISO(){ var d=new Date(); return d.getFullYear()+'-'+p2(d.getMonth(
 var LAUNCH_DATE = '2026-12-05';
 function floorDate(x){ var d = String(x || '').slice(0,10); return (!d || d < LAUNCH_DATE) ? LAUNCH_DATE : d; }
 function p2(n){ return (n<10?'0':'')+n; }
+/* توحيد رقم الموبايل: 01000000001 — ويقبل +20 و0020 كمان.
+   الرقم الغلط بيمنع الخادم أو ولي الأمر من الدخول، فبنمنع حفظه لو اتغيّر. */
+function normPhone(v){
+var d = String(v == null ? '' : v).replace(/[^0-9]/g, '');
+if(/^0020[0-9]{10}$/.test(d)) d = '0' + d.slice(4);
+else if(/^20[0-9]{10}$/.test(d)) d = '0' + d.slice(2);
+return d;
+}
+function phoneOk(v){ var d = normPhone(v); return !d || /^01[0-9]{9}$/.test(d); }
 function fmtDate(v){
 if(!v) return '';
 var d = new Date(v); if(isNaN(d)) return String(v);
@@ -2279,7 +2288,12 @@ obj.photo = photoVal;
 if(!isSplitCls()) obj.section = 'all';
 if(!obj.name || obj.name.length < 2){ toast('اكتب الاسم'); return; }
 var badPh = '';
-['phone','phone_father','phone_mother'].forEach(function(k){ var pv = String(obj[k]||'').replace(/[^0-9]/g,''); if(pv && !/^01[0-9]{9}$/.test(pv)) badPh = k; });
+['phone','phone_father','phone_mother'].forEach(function(k){
+var orig = normPhone(st[k]);
+var now2 = normPhone(obj[k]);
+obj[k] = now2;
+if(now2 && now2 !== orig && !/^01[0-9]{9}$/.test(now2)) badPh = k;
+});
 if(badPh){ toast('رقم الموبايل لازم 11 رقم ويبدأ بـ 01'); return; }
 var btn = $('#s-save'); btn.disabled = true; btn.textContent = 'بيحفظ…';
 qSave('student_save', secArg({ p_code:servant().code, p_class:MEM.cls, p_edit:'', p_token:MEM.edit, p_device:devId(), p_student:obj, p_section:(isSplitCls() ? MEM.section : 'all') })).then(function(r){
@@ -2983,9 +2997,10 @@ modal('<h2>ضيف خادم</h2>' +
 document.querySelector('#am-cancel').onclick = closeModal;
 document.querySelector('#am-save').onclick = function(){
 var nm = (document.querySelector('#am-n').value || '').trim();
-var ph = (document.querySelector('#am-ph').value || '').trim();
+var ph = normPhone(document.querySelector('#am-ph').value || '');
 var cc = (document.querySelector('#am-c').value || '');
 if(nm.length < 2){ toast('اكتب الاسم'); return; }
+if(!phoneOk(ph)){ toast('رقم الموبايل لازم 11 رقم ويبدأ بـ 01'); return; }
 var b = document.querySelector('#am-save'); b.disabled = true; b.textContent = 'بيضيف…';
 rpc('sv_add', { p_code:servant().code, p_pass:MEM.amPass, p_name:nm, p_phone:ph, p_class:cc }).then(function(r){
 b.disabled = false; b.textContent = 'ضيف';
@@ -3317,25 +3332,6 @@ withEdit(function(){ pointsForm(st); });
 };
 });
 }
-/* حفظ النقاط لازم يبعت المخدوم كامل: student_save بيستبدل صف المخدوم،
-   فلو بعتنا {id,name,points} بس، باقي البيانات (الموبايل، الميلاد، الصورة…) هتتمسح. */
-function studentFullObj(st, over, cb){
-var o = { id: st.id || '' };
-['name','school_year','address','phone','phone_father','phone_mother','job_father','job_mother','siblings','siblings_births','confessor','confessor_father','confessor_mother','notes'].forEach(function(k){ o[k] = (st[k] == null ? '' : String(st[k])); });
-o.birth = st.birth ? fmtDate(st.birth) : '';
-o.points = (st.points === '0.0' ? 0 : (st.points || 0));
-o.section = isSplitCls() ? (st.section || MEM.section || '') : 'all';
-if(over){ Object.keys(over).forEach(function(k){ o[k] = over[k]; }); }
-if(st.photo){ o.photo = st.photo; cb(o); return; }
-if(!st.ph){ o.photo = ''; cb(o); return; }
-var a = phArgs(st.id, st.section || '');
-if(!a){ cb(null); return; }
-rpc('photo_get', a).then(function(d){
-var src = (typeof d === 'string') ? d : ((d && (d.photo || d.p)) || '');
-if(!src) return cb(null);
-o.photo = src; cb(o);
-}).catch(function(){ cb(null); });
-}
 function pointsForm(st){
 modal('<h2>نقاط ' + esc(st.name) + '</h2>' +
 '<div class="kv" style="margin-top:10px">' +
@@ -3348,8 +3344,10 @@ $('#p-save').onclick = function(){
 var pv = parseFloat($('#p-points').value);
 if(!isFinite(pv) || pv < 0 || pv > 100){ toast('النقاط لازم رقم من 0 لـ 100'); return; }
 var btn = $('#p-save'); btn.disabled = true; btn.textContent = 'بيحفظ…';
-studentFullObj(st, { points: (pv === 0 ? '0.0' : String(pv)) }, function(obj){
-if(!obj){ btn.disabled = false; btn.textContent = 'حفظ'; toast('بيانات المخدوم مش كاملة — استنى لحظة وجرّب تاني'); return; }
+/* student_save بتدمج: الحقل الغايب بيفضل زي ما هو، والحقل المبعوت فاضي بيتمسح.
+   فبنبعت id + points بس، والاسم كمان لو موجود فعلًا (حقل فاضي مش بنبعته خالص). */
+var obj = { id: st.id, points: (pv === 0 ? '0.0' : String(pv)) };
+if(st.name && String(st.name).trim()) obj.name = String(st.name).trim();
 qSave('student_save', secArg({ p_code:servant().code, p_class:MEM.cls, p_edit:'', p_token:MEM.edit, p_device:devId(), p_student:obj, p_section:(isSplitCls() ? MEM.section : 'all') })).then(function(r){
 btn.disabled = false; btn.textContent = 'حفظ';
 if(r === 'conflict'){ closeModal(); conflictReload(); return; }
@@ -3358,7 +3356,6 @@ else if(r === 'reject') toast(Q.rejMsg || 'ماحصلش الحفظ — جرّب 
 else if(r === 'future'){ /* الرسالة اتقالت خلاص */ }
 else toast('اتحفظ');
 closeModal(); MEM.data = null; loadClass();
-});
 });
 };
 }
@@ -3954,9 +3951,10 @@ CFG.classes.map(function(cl){ return '<option value="' + esc(cl.code) + '"' + (c
 document.querySelector('#as-cancel').onclick = function(){ closeModal(); };
 document.querySelector('#as-save').onclick = function(){
 var n2 = ((document.querySelector('#as-name') || {}).value || '').trim();
-var p2 = ((document.querySelector('#as-phone') || {}).value || '').trim();
+var p2 = normPhone((document.querySelector('#as-phone') || {}).value || '');
 var c2 = ((document.querySelector('#as-class') || {}).value || '');
 if(n2.length < 2){ toast('اكتب الاسم'); return; }
+if(p2 !== normPhone(ph0) && !phoneOk(p2)){ toast('رقم الموبايل لازم 11 رقم ويبدأ بـ 01'); return; }
 askConfirm('تأكيد التعديل', 'هتحفظ بيانات ' + n2 + '؟', 'حفظ', function(){
 rpc('admin_servant_update', { p_admin:adminPass(), p_id:id, p_name:n2, p_phone:p2, p_class:c2 }).then(function(r){
 if(r === true){ toast('اتحفظ'); renderAdmin(); } else toast('ماحصلش — جرّب تاني');
