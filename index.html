@@ -1088,11 +1088,12 @@ var rv = revPrep(rk);
 if(REV_KNOWN) a2.p_rev = rv;
 return rpc(safe, a2).then(function(res){
 var out = revTake(res, rk);
+if(out === 'reject'){ Q.rejByOp = Q.rejByOp || {}; Q.rejByOp[e.op] = { code: Q.rejCode || '', msg: Q.rejMsg || '' }; }
 qDel(e.op);
 return out;
 }).catch(function(err){
 if(revMissing(err)){ REV_OFF[e.fn] = true; return qSend(e); }
-if(err && err.status && err.status >= 400 && err.status < 500 && err.status !== 408 && err.status !== 429 && err.status !== 401 && err.status !== 403){ qDel(e.op); return 'reject'; }
+if(err && err.status && err.status >= 400 && err.status < 500 && err.status !== 408 && err.status !== 429 && err.status !== 401 && err.status !== 403){ Q.rejByOp = Q.rejByOp || {}; Q.rejByOp[e.op] = { code:'', msg: errMsg(err) }; qDel(e.op); return 'reject'; }
 return 'retry';
 });
 }
@@ -1272,7 +1273,12 @@ return Promise.resolve('future');
 var e = { op:qOpId(), fn:fn, args:args, at:Date.now() };
 cvClear();
 var l = qRead(); l.push(e); qWrite(l);
-return qSend(e).then(function(r){ if(r === 'retry'){ Q.tries++; qBadge(); } return r; });
+return qSend(e).then(function(r){
+if(r === 'retry'){ Q.tries++; qBadge(); }
+/* نثبّت سبب المحاولة دي (مش سبب أي محاولة تانية) قبل ما المُنادي يقراه */
+if(r === 'reject'){ var rec = (Q.rejByOp && Q.rejByOp[e.op]) || { code:'', msg:'' }; Q.rejMsg = rec.msg || ''; Q.rejCode = rec.code || ''; if(Q.rejByOp) delete Q.rejByOp[e.op]; }
+return r;
+});
 }
 function qFlush(){
 var l = qRead();
@@ -2349,9 +2355,9 @@ var btn = $('#s-save'); btn.disabled = true; btn.textContent = 'بيحفظ…';
 qSave('student_save', secArg({ p_code:servant().code, p_class:MEM.cls, p_edit:'', p_token:MEM.edit, p_device:devId(), p_student:obj, p_section:(isSplitCls() ? MEM.section : 'all') })).then(function(r){
 btn.disabled = false; btn.textContent = 'حفظ';
 if(r === 'conflict'){ closeModal(); conflictReload(); return; }
-if(r === 'reject'){ var msg='ماحصلش الحفظ'; toast(msg); var nmEl=document.querySelector('#s-msg'); if(nmEl) nmEl.textContent=msg; return; }
+if(r === 'reject'){ var msg=rejText('ماحصلش الحفظ', r); toast(msg); var nmEl=document.querySelector('#s-msg'); if(nmEl) nmEl.textContent=msg; return; }
 if(r === 'retry') toast('اتحفظ على جهازك — هيترفع لما النت يرجع');
-else if(r === 'reject') toast('ماحصلش الحفظ — جرّب تاني');
+else if(r === 'reject') toast(rejText('ماحصلش الحفظ — جرّب تاني', r));
 else if(r === 'future'){ /* الرسالة اتقالت خلاص */ }
 else toast('اتحفظ');
 closeModal(); MEM.data = null; loadClass();
@@ -2427,10 +2433,10 @@ var note = ta ? ta.value.trim() : '';
 if(day > todayISO() && kind && !cur.kind){ toast('مش ينفع تعلّم جمعات لسه جاية'); return; }
 qSave('followup_set', { p_code:servant().code, p_class:MEM.cls, p_entry:MEM.entry, p_id:sid, p_week:day, p_kind:kind, p_note:note })
 .then(function(r){
-if(r === 'reject'){ toast('ماحصلش الحفظ — جرّب تاني'); return; }
+if(r === 'reject'){ toast(rejText('ماحصلش الحفظ — جرّب تاني', r)); return; }
 if(r === 'conflict'){ closeModal(); conflictReload(); return; }
 if(r === 'retry') toast('اتحفظ على جهازك — هيترفع لما النت يرجع');
-else if(r === 'reject') toast('ماحصلش الحفظ — جرّب تاني');
+else if(r === 'reject') toast(rejText('ماحصلش الحفظ — جرّب تاني', r));
 else if(r === 'future'){ /* الرسالة اتقالت خلاص */ }
 else toast('اتحفظ');
 closeModal(); MEM.folLoaded = null; paintFollow(document.querySelector('#pane'));
@@ -2677,10 +2683,10 @@ var cur = !!old[f];
 if(d > todayISO() && !cur){ toast('مش ينفع تعلّم جمعات لسه جاية'); return; }
 qSave('weekly_set', { p_code:servant().code, p_class:MEM.cls, p_entry:MEM.entry, p_id:id, p_day:d, p_field:f, p_val:!cur })
 .then(function(r){
-if(r === 'reject'){ toast('ماحصلش الحفظ — جرّب تاني'); return; }
+if(r === 'reject'){ toast(rejText('ماحصلش الحفظ — جرّب تاني', r)); return; }
 if(r === 'conflict'){ conflictReload(); return; }
 if(r === 'retry') toast('اتحفظ على جهازك — هيترفع لما النت يرجع');
-else if(r === 'reject') toast('ماحصلش الحفظ — جرّب تاني');
+else if(r === 'reject') toast(rejText('ماحصلش الحفظ — جرّب تاني', r));
 else if(r === 'future'){ /* الرسالة اتقالت خلاص */ }
 else toast('اتحفظ');
 MEM.data.weekly = (MEM.data.weekly || []).filter(function(w){ return !(w.sid === id && String(w.day).slice(0,10) === d); });
@@ -3407,7 +3413,7 @@ qSave('student_save', secArg({ p_code:servant().code, p_class:MEM.cls, p_edit:''
 btn.disabled = false; btn.textContent = 'حفظ';
 if(r === 'conflict'){ closeModal(); conflictReload(); return; }
 if(r === 'retry') toast('اتحفظ على جهازك — هيترفع لما النت يرجع');
-else if(r === 'reject') toast('ماحصلش الحفظ — جرّب تاني');
+else if(r === 'reject') toast(rejText('ماحصلش الحفظ — جرّب تاني', r));
 else if(r === 'future'){ /* الرسالة اتقالت خلاص */ }
 else toast('اتحفظ');
 closeModal(); MEM.data = null; loadClass();
