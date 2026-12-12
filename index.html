@@ -4434,7 +4434,8 @@ units.push({ t:'block', html:
 '<div class="rch">كنيسة العذراء مريم ببرك الخيام</div>' +
 '<div class="rsi">مدارس الأحد · madaraesalahad.github.io</div>' +
 '<h1 class="rti">تقرير الحضور والغياب</h1>' +
-'<div class="rper">الفترة: من <b>' + esc(arDate(rep.from)) + '</b> إلى <b>' + esc(arDate(rep.to)) + '</b></div>' +
+'<div class="rper">الفترة: من <b>' + esc(arDate(rep.from)) + '</b> إلى <b>' + esc(arDate(rep.to)) + '</b>' +
+(rep.stop && rep.to && rep.stop < rep.to ? ' — والجمعات محسوبة لحد <b>' + esc(arDate(rep.stop)) + '</b>' : '') + '</div>' +
 '<div class="rmeta">' +
 '<div><span>عدد الجمعات في الفترة</span><b>' + ar(rep.expected) + '</b></div>' +
 '<div><span>جمعات اتسجل فيها حضور</span><b>' + ar(recN) + '</b></div>' +
@@ -4444,7 +4445,7 @@ units.push({ t:'block', html:
 '</div>' });
 
 var sumLines = [];
-sumLines.push('الفترة فيها <b>' + ar(rep.expected) + '</b> جمعة، واتسجل حضور في <b>' + ar(recN) + '</b> منهم.');
+sumLines.push('من ' + esc(arDate(rep.from)) + ' لحد ' + esc(arDate(rep.stop || rep.to)) + ' فيها <b>' + ar(rep.expected) + '</b> جمعة، واتسجل حضور في <b>' + ar(recN) + '</b> منهم.' + ((rep.stop && rep.to && rep.stop < rep.to) ? ' (الجمعات اللي لسه مجتش مش بتتحسب.)' : ''));
 sumLines.push('عدد المخدومين <b>' + ar(rep.students) + '</b>، ونسبة الحضور الكلية <b>' + rptPctTxt(totPct) + '</b> من العلامات المتوقعة في الجمعات المسجّلة.');
 if(nBoys + nGirls > 0){
 var parts = [];
