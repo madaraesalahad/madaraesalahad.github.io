@@ -1029,7 +1029,10 @@ if(a.p_student) a2.p_student = JSON.stringify(a.p_student);
 rk = revKeyOf(e.fn, a2);
 }
 if(safe && rk){
-a2.p_rev = revPrep(rk);
+/* لو مفيش رقم نسخة حقيقي للخلية، مش بنبعت p_rev خالص: السيرفر بيحفظ
+   ويرجّع الرقم. التحقق من التعارض بيشتغل بس لما نكون شايفين رقم من السيرفر. */
+var rv = revPrep(rk);
+if(REV_KNOWN) a2.p_rev = rv;
 return rpc(safe, a2).then(function(res){
 var out = revTake(res, rk);
 qDel(e.op);
@@ -1128,7 +1131,8 @@ var rk = revKeyOf('sv_meet_set', args);
 if(!rk || REV_OFF.sv_meet_set) return rpc('sv_meet_set', args);
 var a = {}, k;
 for(k in args){ if(Object.prototype.hasOwnProperty.call(args, k)) a[k] = args[k]; }
-a.p_rev = revPrep(rk);
+var rv = revPrep(rk);
+if(REV_KNOWN) a.p_rev = rv;
 return rpc('sv_meet_set_safe', a).then(function(res){
 var out = revTake(res, rk);
 if(out === 'ok') return true;
@@ -1144,7 +1148,8 @@ var rk = revKeyOf('sv_set', args);
 if(!rk || REV_OFF.sv_set) return rpc('sv_set', args);
 var a = {}, k;
 for(k in args){ if(Object.prototype.hasOwnProperty.call(args, k)) a[k] = args[k]; }
-a.p_rev = revPrep(rk);
+var rv = revPrep(rk);
+if(REV_KNOWN) a.p_rev = rv;
 return rpc('sv_set_safe', a).then(function(res){
 var out = revTake(res, rk);
 if(out === 'ok') return true;
