@@ -1018,10 +1018,19 @@ function qSend(e){
 var a = {}, k;
 for(k in e.args){ if(Object.prototype.hasOwnProperty.call(e.args,k)) a[k] = e.args[k]; }
 a.p_op = e.op;
-var safe = revSafeName(e.fn), rk = safe ? revKeyOf(e.fn, a) : '';
-if(safe && rk && !REV_OFF[e.fn]){
-a.p_rev = (REV[rk] == null ? 0 : (Number(REV[rk]) || 0));
-return rpc(safe, a).then(function(res){
+var safe = revSafeName(e.fn), a2 = null, rk = '';
+if(safe && !REV_OFF[e.fn]){
+a2 = {};
+for(k in a){ if(Object.prototype.hasOwnProperty.call(a, k)) a2[k] = a[k]; }
+if(e.fn === 'student_save'){
+a2.p_sid = (a.p_student && a.p_student.id) ? String(a.p_student.id) : '';
+if(a.p_student) a2.p_student = JSON.stringify(a.p_student);
+}
+rk = revKeyOf(e.fn, a2);
+}
+if(safe && rk){
+a2.p_rev = (REV[rk] == null ? 0 : (Number(REV[rk]) || 0));
+return rpc(safe, a2).then(function(res){
 var out = revTake(res, rk);
 qDel(e.op);
 return out;
@@ -1047,14 +1056,18 @@ var K_REV = 'ss.rev.v1';
 var REV = (function(){ try{ return JSON.parse(localStorage.getItem(K_REV) || '{}') || {}; }catch(e){ return {}; } })();
 var REV_OFF = {};
 function revSave(){ try{ localStorage.setItem(K_REV, JSON.stringify(REV)); }catch(e){} }
-function revSafeName(fn){ return fn === 'weekly_set' ? 'weekly_set_safe' : (fn === 'followup_set' ? 'followup_set_safe' : (fn === 'sv_set' ? 'sv_set_safe' : '')); }
-function revKind(fn){ return fn === 'weekly_set' ? 'weekly' : (fn === 'followup_set' ? 'followup' : (fn === 'sv_set' ? 'servant' : '')); }
+function revSafeName(fn){ return fn === 'weekly_set' ? 'weekly_set_safe' : (fn === 'followup_set' ? 'followup_set_safe' : (fn === 'sv_set' ? 'sv_set_safe' : (fn === 'student_save' ? 'student_save_safe' : (fn === 'sv_meet_set' ? 'sv_meet_set_safe' : '')))); }
+function revKind(fn){ return fn === 'weekly_set' ? 'weekly' : (fn === 'followup_set' ? 'followup' : (fn === 'sv_set' ? 'servant' : (fn === 'student_save' ? 'student' : (fn === 'sv_meet_set' ? 'meet' : '')))); }
 function revKeyOf(fn, a){
 var kind = revKind(fn); if(!kind || !a) return '';
-var id = (fn === 'sv_set') ? a.p_sid : a.p_id;
-var day = (fn === 'followup_set') ? a.p_week : a.p_day;
-if(id === undefined || id === null || !day) return '';
-return kind + ':' + String(id) + ':' + String(day).slice(0, 10);
+var id = (fn === 'weekly_set' || fn === 'followup_set') ? a.p_id : a.p_sid;
+if(id === undefined || id === null || id === '') return '';
+var day;
+if(fn === 'student_save') day = '';
+else if(fn === 'sv_meet_set') day = a.p_ym ? (String(a.p_ym).slice(0, 7) + '-01') : '';
+else day = (fn === 'followup_set') ? a.p_week : a.p_day;
+if(day === undefined || day === null || day === ''){ if(fn !== 'student_save') return ''; }
+return kind + ':' + String(id) + ':' + (day === '' ? '' : String(day).slice(0, 10));
 }
 function revMissing(err){
 if(!err || err.status !== 404) return false;
@@ -1067,11 +1080,13 @@ return 'reject';
 }
 function revSync(kind, ids, from, to){
 if(!ids || !ids.length || !kind) return Promise.resolve(0);
-return rpc('ss_rev_list', { p_kind:kind, p_ids:ids, p_from:from, p_to:to }).then(function(rows){
+var svc = (servant() || {}).code;
+if(!svc) return Promise.resolve(0);
+return rpc('ss_rev_list', { p_code:svc, p_kind:kind, p_ids:ids, p_from:from, p_to:to }).then(function(rows){
 (rows || []).forEach(function(r){
 if(!r || !r.ref) return;
 var day = String(r.day || '').slice(0, 10);
-if(day) REV[kind + ':' + String(r.ref) + ':' + day] = Number(r.rev) || 0;
+REV[kind + ':' + String(r.ref) + ':' + day] = Number(r.rev) || 0;
 });
 revSave();
 return (rows || []).length;
@@ -1086,6 +1101,7 @@ var yr = revYear(), ids = [];
 ((d && d.students) || []).forEach(function(x){ if(x && x.id !== undefined && x.id !== null) ids.push(String(x.id)); });
 revSync('weekly', ids, yr.from, yr.to);
 revSync('followup', ids, yr.from, yr.to);
+revSync('student', ids, yr.from, yr.to);
 }
 function conflictReload(which){
 toast('حد تاني عدّل نفس الحاجة — حدّث الصفحة');
@@ -1097,6 +1113,22 @@ return;
 cvClear();
 MEM.folLoaded = null;
 loadClass();
+}
+function svMeetSet(args){
+var rk = revKeyOf('sv_meet_set', args);
+if(!rk || REV_OFF.sv_meet_set) return rpc('sv_meet_set', args);
+var a = {}, k;
+for(k in args){ if(Object.prototype.hasOwnProperty.call(args, k)) a[k] = args[k]; }
+a.p_rev = (REV[rk] == null ? 0 : (Number(REV[rk]) || 0));
+return rpc('sv_meet_set_safe', a).then(function(res){
+var out = revTake(res, rk);
+if(out === 'ok') return true;
+if(out === 'conflict') return 'conflict';
+return res;
+}).catch(function(err){
+if(revMissing(err)){ REV_OFF.sv_meet_set = true; delete a.p_rev; return rpc('sv_meet_set', args); }
+throw err;
+});
 }
 function svSet(args){
 var rk = revKeyOf('sv_set', args);
@@ -2190,6 +2222,7 @@ if(badPh){ toast('رقم الموبايل لازم 11 رقم ويبدأ بـ 01'
 var btn = $('#s-save'); btn.disabled = true; btn.textContent = 'بيحفظ…';
 qSave('student_save', secArg({ p_code:servant().code, p_class:MEM.cls, p_edit:'', p_token:MEM.edit, p_device:devId(), p_student:obj, p_section:(isSplitCls() ? MEM.section : 'all') })).then(function(r){
 btn.disabled = false; btn.textContent = 'حفظ';
+if(r === 'conflict'){ closeModal(); conflictReload(); return; }
 if(r === 'reject'){ var msg='ماحصلش الحفظ'; toast(msg); var nmEl=document.querySelector('#s-msg'); if(nmEl) nmEl.textContent=msg; return; }
 if(r === 'retry') toast('اتحفظ على جهازك — هيترفع لما النت يرجع'); else toast('اتحفظ');
 closeModal(); MEM.data = null; loadClass();
@@ -2624,8 +2657,9 @@ function meetSet(ym, sid, key, val, done){
   if(MEET_SERVER === 1 && MEET_TOK[ym]){
     var item = String(key).replace(/[0-9]+$/, '');
     var box = +String(key).replace(/[^0-9]/g, '');
-    rpc('sv_meet_set', { p_code:(servant() || {}).code, p_ym:ym, p_sid:sid, p_item:item, p_box:box,
+    svMeetSet({ p_code:(servant() || {}).code, p_ym:ym, p_sid:sid, p_item:item, p_box:box,
       p_val:!!val, p_exp:MEET_TOK[ym].exp, p_tok:MEET_TOK[ym].tok }).then(function(ok){
+      if(ok === 'conflict'){ conflictReload('sv'); fin(); return; }
       if(ok !== true){ toast('ماحصلش الحفظ — جرّب تاني'); fin(); return; }
       var m = MEET_MEM[ym] || (MEET_MEM[ym] = {});
       m[sid] = m[sid] || {};
@@ -2830,6 +2864,7 @@ var svIds = [];
 (d.servants || []).forEach(function(x){ if(x && x.id !== undefined && x.id !== null) svIds.push(String(x.id)); });
 var svYr = revYear();
 revSync('servant', svIds, svYr.from, svYr.to);
+revSync('meet', svIds, svYr.from, svYr.to);
 meetLoad(ym, servant().code, MEM.amPass, function(){ drawAmanah(p, ym, d); });
 }).catch(function(err){ p.innerHTML = '<div class="card empty">' + esc(errMsg(err)) + '</div>'; });
 }
@@ -3168,6 +3203,7 @@ var obj = { id: st.id, name: st.name, points: (pv === 0 ? '0.0' : String(pv)) };
 var btn = $('#p-save'); btn.disabled = true; btn.textContent = 'بيحفظ…';
 qSave('student_save', secArg({ p_code:servant().code, p_class:MEM.cls, p_edit:'', p_token:MEM.edit, p_device:devId(), p_student:obj, p_section:(isSplitCls() ? MEM.section : 'all') })).then(function(r){
 btn.disabled = false; btn.textContent = 'حفظ';
+if(r === 'conflict'){ closeModal(); conflictReload(); return; }
 if(r === 'reject'){ toast('ماحصلش الحفظ'); return; }
 if(r === 'retry') toast('اتحفظ على جهازك — هيترفع لما النت يرجع'); else toast('اتحفظ');
 closeModal(); MEM.data = null; loadClass();
