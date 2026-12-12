@@ -2399,20 +2399,23 @@ var box = document.querySelector('#wk-rep');
 if(!box) return;
 if(!N){ box.innerHTML = ''; return; }
 var mm = weeklyMap();
+/* النسب على الجمعات اللي اتسجلت فعلًا (زي التقرير المطبوع) — مش على كل جمعات الشهر */
+var recD = recordedFridays(days, mm, list), Nr = recD.length;
+if(!Nr){ box.innerHTML = '<div class="muted" style="margin-top:10px">لسه مفيش جمعات متسجلة في الشهر ده — النسب هتبدأ تظهر أول ما تتعلّم أول جمعة.</div>'; return; }
 var tot = { m:0, t:0, s:0 };
 var nmR = 'position:sticky;inset-inline-start:0;background:#fff;z-index:3;text-align:right;padding:9px 8px;font-weight:700;font-size:12px;white-space:normal;word-break:break-word';
 var rowsHtml = list.map(function(st){
 var c = { m:0, t:0, s:0 };
-days.forEach(function(d){ var w = (mm[st.id] || {})[d]; if(w){ if(w.m) c.m++; if(w.t) c.t++; if(w.s) c.s++; } });
+recD.forEach(function(d){ var w = (mm[st.id] || {})[d]; if(w){ if(w.m) c.m++; if(w.t) c.t++; if(w.s) c.s++; } });
 tot.m += c.m; tot.t += c.t; tot.s += c.s;
 function one(v){
 return '<td style="text-align:center;padding:8px 2px;border-top:1px solid var(--line2);white-space:normal">' +
-'<b style="font-size:12.5px">' + ar(v) + ' من ' + ar(N) + '</b>' +
-'<div style="font-size:10.5px;color:#8a8172">' + ar(Math.round(v * 100 / N)) + '%</div></td>';
+'<b style="font-size:12.5px">' + ar(v) + ' من ' + ar(Nr) + '</b>' +
+'<div style="font-size:10.5px;color:#8a8172">' + ar(Math.round(v * 100 / Nr)) + '%</div></td>';
 }
 return '<tr><td style="' + nmR + '">' + esc(st.name) + '</td>' + one(c.m) + one(c.t) + one(c.s) + '</tr>';
 }).join('');
-var allN = N * list.length;
+var allN = Nr * list.length;
 function oneT(v){
 return '<td style="text-align:center;padding:9px 2px;white-space:normal"><b>' + ar(v) + ' من ' + ar(allN) + '</b>' +
 '<div style="font-size:10.5px;color:#8a8172">' + ar(Math.round(v * 100 / allN)) + '%</div></td>';
@@ -2420,6 +2423,7 @@ return '<td style="text-align:center;padding:9px 2px;white-space:normal"><b>' + 
 box.innerHTML =
 '<div class="row between" style="align-items:center;margin-bottom:8px">' +
 '<h2 style="margin:0;font-size:15px">تقرير ' + MONTH_AR[+ym.slice(5,7) - 1] + ' ' + ym.slice(0,4) + '</h2>' +
+'<span class="muted" style="font-size:11.5px">على ' + friWord(Nr) + ' متسجلة</span>' +
 '</div>' +
 '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;background:#fff">' +
 '<table class="t" style="table-layout:fixed;width:100%;min-width:0;border-collapse:separate;border-spacing:0">' +
@@ -2982,12 +2986,26 @@ var man = (st.points === '' || st.points == null) ? 0 : Number(st.points);
 if(man > 0) return man;
 return Math.round((h.m + h.t + h.s) / 3);
 }
+function friWord(n){ n = +n || 0; if(n === 1) return 'جمعة واحدة'; if(n === 2) return 'جمعتين'; if(n >= 3 && n <= 10) return ar(n) + ' جمعات'; return ar(n) + ' جمعة'; }
+function recordedFridays(days, mm, list){
+return (days || []).filter(function(d){
+for(var i = 0; i < (list || []).length; i++){
+var w = (mm[list[i].id] || {})[d];
+if(w && (w.m || w.t || w.s)) return true;
+}
+return false;
+});
+}
 function honorStats(){
 var ym = MEM.weekMonth || todayISO().slice(0,7);
-var days = monthFridays(ym), N = days.length, mm = weeklyMap(), out = {};
-(MEM.data.students||[]).forEach(function(st){
+var days = monthFridays(ym), mm = weeklyMap(), out = {};
+var list = MEM.data.students || [];
+/* النسبة بتتحسب على الجمعات اللي اتسجلت فعلًا — زي التقرير المطبوع بالظبط.
+   الجمعات اللي لسه مجتش أو مفيهاش تسجيل خالص مش بتتحسب صفر. */
+var rec = recordedFridays(days, mm, list), N = rec.length;
+list.forEach(function(st){
 var c = { m:0, t:0, s:0 };
-days.forEach(function(d){ var w = (mm[st.id] || {})[d]; if(w){ if(w.m) c.m++; if(w.t) c.t++; if(w.s) c.s++; } });
+rec.forEach(function(d){ var w = (mm[st.id] || {})[d]; if(w){ if(w.m) c.m++; if(w.t) c.t++; if(w.s) c.s++; } });
 out[st.id] = { m: N ? Math.round(c.m*100/N) : 0, t: N ? Math.round(c.t*100/N) : 0, s: N ? Math.round(c.s*100/N) : 0, n: N };
 });
 return out;
@@ -3007,7 +3025,7 @@ p.innerHTML = '<div class="banner blue"><span>🏆</span><div>الترتيب ب�
 return '<div class="rankrow">' +
 '<div class="n' + (i===0?' g1':'') + '">' + ar(i+1) + '</div>' +
 '<div class="nm">' + esc(st.name) +
-'<div class="sub">قداس ' + ar(hs[st.id]?hs[st.id].m:0) + '% · تونية / إيشارب ' + ar(hs[st.id]?hs[st.id].t:0) + '% · خدمة ' + ar(hs[st.id]?hs[st.id].s:0) + '% · من ' + ar(hs[st.id]?hs[st.id].n:0) + ' جمعات</div></div>' +
+'<div class="sub">قداس ' + ar(hs[st.id]?hs[st.id].m:0) + '% · تونية / إيشارب ' + ar(hs[st.id]?hs[st.id].t:0) + '% · خدمة ' + ar(hs[st.id]?hs[st.id].s:0) + '% · ' + ((hs[st.id]&&hs[st.id].n) ? ('من ' + friWord(hs[st.id].n)) : 'لسه مفيش جمعات مسجلة') + '</div></div>' +
 '<div class="sc">' + ar(effPoints(st,hs)) + ' نقطة</div>' +
 '<button class="btn small ghost" data-p="' + st.id + '">تعديل النقاط</button></div>';
 }).join('') + '</div>';
