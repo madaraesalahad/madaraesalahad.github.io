@@ -1114,7 +1114,12 @@ REV[r.kind + ':' + String(r.ref) + ':' + day] = Number(r.rev) || 0;
 });
 revSave();
 return (rows || []).length;
-}).catch(function(){ return 0; });
+}).catch(function(){
+/* لو النداء فشل (شبكة أو بوابة) مش بنسكت: بنقول للمستخدم إن الحفظ
+   هيتم من غير تحقق من آخر تعديل، مرة واحدة في الجلسة. */
+if(!window.REV_WARNED){ window.REV_WARNED = 1;
+toast('مش قادر أتأكد من آخر تعديل على السيرفر — الحفظ هيتم من غير تحقق'); }
+return 0; });
 }
 function revYear(){
 /* مدى واسع (السنة اللي فاتت واللي جاية كمان) عشان صفوف اجتماعات الخدام
@@ -2267,8 +2272,10 @@ return m;
 function folLoad(ym, cb){
 var y2 = +ym.slice(0,4), m2 = +ym.slice(5,7), lastD = new Date(y2, m2, 0).getDate();
 rpc('followup_month', { p_code:servant().code, p_class:MEM.cls, p_entry:MEM.entry, p_from:(ym + '-01'), p_to:(ym + '-' + p2(lastD)) })
-.then(function(res){ MEM.fol = res || []; MEM.folLoaded = ym; if(cb) cb(); })
-.catch(function(){ MEM.fol = []; MEM.folLoaded = ym; if(cb) cb(); });
+.then(function(res){ MEM.fol = res || []; MEM.folLoaded = ym; MEM.folErr = 0; if(cb) cb(); })
+.catch(function(){ MEM.fol = []; MEM.folLoaded = ym; MEM.folErr = 1;
+if(!window.FOL_WARNED){ window.FOL_WARNED = 1; toast('مش قادر أجيب متابعة الشهر — جرّب تاني'); }
+if(cb) cb(); });
 }
 function folPanel(sid, day, name){
 var cur = (folMap()[sid] || {})[day] || {};
@@ -3138,14 +3145,18 @@ recs.push({ name:nm, phone:ph, cls:cc });
 }catch(err){ toast('الملف مش مقروء'); return; }
 if(!recs.length){ toast('مفيش أسماء في الملف'); return; }
 askConfirm('استيراد خدام', 'هيتم إضافة ' + ar(recs.length) + ' خادم من الملف. اللي موجود بنفس الاسم والرقم هيتساب.', 'استورد', function(){
-var i = 0, added = 0, skipped = 0;
+var i = 0, added = 0, skipped = 0, failed = 0;
 (function next(){
-if(i >= recs.length){ toast('اتضاف ' + ar(added) + '، واتخطّى ' + ar(skipped)); paintAmanah(p); return; }
+if(i >= recs.length){
+var msg = 'اتضاف ' + ar(added);
+if(skipped) msg += '، واتخطّى ' + ar(skipped);
+if(failed) msg += '، وفشل ' + ar(failed) + ' (مشكلة اتصال)';
+toast(msg); paintAmanah(p); return; }
 var r0 = recs[i++];
 rpc('sv_add', { p_code:servant().code, p_pass:MEM.amPass, p_name:r0.name, p_phone:r0.phone, p_class:r0.cls }).then(function(r){
 if(r && r.ok) added++; else skipped++;
 next();
-}).catch(function(){ skipped++; next(); });
+}).catch(function(){ failed++; next(); });
 })();
 });
 };
