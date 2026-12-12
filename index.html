@@ -2446,6 +2446,9 @@ closeModal(); MEM.folLoaded = null; paintFollow(document.querySelector('#pane'))
 };
 }
 function paintFollow(p){
+/* الحفظ ممكن يرجع بعد ما المستخدم يسيب الفصل: مفيش بيانات = مفيش رسم،
+   بدل ما الصفحة ترمي استثناء في الفاضي (كان بيطلع Uncaught in promise) */
+if(!MEM.data) return;
 var list = MEM.data.students || [];
 if(!list.length){ p.innerHTML = '<div class="card empty"><div class="i">🧒</div>مفيش مخدومين</div>'; return; }
 var ym = MEM.folMonth || todayISO().slice(0,7);
@@ -2615,6 +2618,7 @@ if(ys.indexOf(sel) < 0) sel = 2026;
 return ys.map(function(y2){ return '<option value="' + y2 + '"' + (sel === y2 ? ' selected' : '') + '>' + y2 + '</option>'; }).join('');
 }
 function paintWeekly(p){
+if(!MEM.data) return;
 var list = MEM.data.students || [];
 if(!list.length){ p.innerHTML = '<div class="card empty"><div class="i">🧒</div>مفيش مخدومين</div>'; return; }
 var ym = MEM.weekMonth || todayISO().slice(0,7);
@@ -3371,6 +3375,7 @@ return out;
 /* ---------- لوحة الشرف ---------- */
 function pctTxt(v){ return (v === null || v === undefined) ? '—' : (ar(v) + '%'); }
 function paintHonor(p){
+if(!MEM.data) return;
 var list = (MEM.data.students||[]).slice();
 var hs = honorStats();
 list.sort(function(a,b){
