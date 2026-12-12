@@ -959,7 +959,7 @@ function errMsg(err){
 if(!err) return 'ماحصلش — جرّب تاني';
 if(err.noToken) return 'السيرفر مأكدش الباسورد — العملية اتلغت وماحصلش أي تغيير. اقفل الصفحة وافتحها واكتب الباسورد تاني، ولو المشكلة فضلت كلم الأدمن';
 if(err.network || !err.status) return 'مش قادر أوصل للسيرفر — اتأكد من النت وجرّب تاني';
-if(err.status === 401 || err.status === 403) return 'السيرفر رفض الطلب (' + err.status + ') — اقفل الصفحة وافتحها تاني';
+if(err.status === 401 || err.status === 403) return 'التصريح انتهى أو مش صالح (' + err.status + ') — ادخل باسورد الأدمن تاني';
 if(err.status === 404) return 'الوظيفة «' + (err.fn || '') + '» مش موجودة على السيرفر — كلم الأدمن';
 if(err.status >= 500) return 'السيرفر فيه مشكلة دلوقتي (' + err.status + ') — جرّب بعد شوية';
 return 'السيرفر رفض الطلب (' + err.status + ')';
@@ -1333,9 +1333,24 @@ toast(srvErr(res, 'ماحصلش — جرّب تاني'));
 };
 }
 /* صفحة الأدمن وأمناء الخدمة: الباسورد مش بيتحفظ على الجهاز خالص.
-السيرفر بيدّي تصريح مؤقت في الذاكرة بس، وبينتهي أول ما تخرج من الصفحة
-أو تنقّل لصفحة تانية أو تقفل الموقع. */
+السيرفر بيدّي تصريح مؤقت في الذاكرة بس. التصريح ده للجهاز ده لوحده،
+وبيخلص من السيرفر بعد ساعتين حتى لو الصفحة مفتوحة، والقفل بيلغيه
+على الجهاز ده بس — أي جهاز تاني فاتح صفحة الأدمن بيفضل فاتح لحد ما تصريحه يخلص. */
 var ADMIN_TOK = null;
+var ADMIN_TOK_AT = 0, ADMIN_TTL_MS = 2 * 60 * 60 * 1000, ADMIN_TTL_T = null;
+var AM_TOK_AT = 0;
+function adminTokStop(){ if(ADMIN_TTL_T){ try{ clearTimeout(ADMIN_TTL_T); }catch(e){} ADMIN_TTL_T = null; } }
+function adminTokStart(){
+adminTokStop();
+ADMIN_TOK_AT = Date.now();
+ADMIN_TTL_T = setTimeout(function(){
+ADMIN_TTL_T = null;
+if(!ADMIN_TOK) return;
+ADMIN_TOK = null; MEM.admin = null; admCacheClear();
+toast('التصريح خلص بعد ساعتين — اكتب باسورد الأدمن تاني');
+try{ if((location.hash || '').indexOf('#/admin') === 0) render(); }catch(e){}
+}, ADMIN_TTL_MS);
+}
 var ADMIN_PAGE = null;
 function adminPass(){ return ADMIN_TOK; }
 function tokLock(tok){
@@ -1349,8 +1364,9 @@ body: JSON.stringify({ p_token: tok })
 }catch(e){}
 }
 function admCacheClear(){ try{ localStorage.removeItem(ADM_CACHE_K); }catch(e){} }
-function adminLockNow(){ var t = ADMIN_TOK; ADMIN_TOK = null; MEM.admin = null; admCacheClear(); tokLock(t); }
-function amanahLockNow(){ var t = MEM.amPass; MEM.amPass = null; tokLock(t); }
+function adminLockNow(){ var t = ADMIN_TOK; adminTokStop(); ADMIN_TOK = null; ADMIN_TOK_AT = 0; MEM.admin = null; admCacheClear(); tokLock(t); }
+function amanahLockNow(){ var t = MEM.amPass; MEM.amPass = null; AM_TOK_AT = 0; tokLock(t); }
+function amTokExpired(){ return !!(MEM.amPass && AM_TOK_AT && (Date.now() - AM_TOK_AT) > ADMIN_TTL_MS); }
 function adminPurgeOld(){
 try{ sessionStorage.removeItem(K_ADMIN); localStorage.removeItem(K_ADMIN); }catch(e){}
 }
@@ -2694,7 +2710,7 @@ rpc('admin_unlock', { p_pass:v, p_device:devId(), p_scope:'amanah' }).then(funct
 b.disabled = false; b.textContent = 'فتح';
 if(!res || !res.ok || !res.token){ pwFail('أمناء الخدمة / الجوكر', '', (servant() || {}).name, v); document.querySelector('#am-f').classList.add('err'); return; }
 pwFailClear('أمناء الخدمة / الجوكر', '');
-MEM.amPass = res.token;
+MEM.amPass = res.token; AM_TOK_AT = Date.now();
 paintAmanah(p);
 }).catch(function(err){ b.disabled = false; b.textContent = 'فتح'; toast(errMsg(err)); });
 }
@@ -2944,8 +2960,9 @@ if(!p) return;
 var ym = MEM.amMonth || todayISO().slice(0,7);
 MEM.amMonth = ym;
 p.innerHTML = '<div class="card empty"><div class="i">⏳</div>بيحمّل…</div>';
+var wasExp = amTokExpired();
 rpc('sv_month', { p_code:servant().code, p_pass:MEM.amPass, p_ym:ym }).then(function(d){
-if(!d || !d.ok){ MEM.amPass = null; amGate(p); return; }
+if(!d || !d.ok){ MEM.amPass = null; AM_TOK_AT = 0; if(wasExp) toast('التصريح خلص بعد ساعتين — اكتب باسورد الجوكر تاني'); amGate(p); return; }
 var svIds = [];
 (d.servants || []).forEach(function(x){ if(x && x.id !== undefined && x.id !== null) svIds.push(String(x.id)); });
 var svYr = revYear();
@@ -3744,7 +3761,7 @@ return rpc('admin_unlock', { p_pass:v, p_device:devId(), p_scope:'admin' });
 btn.disabled = false; btn.textContent = ready ? 'دخول' : 'تعيين وحفظ';
 if(!res || !res.ok || !res.token){ pwFail('صفحة الأدمن', '', (servant() || {}).name, v); $('#a-pass').classList.add('err'); return; }
 pwFailClear('صفحة الأدمن', '');
-ADMIN_TOK = res.token; render();
+ADMIN_TOK = res.token; adminTokStart(); render();
 }).catch(function(err){ btn.disabled = false; btn.textContent = 'دخول'; toast(errMsg(err)); });
 };
 }).catch(function(err){ app.innerHTML = '<div class="card empty">' + esc(errMsg(err)) + '</div>'; });
@@ -3842,7 +3859,13 @@ var nn = $('#act-n'); if(nn) nn.textContent = 'بيبان ' + ar(rows.length) + 
 }
 ['#act-who','#act-q','#act-from'].forEach(function(sel){ var el = $(sel); if(el){ el.oninput = paintAct; el.onchange = paintAct; } });
 paintAct();
-$('#adm-out').onclick = function(){ askLogout(function(){ adminLockNow(); renderAdmin(); }); };
+$('#adm-out').onclick = function(){
+modal('<h2>تسجيل الخروج</h2><p class="lead" style="margin-top:8px">هتقفل صفحة الأدمن على الجهاز ده. أي جهاز تاني فاتح صفحة الأدمن هيفضل فاتح لحد ما تصريحه يخلص لوحده (ساعتين على الأقصى).</p>' +
+'<div class="row" style="margin-top:16px;gap:9px"><button class="btn ghost" id="lo-cancel">إلغاء</button><button class="btn" id="lo-ok">موافق</button></div>');
+var c0 = document.querySelector('#lo-cancel'), o0 = document.querySelector('#lo-ok');
+if(c0) c0.onclick = function(){ closeModal(); };
+if(o0) o0.onclick = function(){ closeModal(); clearSharePasses(); try{ PH_STORE.clear(); PH_MEM = {}; admCacheClear(); }catch(e){} adminLockNow(); renderAdmin(); };
+};
 $('#adm-clear-log').onclick = function(){
 askConfirm('مسح سجل النشاط', 'هيمسح كل سجل النشاط نهائي، ومش هيرجع تاني. متأكد؟', 'امسح السجل', function(){
 var b = $('#adm-clear-log'); b.disabled = true; b.textContent = 'بيمسح…';
@@ -4386,7 +4409,7 @@ sumLines.push('التوزيع: ' + parts.join(' · ') + (nUnk ? ' · جنسهم 
 sumLines.push('الجنس مش مسجّل في بيانات الفصول دي، فالمخدومين معروضين بإجمالي الفصل من غير تقسيم.');
 }
 if(best && worst){
-sumLines.push('أعلى نسبة: <b>' + esc(glabel(best.class_code, best.g)) + '</b> (' + rptPctTxt(best.pct) + ') — أقل نسبة: <b>' + esc(glabel(worst.class_code, worst.g)) + '</b> (' + rptPctTxt(worst.pct) + ').');
+sumLines.push('أعلى نسبة حضور خدمة: <b>' + esc(glabel(best.class_code, best.g)) + '</b> (' + rptPctTxt(best.pct) + ') — أقل نسبة حضور خدمة: <b>' + esc(glabel(worst.class_code, worst.g)) + '</b> (' + rptPctTxt(worst.pct) + ').');
 } else if(best){
 sumLines.push('القسم اللي فيه بيانات: <b>' + esc(glabel(best.class_code, best.g)) + '</b> (' + rptPctTxt(best.pct) + ').');
 } else {
@@ -4409,7 +4432,7 @@ if(c.list.length > 1){ rows.push(rowHtml('إجمالي ' + cname(c.class_code), 
 rows.push(rowHtml(cname(c.class_code), c.students, c.days, c.present, c.absent, c.pct, false));
 }
 });
-units.push({ t:'table', head: '<tr><th>الفصل / القسم</th><th>مخدومين</th><th>جمعات مسجّلة</th><th>حاضر</th><th>غايب</th><th>نسبة الحضور</th></tr>',
+units.push({ t:'table', head: '<tr><th>الفصل / القسم</th><th>مخدومين</th><th>جمعات مسجّلة</th><th>حاضر</th><th>غايب</th><th>نسبة حضور الخدمة</th></tr>',
 rows: rows });
 
 var bars = grps.map(function(g){
@@ -5527,6 +5550,7 @@ $('#app').innerHTML =
 '<p>فيها: الخدام وكوداتهم وآخر دخول، حظر وفك حظر، سجل النشاط وزرار مسحه، نسخة احتياطية، وتقرير شهري للطباعة.</p>' +
 '<p><b>باسوردات الفصول:</b> كل فصل وله خانته، ومكتوب جنبها «محفوظ» لو فيه باسورد. تكتب الجديد وتدوس «تغيير».</p>' +
 '<p><b>باسورد الأدمن:</b> بيتغير من نفس الصفحة — الحالي، والجديد مرتين.</p>' +
+'<p class="muted">التصريح بيقعد ساعتين وبعدها بيطلب الباسورد تاني، وهو للجهاز ده لوحده — لو فاتح الصفحة على جهاز تاني، اقفله من الجهاز التاني كمان.</p>' +
 '<p class="muted">الجوكر مع أمين الخدمة، وباسورد الأدمن مع الأدمن. لو محتاج واحد منهم كلّم المسؤول.</p></div>' +
 '<div class="card" style="margin-bottom:14px"><h2>10. صفحتي</h2>' +
 '<p>من «صفحتي» فوق في شريط التنقل (بيبان لما تكون داخل بحسابك) تشوف بياناتك: اسمك، صورتك، الإيميل، رقم موبايلك، كودك، والفصل اللي بتخدم فيه.</p>' +
