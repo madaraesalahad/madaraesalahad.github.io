@@ -1094,15 +1094,19 @@ if(res && res.ok === true){ REV[key] = Number(res.rev) || 0; revSave(); return '
 if(res && res.conflict === true){ REV[key] = Number(res.rev) || 0; revSave(); return 'conflict'; }
 return 'reject';
 }
-function revSync(kind, ids, from, to){
-if(!ids || !ids.length || !kind) return Promise.resolve(0);
-var svc = (servant() || {}).code;
-if(!svc) return Promise.resolve(0);
-return rpc('ss_rev_list', { p_code:svc, p_kind:kind, p_ids:ids, p_from:from, p_to:to }).then(function(rows){
+function revSync(kinds, ids, from, to){
+if(!kinds || !kinds.length || !ids || !ids.length) return Promise.resolve(0);
+var sv = servant() || {}, args = { p_kinds:kinds, p_ids:ids, p_from:from, p_to:to };
+if(sv.code) args.p_code = sv.code;
+/* جلسة الفصل: باسورد الفصل بيفتح المزامنة كمان، مش الكود بس */
+if(MEM.cls) args.p_class = MEM.cls;
+if(MEM.entry) args.p_pass = MEM.entry;
+if(!args.p_code && !(args.p_class && args.p_pass)) return Promise.resolve(0);
+return rpc('ss_rev_list', args).then(function(rows){
 (rows || []).forEach(function(r){
-if(!r || !r.ref) return;
+if(!r || !r.ref || !r.kind) return;
 var day = String(r.day || '').slice(0, 10);
-REV[kind + ':' + String(r.ref) + ':' + day] = Number(r.rev) || 0;
+REV[r.kind + ':' + String(r.ref) + ':' + day] = Number(r.rev) || 0;
 });
 revSave();
 return (rows || []).length;
@@ -1117,9 +1121,7 @@ return { from: (y - 1) + '-01-01', to: (y + 1) + '-12-31' };
 function revSyncClass(d){
 var yr = revYear(), ids = [];
 ((d && d.students) || []).forEach(function(x){ if(x && x.id !== undefined && x.id !== null) ids.push(String(x.id)); });
-revSync('weekly', ids, yr.from, yr.to);
-revSync('followup', ids, yr.from, yr.to);
-revSync('student', ids, yr.from, yr.to);
+revSync(['weekly', 'followup', 'student'], ids, yr.from, yr.to);
 }
 function conflictReload(which){
 toast(REV_KNOWN ? 'حد تاني عدّل نفس الحاجة — حدّث الصفحة' : 'الصفحة اتحدّثت — دوس تاني');
@@ -2883,8 +2885,7 @@ if(!d || !d.ok){ MEM.amPass = null; amGate(p); return; }
 var svIds = [];
 (d.servants || []).forEach(function(x){ if(x && x.id !== undefined && x.id !== null) svIds.push(String(x.id)); });
 var svYr = revYear();
-revSync('servant', svIds, svYr.from, svYr.to);
-revSync('meet', svIds, svYr.from, svYr.to);
+revSync(['servant', 'meet'], svIds, svYr.from, svYr.to);
 meetLoad(ym, servant().code, MEM.amPass, function(){ drawAmanah(p, ym, d); });
 }).catch(function(err){ p.innerHTML = '<div class="card empty">' + esc(errMsg(err)) + '</div>'; });
 }
@@ -3159,6 +3160,7 @@ if(txt !== '' && isFinite(Number(txt)) && Number(txt) > 0) return Number(txt);
 return Math.round((h.m + h.t + h.s) / 3);
 }
 function friWord(n){ n = +n || 0; if(n === 1) return 'جمعة واحدة'; if(n === 2) return 'جمعتين'; if(n >= 3 && n <= 10) return ar(n) + ' جمعات'; return ar(n) + ' جمعة'; }
+function kidWord(n){ n = +n || 0; if(n === 0) return 'مفيش مخدومين'; if(n === 1) return 'مخدوم واحد'; if(n === 2) return 'مخدومين'; if(n >= 3 && n <= 10) return ar(n) + ' مخدومين'; return ar(n) + ' مخدوم'; }
 function recordedFridays(days, mm, list){
 return (days || []).filter(function(d){
 for(var i = 0; i < (list || []).length; i++){
@@ -3254,6 +3256,8 @@ if(c[0]==='birth') return fmtDate(st.birth);
 if(c[0]==='mass_pct') return hs[st.id] ? hs[st.id].m : 0;
 if(c[0]==='tonia_pct') return hs[st.id] ? hs[st.id].t : 0;
 if(c[0]==='service_pct') return hs[st.id] ? hs[st.id].s : 0;
+/* '0.0' علامة داخلية معناها «الخادم كتب صفر بنفسه» — في الملف بتظهر ٠ عادي */
+if(c[0]==='points') return String(st.points) === '0.0' ? 0 : (st.points==null ? '' : st.points);
 return st[c[0]]==null?'':st[c[0]];
 }));
 });
@@ -3349,6 +3353,8 @@ if(c[0]==='birth') return fmtDate(st.birth);
 if(c[0]==='mass_pct') return hs[st.id] ? hs[st.id].m : 0;
 if(c[0]==='tonia_pct') return hs[st.id] ? hs[st.id].t : 0;
 if(c[0]==='service_pct') return hs[st.id] ? hs[st.id].s : 0;
+/* '0.0' علامة داخلية معناها «الخادم كتب صفر بنفسه» — في الملف بتظهر ٠ عادي */
+if(c[0]==='points') return String(st.points) === '0.0' ? 0 : (st.points==null ? '' : st.points);
 return st[c[0]]==null?'':st[c[0]];
 }));
 });
@@ -4768,8 +4774,8 @@ function mbClassBand(cl){
 }
 function mbKpis(cl){
   return '<div class="mb-kpis">' +
-    mbKpi('حضور القداس', mbPctTxt(cl.roll.pctM), 'متوسط ' + mbAr(cl.roll.recM) + ' جمعات') +
-    mbKpi('حضور الخدمة', mbPctTxt(cl.roll.pctS), 'متوسط ' + mbAr(cl.roll.recS) + ' جمعات') +
+    mbKpi('حضور القداس', mbPctTxt(cl.roll.pctM), 'متوسط ' + friWord(cl.roll.recM)) +
+    mbKpi('حضور الخدمة', mbPctTxt(cl.roll.pctS), 'متوسط ' + friWord(cl.roll.recS)) +
     mbKpi('افتقاد تليفوني · متوسط التغطية الأسبوعية', mbPctTxt(cl.roll.pctP), 'اتصلنا بـ ' + mbAr(cl.phoneKids) + ' من ' + mbAr(cl.students) + ' مرة على الأقل', mbAr(cl.noPhone) + ' لسه من غير متابعة مسجّلة') +
     mbKpi('افتقاد منزلي', mbAr(cl.homeKids), mbKidWord(cl.homeKids) + ' في الشهر') +
     '</div>';
@@ -4923,7 +4929,7 @@ function monthlyUnits(rep, meta){
 
   units.push({ t: 'break' });
   units.push({ t: 'block', html:
-    '<div class="mb-band mb-band-sum"><h2>ملخص خدمة ابتدائي</h2><div class="mb-sub">' + mbEsc(monthName) + ' · ' + mbAr(rep.students) + ' مخدوم · ' + mbAr(rep.fri.length) + ' جمعات' + (missN ? ' · ناقص ' + mbAr(missN) + ' تحميل فصل' : '') + '</div></div>' });
+    '<div class="mb-band mb-band-sum"><h2>ملخص خدمة ابتدائي</h2><div class="mb-sub">' + mbEsc(monthName) + ' · ' + kidWord(rep.students) + ' · ' + friWord(rep.fri.length) + (missN ? ' · ناقص ' + mbAr(missN) + ' تحميل فصل' : '') + '</div></div>' });
   units.push({ t: 'block', html:
     '<div class="mb-kpis">' +
     mbKpi('حضور الخدمة', mbPctTxt(rep.roll.pctS), 'كل الابتدائي') +
@@ -5258,7 +5264,10 @@ function renderMonthPage(){
       return;
     }
     box.innerHTML = monthlyScreenHtml(rep, { by: by, at: new Date(), footNote: '' });
-    hint.textContent = 'الشهر ده فيه ' + ar(rep.students || 0) + ' مخدوم و' + ar(nf) + ' جمعات. الطباعة بتطلع نفس التفصيل في PDF مرتب.';
+    var nstu = +(rep.students || 0);
+    hint.textContent = (nstu
+      ? ('الشهر ده فيه ' + kidWord(nstu) + '، و' + friWord(nf) + ' عدّت. ')
+      : ('الشهر ده مفيهوش مخدومين، و' + friWord(nf) + ' عدّت. ')) + 'الطباعة بتطلع نفس التفصيل في PDF مرتب.';
     pbtn.disabled = false;
   }
   function load(){
