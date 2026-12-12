@@ -3291,7 +3291,7 @@ rd.onload = function(ev){
 try{
 if(isCsv && /\ufffd/.test(String(ev.target.result))){ box.innerHTML = '<div class="banner wine">ترميز الملف مش UTF-8. احفظه من إكسل بصيغة CSV UTF-8 أو xlsx وجرّب تاني.</div>'; return; }
 var wb = isCsv ? XLSX.read(String(ev.target.result).replace(/^\ufeff/,''), { type:'string', cellDates:true }) : XLSX.read(new Uint8Array(ev.target.result), { type:'array', cellDates:true });
-var students = [], points = {}, warns = [];
+var students = [], points = {}, warns = [], anyNameCol = false, firstHead = [];
 wb.SheetNames.forEach(function(sn){
 var rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header:1, raw:true, cellDates:true, defval:'' });
 if(!rows.length) return;
@@ -3302,7 +3302,9 @@ head.forEach(function(h, i){
 var k = IMPORT_HEAD[h];
 if(k){ map[k] = i; } else if(h){ unknownCols.push(h); }
 });
+if(!firstHead.length) firstHead = head.filter(function(x){ return !!x; });
 if(map.name === undefined) return;
+anyNameCol = true;
 if(unknownCols.length){ warns.push('عمود مش معروف في الشيت «' + sn + '» واتجاهل: ' + unknownCols.join('، ') + ' — لو فيه بيانات مهمة غيّر اسم العمود في الملف.'); }
 for(var r=1; r<rows.length; r++){
 var row = rows[r];
@@ -3358,7 +3360,12 @@ if(p.tonia_pct !== '' && p.tonia_pct != null) st.tonia_pct = String(p.tonia_pct)
 if(p.service_pct !== '' && p.service_pct != null) st.service_pct = String(p.service_pct);
 }
 });
-if(!students.length){ box.innerHTML = '<div class="banner wine">' + (typeof XLSX === 'undefined' ? 'مكتبة قراءة الإكسل مش محمّلة — اتأكد من النت وجرّب تاني.' : 'الملف مش مقروء أو مفيهوش صفوف فيها أسماء. احفظه من إكسل بصيغة xlsx أو CSV UTF-8.') + '</div>'; return; }
+if(!students.length){
+var why;
+if(typeof XLSX === 'undefined') why = 'مكتبة قراءة الإكسل مش محمّلة — اتأكد من النت وجرّب تاني.';
+else if(!anyNameCol && firstHead.length) why = 'الملف اتقري، بس مفيش فيه عمود اسمه «الاسم». الأعمدة اللي لقيتها: ' + esc(firstHead.slice(0,8).join(' · ')) + '. غيّر اسم عمود الأسماء لـ«الاسم» وجرّب تاني.';
+else why = 'الملف مش مقروء أو مفيهوش صفوف فيها أسماء. احفظه من إكسل بصيغة xlsx أو CSV UTF-8.';
+box.innerHTML = '<div class="banner wine">' + why + '</div>'; return; }
 window.__imp = students;
 var secCount = {}, noSec = 0, otherSec = 0;
 students.forEach(function(st){
@@ -3397,17 +3404,23 @@ var keys = Object.keys(groups);
 if(!keys.length){ toast('مفيش صفوف تتحفظ'); return; }
 var btn = $('#imp-go'); btn.disabled = true; btn.textContent = 'بيحفظ…';
 var added = 0, updated = 0, doneN = 0, failed = '';
+/* الملفات الكبيرة بتتبعت على دفعات — دفعة واحدة ضخمة بتترفض أو بتقع على الشبكة الضعيفة */
+var CHUNK = 200, jobs = [];
+keys.forEach(function(sec){
+var arr = groups[sec];
+for(var i = 0; i < arr.length; i += CHUNK) jobs.push({ sec: sec, rows: arr.slice(i, i + CHUNK) });
+});
 (function next(){
-if(doneN >= keys.length){
+if(doneN >= jobs.length){
 btn.disabled = false; btn.textContent = 'حفظ في الفصل';
 if(failed){ toast(failed); return; }
 toast('تم: جديد ' + ar(added) + ' — متحدّث ' + ar(updated));
 MEM.data = null; loadClass();
 return;
 }
-var sec = keys[doneN++];
-btn.textContent = 'بيحفظ ' + ar(doneN) + '/' + ar(keys.length) + '…';
-rpc('import_students', secArg({ p_code:servant().code, p_class:MEM.cls, p_edit:'', p_token:MEM.edit, p_device:devId(), p_rows:groups[sec], p_section:(impSplit2 ? sec : 'all') }))
+var job = jobs[doneN++];
+btn.textContent = 'بيحفظ ' + ar(doneN) + '/' + ar(jobs.length) + '…';
+rpc('import_students', secArg({ p_code:servant().code, p_class:MEM.cls, p_edit:'', p_token:MEM.edit, p_device:devId(), p_rows:job.rows, p_section:(impSplit2 ? job.sec : 'all') }))
 .then(function(res){
 if(!res || !res.ok){ failed = srvErr(res, 'ماحصلش الحفظ'); next(); return; }
 cvClear(); added += Number(res.added) || 0; updated += Number(res.updated) || 0; next();
