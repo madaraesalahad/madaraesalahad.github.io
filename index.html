@@ -1614,12 +1614,12 @@ var bx1 = $('#bday'); if(bx1) bx1.innerHTML = '<div class="card empty"><div clas
 MEM.bdBusy = s.code;
 rpc('birthdays_month', { p_code: s.code }).then(function(res){
 MEM.bdBusy = null;
-if(!res || !res.ok) return;
+if(!res || !res.ok){ var bxe = $('#bday'); if(bxe) bxe.innerHTML = '<div class="card empty"><div class="i">🎂</div>مش قادر أجيب أعياد الشهر دلوقتي — جرّب تحديث الصفحة.</div>'; return; }
 MEM.bd = res.list || [];
 MEM.bdFor = s.code;
 window.__bd = MEM.bd;
 var bx = $('#bday'); if(bx) bx.innerHTML = bdayHTML(MEM.bd);
-}).catch(function(){ MEM.bdBusy = null; });
+}).catch(function(){ MEM.bdBusy = null; var bxf = $('#bday'); if(bxf) bxf.innerHTML = '<div class="card empty"><div class="i">🎂</div>مش قادر أجيب أعياد الشهر دلوقتي — جرّب تحديث الصفحة.</div>'; });
 }
 }
 function renderHome(){
@@ -2675,9 +2675,10 @@ function meetAll(){
 }
 function meetMonth(ym){ var a = meetAll(); return a[ym] || {}; }
 /* MEET_SERVER: null = لسه مش عارف، 0 = الدوال مش موجودة (محلي)، 1 = سيرفر */
-var MEET_SERVER = null, MEET_MEM = {}, MEET_TOK = {};
+var MEET_SERVER = null, MEET_MEM = {}, MEET_TOK = {}, MEET_ERR = 0;
 function meetLoad(ym, code, pass, cb){
   if(MEET_SERVER === 0){ cb(); return; }
+  MEET_ERR = 0;
   rpc('sv_meet_get', { p_code: code, p_pass: pass, p_ym: ym }).then(function(r){
     if(r && r.ok && r.tok){
       MEET_SERVER = 1;
@@ -2685,10 +2686,11 @@ function meetLoad(ym, code, pass, cb){
       (r.rows || []).forEach(function(x){ m[x.sid] = m[x.sid] || {}; m[x.sid][x.item + x.box] = 1; });
       MEET_MEM[ym] = m;
       MEET_TOK[ym] = { exp: r.exp, tok: r.tok };
-    }
+    } else if(MEET_SERVER !== 0){ MEET_ERR = 1; }
     cb();
   }).catch(function(e){
     if(e && (e.status === 404 || e.status === 400)) MEET_SERVER = 0;
+    else MEET_ERR = 1;
     cb();
   });
 }
@@ -3052,8 +3054,9 @@ box.innerHTML =
 '<thead><tr><th style="' + nmM + 'background:#f8f4e9;z-index:5">اسم الخادم</th>' +
 MEET_ITEMS.map(function(it){ return '<th style="background:#f8f4e9;padding:9px 2px;font-size:11.5px">' + esc(it.label) + '</th>'; }).join('') +
 '</tr></thead><tbody>' + body + '</tbody></table></div>' +
-'<div class="muted" style="margin-top:8px;font-size:11.5px;line-height:1.8">' +
-esc(MEET_SERVER === 1 ? 'البنود دي بتتحفظ على السيرفر، وبتظهر لأي حد بيدخل الصفحة من أي جهاز.' : MEET_NOTE) + '</div>';
+'<div class="' + (MEET_ERR ? 'banner wine' : 'muted') + '" style="margin-top:8px;font-size:11.5px;line-height:1.8">' +
+esc(MEET_ERR ? 'مش قادر أجيب مربعات الاجتماعات من السيرفر دلوقتي — اللي تحت ممكن يكون ناقص، وعلامتك ممكن متظهرش. جرّب تحديث الصفحة.'
+: (MEET_SERVER === 1 ? 'البنود دي بتتحفظ على السيرفر، وبتظهر لأي حد بيدخل الصفحة من أي جهاز.' : MEET_NOTE)) + '</div>';
 var bs = box.querySelectorAll('button[data-mkey]');
 for(var i = 0; i < bs.length; i++){
 bs[i].onclick = function(){
@@ -3681,7 +3684,7 @@ ADMIN_TOK = res.token; render();
 return;
 }
 var __c = admCacheGet();
-if(__c){ MEM.admin = __c.d; paintAdmin(__c.d); }
+if(__c){ MEM.admin = __c.d; paintAdmin(__c.d, 1); }
 else app.innerHTML = '<h1>صفحة الأدمن</h1><div class="muted">بيحمّل…</div>';
 rpc('admin_data', { p_admin:pass }).then(function(d){
 if(!d){ ADMIN_TOK = null; toast('التصريح انتهى — اكتب الباسورد تاني'); renderAdmin(); return; }
@@ -3690,7 +3693,7 @@ admCacheSet(d);
 paintAdmin(d);
 }).catch(function(err){ app.innerHTML = '<div class="card empty">' + esc(errMsg(err)) + '</div>'; });
 }
-function paintAdmin(d){
+function paintAdmin(d, stale){
 d = d || {};
 var isDemoSv = function(s){ return s && (s.class_code === 'demo' || String(s.code || '').toUpperCase() === 'DEMO01'); };
 var dm = {}, realNm = {};
@@ -3703,6 +3706,7 @@ if(c.servants != null) c.servants = Math.max(0, (Number(c.servants)||0) - Object
 app.innerHTML =
 '<div class="row between"><h1 style="margin:0">صفحة الأدمن</h1>' +
 '<button class="btn small ghost" id="adm-out">خروج من الأدمن</button></div>' +
+(stale ? '<div class="banner blue" style="margin-top:10px"><span>⏳</span><div>دي بيانات محفوظة من آخر زيارة لصفحة الأدمن — بتتحدّث دلوقتي.</div></div>' : '') +
 '<div class="grid stats" style="margin-top:12px">' +
 '<div class="stat"><b>' + ar(c.servants||0) + '</b><span>خادم مسجّل</span></div>' +
 '<div class="stat"><b>' + ar(c.students||0) + '</b><span>مخدوم</span></div>' +
