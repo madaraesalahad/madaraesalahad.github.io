@@ -2047,7 +2047,7 @@ p.innerHTML =
 '<input dir="ltr" readonly value="' + SITE_URL + '" style="' + ro + ';flex:1;min-width:0">' +
 '<button class="btn small ghost" id="me-copy-link">انسخ</button>' +
 '</div>' +
-'<div class="muted" style="margin-top:10px">باسورد فصلك (' + esc(classInfo(d.class_code || s.class_code).name) + ') بيبعتهولك أمين الخدمة على واتساب.</div>' +
+'<div class="muted" style="margin-top:10px">محتاج باسورد فصلك (' + esc(classInfo(d.class_code || s.class_code).name) + ')؟ كلّم أمين الخدمة أو الأدمن.</div>' +
 '</div>' +
 '<div class="kv">' +
 '<div><span>الاسم</span><input id="me-name" style="' + kv + '" value="' + esc(nm) + '"></div>' +
@@ -2088,6 +2088,7 @@ var sv = document.querySelector('#me-save');
 if(sv) sv.onclick = function(){
 var n2 = ((document.querySelector('#me-name') || {}).value || '').trim();
 var e2 = ((document.querySelector('#me-email') || {}).value || '').trim();
+if(n2.length < 3){ toast('اكتب اسمك (3 حروف على الأقل)'); return; }
 sv.disabled = true; sv.textContent = 'بيحفظ…';
 rpc('servant_update', { p_code:s.code, p_name:n2, p_email:e2 }).then(function(r){
 sv.disabled = false; sv.textContent = 'حفظ البيانات';
