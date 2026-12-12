@@ -999,7 +999,8 @@ if(st) st.textContent = Q.busy
 ? 'بيحاول يرفع دلوقتي…'
 : (navigator.onLine === false
 ? 'النت واقف — هيحاول لوحده أول ما يرجع'
-: (Q.tries ? 'آخر محاولة مانجحتش — هيعيد لوحده' : 'هيعيد لوحده — ومتقفلش الصفحة قبل ما يترفع'));
+: (Q.tries >= 3 ? 'مش قادر يرفع — جرّب تدخل تاني أو اتأكد من النت، وبعدين دوس «ارفع دلوقتي»'
+: (Q.tries ? 'آخر محاولة مانجحتش — هيعيد لوحده' : 'هيعيد لوحده — ومتقفلش الصفحة قبل ما يترفع')));
 if(b){ b.disabled = !!Q.busy; b.textContent = Q.busy ? 'بيرفع…' : 'ارفع دلوقتي'; }
 if(Q.busy) bar.classList.add('busy'); else bar.classList.remove('busy');
 } else {
@@ -3574,6 +3575,7 @@ var secSrc = st.section ? ' <span class="chip green">من الملف</span>' : (
 return '<tr><td>' + esc(st.name) + '</td><td>' + esc(secTxt) + secSrc + '</td><td dir="ltr" style="text-align:right">' + esc(st.phone||'—') + '</td><td dir="ltr" style="text-align:right">' + esc(st.birth||'—') + '</td>' +
 '<td>' + esc(st.school_year||'—') + '</td><td>' + esc(st.points||'—') + '</td></tr>';
 }).join('') + '</tbody></table></div>' +
+'<div class="muted" style="margin-top:8px;font-size:11.5px;line-height:1.8">الجدول ده بيعرض الأساسي بس. باقي أعمدة الملف (العنوان، موبايل الأب والأم، الوظايف، الأخوات، أب الاعتراف) بتتبعت مع الصفوف — راجعها من بطاقة المخدوم بعد الحفظ.</div>' +
 '<button class="btn primary" id="imp-go" style="margin-top:12px;width:100%">حفظ في الفصل</button>';
 $('#imp-go').onclick = function(){ withEdit(function(){
 var rowsIn = window.__imp || [];
@@ -3986,7 +3988,7 @@ else { ADMIN_TOK = null; }
 toast('اتغير باسورد الأدمن');
 if(!ADMIN_TOK) renderAdmin();
 }).catch(function(){ ADMIN_TOK = null; toast('اتغير باسورد الأدمن — ادخل تاني'); renderAdmin(); });
-} else toast('الباسورد الحالي غلط');
+} else toast(srvErr(ok, 'الباسورد الحالي غلط'));
 }).catch(function(err){ b.disabled = false; b.textContent = 'غيّر باسورد الأدمن'; toast(errMsg(err)); });
 };
 $('#adm-backup').onclick = function(){
@@ -4014,7 +4016,10 @@ dump.counts = adm.counts||{};
 download('نسخة-مدارس-الأحد-' + todayISO() + '.json', JSON.stringify(dump, null, 2), 'application/json');
 done();
 if(!adm) toast(read ? ('النسخة اتنزّلت — ' + ar(read) + ' فصل، بس من غير الخدام والسجل (التصريح انتهى — ادخل الأدمن تاني)') : 'اتنزّلت، بس مقدرتش أقرا الفصول — جرّب تاني');
-else toast(read ? 'النسخة اتنزّلت — ' + ar(read) + ' فصل' : 'اتنزّلت، بس مقدرتش أقرا الفصول — جرّب تاني');
+else {
+var tot = (rows || []).length, miss = Math.max(0, tot - read);
+toast(read ? ('النسخة اتنزّلت — ' + ar(read) + ' من ' + ar(tot) + ' قسم' + (miss ? (' — فيه ' + ar(miss) + ' قسم مش اتقرا، جرّب تاني') : '')) : 'اتنزّلت، بس مقدرتش أقرا الفصول — جرّب تاني');
+}
 }).catch(function(){ done(); toast('مش قادر أجيب النسخة — جرّب تاني'); });
 });
 };
