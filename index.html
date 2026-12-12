@@ -2271,6 +2271,7 @@ return m;
 }
 var FOL_SKIP = 0;
 function folLoad(ym, cb){
+FOL_SKIP = 0;
 MEM.folErr = 0;
 var y2 = +ym.slice(0,4), m2 = +ym.slice(5,7), lastD = new Date(y2, m2, 0).getDate();
 rpc('followup_month', { p_code:servant().code, p_class:MEM.cls, p_entry:MEM.entry, p_from:(ym + '-01'), p_to:(ym + '-' + p2(lastD)) })
@@ -2279,7 +2280,11 @@ rpc('followup_month', { p_code:servant().code, p_class:MEM.cls, p_entry:MEM.entr
 if(!window.FOL_WARNED){ window.FOL_WARNED = 1; toast('مش قادر أجيب متابعة الشهر — جرّب تاني'); }
 if(cb) cb();
 /* نعيد رسم التاب عشان التحذير الثابت يظهر فوق الجدول، من غير ما نعيد النداء */
-if(!document.querySelector('#fol-err')){ FOL_SKIP = 1; var fp2 = document.querySelector('#pane'); if(fp2) paintFollow(fp2); }
+if(!document.querySelector('#fol-err')){
+var fp2 = document.querySelector('#pane');
+/* بنسلّح التخطي بس لو فعلاً هيعيد الرسم، عشان الفلاج ما يفضلش ١ ويلغي التحميل الجاي */
+if(fp2){ FOL_SKIP = 1; paintFollow(fp2); }
+}
 });
 }
 function folPanel(sid, day, name){
@@ -5401,9 +5406,9 @@ $('#app').innerHTML =
 '<div class="card" style="margin-bottom:14px"><h2>11. أمناء الخدمة</h2>' +
 '<p>«أمناء الخدمة» شبكة شهرية للخدام: لكل جمعة في الشهر ثلاث خانات — قداس، خدمة، تحضير. بتعلّم الخانة وهتتحفظ لوحدها.</p>' +
 '<p>الصفحة بتتفتح بنفس باسورد الأدمن، وفيها زرار «ضيف خادم» وتصدير الشهر (CSV) واستيراد خدام من إكسل.</p>' +
-'<p>تحت الشبكة تقرير الشهر: كل خادم ونسبة القداس والخدمة والتحضير من عدد الجمعات اللي اتسجل فيها فعلًا.</p></div>' +
+'<p>تحت الشبكة تقرير الشهر: كل خادم وعدد القداس والخدمة والتحضير، ونسبتهم من عدد جمعات الشهر (مكتوب «X من N» جنب كل رقم).</p></div>' +
 '<div class="card"><h2>12. محتاج مساعدة؟</h2>' +
-'<p>لو نسيت الكود أو باسورد الفصل، أو حصلت مشكلة، دوس زرار «محتاج مساعدة» اللي تحت، واسأله، ولو مش عارف الجواب بيديك زرار تكلّم بيه كيرلس على واتساب.</p></div>';
+'<p>لو نسيت الكود أو باسورد الفصل، أو حصلت مشكلة، دوس زرار «مساعدة» اللي فوق في شريط التنقل، واسأله، ولو مش عارف الجواب بيديك زرار تكلّم بيه كيرلس على واتساب. وفيه كمان زرار «عندك مشكلة؟» تحت على الشمال بيفتح واتساب على طول.</p></div>';
 }
 /* ================= بداية ================= */
 if(location.pathname.indexOf('demo') < 0){
