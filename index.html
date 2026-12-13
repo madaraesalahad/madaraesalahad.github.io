@@ -4552,6 +4552,17 @@ return '<div class="rbar"><span class="rl">' + esc(glabel(g.class_code, g.g)) + 
 '<span class="rv">' + (g.pct == null ? '—' : ar(g.pct) + '%') + '</span></div>';
 }).join('');
 var notes = ['النسبة بتتحسب من الجمعات اللي اتسجل فيها حضور فعلًا، مش من كل جمعات الشهر. «—» يعني مفيش بيانات مسجلة للقسم في الفترة.'];
+/* الجمعات المتشالة من الشهر: لازم تتقال في الورق كمان، مش في الشاشة بس */
+(function(){
+var sk = [], y = +String(rep.from).slice(0,4), mo = +String(rep.from).slice(5,7);
+var y2 = +String(rep.stop || rep.to).slice(0,4), mo2 = +String(rep.stop || rep.to).slice(5,7);
+if(!y || !mo || !y2 || !mo2) return;
+while(y < y2 || (y === y2 && mo <= mo2)){
+skippedInMonth(y + '-' + p2(mo)).forEach(function(d){ sk.push(d); });
+mo++; if(mo > 12){ mo = 1; y++; }
+}
+if(sk.length){ notes.push('الجمعات دي مش محسوبة في التقرير لأنها متشالة من الشهر: <b>' + sk.map(function(x){ return esc(arDate(new Date(x + 'T12:00:00'))); }).join('، ') + '</b>.'); }
+})();
 if(nUnk){
 var unkNames = [];
 cls.forEach(function(c){ if(c.unk) unkNames.push(cname(c.class_code) + ' (' + ar(c.unk) + ')'); });
