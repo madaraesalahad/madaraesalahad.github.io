@@ -2506,6 +2506,7 @@ var fields = [
 ];
 var photoVal = st.photo || '';
 var photoLoaded = !!photoVal, photoRemoved = false;
+var dupOK = false;   /* المستخدم شاف تنبيه الاسم المتكرر وقال «كمّل» */
 function photoGet(cb){
 if(photoVal){ cb(); return; }
 var a = phArgs(st.id, st.section || '');
@@ -2584,6 +2585,33 @@ obj[k] = now2;
 if(now2 && now2 !== orig && !/^01[0-9]{9}$/.test(now2)) badPh = k;
 });
 if(badPh){ toast('رقم الموبايل لازم 11 رقم ويبدأ بـ 01'); return; }
+/* تنبيه بس — مش منع: لو فيه مخدوم بنفس الاسم في نفس الفصل (نفس اللي الاستيراد بيعمله).
+   المستخدم يقدر يكمّل أو يرجع يعدّل، والبيانات اللي كتبها بتفضل زي ما هي. */
+if(!st.id && !dupOK){
+var dn = String(obj.name||'').replace(/\s+/g,' ').trim();
+var hit = null;
+(MEM.data && MEM.data.students || []).forEach(function(s2){
+if(!hit && String(s2.name||'').replace(/\s+/g,' ').trim() === dn) hit = s2;
+});
+if(hit){
+if(!document.querySelector('#s-dup')){
+var dd = document.createElement('div');
+dd.id = 's-dup';
+dd.style.cssText = 'margin-top:10px;padding:10px 12px;border:1px solid #e0c98a;background:#fdf6e3;border-radius:10px;font-size:13px;line-height:1.8';
+dd.innerHTML = '<b>فيه مخدوم بنفس الاسم في الفصل</b> — متأكد إنه مش مكرر؟' +
+'<div class="row" style="margin-top:8px;gap:8px">' +
+'<button type="button" class="btn small primary" id="s-dup-go">كمّل الحفظ</button>' +
+'<button type="button" class="btn small ghost" id="s-dup-back">رجوع</button></div>';
+var msgEl = document.querySelector('#s-msg');
+if(msgEl && msgEl.parentNode) msgEl.parentNode.insertBefore(dd, msgEl.nextSibling);
+else document.querySelector('#modalbox').appendChild(dd);
+try{ dd.scrollIntoView({block:'nearest'}); }catch(e){ try{ dd.scrollIntoView(false); }catch(_e){} }
+document.querySelector('#s-dup-go').onclick = function(){ dupOK = true; $('#s-save').click(); };
+document.querySelector('#s-dup-back').onclick = function(){ var x = document.querySelector('#s-dup'); if(x && x.parentNode) x.parentNode.removeChild(x); };
+}
+return;
+}
+}
 var btn = $('#s-save'); btn.disabled = true; btn.textContent = 'بيحفظ…';
 qSave('student_save', secArg({ p_code:servant().code, p_class:MEM.cls, p_edit:'', p_token:MEM.edit, p_device:devId(), p_student:obj, p_section:(isSplitCls() ? MEM.section : 'all') })).then(function(r){
 btn.disabled = false; btn.textContent = 'حفظ';
