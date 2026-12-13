@@ -3903,7 +3903,7 @@ app.innerHTML = '<h1>صفحة الأدمن</h1>' + admSeg() +
 '<div class="card" style="max-width:420px">' +
 '<form id="f-adm" novalidate>' +
 (ready ? '' : '<div class="field" id="a-old"><label>باسورد قديم (سيبها فاضية أول مرة)</label><input id="ad-old" type="password"></div>') +
-'<div class="field" id="a-pass"><label>' + (ready ? 'باسورد الأدمن' : 'الباسورد الجديد') + '</label><input id="ad-pass" type="password" autocomplete="off"><div class="errmsg">الباسورد غلط</div></div>' +
+'<div class="field" id="a-pass"><label>' + (ready ? (ADM_STAGE === 'prep' ? 'باسورد أدمن إعدادي' : 'باسورد الأدمن') : 'الباسورد الجديد') + '</label><input id="ad-pass" type="password" autocomplete="off"><div class="errmsg">الباسورد غلط</div></div>' +
 '<button class="btn primary" type="submit" style="width:100%">' + (ready ? 'دخول' : 'تعيين وحفظ') + '</button>' +
 '</form></div>';
 $('#f-adm').onsubmit = function(e){
@@ -3920,7 +3920,7 @@ return rpc('admin_unlock', { p_pass:v, p_device:devId(), p_scope:(ADM_STAGE === 
 btn.disabled = false; btn.textContent = ready ? 'دخول' : 'تعيين وحفظ';
 if(!res || !res.ok || !res.token){ pwFail('صفحة الأدمن', '', (servant() || {}).name, v); $('#a-pass').classList.add('err'); return; }
 pwFailClear('صفحة الأدمن', '');
-ADMIN_TOK = res.token; adminTokStart(); render();
+ADMIN_TOKS[ADM_STAGE] = res.token; ADMIN_TOK = res.token; adminTokStart(); render();
 }).catch(function(err){ btn.disabled = false; btn.textContent = 'دخول'; toast(errMsg(err)); });
 };
 }).catch(function(err){ app.innerHTML = '<div class="card empty">' + esc(errMsg(err)) + '</div>'; });
@@ -4019,6 +4019,31 @@ var nn = $('#act-n'); if(nn) nn.textContent = 'بيبان ' + ar(rows.length) + 
 }
 ['#act-who','#act-q','#act-from'].forEach(function(sel){ var el = $(sel); if(el){ el.oninput = paintAct; el.onchange = paintAct; } });
 paintAct();
+if(ADM_STAGE === 'prep'){
+  var jp0 = document.getElementById('jk-pass');
+  if(jp0){
+    var card0 = jp0.closest('.card');
+    var h0 = card0 && card0.previousElementSibling;
+    if(h0 && h0.tagName === 'H2') h0.textContent = 'باسورد أدمن إعدادي';
+    if(card0){
+      card0.innerHTML = '<div class="muted" style="margin-bottom:10px">الباسورد ده بيفتح قسم إعدادي وشبكة أمناء إعدادي مع بعض. غيّره من هنا.</div>' +
+        '<div class="field"><label>الباسورد الحالي</label><input id="pp-old" type="password" autocomplete="current-password"></div>' +
+        '<div class="field"><label>الباسورد الجديد</label><input id="pp-new" type="password" autocomplete="new-password"></div>' +
+        '<button class="btn primary" id="pp-save">غيّر باسورد إعدادي</button>';
+      var ppb = document.getElementById('pp-save');
+      if(ppb) ppb.onclick = function(){
+        var o = ((document.getElementById('pp-old')||{}).value||''), n2 = ((document.getElementById('pp-new')||{}).value||'');
+        if(!o || n2.length < 6){ toast('الباسورد الجديد 6 حروف على الأقل'); return; }
+        ppb.disabled = true; ppb.textContent = 'بيحفظ…';
+        rpc('admin_set_prep_password', { p_old:o, p_new:n2 }).then(function(ok){
+          ppb.disabled = false; ppb.textContent = 'غيّر باسورد إعدادي';
+          if(ok === true){ toast('اتغيّر — ادخل بالباسورد الجديد'); ADMIN_TOKS.prep = null; ADMIN_TOK = null; renderAdmin(); }
+          else toast('الباسورد الحالي غلط');
+        }).catch(function(e){ ppb.disabled = false; ppb.textContent = 'غيّر باسورد إعدادي'; toast(errMsg(e)); });
+      };
+    }
+  }
+}
 $('#adm-out').onclick = function(){
 modal('<h2>تسجيل الخروج</h2><p class="lead" style="margin-top:8px">هتقفل صفحة الأدمن على الجهاز ده. أي جهاز تاني فاتح صفحة الأدمن هيفضل فاتح لحد ما تصريحه يخلص لوحده (ساعتين على الأقصى).</p>' +
 '<div class="row" style="margin-top:16px;gap:9px"><button class="btn ghost" id="lo-cancel">إلغاء</button><button class="btn" id="lo-ok">موافق</button></div>');
@@ -4237,8 +4262,8 @@ rpc('admin_set_password', { p_old:o, p_new:n1 }).then(function(ok){
 b.disabled = false; b.textContent = 'غيّر باسورد الأدمن';
 if(ok === true){
 rpc('admin_unlock', { p_pass:n1, p_device:devId(), p_scope:'admin' }).then(function(res){
-if(res && res.ok && res.token){ ADMIN_TOK = res.token; }
-else { ADMIN_TOK = null; }
+if(res && res.ok && res.token){ ADMIN_TOKS[ADM_STAGE] = res.token; ADMIN_TOK = res.token; }
+else { ADMIN_TOKS[ADM_STAGE] = null; ADMIN_TOK = null; }
 ['#ap-old','#ap-new','#ap-new2'].forEach(function(sl){ var el = $(sl); if(el) el.value = ''; });
 toast('اتغير باسورد الأدمن');
 if(!ADMIN_TOK) renderAdmin();
