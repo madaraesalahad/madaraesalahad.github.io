@@ -548,28 +548,13 @@ if(!d){ d = 'd' + Math.random().toString(36).slice(2) + Date.now().toString(36);
 return d;
 }catch(e){ return 'nodev'; }
 }
+/* مفيش تصريح إضافة محفوظ: الباسورد بيتطلب في كل إضافة/تعديل/حذف،
+   والتصريح بيعيش في الذاكرة وقت العملية بس. */
 function editUnlockGet(){
-try{
-var v = JSON.parse(localStorage.getItem(K_EDIT) || 'null');
-if(!v || !v.t || !v.exp){ localStorage.removeItem(K_EDIT); return null; }
-if(Date.now() > Number(v.exp)){ localStorage.removeItem(K_EDIT); return null; }
-var s = servant();
-if(!s || !s.code || s.code !== v.code) return null;
-return v;
-}catch(e){ return null; }
+try{ localStorage.removeItem(K_EDIT); }catch(e){}
+return null;
 }
-function editUnlockSet(tok, expMs){
-var s = servant() || {};
-try{
-localStorage.setItem(K_EDIT, JSON.stringify({
-t: tok,
-exp: expMs || (Date.now() + EDIT_MS),
-code: s.code || '',
-cls: MEM.cls || '',
-dev: devId()
-}));
-}catch(e){}
-}
+function editUnlockSet(tok, expMs){ /* مش بنحفظ تصريح — الباسورد بيتطلب كل مرة */ }
 function editUnlockClear(silent){
 var u = editUnlockGet();
 try{ localStorage.removeItem(K_EDIT); }catch(e){}
@@ -808,13 +793,19 @@ function egIntl(p){
   if(d.charAt(0) === '1' && d.length === 10) return '+20' + d;
   return d.length >= 8 ? ('+' + d) : '';
 }
-function sharePass(code){ try{ return sessionStorage.getItem('ss.share.' + code) || ''; }catch(e){ return ''; } }
-function setSharePass(code, v){ try{ if(v) sessionStorage.setItem('ss.share.' + code, v); else sessionStorage.removeItem('ss.share.' + code); }catch(e){} }
+/* باسورد الفصل مش بيتحفظ في localStorage ولا sessionStorage — الدخول بيسأل كل مرة.
+   الدالتين فضلوا موجودين بالاسم عشان باقي الكود، لكن مفيش أي تخزين. */
+function sharePass(code){ return ''; }
+/* ملاحظة الأدمن: باسورد الفصل مكتوب عنده عشان يقوله للخدام.
+   مخزّن على مفتاح لوحده، ومسار فتح الفصل مش بيقرأ من التخزين خالص — فمستحيل يفتح باب بكلمة محفوظة. */
+function notePass(code){ try{ return sessionStorage.getItem('ss.note.' + code) || ''; }catch(e){ return ''; } }
+function setNotePass(code, v){ try{ if(v) sessionStorage.setItem('ss.note.' + code, v); else sessionStorage.removeItem('ss.note.' + code); }catch(e){} }
+function setSharePass(code, v){ /* مش بنخزن حاجة بتفتح الدخول */ }
 function clearSharePasses(){ try{ var ks=[]; for(var i=0;i<sessionStorage.length;i++){ var k=sessionStorage.key(i); if(k && k.indexOf('ss.share.')===0) ks.push(k); } for(var j=0;j<ks.length;j++) sessionStorage.removeItem(ks[j]); }catch(e){} }
 
 function waText(sv){
   var ci = classInfo(sv.class_code || '');
-  var pw = sharePass(sv.class_code || '');
+  var pw = notePass(sv.class_code || '');
   var L = ['📩 رسالة جاهزة من موقع مدارس الأحد',
           '',
           'أهلاً ' + (sv.name || '') + ' 👋',
@@ -1371,15 +1362,26 @@ modal('<h2>آخر خطوة</h2><p class="lead">جوجل أكد إنك ' + esc(em
 '<div><span>الفصل اللي بتخدم فيه</span><select id="g-class"><option value="">اختار…</option>' +
 CFG.classes.map(function(c){ return '<option value="'+c.code+'">'+esc(c.name)+'</option>'; }).join('') +
 '</select></div>' +
+'<div id="g-cpass-w" style="display:none"><span>باسورد الفصل</span><input id="g-cpass" type="password" autocomplete="off">' +
+'<div class="muted" style="margin-top:6px;font-size:11.5px">ده الباسورد اللي أمين الفصل اداهولك — باسورد الفصل اللي بتخدم فيه، مش باسورد حسابك.</div></div>' +
 '</div>' +
 '<div class="row" style="margin-top:14px"><button class="btn primary" id="g-save">حفظ ودخول</button>' +
 '<button class="btn ghost" onclick="setAuthTok(null);closeModal();render()">إلغاء</button></div>');
+(function(){
+var sel=$('#g-class'), w=$('#g-cpass-w');
+function syncG(){ if(!sel||!w) return; var on=!!sel.value; w.style.display = on ? '' : 'none'; if(!on){ var i=$('#g-cpass'); if(i) i.value=''; } }
+syncG(); if(sel) sel.onchange = syncG;
+})();
 $('#g-save').onclick = function(){
 var nm=$('#g-name').value.trim(), ph=normPhone($('#g-phone').value), cl=$('#g-class').value;
+var cp=(($('#g-cpass')||{}).value||'').trim();
 if(nm.length<3 || !cl){ toast('كمّل البيانات'); return; }
+if(!cp){ var i2=$('#g-cpass'); if(i2) i2.focus(); toast('اكتب باسورد الفصل'); return; }
 if(!ph || !phoneOk(ph)){ toast('رقم الموبايل لازم 11 رقم ويبدأ بـ 01'); return; }
 var b=$('#g-save'); b.disabled=true; b.textContent='بيحفظ…';
-rpcAuth('servant_google', { p_name:nm, p_phone:ph, p_class:cl }).then(function(res){
+var gArgs = { p_name:nm, p_phone:ph, p_class:cl };
+gArgs[REG_CPASS_FIELD] = cp;
+rpcAuth('servant_google', gArgs).then(function(res){
 b.disabled=false; b.textContent='حفظ ودخول';
 if(res && res.ok && res.servant){ closeModal(); setServant(res.servant); MEM.cls=null; location.hash='#/'; render(); return; }
 if(res && res.exists){ toast('في خادم بنفس الاسم والرقم — كلم المسؤول'); return; }
@@ -1441,6 +1443,7 @@ function adminPurgeOld(){
 try{ sessionStorage.removeItem(K_ADMIN); localStorage.removeItem(K_ADMIN); }catch(e){}
 }
 adminPurgeOld();
+try{ localStorage.removeItem(K_EDIT); sessionStorage.removeItem(K_EDIT); }catch(e){}
 /* ================= التوجيه ================= */
 function route(){
 var h = (location.hash||'#/').replace(/^#\/?/,'');
@@ -1457,6 +1460,8 @@ var _pg = r[0] || '';
 if(ADMIN_PAGE === 'admin' && _pg !== 'admin') adminLockNow();
 if(ADMIN_PAGE === 'amanah' && _pg !== 'amanah') amanahLockNow();
 ADMIN_PAGE = _pg;
+/* الباسورد وتصريح الإضافة في الذاكرة بس، وبيتمسحوا أول ما نسيب شاشة الفصل */
+if(!(r[0]==='class' && r[1] && MEM.cls === r[1])){ MEM.entry = null; MEM.edit = null; }
 closeModal();
 if(r[0]==='class' && r[1]){
   if(classInfo(r[1]).name === 'بدون فصل'){ goHome(); return; }
@@ -1470,7 +1475,7 @@ if(r[0]==='privacy') return renderPrivacy();
 if(r[0] !== ''){ goHome(); return; }
 return renderHome();
 }
-window.addEventListener('hashchange', function(){ MEM.cls=null; MEM.section=null; MEM.data=null; MEM.tab='students'; render(); if(authTok() && !servant()) setTimeout(googleResolve, 150); });
+window.addEventListener('hashchange', function(){ MEM.cls=null; MEM.entry=null; MEM.edit=null; MEM.section=null; MEM.data=null; MEM.tab='students'; render(); if(authTok() && !servant()) setTimeout(googleResolve, 150); });
 /* الخروج من الموقع أو إغلاق التاب يقفل الأدمن وأمناء الخدمة فورًا، وعلى السيرفر كمان */
 window.addEventListener('pagehide', function(){ adminLockNow(); amanahLockNow(); });
 window.addEventListener('beforeunload', function(){ adminLockNow(); amanahLockNow(); });
@@ -1728,6 +1733,10 @@ var bx = $('#bday'); if(bx) bx.innerHTML = bdayHTML(MEM.bd);
 }).catch(function(){ MEM.bdBusy = null; var bxf = $('#bday'); if(bxf) bxf.innerHTML = '<div class="card empty"><div class="i">🎂</div>مش قادر أجيب أعياد الشهر دلوقتي — جرّب تحديث الصفحة.</div>'; });
 }
 }
+/* اسم الحقل اللي بيتبعت فيه باسورد الفصل وقت التسجيل — مكان واحد بس، يتغير من هنا */
+var REG_CPASS_FIELD = 'p_class_pass';
+/* اسم الحقل اللي بيتبعت فيه تصريح باسورد الفصل في حذف حساب الخادم — مكان واحد بس */
+var ADM_DEL_TOKEN_FIELD = 'p_edit';
 function renderHome(){
 var s = servant();
 var app = $('#app');
@@ -1750,6 +1759,8 @@ app.innerHTML =
 '<div class="field" id="f-class"><label for="r-class">الفصل اللي بتخدم فيه</label><select id="r-class">' +
 '<option value="">اختار…</option>' + CFG.classes.map(function(c){ return '<option value="'+c.code+'">'+esc(c.name)+'</option>'; }).join('') +
 '</select><div class="errmsg">اختار الفصل</div></div>' +
+'<div class="field" id="f-cpass" style="display:none"><label for="r-cpass">باسورد الفصل</label><input id="r-cpass" type="password" autocomplete="off"><div class="errmsg">اكتب باسورد الفصل</div>' +
+'<div class="muted" style="margin-top:6px;font-size:11.5px">ده الباسورد اللي أمين الفصل اداهولك — باسورد الفصل اللي بتخدم فيه، مش باسورد حسابك.</div></div>' +
 '<div class="ph"><span class="ava lg" id="r-ava"></span><div class="ph-b"><label class="btn small ghost" for="r-photo">📷 صورة الخادم</label><input type="file" id="r-photo" accept="image/*" class="filehide"><button class="btn small ghost" type="button" id="r-photo-del">شيل الصورة</button></div></div>' +
 '<div class="muted" id="r-photo-note" style="margin:6px 0 10px">اختياري — لو مفيش صورة هيظهر أول حرف من اسمك.</div>' +
 '<button class="btn primary" type="submit" style="width:100%">سجّل وخد الكود</button>' +
@@ -1773,6 +1784,17 @@ app.innerHTML =
 '</div>';
 var regPhoto = '';
 (function(){
+var sel = $('#r-class'), cw = $('#f-cpass');
+function syncCpass(){
+  if(!sel || !cw) return;
+  var on = !!sel.value;
+  cw.style.display = on ? '' : 'none';
+  if(!on){ var i0 = $('#r-cpass'); if(i0) i0.value = ''; cw.classList.remove('err'); }
+}
+syncCpass();
+if(sel) sel.onchange = syncCpass;
+})();
+(function(){
 var inp = $('#r-photo'); if(!inp) return;
 function paint(){ var a=$('#r-ava'); if(a) a.innerHTML = regPhoto ? '<img src="'+esc(regPhoto)+'" alt="">' : '؟'; var d=$('#r-photo-del'); if(d) d.style.display = regPhoto ? '' : 'none'; var n=$('#r-photo-note'); if(n) n.textContent = regPhoto ? 'الصورة جاهزة وهتتحفظ مع حسابك.' : 'اختياري — لو مفيش صورة هيظهر أول حرف من اسمك.'; }
 paint();
@@ -1782,14 +1804,17 @@ var del = $('#r-photo-del'); if(del) del.onclick = function(){ regPhoto=''; inp.
 $('#f-reg').onsubmit = function(e){
 e.preventDefault();
 var name = $('#r-name').value.trim(), phone = normPhone($('#r-phone').value), cls = $('#r-class').value;
+var cpass = (($('#r-cpass') || {}).value || '').trim();
 if(!/^01[0-9]{9}$/.test(phone)){ $('#f-phone').classList.add('err'); toast('رقم الموبايل لازم 11 رقم ويبدأ بـ 01'); return; }
 var bad = false;
 if(name.length < 3){ $('#f-name').classList.add('err'); bad = true; } else $('#f-name').classList.remove('err');
 $('#f-phone').classList.remove('err');
 if(!cls){ $('#f-class').classList.add('err'); bad = true; } else $('#f-class').classList.remove('err');
+if(cls && !cpass){ $('#f-cpass').classList.add('err'); bad = true; } else $('#f-cpass').classList.remove('err');
 if(bad) return;
 var btn = e.target.querySelector('button'); btn.disabled = true; btn.textContent = 'بيتم التسجيل…';
 var regArgs = { p_name:name, p_phone:phone, p_class:cls, p_photo:regPhoto };
+regArgs[REG_CPASS_FIELD] = cpass;
 function doReg(force){
 if(force) regArgs.p_force = true;
 btn.disabled = true; btn.textContent = 'بيتم التسجيل…';
@@ -1797,7 +1822,7 @@ rpc('servant_register', regArgs).then(function(res){
 btn.disabled = false; btn.textContent = 'سجّل وخد الكود';
 if(!res || !res.ok){
 if(res && res.exists){
-modal('<h2>الرقم ده متسجل قبل كده</h2><p class="lead">الرقم ده متسجل باسم <b>' + esc(res.name || '') + '</b>. ده انت؟</p>' +
+modal('<h2>الرقم ده متسجل قبل كده</h2><p class="lead">لو الرقم ده بتاعك، ادخل بكودك.</p>' +
 '<div id="ex-a"><button class="btn primary" id="ex-old" style="width:100%">ده أنا — ادخل بكودي</button>' +
 '<button class="btn" id="ex-new" style="width:100%;margin-top:8px">لا، هعمل حساب جديد</button></div>' +
 '<div id="ex-b" style="display:none"><div class="field"><label>كودك (6 حروف وأرقام)</label><input id="ex-code" maxlength="6" dir="ltr" style="text-transform:uppercase" autocomplete="off"></div>' +
@@ -2044,7 +2069,8 @@ classPayloadNorm(d);
 MEM.data = d;
 revSyncClass(d);
 if(s && s.code && !s.class_code){
-rpc('servant_set_class', { p_code:s.code, p_class:MEM.cls }).then(function(r){
+/* الباسورد اللي الخادم كتبه أصلاً لفتح الفصل هو نفسه اللي بيتبعت هنا */
+rpc('servant_set_class', { p_code:s.code, p_class:MEM.cls, p_class_pass:MEM.entry }).then(function(r){
 if(r && r.ok){ s.class_code = MEM.cls; setServant(s); }
 }).catch(function(){});
 }
@@ -2193,14 +2219,9 @@ toast('اتحفظت بياناتك'); hdr();
 }
 /* ---------- باسورد التعديل ---------- */
 function withEdit(fn){
-if(MEM.edit){
-var uu = editUnlockGet();
-if(uu && uu.t === MEM.edit) return fn();
+/* كل إضافة أو تعديل بيسأل الباسورد — مفيش فتح لمدة ساعات ومفيش تصريح محفوظ */
 MEM.edit = null; paintEditState();
-}
-var u = editUnlockGet();
-if(u && u.cls === MEM.cls){ MEM.edit = u.t; paintEditState(); return fn(); }
-modal('<h2>باسورد التعديل</h2><p class="lead">باسورد التعديل بتاع الفصل. هيتكتب مرة واحدة على الجهاز ده، وبعد كده مش هيسألك تاني لمدة ' + ar(EDIT_HOURS) + ' ساعات — ولو الجهاز مش بتاعك اقفليه من زرار «اقفل الإضافة». الباسورد نفسه مش بيتحفظ على الموبايل.</p>' +
+modal('<h2>باسورد التعديل</h2><p class="lead">باسورد الإضافة والتعديل بتاع الفصل. بيتطلب في كل إضافة وتعديل وحذف، ومش بيتحفظ على الجهاز.</p>' +
 '<div class="field" id="m-f"><label for="m-p">الباسورد</label><input id="m-p" type="password" autocomplete="off"><div class="errmsg">الباسورد غلط</div></div>' +
 '<button class="btn primary" id="m-ok" style="width:100%">تمام</button>');
 setTimeout(function(){ var el=$('#m-p'); if(el) el.focus(); }, 60);
@@ -4189,12 +4210,15 @@ b.onclick = function(){
 var id = b.getAttribute('data-del'), nm = b.getAttribute('data-n');
 var code = b.getAttribute('data-code') || '', cls = b.getAttribute('data-c') || '';
 askConfirm('حذف حساب خادم', 'هيتشال حساب ' + nm + ' ومش هيعرف يدخل الموقع. الحساب هيروح الأرشيف ٣٠ يوم، وتقدر ترجّعه من نفس الصفحة.', 'احذف الحساب', function(){
-adminStagePass(cls, code, function(){
+adminStagePass(cls, code, function(tok){
 /* التحقق من باسورد المرحلة اتعمل على السيرفر في adminStagePass (edit_unlock)،
 وموصلناش هنا غير لما رجع تصريح صحيح. الحذف نفسه بنفس المسار القديم.
 لو الدالة اتقفلت على السيرفر بعدين، هنا المكان اللي بيتبعت فيه p_class/p_token. */
-rpc('admin_servant_delete', { p_admin:adminPass(), p_id:id }).then(function(ok){
-if(ok === true){ toast('اتشال — في الأرشيف ٣٠ يوم'); renderAdmin(); } else toast(srvErr(ok, 'ماحصلش حذف الحساب — جرّب تاني'));
+var delArgs = { p_admin:adminPass(), p_id:id };
+delArgs[ADM_DEL_TOKEN_FIELD] = tok || '';
+rpc('admin_servant_delete', delArgs).then(function(ok){
+if(ok === true){ toast('اتشال — في الأرشيف ٣٠ يوم'); renderAdmin(); }
+else { toast('باسورد الفصل غلط — الحذف اترفض'); renderAdmin(); }
 }).catch(function(err){ toast(errMsg(err)); });
 });
 });
@@ -4213,14 +4237,16 @@ return '<div class="field" style="margin-top:10px" data-pw="' + cl.code + '-' + 
 '<button class="btn small ' + (saved ? 'ghost' : 'primary') + '" data-chg="' + cl.code + '-' + kind + '">' + (saved ? 'تغيير' : 'حفظ') + '</button>' +
 '</div></div>';
 }
+/* خانة الملاحظة: الأدمن بيكتب فيها باسورد الفصل عشان يفتكره ويقوله للخدام.
+   بتتخزن على مفتاح `ss.note.<class>` — مسار فتح الفصل مابيقراش منها ولا من أي تخزين. */
 function shareRow(){
 return '<div class="field" style="margin-top:10px">' +
-'<label>باسورد الدخول للفصل (اللي بتقوله للخدام)</label>' +
+'<label>باسورد الدخول للفصل (ملاحظة ليك — اللي بتقوله للخدام)</label>' +
 '<div class="row" style="gap:8px;align-items:center;flex-wrap:nowrap">' +
-'<input type="text" data-share="' + cl.code + '" value="' + esc(sharePass(cl.code)) + '" placeholder="اكتب باسورد الفصل هنا" autocomplete="off" style="flex:1;min-width:0">' +
-'<button class="btn small ghost" data-share-save="' + cl.code + '">حفظ</button>' +
+'<input type="text" data-note="' + cl.code + '" value="' + esc(notePass(cl.code)) + '" placeholder="اكتب باسورد الفصل هنا" autocomplete="off" style="flex:1;min-width:0">' +
+'<button class="btn small ghost" data-note-save="' + cl.code + '">حفظ</button>' +
 '</div>' +
-'<div class="muted" style="margin-top:6px">اكتبه مرة واحدة هنا. بيتحفظ في التاب ده على جهازك بس، مش بيتبعت للسيرفر، ومش بيغيّر باسورد الفصل. باسورد الإضافة مش بيتحفظ ومش بيتبعت في أي رسالة.</div>' +
+'<div class="muted" style="margin-top:6px">ملاحظة على جهازك بس (في التاب ده)، مش بتروح للسيرفر ومش بتغيّر باسورد الفصل. ومش هي اللي بتفتح الفصل — الفصل بيسأل الباسورد كل مرة.</div>' +
 '</div>';
 }
 return '<div class="card"><b>' + cl.icon + ' ' + esc(cl.name) + '</b>' +
@@ -4230,13 +4256,13 @@ pwRow('edit', 'باسورد الإضافة والتعديل', !!row.ready_edit) 
 shareRow() +
 '</div>';
 }).join('');
-$$('#pwb button[data-share-save]').forEach(function(b){
+$$('#pwb button[data-note-save]').forEach(function(b){
 b.onclick = function(){
-var code = b.getAttribute('data-share-save');
-var inp = b.parentNode.querySelector('input[data-share]');
+var code = b.getAttribute('data-note-save');
+var inp = b.parentNode.querySelector('input[data-note]');
 var v = ((inp && inp.value) || '').trim();
-setSharePass(code, v);
-toast(v ? 'اتحفظ على جهازك ✓' : 'اتمسح');
+setNotePass(code, v);
+toast(v ? 'اتحفظت الملاحظة على جهازك ✓' : 'الملاحظة اتمسحت');
 renderAdmin();
 };
 });
@@ -5537,7 +5563,8 @@ function monthlyDocHtml(rep, meta){
     '<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">' +
     '<title>التقرير الشهري الشامل — ' + mbEsc(mbMonthLabel(rep)) + '</title>' +
     '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
-    '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap">' +
+    '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" media="print" onload="this.media=\'all\';this.onload=null">' +
+    '<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap"></noscript>' +
     '<style>' + css + '</style></head><body><div class="mbwrap" id="rroot"></div>' +
     '<script>' + docScript + '<\/script></body></html>';
 }
