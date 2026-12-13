@@ -3971,14 +3971,14 @@ admSeg() +
 '<div class="muted" style="margin-bottom:10px">أي حذف — مخدوم، خادم، أو علامة متابعة — بيروح هنا لمدة ٣٠ يوم قبل ما يتمسح نهائي. تقدر ترجّع أي حاجة بضغطة.</div>' +
 '<div id="arch-box"><div class="muted">بيحمّل…</div></div>' +
 '</div>' +
-'<h2 style="margin:20px 0 8px">باسورد الأدمن</h2>' +
+(ADM_STAGE === 'prep' ? '' : '<h2 style="margin:20px 0 8px">باسورد الأدمن</h2>' +
 '<div class="card" style="max-width:520px">' +
 '<div class="field"><label>الباسورد الحالي</label><input id="ap-old" type="password" autocomplete="current-password"></div>' +
 '<div class="field"><label>الباسورد الجديد</label><input id="ap-new" type="password" autocomplete="new-password"></div>' +
 '<div class="field"><label>تأكيد الباسورد الجديد</label><input id="ap-new2" type="password" autocomplete="new-password"></div>' +
 '<button class="btn primary" id="ap-save">غيّر باسورد الأدمن</button>' +
 '<div class="muted" style="margin-top:8px">الباسورد بيتحفظ مشفّر ومش بيتعرض. لازم تكتب الحالي عشان تغيّره.</div>' +
-'</div>' +
+'</div>') +
 '<h2 style="margin:20px 0 8px">باسورد الجوكر</h2>' +
 '<div class="card" style="max-width:520px">' +
 '<div class="muted" style="margin-bottom:10px">باسورد واحد بيفتح أي فصل (دخول وإضافة) وبيفتح صفحة الأدمن كمان، وكل فصل بباسورده زي ما هو.</div>' +
@@ -4232,7 +4232,8 @@ else { b.textContent = lbl; toast('ماحصلش — جرّب تاني'); }
 }).catch(function(err){ b.disabled = false; b.textContent = lbl; toast(errMsg(err)); });
 };
 });
-$('#jk-btn').onclick = function(){
+var __jkb = $('#jk-btn');
+if(__jkb) __jkb.onclick = function(){
 var b = $('#jk-btn'), inp = $('#jk-pass');
 var v = (inp.value || '').trim();
 if(!v){ inp.placeholder = 'باسورد الجوكر الجديد'; inp.focus(); b.textContent = 'حفظ'; b.className = 'btn small primary'; return; }
@@ -4252,7 +4253,8 @@ if(ok === true){ toast('اتمسح'); renderAdmin(); } else toast(srvErr(ok, 'م
 }).catch(function(err){ toast(errMsg(err)); });
 });
 };
-$('#ap-save').onclick = function(){
+var __aps = $('#ap-save');
+if(__aps) __aps.onclick = function(){
 var o = ($('#ap-old') || {}).value || '', n1 = ($('#ap-new') || {}).value || '', n2 = ($('#ap-new2') || {}).value || '';
 if(!o){ toast('اكتب الباسورد الحالي'); return; }
 if(n1.length < 6){ toast('الباسورد الجديد 6 حروف على الأقل'); return; }
