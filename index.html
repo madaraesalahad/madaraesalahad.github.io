@@ -947,14 +947,25 @@ var nm = String(name || '').trim();
 if(!nm){ var s = servant(); nm = (s && s.name) ? s.name : ''; }
 rpc('pw_fail', { p_name:nm, p_page:page, p_class:cls || '', p_n:n }).catch(function(){});
 }
+var RPC_TIMEOUT_MS = 12000;   /* لو السيرفر ما ردّش في ١٢ ثانية: بنعتبرها شبكة مقطوعة
+                                 عشان الحفظ يروح الطابور ويقول للمستخدم إنه لسه ما اترفعش،
+                                 بدل ما الزرار يفضل «بيحفظ…» للأبد من غير أي رسالة */
+function rpcTimeout(){
+var ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+if(!ac) return { signal:null, stop:function(){} };
+var t = setTimeout(function(){ try{ ac.abort(); }catch(e){} }, RPC_TIMEOUT_MS);
+return { signal:ac.signal, stop:function(){ clearTimeout(t); } };
+}
 function rpc(fn, args){
 var body = JSON.stringify(args||{});
 function call(){
+var T = rpcTimeout();
 return fetch(CFG.url + '/rest/v1/rpc/' + fn, {
 method:'POST',
 headers:{ 'apikey':CFG.key, 'Authorization':'Bearer '+CFG.key, 'Content-Type':'application/json' },
-body: body
-}).then(function(r){
+body: body,
+signal: T.signal
+}).then(function(r){ T.stop();
 if(!r.ok) return r.text().then(function(t){
 var e = new Error(fn + ' ' + r.status + ' ' + t);
 e.status = r.status; e.fn = fn; e.detail = t;
@@ -1389,8 +1400,9 @@ function rpcAuth(fn, args){
 var t = authTok();
 var h = { 'apikey':CFG.key, 'Content-Type':'application/json' };
 if(t && t.access_token) h['Authorization'] = 'Bearer ' + t.access_token;
-return fetch(CFG.url + '/rest/v1/rpc/' + fn, { method:'POST', headers:h, body: JSON.stringify(args||{}) })
-.then(function(r){
+var T = rpcTimeout();
+return fetch(CFG.url + '/rest/v1/rpc/' + fn, { method:'POST', headers:h, body: JSON.stringify(args||{}), signal: T.signal })
+.then(function(r){ T.stop();
 if(!r.ok) return r.text().then(function(x){
 var e = new Error(fn + ' ' + r.status + ' ' + x);
 e.status = r.status; e.fn = fn; e.detail = x;
@@ -2523,7 +2535,10 @@ var oo = '<option value="">—</option>' + YEARS.map(function(y){ return '<optio
 if(cur && YEARS.indexOf(cur) < 0) oo += '<option value="' + esc(cur) + '" selected>' + esc(cur) + '</option>';
 return '<div><span>' + f[1] + '</span><select data-k="school_year" style="width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;font-family:inherit;font-size:14px;background:#fff">' + oo + '</select></div>';
 }
-return '<div><span>' + f[1] + '</span><input data-k="' + f[0] + '" type="' + (f[3]||'text') + '" value="' + esc(v) + '"></div>';
+return '<div><span>' + f[1] + '</span><input data-k="' + f[0] + '" type="' + (f[3]||'text') + '" value="' + esc(v) + '"' +
+/* سقف طول الاسم زي سقف الاستيراد بالظبط (60) — كان الاستيراد بيرفض الأطول
+   والإضافة اليدوية بتقبل أي طول، فالأسماء الطويلة كانت بتكسر عرض الجدول والتقرير */
+(f[0]==='name' ? ' maxlength="' + NAME_MAX + '"' : '') + '></div>';
 }).join('') + '</div>' +
 '<div class="muted" id="s-msg" style="color:#a11;margin-top:8px"></div>' +
 '<div class="row" style="margin-top:14px"><button class="btn primary" id="s-save">حفظ</button>' +
