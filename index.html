@@ -2689,7 +2689,11 @@ var list = MEM.data.students || [];
 if(!list.length){ p.innerHTML = '<div class="card empty"><div class="i">🧒</div>مفيش مخدومين</div>'; return; }
 var ym = MEM.weekMonth || todayISO().slice(0,7);
 MEM.weekMonth = ym;
-var days = monthFridays(ym), N = days.length;
+/* المرحلة اللي لسه بادئة (إعدادي) مالهاش جمعات قبل تاريخ بدايتها — نفس قاعدة الافتقاد */
+var days = monthFridays(ym);
+var __cstW = classStart(MEM.cls);
+if(__cstW) days = days.filter(function(x){ return x >= __cstW; });
+var N = days.length;
 var nmS = 'position:sticky;inset-inline-start:0;background:#fff;z-index:3;text-align:right;padding:6px 4px;font-weight:800;font-size:11.5px;line-height:1.25;white-space:normal;word-break:break-word';
 var hdS = 'background:#f8f4e9;padding:6px 2px;font-size:10.5px;font-weight:800;color:#5f5748;text-align:center;white-space:normal;line-height:1.2';
 var sbS = 'background:#f8f4e9;padding:4px 2px;font-size:9.5px;font-weight:700;color:#6b6252;text-align:center;white-space:normal;line-height:1.15;word-break:break-word';
@@ -2942,7 +2946,9 @@ function meetTotals(list, ym){
   return out;
 }
 function svSummary(d, ym){
-var days = monthFridays(ym), N = days.length;
+var days = monthFridays(ym);
+if(AM_STAGE === 'prep'){ var __cstS = classStart('prep'); days = days.filter(function(x){ return x >= __cstS; }); }
+var N = days.length;
 var map = {};
 (d.rows || []).forEach(function(r){ var dd = String(r.day).slice(0,10); if(days.indexOf(dd) < 0) return; map[r.sid] = map[r.sid] || {}; map[r.sid][dd] = r; });
 var recDays = days.filter(function(dd){ return (d.rows || []).some(function(r){ var x = String(r.day).slice(0,10); return x === dd && (r.mass || r.service || r.prep); }); });
@@ -3426,6 +3432,8 @@ return false;
 function honorStats(){
 var ym = MEM.weekMonth || todayISO().slice(0,7);
 var days = monthFridays(ym), mm = weeklyMap(), out = {};
+var __cstH = classStart(MEM.cls);
+if(__cstH) days = days.filter(function(x){ return x >= __cstH; });
 var list = MEM.data.students || [];
 /* النسبة بتتحسب على الجمعات اللي اتسجلت فعلًا — زي التقرير المطبوع بالظبط.
    الجمعات اللي لسه مجتش أو مفيهاش تسجيل خالص مش بتتحسب صفر. */
