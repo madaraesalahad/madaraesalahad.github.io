@@ -2001,7 +2001,9 @@ function loadClass(){
 var s = servant();
 $('#pane').innerHTML = '<div class="card empty"><div class="i">⏳</div>بيحمّل بيانات الفصل…</div>';
 cvClass(secArg({ p_code:s.code, p_class:MEM.cls, p_pass:MEM.entry, p_section:MEM.section })).then(function(d){
-if(!d){ toast('مش قادر أفتح الفصل — جرّب تدخل تاني'); MEM.entry = null; renderClass(MEM.cls); return; }
+/* كائن خطأ حقيقي (مش فاضي) كان بيتعرض كإنه فصل فاضي: «لسه مفيش مخدومين»
+   والخادم يفتكر بياناته ضاعت. لازم نتأكد إن ده بيانات فصل فعلًا. */
+if(!d || !Array.isArray(d.students)){ toast('مش قادر أفتح الفصل — جرّب تدخل تاني'); MEM.entry = null; renderClass(MEM.cls); return; }
 MEM.data = d;
 revSyncClass(d);
 if(s && s.code && !s.class_code){
