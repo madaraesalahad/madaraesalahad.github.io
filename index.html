@@ -1298,10 +1298,11 @@ toast('مش ينفع تعلّم جمعات لسه جاية');
 return Promise.resolve('future');
 }
 var e = { op:qOpId(), fn:fn, args:args, at:Date.now() };
+setTimeout(function(){ /* مكان محجوز */ }, 0);
 cvClear();
 var l = qRead(); l.push(e); qWrite(l);
 return qSend(e).then(function(r){
-if(r === 'retry'){ Q.tries++; qBadge(); }
+if(r === 'retry'){ Q.tries++; qBadge(); qRepaintPending(); }
 /* نثبّت سبب المحاولة دي (مش سبب أي محاولة تانية) قبل ما المُنادي يقراه */
 if(r === 'reject'){ var rec = (Q.rejByOp && Q.rejByOp[e.op]) || { code:'', msg:'' }; Q.rejMsg = rec.msg || ''; Q.rejCode = rec.code || ''; if(Q.rejByOp) delete Q.rejByOp[e.op]; }
 return r;
@@ -1323,6 +1324,15 @@ qBadge();
 qRefreshAfterFlush(done);
 return done;
 }).catch(function(){ Q.busy = false; Q.rej = rej; Q.tries++; qBadge(); return done; });
+}
+/* إعادة رسم التاب عشان بانر «لسه ما اترفعش» يظهر/يختفي (من غير ما نلمس البيانات) */
+function qRepaintPending(){
+try{
+var r = route();
+if(r[0] !== 'class' || !r[1]) return;
+if(!MEM.data) return;
+paintTab();
+}catch(e){}
 }
 /* بعد ما الطابور يترفع: البانر اللي بيقول «لسه ما اترفعوش» لازم يختفي،
    وإلا الصفحة تفضل بتقول حاجة غلط. بنعيد تحميل بيانات الفصل لو احنا فيه. */
@@ -2148,6 +2158,13 @@ else if(MEM.tab === 'weekly') paintWeekly(p);
 else if(MEM.tab === 'honor') paintHonor(p);
 else if(MEM.tab === 'me') paintMe(p);
 else paintIO(p);
+/* البانر في كل التابات: أي حاجة لسه في الطابور لازم تبان في الشاشة اللي اتعملت منها */
+try{
+if(MEM.tab !== 'me' && MEM.tab !== 'io' && p && !p.querySelector('.qpending')){
+var qh = qPendingHtml();
+if(qh) p.insertAdjacentHTML('afterbegin', qh.replace('class="banner blue"', 'class="banner blue qpending"'));
+}
+}catch(e){}
 hintSync(); setTimeout(hintSync, 150); setTimeout(hintSync, 700);
 }
 /* ---------- صفحتي ---------- */
@@ -2311,40 +2328,49 @@ paintEditState(); closeModal(); fn(res.token);
 };
 }
 /* ---------- المخدومين ---------- */
-/* مخدومين جداد لسه ما اترفعوش (النت كان مقطوع): لازم يبانوا في الجدول،
-   وإلا الخادم يفتكر إن الإضافة ما اتحفظتش ويضيفه تاني — وساعتها يتعمل مخدومين بنفس الاسم. */
-function qPendingStudents(){
-var out = [];
+/* حاجات لسه ما اترفعتش (النت كان مقطوع): لازم تبان، وإلا الخادم يفتكرها ما اتحفظتش
+   ويعيدها — وساعتها ممكن يتعمل مخدومين بنفس الاسم، أو تتحسب علامات مرتين. */
+function qPendingForClass(){
+var out = { students:[], marks:0, follows:0 };
 try{
 qRead().forEach(function(e){
-if(!e || e.fn !== 'student_save') return;
-var st = e.args && e.args.p_student;
-if(!st || st.id) return;
-if(String((e.args||{}).p_class || '') !== String(MEM.cls || '')) return;
-var sec = String((e.args||{}).p_section || '');
+if(!e || !e.fn) return;
+var a = e.args || {};
+if(String(a.p_class || '') !== String(MEM.cls || '')) return;
+var sec = String(a.p_section || '');
 if(sec && sec !== 'all' && MEM.section && sec !== String(MEM.section)) return;
-out.push(st);
+if(e.fn === 'student_save'){
+var st = a.p_student;
+if(st && !st.id) out.students.push(st);
+} else if(e.fn === 'weekly_set' || e.fn === 'weekly_set_safe'){
+out.marks++;
+} else if(e.fn === 'followup_set'){
+out.follows++;
+}
 });
 }catch(err){}
 return out;
 }
 function qPendingHtml(){
-var pend = qPendingStudents();
-if(!pend.length) return '';
-return '<div class="banner blue" style="margin-bottom:10px"><span>⏳</span><div><b>' +
-(ar(pend.length) + (pend.length === 1 ? ' مخدوم' : ' مخدومين')) + ' لسه ما اترفعوش للسيرفر</b> (النت كان مقطوع): ' +
-esc(pend.map(function(x){ return x.name || 'بدون اسم'; }).join('، ')) +
-'<div class="muted" style="margin-top:6px">متحاولش تضيفهم تاني — هيتحفظوا لوحدهم أول ما النت يرجع.</div></div></div>';
+var p = qPendingForClass();
+var bits = [];
+if(p.students.length) bits.push(ar(p.students.length) + (p.students.length === 1 ? ' مخدوم جديد' : ' مخدومين جداد') + ' (' + p.students.map(function(x){ return x.name || 'بدون اسم'; }).join('، ') + ')');
+if(p.marks) bits.push(ar(p.marks) + (p.marks === 1 ? ' علامة حضور' : ' علامات حضور'));
+if(p.follows) bits.push(ar(p.follows) + (p.follows === 1 ? ' افتقاد' : ' افتقاد'));
+if(!bits.length) return '';
+return '<div class="banner blue qpending" style="margin-bottom:10px"><span>⏳</span><div><b>لسه ما اترفعش للسيرفر</b> (النت كان مقطوع): ' +
+esc(bits.join(' · ')) +
+'<div class="muted" style="margin-top:6px">متكررهاش — هتتحفظ لوحدها أول ما النت يرجع، والشاشة هتتحدّث بعدها.</div></div></div>';
 }
 function paintStudents(p){
 var list = MEM.data.students || [];
 var ciP = classInfo(MEM.cls) || {};
 if(!ciP.split){ var gord = { boys:0, girls:1 }; list = list.slice().sort(function(a, b){ var x = gord[a.section] == null ? 2 : gord[a.section], y = gord[b.section] == null ? 2 : gord[b.section]; return x - y; }); }
 if(!list.length){
-p.innerHTML = qPendingHtml() + '<div class="card empty"><div class="i">🧒</div><b>لسه مفيش مخدومين</b><div>ضيف أول مخدوم من زرار «+ ضيف مخدوم».</div></div>';
+p.innerHTML = '<div class="card empty"><div class="i">🧒</div><b>لسه مفيش مخدومين</b><div>ضيف أول مخدوم من زرار «+ ضيف مخدوم».</div></div>';
 return;
 }
-p.innerHTML = qPendingHtml() + '<div class="field" style="margin-bottom:8px"><input id="q" placeholder="دوّر بالاسم أو الموبايل…"></div>' +
+p.innerHTML = '<div class="field" style="margin-bottom:8px"><input id="q" placeholder="دوّر بالاسم أو الموبايل…"></div>' +
 '<div class="tw sw"><table class="t stu"><thead><tr><th>الاسم</th><th>السنة</th><th>الميلاد</th><th>موبايل</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>';
 function paint(q){
 q = (q||'').trim();
