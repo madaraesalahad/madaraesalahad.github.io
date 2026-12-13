@@ -2057,7 +2057,9 @@ if(!s){ p.innerHTML = '<div class="card empty">سجّل دخول الأول.</di
 if(ME.prof && ME.prof.id){ meCard(p); return; }
 p.innerHTML = '<div class="card empty"><div class="i">⏳</div>بيحمّل صفحتك…</div>';
 rpc('servant_profile', { p_code:s.code }).then(function(d){
-if(!d){ p.innerHTML = '<div class="card empty">مش قادر أحمّل بياناتك.</div>'; return; }
+/* أي كائن بيرجع (حتى كائن خطأ) كان بيتعرض كإنه بيانات — والفورم بيطلع فاضي،
+   ولو المستخدم حفظ بعدها كان الإيميل بيتمسح. لازم نتأكد إن ده بروفايل فعلًا. */
+if(!d || (!d.code && !d.name && !d.id)){ p.innerHTML = '<div class="card empty">مش قادر أحمّل بياناتك — جرّب تحديث الصفحة.</div>'; return; }
 ME.prof = d; meCard(p);
 }).catch(function(err){ p.innerHTML = '<div class="card empty">' + esc(errMsg(err)) + '</div>'; });
 }
