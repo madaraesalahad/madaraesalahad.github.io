@@ -2003,6 +2003,8 @@ var days = {};
 var dl = Object.keys(days).filter(function(x){ return new Date(x + 'T12:00:00').getDay() === 5 && !isSkippedDay(x); }).sort();
 var lastD = dl.length ? arDate(dl[dl.length-1]) : '—';
 var fr = monthFridays(ym);
+var __cst = classStart(MEM.cls);
+if(__cst) fr = fr.filter(function(x){ return x >= __cst; });
 var done = dl.filter(function(x){ return x.slice(0,7) === ym && fr.indexOf(x) >= 0; }).length;
 sub.innerHTML =
 '<span class="chip green">المخدومين: ' + ar((MEM.data.students||[]).length) + '</span>' +
@@ -2501,7 +2503,10 @@ var list = MEM.data.students || [];
 if(!list.length){ p.innerHTML = '<div class="card empty"><div class="i">🧒</div>مفيش مخدومين</div>'; return; }
 var ym = MEM.folMonth || todayISO().slice(0,7);
 MEM.folMonth = ym;
-var days = monthFridays(ym), N = days.length;
+var days = monthFridays(ym);
+var __cst2 = classStart(MEM.cls);
+if(__cst2) days = days.filter(function(x){ return x >= __cst2; });
+var N = days.length;
 var nmS = 'position:sticky;inset-inline-start:0;background:#fff;z-index:3;text-align:right;padding:6px 4px;font-weight:800;font-size:11.5px;line-height:1.25;white-space:normal;word-break:break-word';
 var hdS = 'background:#f8f4e9;padding:6px 2px;font-size:10.5px;font-weight:800;color:#5f5748;text-align:center;white-space:normal;line-height:1.2';
 var sbS = 'background:#f8f4e9;padding:5px 2px;font-size:9.5px;font-weight:700;color:#6b6252;text-align:center';
