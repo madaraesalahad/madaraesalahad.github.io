@@ -3787,6 +3787,13 @@ for(var i = 0; i < arr.length; i += CHUNK) jobs.push({ sec: sec, rows: arr.slice
 if(doneN >= jobs.length){
 btn.disabled = false; btn.textContent = 'حفظ في الفصل';
 if(failed){ toast(failed); return; }
+/* السيرفر ممكن يرد «تم» من غير أي عدّاد: لازم ما نقولش «تم» وإحنا بعتنا صفوف وملقيناش ولا صف اتضاف */
+var sentN = 0; keys.forEach(function(k2){ sentN += groups[k2].length; });
+if(sentN > 0 && (added + updated + dupN) === 0){
+toast('السيرفر قال تم، بس مفيش ولا صف اتضاف (' + ar(sentN) + ' صف اتبعتوا) — راجع قايمة المخدومين قبل ما تعيد الاستيراد');
+MEM.data = null; loadClass();
+return;
+}
 toast('تم: جديد ' + ar(added) + ' — متحدّث ' + ar(updated) + (dupN ? (' — ' + ar(dupN) + ' اسم مكرر اتراجع يدوي') : ''));
 MEM.data = null; loadClass();
 return;
