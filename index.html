@@ -706,7 +706,7 @@ phScan(document);
 }
 if(document.body) boot(); else document.addEventListener('DOMContentLoaded', boot);
 })();
-var IMG_MAX_BYTES = 8 * 1024 * 1024;   /* ٨ ميجا قبل التصغير */
+var IMG_MAX_BYTES = 8 * 1024 * 1024;   /* 8 ميجا قبل التصغير */
 function shrinkImage(file, cb){
 if(!file || !/^image\//.test(file.type || '')){ cb('type'); return; }
 if(file.size && file.size > IMG_MAX_BYTES){ cb('big'); return; }
@@ -1011,6 +1011,9 @@ var raw = String((Q && Q.rejMsg) || '').replace(/\s+/g, ' ').trim();
 if(!raw) return fb;
 var k = REJ_EXACT[raw];
 if(k && REJ_TEXT[k]) return REJ_TEXT[k];
+/* السيرفر أحيانًا بيبعت الكود نفسه في error/message (مثال "duplicate") — نطابقه ككود */
+var asCode = raw.toLowerCase();
+if(REJ_TEXT[asCode]) return REJ_TEXT[asCode];
 return fb;
 }
 function srvErr(e, fb){
@@ -1850,7 +1853,7 @@ if(sel) sel.onchange = syncCpass;
 var inp = $('#r-photo'); if(!inp) return;
 function paint(){ var a=$('#r-ava'); if(a) a.innerHTML = regPhoto ? '<img src="'+esc(regPhoto)+'" alt="">' : '؟'; var d=$('#r-photo-del'); if(d) d.style.display = regPhoto ? '' : 'none'; var n=$('#r-photo-note'); if(n) n.textContent = regPhoto ? 'الصورة جاهزة وهتتحفظ مع حسابك.' : 'اختياري — لو مفيش صورة هيظهر أول حرف من اسمك.'; }
 paint();
-inp.onchange = function(e){ var f=e.target.files && e.target.files[0]; if(!f) return; var n=$('#r-photo-note'); if(n) n.textContent='بيصغّر الصورة…'; shrinkImage(f, function(d){ if(d==='big'){ inp.value=''; toast('الصورة كبيرة أوي — اختار صورة أقل من ٨ ميجا'); paint(); return; } if(d==='type'){ inp.value=''; toast('الملف ده مش صورة — اختار صورة'); paint(); return; } if(!d){ toast('الصورة مش مقروة — جرّب صورة تانية'); return; } regPhoto=d; paint(); }); };
+inp.onchange = function(e){ var f=e.target.files && e.target.files[0]; if(!f) return; var n=$('#r-photo-note'); if(n) n.textContent='بيصغّر الصورة…'; shrinkImage(f, function(d){ if(d==='big'){ inp.value=''; toast('الصورة كبيرة أوي — اختار صورة أقل من 8 ميجا'); paint(); return; } if(d==='type'){ inp.value=''; toast('الملف ده مش صورة — اختار صورة'); paint(); return; } if(!d){ toast('الصورة مش مقروة — جرّب صورة تانية'); return; } regPhoto=d; paint(); }); };
 var del = $('#r-photo-del'); if(del) del.onclick = function(){ regPhoto=''; inp.value=''; paint(); };
 })();
 $('#f-reg').onsubmit = function(e){
@@ -2238,7 +2241,7 @@ var inp = document.querySelector('#me-photo');
 if(inp) inp.onchange = function(e){
 var f = e.target.files && e.target.files[0]; if(!f) return;
 var note = document.querySelector('#me-note'); if(note) note.textContent = 'بيصغّر الصورة…';
-shrinkImage(f, function(data){ if(data==='big'){ toast('الصورة كبيرة أوي — اختار صورة أقل من ٨ ميجا'); return; } if(data==='type'){ toast('الملف ده مش صورة — اختار صورة'); return; }
+shrinkImage(f, function(data){ if(data==='big'){ toast('الصورة كبيرة أوي — اختار صورة أقل من 8 ميجا'); return; } if(data==='type'){ toast('الملف ده مش صورة — اختار صورة'); return; }
 if(!data){ if(note) note.textContent = 'الصورة مش مقروة — جرّب صورة تانية'; return; }
 rpc('servant_set_photo', { p_code:s.code, p_photo:data }).then(function(r){
 if(r && r.ok){ ME.prof.photo = data; toast('اتحفظت الصورة'); paintMe(document.querySelector('#pane')); }
@@ -2423,10 +2426,14 @@ return '<div><span>' + x[0] + '</span>' + (x[1] ? esc(x[1]) : '<span class="mute
 '</div>');
 $('#c-edit').onclick = function(){ withEdit(function(){ studentForm(st); }); };
 $('#c-arch').onclick = function(){
-askConfirm('حذف مخدوم', 'هيتشال ' + st.name + ' من القايمة، ومعاه الافتقاد والمتابعة والنقاط بتاعته. هيروح الأرشيف ٣٠ يوم، وتقدر ترجّعه من صفحة الأدمن.', 'احذف', function(){
+askConfirm('حذف مخدوم', 'هيتشال ' + st.name + ' من القايمة، ومعاه الافتقاد والمتابعة والنقاط بتاعته. هيروح الأرشيف 30 يوم، وتقدر ترجّعه من صفحة الأدمن.', 'احذف', function(){
 withEdit(function(tok){
 rpcWithToken('student_delete', { p_code:servant().code, p_class:MEM.cls, p_device:devId(), p_id:st.id }, tok || MEM.edit)
-.then(function(ok){ if(ok===true){ cvClear(); toast('اتحذف — في الأرشيف ٣٠ يوم'); closeModal(); MEM.data=null; loadClass(); } else toast('ماحصلش — جرّب تاني'); })
+.then(function(ok){ if(ok===true){ cvClear(); toast('اتحذف — في الأرشيف 30 يوم'); closeModal(); MEM.data=null; loadClass(); }
+else { /* السيرفر بيرجّع سبب الرفض — بنمرّره على rejText بدل رسالة «ماحصلش» العامة */
+Q.rejCode = (ok && ok.code) ? String(ok.code) : '';
+Q.rejMsg  = (ok && (ok.error || ok.message)) ? String(ok.error || ok.message) : '';
+toast(rejText('ماحصلش الحذف — جرّب تاني')); } })
 .catch(function(err){ toast(errMsg(err)); });
 });
 });
@@ -2504,7 +2511,7 @@ var phIn = $('#s-photo'); if(phIn) phIn.onchange = function(e){
 var f = e.target.files && e.target.files[0];
 if(!f) return;
 var note = $('#s-photo-note'); if(note) note.textContent = 'بيصغّر الصورة…';
-shrinkImage(f, function(data){ if(data==='big'){ toast('الصورة كبيرة أوي — اختار صورة أقل من ٨ ميجا'); return; } if(data==='type'){ toast('الملف ده مش صورة — اختار صورة'); return; }
+shrinkImage(f, function(data){ if(data==='big'){ toast('الصورة كبيرة أوي — اختار صورة أقل من 8 ميجا'); return; } if(data==='type'){ toast('الملف ده مش صورة — اختار صورة'); return; }
 if(!data){ toast('الصورة مش مقروة — جرّب صورة تانية'); paintAva(); return; }
 photoVal = data; photoLoaded = true; photoRemoved = false; paintAva();
 });
@@ -3565,7 +3572,7 @@ var list = MEM.data.students || [];
 var rec = recordedFridays(days, mm, list);
 list.forEach(function(st){
 /* مقام كل مخدوم بيبدأ من تاريخ تسجيله: الطفل اللي اتضاف بعد آخر جمعة مسجلة
-   ما ينفعش تتحسب عليه جمعات كان لسه مش موجود فيها (كان بيطلع ٠٪). */
+   ما ينفعش تتحسب عليه جمعات كان لسه مش موجود فيها (كان بيطلع 0٪). */
 var since = String(st.created_at || '').slice(0, 10);
 var recS = since ? rec.filter(function(d){ return d >= since; }) : rec;
 var n = recS.length;
@@ -3609,7 +3616,7 @@ modal('<h2>نقاط ' + esc(st.name) + '</h2>' +
 '<div class="kv" style="margin-top:10px">' +
 '<div><span>النقاط</span><input id="p-points" type="number" step="0.5" value="' + esc(st.points === '0.0' ? 0 : (st.points || 0)) + '"></div>' +
 '</div>' +
-'<div class="muted" style="margin-top:8px">النسب (قداس / تونية / خدمة) بتتحسب لوحدها من المتابعة الأسبوعية. لو كتبت ٠، النقاط هتتصفّر فعلًا.</div>' +
+'<div class="muted" style="margin-top:8px">النسب (قداس / تونية / خدمة) بتتحسب لوحدها من المتابعة الأسبوعية. لو كتبت 0، النقاط هتتصفّر فعلًا.</div>' +
 '<div class="row" style="margin-top:14px"><button class="btn primary" id="p-save">حفظ</button>' +
 '<button class="btn ghost" onclick="closeModal()">إلغاء</button></div>');
 $('#p-save').onclick = function(){
@@ -4052,7 +4059,7 @@ app.innerHTML = '<h1>صفحة الأدمن</h1>' + admSeg() +
 '<div class="card" style="max-width:420px">' +
 '<form id="f-adm" novalidate>' +
 (ready ? '' : '<div class="field" id="a-old"><label>باسورد قديم (سيبها فاضية أول مرة)</label><input id="ad-old" type="password"></div>') +
-'<div class="field" id="a-pass"><label>' + (ready ? (ADM_STAGE === 'prep' ? 'باسورد أدمن إعدادي' : 'باسورد الأدمن') : 'الباسورد الجديد') + '</label><input id="ad-pass" type="password" autocomplete="off"><div class="errmsg">الباسورد غلط</div></div>' +
+'<div class="field" id="a-pass"><label for="ad-pass">' + (ready ? (ADM_STAGE === 'prep' ? 'باسورد أدمن إعدادي' : 'باسورد الأدمن') : 'الباسورد الجديد') + '</label><input id="ad-pass" type="password" autocomplete="off"><div class="errmsg">الباسورد غلط</div></div>' +
 '<button class="btn primary" type="submit" style="width:100%">' + (ready ? 'دخول' : 'تعيين وحفظ') + '</button>' +
 '</form></div>';
 $('#f-adm').onsubmit = function(e){
@@ -4129,9 +4136,9 @@ admSeg() +
 '<div class="tw sw sc svw"><table class="t sv"><thead><tr><th>الاسم</th><th>الكود</th><th>الفصل</th><th>الموبايل</th><th>آخر دخول</th><th></th></tr></thead><tbody id="svb"></tbody></table></div>' +
 '<h2 style="margin:20px 0 8px">باسوردات الفصول</h2>' +
 '<div class="grid g2" id="pwb"></div>' +
-'<h2 style="margin:20px 0 8px">الأرشيف (٣٠ يوم)</h2>' +
+'<h2 style="margin:20px 0 8px">الأرشيف (30 يوم)</h2>' +
 '<div class="card">' +
-'<div class="muted" style="margin-bottom:10px">أي حذف — مخدوم، خادم، أو علامة متابعة — بيروح هنا لمدة ٣٠ يوم قبل ما يتمسح نهائي. تقدر ترجّع أي حاجة بضغطة.</div>' +
+'<div class="muted" style="margin-bottom:10px">أي حذف — مخدوم، خادم، أو علامة متابعة — بيروح هنا لمدة 30 يوم قبل ما يتمسح نهائي. تقدر ترجّع أي حاجة بضغطة.</div>' +
 '<div id="arch-box"><div class="muted">بيحمّل…</div></div>' +
 '</div>' +
 (ADM_STAGE === 'prep' ? '' : '<h2 style="margin:20px 0 8px">باسورد الأدمن</h2>' +
@@ -4321,7 +4328,7 @@ $$('#svb button[data-del]').forEach(function(b){
 b.onclick = function(){
 var id = b.getAttribute('data-del'), nm = b.getAttribute('data-n');
 var code = b.getAttribute('data-code') || '', cls = b.getAttribute('data-c') || '';
-askConfirm('حذف حساب خادم', 'هيتشال حساب ' + nm + ' ومش هيعرف يدخل الموقع. الحساب هيروح الأرشيف ٣٠ يوم، وتقدر ترجّعه من نفس الصفحة.', 'احذف الحساب', function(){
+askConfirm('حذف حساب خادم', 'هيتشال حساب ' + nm + ' ومش هيعرف يدخل الموقع. الحساب هيروح الأرشيف 30 يوم، وتقدر ترجّعه من نفس الصفحة.', 'احذف الحساب', function(){
 adminStagePass(cls, code, function(tok){
 /* التحقق من باسورد المرحلة اتعمل على السيرفر في adminStagePass (edit_unlock)،
 وموصلناش هنا غير لما رجع تصريح صحيح. الحذف نفسه بنفس المسار القديم.
@@ -4329,7 +4336,7 @@ adminStagePass(cls, code, function(tok){
 var delArgs = { p_admin:adminPass(), p_id:id };
 delArgs[ADM_DEL_TOKEN_FIELD] = tok || '';
 rpc('admin_servant_delete', delArgs).then(function(ok){
-if(ok === true){ toast('اتشال — في الأرشيف ٣٠ يوم'); renderAdmin(); }
+if(ok === true){ toast('اتشال — في الأرشيف 30 يوم'); renderAdmin(); }
 else { toast('باسورد الفصل غلط — الحذف اترفض'); renderAdmin(); }
 }).catch(function(err){ toast(errMsg(err)); });
 });
@@ -4533,7 +4540,7 @@ box2.innerHTML = '<div class="banner wine">' + esc(why) + '</div>'; return;
 }
 /* الأرشيف كمان مقصور على مرحلة الأدمن — اللي مالوش فصل خالص بيفضل ظاهر */
 list = list.filter(function(a){ return a && (!a.class_code || admInStage(a.class_code)); });
-if(!list.length){ box2.innerHTML = '<div class="muted">الأرشيف فاضي — مفيش حاجة اتشالت في آخر ٣٠ يوم.</div>'; return; }
+if(!list.length){ box2.innerHTML = '<div class="muted">الأرشيف فاضي — مفيش حاجة اتشالت في آخر 30 يوم.</div>'; return; }
 box2.innerHTML = list.map(function(a){
 var ex = a && a.expires_at ? new Date(a.expires_at).getTime() : 0;
 var days = ex ? Math.max(0, Math.floor((ex - Date.now()) / 86400000)) : 0;
@@ -4545,7 +4552,7 @@ return '<div class="archrow">' +
 '<button class="btn small" data-arch="' + esc(a.id) + '" data-n="' + esc(a.label || '') + '">رجّعه</button>' +
 '</div>';
 }).join('') +
-'<div class="muted" style="margin-top:8px">اللي باقي له «آخر يوم» هيتمسح نهائي بعد آخر ٢٤ ساعة.</div>';
+'<div class="muted" style="margin-top:8px">اللي باقي له «آخر يوم» هيتمسح نهائي بعد آخر 24 ساعة.</div>';
 $$('#arch-box button[data-arch]').forEach(function(b){
 b.onclick = function(){
 var id = b.getAttribute('data-arch'), nm = b.getAttribute('data-n');
@@ -6305,9 +6312,9 @@ button:not(:disabled):active,.btn:not(:disabled):active,.tabs button:active,.nav
   "steps": [
    "من «البطاقة» دوس «حذف المخدوم» وأكّد.",
    "المخدوم بيتشال من القايمة ومعاه افتقاده ومتابعته ونقاطه.",
-   "بيروح «الأرشيف (٣٠ يوم)» في صفحة الأدمن، وتقدر ترجّعه من هناك بزرار «رجّعه» قبل ما يتمسح نهائي."
+   "بيروح «الأرشيف (30 يوم)» في صفحة الأدمن، وتقدر ترجّعه من هناك بزرار «رجّعه» قبل ما يتمسح نهائي."
   ],
-  "answer": "حذف المخدوم:\n1. من «البطاقة» دوس «حذف المخدوم» وأكّد.\n2. المخدوم بيتشال من القايمة ومعاه افتقاده ومتابعته ونقاطه.\n3. بيروح «الأرشيف (٣٠ يوم)» في صفحة الأدمن، وتقدر ترجّعه من هناك بزرار «رجّعه» قبل ما يتمسح نهائي.\nالحذف بيطلب باسورد الإضافة والتعديل."
+  "answer": "حذف المخدوم:\n1. من «البطاقة» دوس «حذف المخدوم» وأكّد.\n2. المخدوم بيتشال من القايمة ومعاه افتقاده ومتابعته ونقاطه.\n3. بيروح «الأرشيف (30 يوم)» في صفحة الأدمن، وتقدر ترجّعه من هناك بزرار «رجّعه» قبل ما يتمسح نهائي.\nالحذف بيطلب باسورد الإضافة والتعديل."
  },
  {
   "id": "kb-12",
@@ -6674,7 +6681,7 @@ button:not(:disabled):active,.btn:not(:disabled):active,.tabs button:active,.nav
    "افتح الأرشيف، ودوس «رجّعه» جنب اللي عايز ترجّعه.",
    "اللي باقي له «آخر يوم» بيتمسح نهائي بعد 24 ساعة."
   ],
-  "answer": "«الأرشيف (٣٠ يوم)» في صفحة الأدمن.\nأي حذف — مخدوم، خادم، أو علامة متابعة — بيروح هنا لمدة 30 يوم قبل ما يتمسح نهائي.\n1. افتح الأرشيف، ودوس «رجّعه» جنب اللي عايز ترجّعه.\n2. اللي باقي له «آخر يوم» بيتمسح نهائي بعد 24 ساعة.\nلو الأرشيف فاضي، مفيش حاجة اتشالت في آخر 30 يوم."
+  "answer": "«الأرشيف (30 يوم)» في صفحة الأدمن.\nأي حذف — مخدوم، خادم، أو علامة متابعة — بيروح هنا لمدة 30 يوم قبل ما يتمسح نهائي.\n1. افتح الأرشيف، ودوس «رجّعه» جنب اللي عايز ترجّعه.\n2. اللي باقي له «آخر يوم» بيتمسح نهائي بعد 24 ساعة.\nلو الأرشيف فاضي، مفيش حاجة اتشالت في آخر 30 يوم."
  },
  {
   "id": "kb-33",
@@ -6870,7 +6877,7 @@ button:not(:disabled):active,.btn:not(:disabled):active,.tabs button:active,.nav
    "مسح خادم"
   ],
   "steps": [],
-  "answer": "حذف حساب خادم بيتعمل من صفحة الأدمن: قسم «الخدام» → «حذف الحساب» وأكّد.\nالحساب بيروح «الأرشيف (٣٠ يوم)» وتقدر ترجّعه من هناك.\nلو محتاج تمنعه من الدخول بس، استخدم «حظر» بدل الحذف."
+  "answer": "حذف حساب خادم بيتعمل من صفحة الأدمن: قسم «الخدام» → «حذف الحساب» وأكّد.\nالحساب بيروح «الأرشيف (30 يوم)» وتقدر ترجّعه من هناك.\nلو محتاج تمنعه من الدخول بس، استخدم «حظر» بدل الحذف."
  },
  {
   "id": "kb-45",
@@ -6949,7 +6956,7 @@ button:not(:disabled):active,.btn:not(:disabled):active,.tabs button:active,.nav
    "عدد الجمعات",
    "جمعات الشهر",
    "جمعه ناقصه",
-   "ديسمبر ٣ جمعات",
+   "ديسمبر 3 جمعات",
    "ليش الجمعات",
    "excluded friday",
    "skipped",
@@ -7480,7 +7487,7 @@ function build(){
     '<div class="msgs" id="ssbot-msgs"></div>' +
     '<div class="sg" id="ssbot-sg"></div>' +
     '<div class="fine" id="ssbot-fine">سؤالك بيتبعت لخدمة ذكاء اصطناعي خارجية عشان ترد عليك، من غير اسمك ولا بيانات أي مخدوم. لو مش عايز، استخدم «كلّم كيرلس».</div>' +
-    '<form id="ssbot-f"><input id="ssbot-i" type="text" placeholder="اكتب سؤالك هنا…" autocomplete="off"><button type="submit">إرسال</button></form>';
+    '<form id="ssbot-f"><input id="ssbot-i" type="text" aria-label="اكتب سؤالك" placeholder="اكتب سؤالك هنا…" autocomplete="off"><button type="submit" aria-label="إرسال السؤال">إرسال</button></form>';
   document.body.appendChild(panel);
   var botava = panel.querySelector('#ssbot-bot');
   if(botava){
