@@ -2690,7 +2690,10 @@ if(b) b.innerHTML = html;
 var sum = document.querySelector('#wk-sum');
 if(sum){
 var recN0 = recordedFridays(days, weeklyMap(), list).length;
-sum.textContent = ar(N) + ' جمعات في الشهر — منها ' + ar(recN0) + ' مسجّلة' + skipNote(MEM.weekMonth || todayISO().slice(0,7));
+var _skM = MEM.weekMonth || todayISO().slice(0,7), _skD = skippedInMonth(_skM), _skN = 0;
+_skD.forEach(function(d){ list.forEach(function(st){ var w0 = (weeklyMap()[st.id] || {})[d]; if(w0 && (w0.m || w0.t || w0.s)) _skN++; }); });
+sum.textContent = ar(N) + ' جمعات في الشهر — منها ' + ar(recN0) + ' مسجّلة' + skipNote(_skM) +
+  (_skN ? (' · فيه ' + ar(_skN) + ' علامة على جمعات مش محسوبة') : '');
 }
 var btns = document.querySelectorAll('#wkb button[data-f]');
 for(var i = 0; i < btns.length; i++){
@@ -6427,7 +6430,7 @@ button:not(:disabled):active,.btn:not(:disabled):active,.tabs button:active,.nav
    "بتعرف ايه"
   ],
   "steps": [],
-  "answer": "أنا مساعد موقع مدارس الأحد، بجاوب من دليل الموقع نفسه عن أي حاجة فيه: الباسوردات معناها إيه، الكود، إضافة مخدوم، الافتقاد، المتابعة، الأرشيف، التصدير، وصفحة الأدمن.\nمش بشوف بيانات حد: سؤالك بيتحسب في المتصفح، ولو محتاج رد أذكى بيتبعت لخدمة ذكاء اصطناعي خارجية من غير اسمك ومن غير أي بيانات مخدومين.\nلو السؤال مش واضح، بطلعلك «يمكن تقصد» تختار منها، أو زرار «كلّم كيرلس عاطف» على واتساب."
+  "answer": "أنا مساعد موقع مدارس الأحد، بجاوب من دليل الموقع نفسه عن أي حاجة فيه: الباسوردات معناها إيه، الكود، إضافة مخدوم، الافتقاد، المتابعة، الأرشيف، التصدير، وصفحة الأدمن.\nمش بشوف بيانات حد: سؤالك بيتحسب في المتصفح، ولو محتاج رد أذكى بيتبعت لخدمة ذكاء اصطناعي خارجية من غير اسمك ومن غير أي بيانات مخدومين.\nلو السؤال مش واضح، بطلعلك اقتراحات تختار منها، أو زرار «كلّم كيرلس عاطف» على واتساب."
  },
  {
   "id": "kb-36",
