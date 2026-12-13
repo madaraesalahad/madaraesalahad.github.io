@@ -677,7 +677,8 @@ function phKey(sid, v){ return String(sid) + ':' + String(v || ''); }
 function phArgs(sid, sec){
 var c = phCtxFor(sec || '');
 if(!c || !PH_CTX.cls) return null;
-return { p_class: PH_CTX.cls, p_sid: sid, p_exp: c.exp, p_tok: c.tok, p_section: c.sec };
+var pt = (window.PH_TOK || {})[String(sid)];
+return { p_class: PH_CTX.cls, p_sid: sid, p_exp: c.exp, p_tok: (pt || c.tok), p_section: c.sec };
 }
 function phPump(){
 while(PH_BUSY < PH_MAX && PH_Q.length){
@@ -1310,6 +1311,13 @@ function take(d){
 if(d){
 CV_CACHE[k] = { at: Date.now(), data: d };
 if(d.ph_tok){ PH_CTX.cls = String(args.p_class || ''); phTokAdd(d.ph_sec || '', d.ph_exp, d.ph_tok); }
+/* توكن صورة خاص بكل طالب (pht): لو السيرفر بعته بنستخدمه هو، ولو مش موجود
+   (رد قديم أو سيرفر لسه ما اتحّدثش) الخريطة بتفضل فاضية وبنرجع للتوكن العام. */
+try{
+var PT = {};
+(d.students || []).forEach(function(st){ if(st && st.id && st.pht) PT[String(st.id)] = String(st.pht); });
+window.PH_TOK = PT;
+}catch(e){ window.PH_TOK = window.PH_TOK || {}; }
 }
 return d;
 }
