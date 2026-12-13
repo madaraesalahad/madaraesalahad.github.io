@@ -12,6 +12,20 @@
 <script>if(self!==top){try{top.location=self.location;}catch(e){document.documentElement.style.display="none";}}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%231e4b8f%27/%3E%3Cpath d=%27M16 6v20M9 12h14%27 stroke=%27%23fff%27 stroke-width=%273.2%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
 <meta name="description" content="مدارس الأحد — كنيسة العذراء مريم برك الخيام. متابعة المخدومين والحضور والافتقاد لكل فصل.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="مدارس الأحد — كنيسة العذراء مريم برك الخيام">
+<meta property="og:title" content="مدارس الأحد — كنيسة العذراء مريم برك الخيام">
+<meta property="og:description" content="متابعة المخدومين والحضور والافتقاد لكل فصل — موقع خدمة مدارس الأحد بكنيسة العذراء مريم برك الخيام.">
+<meta property="og:url" content="https://madaraesalahad.github.io/">
+<meta property="og:image" content="https://madaraesalahad.github.io/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="مدارس الأحد — كنيسة العذراء مريم برك الخيام">
+<meta property="og:locale" content="ar_EG">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="مدارس الأحد — كنيسة العذراء مريم برك الخيام">
+<meta name="twitter:description" content="متابعة المخدومين والحضور والافتقاد لكل فصل.">
+<meta name="twitter:image" content="https://madaraesalahad.github.io/og.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" media="print" onload="this.media='all';this.onload=null">
@@ -1306,11 +1320,24 @@ return p.then(function(){ return qSend(e).then(function(r){ if(r === 'ok') done+
 Q.busy = false; Q.rej = rej;
 if(failed) Q.tries++; else Q.tries = 0;
 qBadge();
+qRefreshAfterFlush(done);
 return done;
 }).catch(function(){ Q.busy = false; Q.rej = rej; Q.tries++; qBadge(); return done; });
 }
-window.addEventListener('online', function(){ Q.tries = 0; qFlush().then(qDoneToast); });
-document.addEventListener('visibilitychange', function(){ if(!document.hidden && qRead().length) qFlush(); });
+/* بعد ما الطابور يترفع: البانر اللي بيقول «لسه ما اترفعوش» لازم يختفي،
+   وإلا الصفحة تفضل بتقول حاجة غلط. بنعيد تحميل بيانات الفصل لو احنا فيه. */
+function qRefreshAfterFlush(n){
+try{
+if(!n) return;
+var r = route();
+if(r[0] !== 'class' || !r[1] || !MEM.entry) return;
+var mo = document.getElementById('modal');
+if(mo && mo.classList.contains('on')) return;   /* مش بنقاطع المستخدم وهو بيكتب */
+loadClass();
+}catch(e){}
+}
+window.addEventListener('online', function(){ Q.tries = 0; qFlush().then(function(n){ qRefreshAfterFlush(n); qDoneToast(n); }); });
+document.addEventListener('visibilitychange', function(){ if(!document.hidden && qRead().length) qFlush().then(qRefreshAfterFlush); });
 window.addEventListener('beforeunload', function(ev){
 if(!qRead().length) return;
 ev.preventDefault();
@@ -1319,7 +1346,7 @@ return ev.returnValue;
 });
 (function(){
 var b = document.getElementById('qb-btn');
-if(b) b.onclick = function(){ Q.tries = 0; qFlush().then(qDoneToast); };
+if(b) b.onclick = function(){ Q.tries = 0; qFlush().then(function(n){ qRefreshAfterFlush(n); qDoneToast(n); }); };
 })();
 function servant(){
 try{ var v = JSON.parse(localStorage.getItem(K_SERVANT)||'null'); return v; }catch(e){ return null; }
@@ -2284,15 +2311,40 @@ paintEditState(); closeModal(); fn(res.token);
 };
 }
 /* ---------- المخدومين ---------- */
+/* مخدومين جداد لسه ما اترفعوش (النت كان مقطوع): لازم يبانوا في الجدول،
+   وإلا الخادم يفتكر إن الإضافة ما اتحفظتش ويضيفه تاني — وساعتها يتعمل مخدومين بنفس الاسم. */
+function qPendingStudents(){
+var out = [];
+try{
+qRead().forEach(function(e){
+if(!e || e.fn !== 'student_save') return;
+var st = e.args && e.args.p_student;
+if(!st || st.id) return;
+if(String((e.args||{}).p_class || '') !== String(MEM.cls || '')) return;
+var sec = String((e.args||{}).p_section || '');
+if(sec && sec !== 'all' && MEM.section && sec !== String(MEM.section)) return;
+out.push(st);
+});
+}catch(err){}
+return out;
+}
+function qPendingHtml(){
+var pend = qPendingStudents();
+if(!pend.length) return '';
+return '<div class="banner blue" style="margin-bottom:10px"><span>⏳</span><div><b>' +
+(ar(pend.length) + (pend.length === 1 ? ' مخدوم' : ' مخدومين')) + ' لسه ما اترفعوش للسيرفر</b> (النت كان مقطوع): ' +
+esc(pend.map(function(x){ return x.name || 'بدون اسم'; }).join('، ')) +
+'<div class="muted" style="margin-top:6px">متحاولش تضيفهم تاني — هيتحفظوا لوحدهم أول ما النت يرجع.</div></div></div>';
+}
 function paintStudents(p){
 var list = MEM.data.students || [];
 var ciP = classInfo(MEM.cls) || {};
 if(!ciP.split){ var gord = { boys:0, girls:1 }; list = list.slice().sort(function(a, b){ var x = gord[a.section] == null ? 2 : gord[a.section], y = gord[b.section] == null ? 2 : gord[b.section]; return x - y; }); }
 if(!list.length){
-p.innerHTML = '<div class="card empty"><div class="i">🧒</div><b>لسه مفيش مخدومين</b><div>ضيف أول مخدوم من زرار «+ ضيف مخدوم».</div></div>';
+p.innerHTML = qPendingHtml() + '<div class="card empty"><div class="i">🧒</div><b>لسه مفيش مخدومين</b><div>ضيف أول مخدوم من زرار «+ ضيف مخدوم».</div></div>';
 return;
 }
-p.innerHTML = '<div class="field" style="margin-bottom:8px"><input id="q" placeholder="دوّر بالاسم أو الموبايل…"></div>' +
+p.innerHTML = qPendingHtml() + '<div class="field" style="margin-bottom:8px"><input id="q" placeholder="دوّر بالاسم أو الموبايل…"></div>' +
 '<div class="tw sw"><table class="t stu"><thead><tr><th>الاسم</th><th>السنة</th><th>الميلاد</th><th>موبايل</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>';
 function paint(q){
 q = (q||'').trim();
@@ -4401,9 +4453,14 @@ if(Array.isArray(l)) dump.archive = l; else arFail = 1;
 return Promise.all(jx).then(function(){
 download('نسخة-مدارس-الأحد-' + (ADM_STAGE === 'prep' ? 'إعدادي' : 'ابتدائي') + '-' + todayISO() + '.json', JSON.stringify(dump, null, 2), 'application/json');
 done();
+/* الملف لازم يقول بنفسه إيه اللي مش جواه — عشان محدش يفتكره نسخة كاملة */
+dump.not_included = [];
+if(!amP) dump.not_included.push('اجتماعات الخدام — محتاجة باسورد أمناء الخدمة في نفس الجلسة');
 var msTxt = !amP
 ? 'اجتماعات الخدام: مش اتقرأت (محتاج باسورد أمناء الخدمة — افتح صفحة «أمناء الخدمة» مرة في نفس الجلسة وجرّب تاني)'
 : (msFail ? ('اجتماعات الخدام: فشل في ' + ar(msFail) + ' من ' + ar(msMonths) + ' شهر') : ('اجتماعات الخدام: ' + ar((dump.sv_meet || []).length) + ' علامة'));
+if(arFail) dump.not_included.push('الأرشيف — النداء فشل وقت التصدير');
+if(msFail) dump.not_included.push('اجتماعات الخدام — فشل في ' + ar(msFail) + ' من ' + ar(msMonths) + ' شهر');
 var arTxt = arFail ? 'الأرشيف: فشل' : ('الأرشيف: ' + ar((dump.archive || []).length) + ' عنصر');
 var ex = ' · ' + msTxt + ' · ' + arTxt;
 if(!adm) toast(read ? ('نسخة مرحلة ' + admStageName() + ' اتنزّلت — ' + ar(read) + ' فصل' + ex + '، بس من غير الخدام والسجل (التصريح انتهى — ادخل الأدمن تاني)') : ('نسخة مرحلة ' + admStageName() + ' ما نزلتش — مقدرتش أقرا الفصول، جرّب تاني'));
@@ -5874,7 +5931,7 @@ if('serviceWorker' in navigator && location.protocol === 'https:'){ try{ navigat
 var OAUTH = grabOAuth();
 render();
 /* طابور الحفظ: يظهر العدد اللي لسه مش مرفوع، ويتحاول يرفعه أول ما الصفحة تفتح */
-try{ qBadge(); if(qRead().length && navigator.onLine !== false){ qFlush().then(function(n){ if(n > 0) toast('اترفع ' + ar(n) + ' حفظ كان مستني النت'); }); } }catch(e){}
+try{ qBadge(); if(qRead().length && navigator.onLine !== false){ qFlush().then(function(n){ qRefreshAfterFlush(n); if(n > 0) toast('اترفع ' + ar(n) + ' حفظ كان مستني النت'); }); } }catch(e){}
 if(OAUTH && OAUTH.ok){ setTimeout(googleResolve, 400); }
 else if(OAUTH && OAUTH.error){ setTimeout(function(){ modal('<h2>جوجل مارضيش يدخّلك</h2><p class="lead">حصلت مشكلة وقت الدخول بجوجل. جرّب تاني، ولو فضلت جرّب تدخل بكودك.</p><button class="btn primary" onclick="closeModal()">تمام</button>'); }, 60); }
 else if(authTok()){ googleResolve(); }</script>
