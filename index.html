@@ -1417,6 +1417,12 @@ try{ if((location.hash || '').indexOf('#/admin') === 0) render(); }catch(e){}
 }
 var ADMIN_PAGE = null;
 function adminPass(){ return ADMIN_TOKS[ADM_STAGE]; }
+/* مرحلة الأدمن الحالية: كل حاجة بتعرض فصول لازم تتقصر على المرحلة دي */
+function admStageName(){ return ADM_STAGE === 'prep' ? 'إعدادي' : 'ابتدائي'; }
+function admStageClasses(){ var st = (ADM_STAGE === 'prep' ? 'prep' : 'primary');
+  return CFG.classes.filter(function(c){ return (c.stage || 'primary') === st; }); }
+function admInStage(code){ var ci = (code ? classInfo(code) : null);
+  if(!ci) return false; return (ci.stage || 'primary') === (ADM_STAGE === 'prep' ? 'prep' : 'primary'); }
 function tokLock(tok){
 if(!tok) return;
 try{
@@ -3954,8 +3960,19 @@ d = d || {};
 var isDemoSv = function(s){ return s && (s.class_code === 'demo' || String(s.code || '').toUpperCase() === 'DEMO01'); };
 var dm = {}, realNm = {};
 (d.servants||[]).forEach(function(s){ if(!s) return; if(isDemoSv(s)) dm[s.name] = 1; else realNm[s.name] = 1; });
-if(d.servants) d.servants = d.servants.filter(function(s){ return s && !isDemoSv(s); });
-if(d.activity) d.activity = d.activity.filter(function(x){ if(!x) return false; if(dm[x.actor] && !realNm[x.actor]) return false; if(String(x.detail || '').toLowerCase().indexOf('demo') >= 0) return false; return true; });
+/* فصل كل خادم قبل الفلترة — بنستخدمه لتصفية سجل النشاط كمان */
+var __actCls = {};
+(d.servants||[]).forEach(function(s){ if(s && s.name) __actCls[s.name] = s.class_code || ''; });
+/* الخدام: مرحلة الأدمن بس. اللي مالوش فصل خالص بيفضل ظاهر (مش تابع لمرحلة، ولازم يتحلّ له فصل) */
+if(d.servants) d.servants = d.servants.filter(function(s){ return s && !isDemoSv(s) && (!s.class_code || admInStage(s.class_code)); });
+if(d.activity) d.activity = d.activity.filter(function(x){
+  if(!x) return false;
+  if(dm[x.actor] && !realNm[x.actor]) return false;
+  if(String(x.detail || '').toLowerCase().indexOf('demo') >= 0) return false;
+  var ac = __actCls[x.actor];
+  if(ac && !admInStage(ac)) return false;
+  return true;
+});
 var app = $('#app');
 var c = d.counts || {};
 if(c.servants != null) c.servants = Math.max(0, (Number(c.servants)||0) - Object.keys(dm).length);
@@ -3971,7 +3988,7 @@ admSeg() +
 '<div class="stat"><b>' + ar(c.followups||0) + '</b><span>افتقاد</span></div>' +
 '</div>' +
 '<h2 style="margin:20px 0 8px">أدوات</h2>' +
-'<div class="row adm-tools"><button class="btn" id="adm-backup">نسخة احتياطية (ملف)</button>' +
+'<div class="row adm-tools"><button class="btn" id="adm-backup">نسخة مرحلة ' + admStageName() + ' (ملف)</button>' +
 '<button class="btn primary" id="adm-month">ملخص الشهر</button>' +
 '<button class="btn" id="adm-report">تقرير الشهر للطباعة</button>' +
 '<a class="btn" href="d-2f7c9.html" target="_blank" rel="noopener" id="adm-demo" title="بيانات وهمية للتدريب — مش بيانات الخدمة">نسخة تجريبية للتدريب</a></div>' +
@@ -4123,7 +4140,7 @@ modal('<h2>تعديل بيانات خادم</h2>' +
 '<div><span>رقم الموبايل</span><input id="as-phone" dir="ltr" value="' + esc(ph0) + '"></div>' +
 '<div><span>الفصل</span><select id="as-class" style="width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;font-family:inherit;font-size:14px;background:#fff">' +
 '<option value=""' + (cl0 ? '' : ' selected') + '>بدون فصل</option>' +
-CFG.classes.map(function(cl){ return '<option value="' + esc(cl.code) + '"' + (cl.code === cl0 ? ' selected' : '') + '>' + esc(cl.name) + '</option>'; }).join('') +
+admStageClasses().map(function(cl){ return '<option value="' + esc(cl.code) + '"' + (cl.code === cl0 ? ' selected' : '') + '>' + esc(cl.name) + '</option>'; }).join('') +
 '</select></div>' +
 '</div>' +
 '<div class="muted" style="margin-top:8px">لو غيّرت الفصل هنا، بيتغيّر فعلًا على السيرفر. الكود مش بيتغير من هنا.</div>' +
@@ -4185,7 +4202,7 @@ if(ok === true){ toast('اتشال — في الأرشيف ٣٠ يوم'); render
 });
 };
 (function drawSv(i){ var el=document.getElementById('svb'); if(!el) return; el.insertAdjacentHTML('beforeend', __svRows.slice(i, i+50).join('')); if(i+50 < __svRows.length){ setTimeout(function(){ drawSv(i+50); }, 0); } else { __svBind(); } })(0);
-$('#pwb').innerHTML = CFG.classes.map(function(cl){
+$('#pwb').innerHTML = admStageClasses().map(function(cl){
 var row = (d.classes||[]).filter(function(x){ return x.code === cl.code; })[0] || {};
 function pwRow(kind, label, saved){
 return '<div class="field" style="margin-top:10px" data-pw="' + cl.code + '-' + kind + '" data-saved="' + (saved ? '1' : '0') + '">' +
@@ -4288,11 +4305,11 @@ if(!ADMIN_TOK) renderAdmin();
 };
 $('#adm-backup').onclick = function(){
 var btn = $('#adm-backup');
-if(btn){ btn.disabled = true; btn.textContent = 'بنجهّز النسخة…'; }
-function done(){ if(btn){ btn.disabled = false; btn.textContent = 'نسخة احتياطية (ملف)'; } }
+if(btn){ btn.disabled = true; btn.textContent = 'بنجهّز نسخة ' + admStageName() + '…'; }
+function done(){ if(btn){ btn.disabled = false; btn.textContent = 'نسخة مرحلة ' + admStageName() + ' (ملف)'; } }
 allClassData(function(rows){
 rpc('admin_data', { p_admin:adminPass() }).then(function(adm){
-var dump = { at: new Date().toISOString(), site: 'madaraesalahad', classes: [] };
+var dump = { at: new Date().toISOString(), site: 'madaraesalahad', stage: ADM_STAGE, classes: [] };
 var read = 0;
 (rows || []).forEach(function(r){
 if(!r || isDemoClass(r.cls) || !r.data) return;
@@ -4335,24 +4352,24 @@ if(Array.isArray(l)) dump.archive = l; else arFail = 1;
 }).catch(function(){ arFail = 1; }));
 
 return Promise.all(jx).then(function(){
-download('نسخة-مدارس-الأحد-' + todayISO() + '.json', JSON.stringify(dump, null, 2), 'application/json');
+download('نسخة-مدارس-الأحد-' + (ADM_STAGE === 'prep' ? 'إعدادي' : 'ابتدائي') + '-' + todayISO() + '.json', JSON.stringify(dump, null, 2), 'application/json');
 done();
 var msTxt = !amP
 ? 'اجتماعات الخدام: مش اتقرأت (محتاج باسورد أمناء الخدمة — افتح صفحة «أمناء الخدمة» مرة في نفس الجلسة وجرّب تاني)'
 : (msFail ? ('اجتماعات الخدام: فشل في ' + ar(msFail) + ' من ' + ar(msMonths) + ' شهر') : ('اجتماعات الخدام: ' + ar((dump.sv_meet || []).length) + ' علامة'));
 var arTxt = arFail ? 'الأرشيف: فشل' : ('الأرشيف: ' + ar((dump.archive || []).length) + ' عنصر');
 var ex = ' · ' + msTxt + ' · ' + arTxt;
-if(!adm) toast(read ? ('النسخة اتنزّلت — ' + ar(read) + ' فصل' + ex + '، بس من غير الخدام والسجل (التصريح انتهى — ادخل الأدمن تاني)') : 'اتنزّلت، بس مقدرتش أقرا الفصول — جرّب تاني');
+if(!adm) toast(read ? ('نسخة مرحلة ' + admStageName() + ' اتنزّلت — ' + ar(read) + ' فصل' + ex + '، بس من غير الخدام والسجل (التصريح انتهى — ادخل الأدمن تاني)') : ('نسخة مرحلة ' + admStageName() + ' ما نزلتش — مقدرتش أقرا الفصول، جرّب تاني'));
 else {
 /* العدّاد على نفس أساس read: من غير فصول الديمو، والفشل الحقيقي بس اللي بيتحسب ناقص */
 var real = (rows || []).filter(function(r){ return r && !isDemoClass(r.cls); });
 var tot = real.length;
 var miss = real.filter(function(r){ return r.failed; }).length;
-toast(read ? ('النسخة اتنزّلت — ' + ar(read) + ' من ' + ar(tot) + ' قسم' + ex + (miss ? (' — فيه ' + ar(miss) + ' قسم مش اتقرا، جرّب تاني') : '')) : 'اتنزّلت، بس مقدرتش أقرا الفصول — جرّب تاني');
+toast(read ? ('نسخة مرحلة ' + admStageName() + ' اتنزّلت — ' + ar(read) + ' من ' + ar(tot) + ' قسم' + ex + (miss ? (' — فيه ' + ar(miss) + ' قسم مش اتقرا، جرّب تاني') : '')) : ('نسخة مرحلة ' + admStageName() + ' ما نزلتش — مقدرتش أقرا الفصول، جرّب تاني'));
 }
 });
 }).catch(function(){ done(); toast('مش قادر أجيب النسخة — جرّب تاني'); });
-});
+}, ADM_STAGE);
 };
 $('#adm-report').onclick = function(){ printReport(d); };
 if($('#adm-month')) $('#adm-month').onclick = function(){ location.hash = '#/admin/month'; };
@@ -4371,6 +4388,8 @@ if(!Array.isArray(list)){
 var why = (list && (list.error || list.message)) ? String(list.error || list.message) : 'مش قادر أجيب الأرشيف — جرّب تحديث الصفحة';
 box2.innerHTML = '<div class="banner wine">' + esc(why) + '</div>'; return;
 }
+/* الأرشيف كمان مقصور على مرحلة الأدمن — اللي مالوش فصل خالص بيفضل ظاهر */
+list = list.filter(function(a){ return a && (!a.class_code || admInStage(a.class_code)); });
 if(!list.length){ box2.innerHTML = '<div class="muted">الأرشيف فاضي — مفيش حاجة اتشالت في آخر ٣٠ يوم.</div>'; return; }
 box2.innerHTML = list.map(function(a){
 var ex = a && a.expires_at ? new Date(a.expires_at).getTime() : 0;
@@ -4439,7 +4458,7 @@ out.push({ cls:cc, sec:sc, data:d || null }); next();
 }
 function isDemoClass(c){ return String(c || '') === 'demo'; }
 /* ---------- تجميع بيانات التقرير ---------- */
-function buildReport(from, to, cb){
+function buildReport(from, to, cb, stage){
 allClassData(function(rows){
 var any = (rows || []).some(function(r){ return r && r.data; });
 if(!any){ cb(null); return; }
@@ -4553,9 +4572,10 @@ absentTotal: absentees.length,
 top: topList.slice(0, 5),
 followups: fus.slice(0, 8),
 followTotal: fus.length,
-students: students
+students: students,
+stage: (stage || 'primary')
 });
-});
+}, (stage || 'primary'));
 }
 /* ---------- بناء مستند الطباعة (A4) ---------- */
 function rptPctTxt(p){ return p == null ? '—' : ar(p) + '%'; }
@@ -4596,6 +4616,7 @@ units.push({ t:'block', html:
 '<div class="rch">كنيسة العذراء مريم برك الخيام</div>' +
 '<div class="rsi">مدارس الأحد · madaraesalahad.github.io</div>' +
 '<h1 class="rti">تقرير الحضور والغياب</h1>' +
+'<div class="rper">المرحلة: <b>' + (rep.stage === 'prep' ? 'إعدادي' : 'ابتدائي') + '</b></div>' +
 '<div class="rper">الفترة: من <b>' + esc(arDate(rep.from)) + '</b> إلى <b>' + esc(arDate(rep.to)) + '</b>' +
 (rep.stop && rep.to && rep.stop < rep.to ? ' — والجمعات محسوبة لحد <b>' + esc(arDate(rep.stop)) + '</b>' : '') + '</div>' +
 '<div class="rmeta">' +
@@ -4834,7 +4855,7 @@ var by = (servant() || {}).name || (d && d.master ? 'الأدمن الرئيسي
 var html = rptDocHtml(rep, { by: by, at: new Date() });
 if(w && !w.closed){ w.document.open(); w.document.write(html); w.document.close(); return; }
 reportFallback(html);
-});
+}, (ADM_STAGE === 'prep' ? 'prep' : 'primary'));
 });
 }
 /* لو النافذة اتقفلت أو المتصفح منعها: نحتفظ بالتقرير ونعرض زرار يفتحه بضغطة جديدة */
@@ -6473,7 +6494,7 @@ button:not(:disabled):active,.btn:not(:disabled):active,.tabs button:active,.nav
    "ملف النسخه"
   ],
   "steps": [],
-  "answer": "من صفحة الأدمن، «أدوات» → «نسخة احتياطية (ملف)».\nبينزّل ملف فيه بيانات المخدومين والخدام والمتابعة الأسبوعية والافتقاد.\nاسم الملف بيبدأ بـ «نسخة-مدارس-الأحد-» وتاريخ اليوم.\nخد نسخة كل فترة واحفظها في مكان أمين."
+  "answer": "من صفحة الأدمن، «أدوات» → «نسخة مرحلة ابتدائي (ملف)» أو «نسخة مرحلة إعدادي (ملف)» حسب المرحلة اللي انت فيها.\nبينزّل ملف فيه بيانات المخدومين والخدام والمتابعة الأسبوعية والافتقاد — لمرحلتك بس، مش للمرحلتين.\nاسم الملف بيبدأ بـ «نسخة-مدارس-الأحد-» وبعده اسم المرحلة وتاريخ اليوم.\nخد نسخة كل فترة واحفظها في مكان أمين. لو محتاج نسخة المرحلة التانية، حوّل للمرحلة دي من فوق واعمل نسخة تانية."
  },
  {
   "id": "kb-31",
