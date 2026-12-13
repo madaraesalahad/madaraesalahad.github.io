@@ -1395,7 +1395,7 @@ var ADMIN_TOK = null;
 var ADMIN_TOKS = { primary:null, prep:null };
 var ADM_STAGE = 'primary';
 var AM_STAGE = 'primary';
-function admSwitch(st){ ADM_STAGE = (st === 'prep' ? 'prep' : 'primary'); MEM.admin = null; admCacheClear(); renderAdmin(); }
+function admSwitch(st){ ADM_STAGE = (st === 'prep' ? 'prep' : 'primary'); MEM.admin = null; MEM.mbStage = ADM_STAGE; MEM.mbRows = null; admCacheClear(); renderAdmin(); }
 function amSwitch(st){ AM_STAGE = (st === 'prep' ? 'prep' : 'primary'); MEM.amPass = null; AM_TOK_AT = 0; render(); }
 function meetLbl2(){ return AM_STAGE === 'prep' ? 'اجتماع خدمة إعدادي' : 'اجتماع خدمة ابتدائي'; }
 function admSeg(){ var a = (ADM_STAGE === 'prep' ? '' : ' primary'), b = (ADM_STAGE === 'prep' ? ' primary' : '');
@@ -5616,6 +5616,9 @@ function mbMonthOpts(year, sel){
 }
 function renderMonthPage(){
   var app = $('#app');
+  /* ملخص الشهر لازم يفتح على مرحلة الأدمن اللي فاتح الصفحة، مش على ابتدائي دايمًا */
+  var __stg = (ADM_STAGE === 'prep' ? 'prep' : 'primary');
+  if(MEM.mbStage !== __stg){ MEM.mbStage = __stg; MEM.mbRows = null; }
   var cur = todayISO().slice(0,7);
   if(cur < MB_FIRST_YM) cur = MB_FIRST_YM;
   var ymv = MEM.mbMonth || cur;
