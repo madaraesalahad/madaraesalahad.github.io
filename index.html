@@ -548,13 +548,28 @@ if(!d){ d = 'd' + Math.random().toString(36).slice(2) + Date.now().toString(36);
 return d;
 }catch(e){ return 'nodev'; }
 }
-/* مفيش تصريح إضافة محفوظ: الباسورد بيتطلب في كل إضافة/تعديل/حذف،
-   والتصريح بيعيش في الذاكرة وقت العملية بس. */
 function editUnlockGet(){
-try{ localStorage.removeItem(K_EDIT); }catch(e){}
-return null;
+try{
+var v = JSON.parse(localStorage.getItem(K_EDIT) || 'null');
+if(!v || !v.t || !v.exp){ localStorage.removeItem(K_EDIT); return null; }
+if(Date.now() > Number(v.exp)){ localStorage.removeItem(K_EDIT); return null; }
+var s = servant();
+if(!s || !s.code || s.code !== v.code) return null;
+return v;
+}catch(e){ return null; }
 }
-function editUnlockSet(tok, expMs){ /* مش بنحفظ تصريح — الباسورد بيتطلب كل مرة */ }
+function editUnlockSet(tok, expMs){
+var s = servant() || {};
+try{
+localStorage.setItem(K_EDIT, JSON.stringify({
+t: tok,
+exp: expMs || (Date.now() + EDIT_MS),
+code: s.code || '',
+cls: MEM.cls || '',
+dev: devId()
+}));
+}catch(e){}
+}
 function editUnlockClear(silent){
 var u = editUnlockGet();
 try{ localStorage.removeItem(K_EDIT); }catch(e){}
@@ -677,8 +692,10 @@ phScan(document);
 }
 if(document.body) boot(); else document.addEventListener('DOMContentLoaded', boot);
 })();
+var IMG_MAX_BYTES = 8 * 1024 * 1024;   /* ٨ ميجا قبل التصغير */
 function shrinkImage(file, cb){
-if(!file || !/^image\//.test(file.type || '')){ cb(null); return; }
+if(!file || !/^image\//.test(file.type || '')){ cb('type'); return; }
+if(file.size && file.size > IMG_MAX_BYTES){ cb('big'); return; }
 var url = URL.createObjectURL(file), img = new Image();
 img.onload = function(){
 try{
@@ -1443,7 +1460,6 @@ function adminPurgeOld(){
 try{ sessionStorage.removeItem(K_ADMIN); localStorage.removeItem(K_ADMIN); }catch(e){}
 }
 adminPurgeOld();
-try{ localStorage.removeItem(K_EDIT); sessionStorage.removeItem(K_EDIT); }catch(e){}
 /* ================= التوجيه ================= */
 function route(){
 var h = (location.hash||'#/').replace(/^#\/?/,'');
@@ -1461,7 +1477,7 @@ if(ADMIN_PAGE === 'admin' && _pg !== 'admin') adminLockNow();
 if(ADMIN_PAGE === 'amanah' && _pg !== 'amanah') amanahLockNow();
 ADMIN_PAGE = _pg;
 /* الباسورد وتصريح الإضافة في الذاكرة بس، وبيتمسحوا أول ما نسيب شاشة الفصل */
-if(!(r[0]==='class' && r[1] && MEM.cls === r[1])){ MEM.entry = null; MEM.edit = null; }
+if(!(r[0]==='class' && r[1] && MEM.cls === r[1])){ MEM.entry = null; }
 closeModal();
 if(r[0]==='class' && r[1]){
   if(classInfo(r[1]).name === 'بدون فصل'){ goHome(); return; }
@@ -1475,7 +1491,7 @@ if(r[0]==='privacy') return renderPrivacy();
 if(r[0] !== ''){ goHome(); return; }
 return renderHome();
 }
-window.addEventListener('hashchange', function(){ MEM.cls=null; MEM.entry=null; MEM.edit=null; MEM.section=null; MEM.data=null; MEM.tab='students'; render(); if(authTok() && !servant()) setTimeout(googleResolve, 150); });
+window.addEventListener('hashchange', function(){ MEM.cls=null; MEM.entry=null; MEM.section=null; MEM.data=null; MEM.tab='students'; render(); if(authTok() && !servant()) setTimeout(googleResolve, 150); });
 /* الخروج من الموقع أو إغلاق التاب يقفل الأدمن وأمناء الخدمة فورًا، وعلى السيرفر كمان */
 window.addEventListener('pagehide', function(){ adminLockNow(); amanahLockNow(); });
 window.addEventListener('beforeunload', function(){ adminLockNow(); amanahLockNow(); });
@@ -1798,7 +1814,7 @@ if(sel) sel.onchange = syncCpass;
 var inp = $('#r-photo'); if(!inp) return;
 function paint(){ var a=$('#r-ava'); if(a) a.innerHTML = regPhoto ? '<img src="'+esc(regPhoto)+'" alt="">' : '؟'; var d=$('#r-photo-del'); if(d) d.style.display = regPhoto ? '' : 'none'; var n=$('#r-photo-note'); if(n) n.textContent = regPhoto ? 'الصورة جاهزة وهتتحفظ مع حسابك.' : 'اختياري — لو مفيش صورة هيظهر أول حرف من اسمك.'; }
 paint();
-inp.onchange = function(e){ var f=e.target.files && e.target.files[0]; if(!f) return; var n=$('#r-photo-note'); if(n) n.textContent='بيصغّر الصورة…'; shrinkImage(f, function(d){ if(!d){ toast('الصورة مش مقروة — جرّب صورة تانية'); return; } regPhoto=d; paint(); }); };
+inp.onchange = function(e){ var f=e.target.files && e.target.files[0]; if(!f) return; var n=$('#r-photo-note'); if(n) n.textContent='بيصغّر الصورة…'; shrinkImage(f, function(d){ if(d==='big'){ inp.value=''; toast('الصورة كبيرة أوي — اختار صورة أقل من ٨ ميجا'); paint(); return; } if(d==='type'){ inp.value=''; toast('الملف ده مش صورة — اختار صورة'); paint(); return; } if(!d){ toast('الصورة مش مقروة — جرّب صورة تانية'); return; } regPhoto=d; paint(); }); };
 var del = $('#r-photo-del'); if(del) del.onclick = function(){ regPhoto=''; inp.value=''; paint(); };
 })();
 $('#f-reg').onsubmit = function(e){
@@ -2179,7 +2195,7 @@ var inp = document.querySelector('#me-photo');
 if(inp) inp.onchange = function(e){
 var f = e.target.files && e.target.files[0]; if(!f) return;
 var note = document.querySelector('#me-note'); if(note) note.textContent = 'بيصغّر الصورة…';
-shrinkImage(f, function(data){
+shrinkImage(f, function(data){ if(data==='big'){ toast('الصورة كبيرة أوي — اختار صورة أقل من ٨ ميجا'); return; } if(data==='type'){ toast('الملف ده مش صورة — اختار صورة'); return; }
 if(!data){ if(note) note.textContent = 'الصورة مش مقروة — جرّب صورة تانية'; return; }
 rpc('servant_set_photo', { p_code:s.code, p_photo:data }).then(function(r){
 if(r && r.ok){ ME.prof.photo = data; toast('اتحفظت الصورة'); paintMe(document.querySelector('#pane')); }
@@ -2219,9 +2235,14 @@ toast('اتحفظت بياناتك'); hdr();
 }
 /* ---------- باسورد التعديل ---------- */
 function withEdit(fn){
-/* كل إضافة أو تعديل بيسأل الباسورد — مفيش فتح لمدة ساعات ومفيش تصريح محفوظ */
+if(MEM.edit){
+var uu = editUnlockGet();
+if(uu && uu.t === MEM.edit) return fn();
 MEM.edit = null; paintEditState();
-modal('<h2>باسورد التعديل</h2><p class="lead">باسورد الإضافة والتعديل بتاع الفصل. بيتطلب في كل إضافة وتعديل وحذف، ومش بيتحفظ على الجهاز.</p>' +
+}
+var u = editUnlockGet();
+if(u && u.cls === MEM.cls){ MEM.edit = u.t; paintEditState(); return fn(); }
+modal('<h2>باسورد التعديل</h2><p class="lead">باسورد التعديل بتاع الفصل. هيتكتب مرة واحدة على الجهاز ده، وبعد كده مش هيسألك تاني لمدة ' + ar(EDIT_HOURS) + ' ساعات — ولو الجهاز مش بتاعك اقفليه من زرار «اقفل الإضافة». الباسورد نفسه مش بيتحفظ على الموبايل.</p>' +
 '<div class="field" id="m-f"><label for="m-p">الباسورد</label><input id="m-p" type="password" autocomplete="off"><div class="errmsg">الباسورد غلط</div></div>' +
 '<button class="btn primary" id="m-ok" style="width:100%">تمام</button>');
 setTimeout(function(){ var el=$('#m-p'); if(el) el.focus(); }, 60);
@@ -2326,7 +2347,7 @@ return '<div><span>' + x[0] + '</span>' + (x[1] ? esc(x[1]) : '<span class="mute
 $('#c-edit').onclick = function(){ withEdit(function(){ studentForm(st); }); };
 $('#c-arch').onclick = function(){
 askConfirm('حذف مخدوم', 'هيتشال ' + st.name + ' من القايمة، ومعاه الافتقاد والمتابعة والنقاط بتاعته. هيروح الأرشيف ٣٠ يوم، وتقدر ترجّعه من صفحة الأدمن.', 'احذف', function(){
-withEditFresh(function(tok){
+withEdit(function(tok){
 rpcWithToken('student_delete', { p_code:servant().code, p_class:MEM.cls, p_device:devId(), p_id:st.id }, tok || MEM.edit)
 .then(function(ok){ if(ok===true){ cvClear(); toast('اتحذف — في الأرشيف ٣٠ يوم'); closeModal(); MEM.data=null; loadClass(); } else toast('ماحصلش — جرّب تاني'); })
 .catch(function(err){ toast(errMsg(err)); });
@@ -2406,7 +2427,7 @@ var phIn = $('#s-photo'); if(phIn) phIn.onchange = function(e){
 var f = e.target.files && e.target.files[0];
 if(!f) return;
 var note = $('#s-photo-note'); if(note) note.textContent = 'بيصغّر الصورة…';
-shrinkImage(f, function(data){
+shrinkImage(f, function(data){ if(data==='big'){ toast('الصورة كبيرة أوي — اختار صورة أقل من ٨ ميجا'); return; } if(data==='type'){ toast('الملف ده مش صورة — اختار صورة'); return; }
 if(!data){ toast('الصورة مش مقروة — جرّب صورة تانية'); paintAva(); return; }
 photoVal = data; photoLoaded = true; photoRemoved = false; paintAva();
 });
@@ -7446,6 +7467,22 @@ else build();
 })();
 })();
 
+</script>
+
+<noscript><div class="wrap" style="margin:18px auto;max-width:560px"><div class="banner wine"><span>⚠️</span><div><b>الصفحة محتاجة تشغيل الجافاسكريبت.</b> فعّله في إعدادات المتصفح وبعدها حدّث الصفحة.</div></div></div></noscript>
+<script>
+/* حارس: لو الصفحة ما اشتغلتش (السكربت وقع أو اتقطع)، منسيبش المستخدم قدام صفحة بيضا */
+(function(){
+setTimeout(function(){
+try{
+var a=document.getElementById('app');
+if(!a) return;
+var t=(a.innerText||'').replace(/\s+/g,'');
+if(t.length) return;
+a.innerHTML='<div class="card empty"><div class="i">⚠️</div><div style="margin-top:8px">الصفحة مش قادرة تشتغل دلوقتي — حدّث الصفحة (اسحب لتحت)، ولو المشكلة كملت كلّم المسؤول.</div><button class="btn primary" style="margin-top:12px" onclick="location.reload()">حدّث الصفحة</button></div>';
+}catch(e){}
+}, 6000);
+})();
 </script>
 </body>
 </html>
