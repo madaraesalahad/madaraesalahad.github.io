@@ -1298,7 +1298,6 @@ toast('مش ينفع تعلّم جمعات لسه جاية');
 return Promise.resolve('future');
 }
 var e = { op:qOpId(), fn:fn, args:args, at:Date.now() };
-setTimeout(function(){ /* مكان محجوز */ }, 0);
 cvClear();
 var l = qRead(); l.push(e); qWrite(l);
 return qSend(e).then(function(r){
@@ -3975,7 +3974,17 @@ for(var i = 0; i < arr.length; i += CHUNK) jobs.push({ sec: sec, rows: arr.slice
 (function next(){
 if(doneN >= jobs.length){
 btn.disabled = false; btn.textContent = 'حفظ في الفصل';
-if(failed){ toast(failed); return; }
+/* فشل في نص الاستيراد: لازم نقول اللي اتحفظ فعلًا قبل الفشل،
+   وإلا الخادم يفتكر إن مفيش حاجة اتحفظت ويعيد الاستيراد كله ويتعمل تكرار. */
+if(failed){
+if(added + updated + dupN > 0){
+toast('الاستيراد وقف في النص: ' + failed + ' — اللي اتحفظ قبل الوقفة: جديد ' + ar(added) + ' · متحدّث ' + ar(updated) + (dupN ? (' · ' + ar(dupN) + ' اسم مكرر') : '') + '. متعيدش الملف كله — راجع القايمة وكمّل الباقي.');
+} else {
+toast('الاستيراد ما اتحفظش: ' + failed + ' — مفيش ولا صف اتضاف، تقدر تجرب تاني.');
+}
+MEM.data = null; loadClass();
+return;
+}
 /* السيرفر ممكن يرد «تم» من غير أي عدّاد: لازم ما نقولش «تم» وإحنا بعتنا صفوف وملقيناش ولا صف اتضاف */
 var sentN = 0; keys.forEach(function(k2){ sentN += groups[k2].length; });
 if(sentN > 0 && (added + updated + dupN) === 0){
