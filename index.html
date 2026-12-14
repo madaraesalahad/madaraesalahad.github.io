@@ -2843,8 +2843,10 @@ modal('<h2>' + esc(title) + '</h2>' +
 '<button class="btn" id="ac-yes" style="background:#a13a3a;border-color:#a13a3a;color:#fff">' + esc(okLabel) + '</button>' +
 '</div>');
 var n = document.querySelector('#ac-no'), y = document.querySelector('#ac-yes');
-if(n) n.onclick = function(){ closeModal(); };
-if(y) y.onclick = function(){ closeModal(); fn(); };
+/* الزرار بيتقفل بعد أول ضغطة: قبل كده الضغط السريع المتكرر كان بينفّذ العملية
+   أكتر من مرة (مثال: ضغط «احذف» ٣ مرات كان بيبعت ٣ طلبات حذف) */
+if(n) n.onclick = function(){ if(n.disabled) return; n.disabled = true; closeModal(); };
+if(y) y.onclick = function(){ if(y.disabled) return; y.disabled = true; closeModal(); fn(); };
 }
 function askLogout(doIt){
 modal('<h2>تسجيل الخروج</h2>' +
@@ -4150,6 +4152,13 @@ app.innerHTML = '<h1>صفحة الأدمن</h1>' + admSeg() +
 $('#f-adm').onsubmit = function(e){
 e.preventDefault();
 var v = $('#ad-pass').value;
+/* نفس اللي بوابة الفصل وأمناء الخدمة بيعملوه: مفيش طلب فاضي للسيرفر */
+if(!String(v||'').trim()){
+var em0 = document.querySelector('#a-pass .errmsg'); if(em0) em0.textContent = 'اكتب الباسورد';
+document.querySelector('#a-pass').classList.add('err');
+var pi0 = $('#ad-pass'); if(pi0) pi0.focus();
+return;
+}
 var btn = e.target.querySelector('button'); btn.disabled = true; btn.textContent = 'بيتأكد…';
 var call = ready
 ? Promise.resolve(true)
@@ -4338,9 +4347,12 @@ $$('#svb button[data-b]').forEach(function(b){
 b.onclick = function(){
 var id = b.getAttribute('data-b'), block = b.getAttribute('data-v') === '1';
 function goBlock(){
+if(b.disabled) return;   /* ضغطتين بسرعة = طلبين حظر */
+b.disabled = true;
 rpc('admin_block', { p_admin:adminPass(), p_id:id, p_blocked:block }).then(function(ok){
+b.disabled = false;
 if(ok === true){ toast(block?'اتحظر':'اتفك الحظر'); renderAdmin(); } else toast(srvErr(ok, 'ماحصلش الحظر — جرّب تاني'));
-}).catch(function(err){ toast(errMsg(err)); });
+}).catch(function(err){ b.disabled = false; toast(errMsg(err)); });
 }
 if(block){ askConfirm('حظر خادم', 'تحظر الخادم؟ مش هيقدر يدخل الموقع.', 'احظره', goBlock); return; }
 goBlock();
