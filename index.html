@@ -4658,7 +4658,7 @@ var days = ex ? Math.max(0, Math.floor((ex - Date.now()) / 86400000)) : 0;
 return '<div class="archrow">' +
 '<div class="archmain">' +
 '<div class="archtop"><span class="chip">' + esc(ARCH_KIND[a.kind] || a.kind || '') + '</span><b>' + esc(a.label || '—') + '</b></div>' +
-'<div class="muted archmeta">' + esc(a.class_code ? classInfo(a.class_code).name : '—') + ' — اتشال ' + esc(fmtDT(a.deleted_at)) + ' — ' + (days > 0 ? 'باقي ' + dw(days) : 'آخر يوم') + '</div>' +
+'<div class="muted archmeta">' + esc(a.class_code ? classInfo(a.class_code).name : '—') + ' — اتشال ' + esc(fmtDT(a.deleted_at)) + ' — ' + (days > 0 ? 'باقي ' + ar(days) + ' يوم' : 'آخر يوم') + '</div>' +
 '</div>' +
 '<button class="btn small" data-arch="' + esc(a.id) + '" data-n="' + esc(a.label || '') + '">رجّعه</button>' +
 '</div>';
