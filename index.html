@@ -1050,6 +1050,9 @@ if(k && REJ_TEXT[k]) return REJ_TEXT[k];
 /* السيرفر أحيانًا بيبعت الكود نفسه في error/message (مثال "duplicate") — نطابقه ككود */
 var asCode = raw.toLowerCase();
 if(REJ_TEXT[asCode]) return REJ_TEXT[asCode];
+/* سبب عربي مفهوم من السيرفر ومش متسجل عندنا: نعرضه بدل الرسالة العامة (بعد نفس تنقية srvErr) */
+var safeRaw = srvErr({ error:raw }, '');
+if(safeRaw) return safeRaw;
 return fb;
 }
 function srvErr(e, fb){
