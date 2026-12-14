@@ -2314,7 +2314,7 @@ var del = document.querySelector('#me-photo-del');
 if(del) del.onclick = function(){
 askConfirm('مسح الصورة', 'هتمسح صورتك وبيظهر أول حرف من اسمك.', 'امسح الصورة', function(){
 rpc('servant_set_photo', { p_code:s.code, p_photo:'' }).then(function(r){
-if(r && r.ok){ ME.prof.photo = ''; toast('اتمسحت'); paintMe(document.querySelector('#pane')); } else toast('ماحصلش — جرّب تاني');
+if(r && r.ok){ ME.prof.photo = ''; toast('اتمسحت'); paintMe(document.querySelector('#pane')); } else toast(srvErr(r, 'ماحصلش — جرّب تاني'));
 }).catch(function(err){ toast(errMsg(err)); });
 });
 };
@@ -3138,7 +3138,7 @@ function meetSet(ym, sid, key, val, done){
     svMeetSet({ p_code:(servant() || {}).code, p_ym:ym, p_sid:sid, p_item:item, p_box:box,
       p_val:!!val, p_exp:MEET_TOK[ym].exp, p_tok:MEET_TOK[ym].tok }).then(function(ok){
       if(ok === 'conflict'){ conflictReload('sv'); fin(); return; }
-      if(ok !== true){ toast('ماحصلش الحفظ — جرّب تاني'); fin(); return; }
+      if(ok !== true){ toast(rejText('ماحصلش الحفظ — جرّب تاني')); fin(); return; }
       var m = MEET_MEM[ym] || (MEET_MEM[ym] = {});
       m[sid] = m[sid] || {};
       if(val) m[sid][key] = 1; else delete m[sid][key];
@@ -3453,7 +3453,7 @@ var sid = btn.getAttribute('data-sid'), f = btn.getAttribute('data-f'), dd = btn
 var cur = !!(((map[sid] || {})[dd] || {})[f]);
 svSet({ p_code:servant().code, p_pass:MEM.amPass, p_sid:sid, p_day:dd, p_field:f, p_val:!cur }).then(function(ok){
 if(ok === 'conflict'){ conflictReload('sv'); return; }
-if(ok !== true){ toast('ماحصلش الحفظ — جرّب تاني'); return; }
+if(ok !== true){ toast(rejText('ماحصلش الحفظ — جرّب تاني')); return; }
 map[sid] = map[sid] || {};
 map[sid][dd] = map[sid][dd] || { sid:sid, day:dd };
 map[sid][dd][f] = !cur;
@@ -4337,7 +4337,7 @@ b.disabled = false; b.textContent = 'مسح السجل';
 if(typeof n === 'number' && n >= 0){
 toast(n > 0 ? 'اتمسح السجل: ' + ar(n) + ' سطر' : 'السجل فاضي أصلاً');
 renderAdmin();
-} else toast('ماحصلش — جرّب تاني');
+} else toast(srvErr(n, 'ماحصلش — جرّب تاني'));
 }).catch(function(err){ b.disabled = false; b.textContent = 'مسح السجل'; toast(errMsg(err)); });
 });
 };
@@ -4405,7 +4405,7 @@ if(n2.length < 2){ toast('اكتب الاسم'); return; }
 if(p2 !== normPhone(ph0) && !phoneOk(p2)){ toast('رقم الموبايل لازم 11 رقم ويبدأ بـ 01'); return; }
 askConfirm('تأكيد التعديل', 'هتحفظ بيانات ' + n2 + '؟', 'حفظ', function(){
 rpc('admin_servant_update', { p_admin:adminPass(), p_id:id, p_name:n2, p_phone:p2, p_class:c2 }).then(function(r){
-if(r === true){ toast('اتحفظ'); renderAdmin(); } else toast('ماحصلش — جرّب تاني');
+if(r === true){ toast('اتحفظ'); renderAdmin(); } else toast(srvErr(r, 'ماحصلش — جرّب تاني'));
 }).catch(function(err){ toast(errMsg(err)); });
 });
 };
@@ -4514,7 +4514,7 @@ b.disabled = true; b.textContent = 'بيحفظ…';
 rpc('class_set_one', { p_admin:adminPass(), p_class:inp.getAttribute('data-c'), p_kind:inp.getAttribute('data-k'), p_pass:v }).then(function(ok){
 b.disabled = false;
 if(ok === true){ toast('اتحفظ'); renderAdmin(); }
-else { b.textContent = lbl; toast('ماحصلش — جرّب تاني'); }
+else { b.textContent = lbl; toast(srvErr(ok, 'ماحصلش — جرّب تاني')); }
 }).catch(function(err){ b.disabled = false; b.textContent = lbl; toast(errMsg(err)); });
 };
 });
@@ -4528,7 +4528,7 @@ b.disabled = true; b.textContent = 'بيحفظ…';
 rpc('admin_set_master', { p_admin:adminPass(), p_pass:v }).then(function(ok){
 b.disabled = false;
 if(ok === true){ inp.value = ''; toast('اتحفظ باسورد الجوكر'); renderAdmin(); }
-else { b.textContent = 'حفظ'; toast('ماحصلش — جرّب تاني'); }
+else { b.textContent = 'حفظ'; toast(srvErr(ok, 'ماحصلش — جرّب تاني')); }
 }).catch(function(err){ b.disabled = false; b.textContent = 'حفظ'; toast(errMsg(err)); });
 };
 var jkc = $('#jk-clear');
