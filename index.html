@@ -1033,6 +1033,13 @@ var REJ_EXACT = {
    التصنيف بكود معروف من السيرفر أو بمطابقة كاملة لعبارة مؤكدة — مش بكلمة جوه النص
    (كلمة زي «موجود» أو «لسه» ممكن تكون في سبب مالوش علاقة وتطلّع تشخيص غلط).
    أي حاجة مش مؤكدة → الرسالة العامة. */
+/* رسالة رفض بوابة الباسورد: العربي المفهوم على الشاشة، والسبب التقني في الكونسول بس */
+function gateErr(res, fb){
+var raw = (res && typeof res === 'object') ? String(res.error || res.message || '') : '';
+var safe = srvErr(res, '');
+if(!safe && raw){ try{ console.warn('[gate-reject] ' + raw); }catch(e){} }
+return safe || fb;
+}
 function rejText(fb){
 var code = String((Q && Q.rejCode) || '').toLowerCase();
 if(code && REJ_TEXT[code]) return REJ_TEXT[code];
@@ -2596,10 +2603,10 @@ if(badPh){ toast('رقم الموبايل لازم 11 رقم ويبدأ بـ 01'
 /* تنبيه بس — مش منع: لو فيه مخدوم بنفس الاسم في نفس الفصل (نفس اللي الاستيراد بيعمله).
    المستخدم يقدر يكمّل أو يرجع يعدّل، والبيانات اللي كتبها بتفضل زي ما هي. */
 if(!st.id && !dupOK){
-var dn = String(obj.name||'').replace(/\s+/g,' ').trim();
+var dn = nrm(obj.name);
 var hit = null;
 (MEM.data && MEM.data.students || []).forEach(function(s2){
-if(!hit && String(s2.name||'').replace(/\s+/g,' ').trim() === dn) hit = s2;
+if(!hit && nrm(s2.name) === dn) hit = s2;
 });
 if(hit){
 if(!document.querySelector('#s-dup')){
@@ -3077,7 +3084,7 @@ if(emj) emj.textContent = 'الباسورد غلط';
 b.disabled = true; b.textContent = 'بيتأكد…';
 rpc('admin_unlock', { p_pass:v, p_device:devId(), p_scope:(AM_STAGE === 'prep' ? 'prep' : 'amanah') }).then(function(res){
 b.disabled = false; b.textContent = 'فتح';
-if(!res || !res.ok || !res.token){ pwFail('أمناء الخدمة / الجوكر', '', (servant() || {}).name, v); document.querySelector('#am-f').classList.add('err'); return; }
+if(!res || !res.ok || !res.token){ pwFail('أمناء الخدمة / الجوكر', '', (servant() || {}).name, v); var emAm = document.querySelector('#am-f .errmsg'); if(emAm) emAm.textContent = gateErr(res, 'الباسورد غلط'); document.querySelector('#am-f').classList.add('err'); return; }
 pwFailClear('أمناء الخدمة / الجوكر', '');
 MEM.amPass = res.token; AM_TOK_AT = Date.now();
 paintAmanah(p);
@@ -3811,6 +3818,13 @@ var IMPORT_HEAD = {
 'أب اعتراف الولد':'confessor','أب اعتراف الأب':'confessor_father','أب اعتراف الأم':'confessor_mother','ملاحظات':'notes',
 'المركز':'rank','النقاط':'points','القداس %':'mass_pct','تونية / إيشارب %':'tonia_pct','التونية %':'tonia_pct','الخدمة %':'service_pct'
 };
+var IMPORT_HEAD_N = null;
+/* فهرس مطبّع لأعمدة الاستيراد: بيقبل مسافات زيادة، وحروف عربي مكتوبة بأشكال مختلفة */
+function impHeadN(h){
+if(!IMPORT_HEAD_N){ IMPORT_HEAD_N = {}; Object.keys(IMPORT_HEAD).forEach(function(k){ var nk = nrm(k); if(!Object.prototype.hasOwnProperty.call(IMPORT_HEAD_N, nk)) IMPORT_HEAD_N[nk] = IMPORT_HEAD[k]; }); }
+var k = nrm(h);
+return Object.prototype.hasOwnProperty.call(IMPORT_HEAD_N, k) ? IMPORT_HEAD_N[k] : '';
+}
 function ensureXLSX(cb){
   if(window.XLSX){ cb(true); return; }
   if(window.__xlsxLoading){ window.__xlsxQ.push(cb); return; }
@@ -3946,7 +3960,7 @@ var head = rows[0].map(function(h){ return String(h||'').replace(/^\ufeff/,'').r
 var map = {};
 var unknownCols = [];
 head.forEach(function(h, i){
-var k = IMPORT_HEAD[h];
+var k = IMPORT_HEAD[h] || impHeadN(h);
 if(k){ map[k] = i; } else if(h){ unknownCols.push(h); }
 });
 if(!firstHead.length) firstHead = head.filter(function(x){ return !!x; });
@@ -4168,7 +4182,7 @@ if(ok !== true) return null;
 return rpc('admin_unlock', { p_pass:v, p_device:devId(), p_scope:(ADM_STAGE === 'prep' ? 'prep' : 'admin') });
 }).then(function(res){
 btn.disabled = false; btn.textContent = ready ? 'دخول' : 'تعيين وحفظ';
-if(!res || !res.ok || !res.token){ pwFail('صفحة الأدمن', '', (servant() || {}).name, v); $('#a-pass').classList.add('err'); return; }
+if(!res || !res.ok || !res.token){ pwFail('صفحة الأدمن', '', (servant() || {}).name, v); var emAd = document.querySelector('#a-pass .errmsg'); if(emAd) emAd.textContent = gateErr(res, 'الباسورد غلط'); $('#a-pass').classList.add('err'); return; }
 pwFailClear('صفحة الأدمن', '');
 ADMIN_TOKS[ADM_STAGE] = res.token; ADMIN_TOK = res.token; adminTokStart(); render();
 }).catch(function(err){ btn.disabled = false; btn.textContent = 'دخول'; toast(errMsg(err)); });
@@ -4644,7 +4658,7 @@ var days = ex ? Math.max(0, Math.floor((ex - Date.now()) / 86400000)) : 0;
 return '<div class="archrow">' +
 '<div class="archmain">' +
 '<div class="archtop"><span class="chip">' + esc(ARCH_KIND[a.kind] || a.kind || '') + '</span><b>' + esc(a.label || '—') + '</b></div>' +
-'<div class="muted archmeta">' + esc(a.class_code ? classInfo(a.class_code).name : '—') + ' — اتشال ' + esc(fmtDT(a.deleted_at)) + ' — ' + (days > 0 ? 'باقي ' + ar(days) + ' يوم' : 'آخر يوم') + '</div>' +
+'<div class="muted archmeta">' + esc(a.class_code ? classInfo(a.class_code).name : '—') + ' — اتشال ' + esc(fmtDT(a.deleted_at)) + ' — ' + (days > 0 ? 'باقي ' + dw(days) : 'آخر يوم') + '</div>' +
 '</div>' +
 '<button class="btn small" data-arch="' + esc(a.id) + '" data-n="' + esc(a.label || '') + '">رجّعه</button>' +
 '</div>';
