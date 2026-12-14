@@ -2427,7 +2427,7 @@ p.innerHTML = '<div class="card empty"><div class="i">🧒</div><b>لسه مفي
 return;
 }
 p.innerHTML = '<div class="field" style="margin-bottom:8px"><input id="q" placeholder="دوّر بالاسم أو الموبايل…"></div>' +
-'<div class="tw sw"><table class="t stu"><thead><tr><th>الاسم</th><th>السنة</th><th>الميلاد</th><th>موبايل</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>';
+'<div class="tw sw"><table class="t stu"><thead><tr><th scope="col">الاسم</th><th scope="col">السنة</th><th scope="col">الميلاد</th><th scope="col">موبايل</th><th scope="col"></th></tr></thead><tbody id="tb"></tbody></table></div>';
 function paint(q){
 q = (q||'').trim();
 var rows = list.filter(function(st){
@@ -2732,8 +2732,8 @@ var grid =
 '<table class="t" style="table-layout:fixed;width:100%;min-width:0;border-collapse:separate;border-spacing:0">' +
 '<colgroup><col style="width:32%">' + days.map(function(){ return '<col style="width:' + (68 / days.length) + '%">'; }).join('') + '</colgroup>' +
 '<thead><tr>' +
-'<th style="' + nmS + 'background:#f8f4e9;z-index:5">الاسم</th>' +
-days.map(function(d){ return '<th style="' + hdS + '">' + '<span dir="ltr">' + d.slice(8,10) + '/' + d.slice(5,7) + '</span>' + '</th>'; }).join('') +
+'<th scope="col" style="' + nmS + 'background:#f8f4e9;z-index:5">الاسم</th>' +
+days.map(function(d){ return '<th scope="col" style="' + hdS + '">' + '<span dir="ltr">' + d.slice(8,10) + '/' + d.slice(5,7) + '</span>' + '</th>'; }).join('') +
 '</tr></thead><tbody id="folb"></tbody></table></div>';
 p.innerHTML =
 (MEM.folErr ? '<div class="banner wine" id="fol-err"><span>⚠️</span><div><b>مش قادر أجيب متابعة الشهر من السيرفر.</b> الجدول والتقرير اللي تحت ناقصين — متعتمدهمش. جرّب تحديث الصفحة أو شوف النت.</div></div>' : '') +
@@ -2806,8 +2806,8 @@ box.innerHTML =
 '<table class="t" style="table-layout:fixed;width:100%;min-width:0;border-collapse:separate;border-spacing:0">' +
 '<colgroup><col style="width:160px"><col style="width:64px"><col style="width:64px"></colgroup>' +
 '<thead><tr>' +
-'<th style="' + nmR + 'background:#f8f4e9;z-index:5">الاسم</th>' +
-'<th style="' + sbS + '">تليفوني</th><th style="' + sbS + '">منزلي</th>' +
+'<th scope="col" style="' + nmR + 'background:#f8f4e9;z-index:5">الاسم</th>' +
+'<th scope="col" style="' + sbS + '">تليفوني</th><th scope="col" style="' + sbS + '">منزلي</th>' +
 '</tr></thead><tbody>' + rowsHtml +
 '<tr style="background:#fdfbf5"><td style="' + nmR + 'background:#fdfbf5">إجمالي الفصل</td>' +
 '<td style="text-align:center;padding:9px 2px"><b>' + ar(tp) + '</b></td>' +
@@ -2921,11 +2921,11 @@ var grid =
 '<table class="t" style="table-layout:fixed;width:100%;min-width:' + (60 + days.length * 99) + 'px;border-collapse:separate;border-spacing:0">' +
 '<colgroup><col style="width:60px">' + days.map(function(){ return '<col style="width:33px"><col style="width:33px"><col style="width:33px">'; }).join('') + '</colgroup>' +
 '<thead><tr>' +
-'<th rowspan="2" style="' + nmS + 'background:#f8f4e9;z-index:5">الاسم</th>' +
-days.map(function(d){ return '<th colspan="3" style="' + hdS + '"><span dir="ltr">' + d.slice(8,10) + '/' + d.slice(5,7) + '</span></th>'; }).join('') +
+'<th scope="col" rowspan="2" style="' + nmS + 'background:#f8f4e9;z-index:5">الاسم</th>' +
+days.map(function(d){ return '<th scope="col" colspan="3" style="' + hdS + '"><span dir="ltr">' + d.slice(8,10) + '/' + d.slice(5,7) + '</span></th>'; }).join('') +
 '</tr><tr>' +
 days.map(function(){
-return '<th style="' + sbS + '">قداس</th><th style="' + sbS + 'font-size:8.5px;line-height:1.05">تونية / إيشارب</th><th style="' + sbS + '">خدمة</th>';
+return '<th scope="col" style="' + sbS + '">قداس</th><th scope="col" style="' + sbS + 'font-size:8.5px;line-height:1.05">تونية / إيشارب</th><th scope="col" style="' + sbS + '">خدمة</th>';
 }).join('') +
 '</tr></thead><tbody id="wkb"></tbody></table></div>';
 p.innerHTML =
@@ -3036,8 +3036,8 @@ box.innerHTML =
 '<table class="t" style="table-layout:fixed;width:100%;min-width:0;border-collapse:separate;border-spacing:0">' +
 '<colgroup><col style="width:96px"><col style="width:64px"><col style="width:64px"><col style="width:64px"></colgroup>' +
 '<thead><tr>' +
-'<th style="' + nmS + 'background:#f8f4e9;z-index:5">الاسم</th>' +
-'<th style="' + sbS + '">قداس</th><th style="' + sbS + '">تونية / إيشارب</th><th style="' + sbS + '">خدمة</th>' +
+'<th scope="col" style="' + nmS + 'background:#f8f4e9;z-index:5">الاسم</th>' +
+'<th scope="col" style="' + sbS + '">قداس</th><th scope="col" style="' + sbS + '">تونية / إيشارب</th><th scope="col" style="' + sbS + '">خدمة</th>' +
 '</tr></thead><tbody>' + rowsHtml +
 '<tr style="background:#fdfbf5"><td style="' + nmR + 'background:#fdfbf5">إجمالي الفصل</td>' + oneT(tot.m) + oneT(tot.t) + oneT(tot.s) + '</tr>' +
 '</tbody></table></div>';
@@ -3219,8 +3219,8 @@ return '<h2 style="margin:24px 0 9px;font-size:15px">اجتماعات الشهر
 '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;background:#fff">' +
 '<table class="t" style="table-layout:fixed;width:100%;min-width:0;border-collapse:separate;border-spacing:0">' +
 '<colgroup><col style="width:40%"><col style="width:30%"><col style="width:30%"></colgroup>' +
-'<thead><tr><th style="background:#f8f4e9;text-align:right;padding:9px;font-size:11.5px">اسم الخادم</th>' +
-MEET_ITEMS.map(function(it){ return '<th style="background:#f8f4e9;padding:9px 2px;font-size:11.5px">' + esc(it.label) + '</th>'; }).join('') +
+'<thead><tr><th scope="col" style="background:#f8f4e9;text-align:right;padding:9px;font-size:11.5px">اسم الخادم</th>' +
+MEET_ITEMS.map(function(it){ return '<th scope="col" style="background:#f8f4e9;padding:9px 2px;font-size:11.5px">' + esc(it.label) + '</th>'; }).join('') +
 '</tr></thead><tbody>' + body + '</tbody></table></div>' +
 '<div class="muted" style="margin-top:8px;font-size:11.5px;line-height:1.8">كل بند منفصل: ' + esc(MEET_ITEMS[0].label) + ' و' + esc(MEET_ITEMS[1].label) + ' — ' + ar(MEET_BOXES) + ' مربعات لكل بند في الشهر، والنسبة من ' + ar(MEET_BOXES) + '.</div>';
 }
@@ -3249,7 +3249,7 @@ return '<h2 style="margin:24px 0 9px;font-size:15px">ملخص الخدام — '
 '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;background:#fff">' +
 '<table class="t" style="table-layout:fixed;width:100%;min-width:0;border-collapse:separate;border-spacing:0">' +
 '<colgroup><col style="width:37%"><col style="width:21%"><col style="width:21%"><col style="width:21%"></colgroup>' +
-'<thead><tr><th style="background:#f8f4e9;text-align:right;padding:9px;font-size:11.5px">اسم الخادم</th><th style="background:#f8f4e9;padding:9px 2px;font-size:11.5px">القداس</th><th style="background:#f8f4e9;padding:9px 2px;font-size:11.5px">الخدمة</th><th style="background:#f8f4e9;padding:9px 2px;font-size:11.5px">تحضير الدرس</th></tr></thead>' +
+'<thead><tr><th scope="col" style="background:#f8f4e9;text-align:right;padding:9px;font-size:11.5px">اسم الخادم</th><th scope="col" style="background:#f8f4e9;padding:9px 2px;font-size:11.5px">القداس</th><th scope="col" style="background:#f8f4e9;padding:9px 2px;font-size:11.5px">الخدمة</th><th scope="col" style="background:#f8f4e9;padding:9px 2px;font-size:11.5px">تحضير الدرس</th></tr></thead>' +
 '<tbody>' + body + '</tbody></table></div>' +
 '<div class="muted" style="margin-top:8px;font-size:11.5px;line-height:1.8">كل بند بيتحسب لوحده: القداس = اتعلم له «قداس»، الخدمة = اتعلم له «خدمة»، التحضير = اتعلم له «تحضير». النسب من الجمعات المسجّلة في الشهر (' + ar(sm.Nr) + ' من ' + ar(sm.N) + ')، والجمعات اللي مش في التقويم مش محسوبة.</div>';
 }
@@ -3310,8 +3310,8 @@ return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><ti
 (sm.meet ? '<div class="kpi"><b>' + ar(sm.meet.gen.avg) + '%</b><span>متوسط ' + esc(MEET_ITEMS[0].label) + '</span></div>' +
 '<div class="kpi"><b>' + ar(sm.meet.pri.avg) + '%</b><span>متوسط ' + esc(MEET_ITEMS[1].label) + '</span></div>' : '') +
 '</div>' +
-'<table><thead><tr><th style="width:24px">#</th><th class="nm-h">اسم الخادم</th><th>الفصل</th><th>قداس</th><th>نسبة القداس</th><th>خدمة</th><th>نسبة الخدمة</th><th>تحضير</th><th>نسبة التحضير</th>' +
-(sm.meet ? '<th>' + esc(MEET_ITEMS[0].label) + '</th><th>نسبته</th><th>' + esc(MEET_ITEMS[1].label) + '</th><th>نسبته</th>' : '') +
+'<table><thead><tr><th scope="col" style="width:24px">#</th><th scope="col" class="nm-h">اسم الخادم</th><th scope="col">الفصل</th><th scope="col">قداس</th><th scope="col">نسبة القداس</th><th scope="col">خدمة</th><th scope="col">نسبة الخدمة</th><th scope="col">تحضير</th><th scope="col">نسبة التحضير</th>' +
+(sm.meet ? '<th scope="col">' + esc(MEET_ITEMS[0].label) + '</th><th scope="col">نسبته</th><th scope="col">' + esc(MEET_ITEMS[1].label) + '</th><th scope="col">نسبته</th>' : '') +
 '</tr></thead><tbody>' + rows + '</tbody></table>' +
 (sm.meet ? '<div class="note" style="border-top:0;padding-top:0">اجتماعات الشهر: ' + esc(MEET_ITEMS[0].label) + ' و' + esc(MEET_ITEMS[1].label) + ' — ' + ar(MEET_BOXES) + ' مربعات لكل بند، والنسبة من ' + ar(MEET_BOXES) + ' مش من جمعات الشهر.</div>' : '') +
 '<div class="note">كل بند محسوب لوحده: القداس = اتعلم له «قداس» في الجمعة. الخدمة = اتعلم له «خدمة» في الجمعة. التحضير = اتعلم له «تحضير» في الجمعة. النسب محسوبة على الجمعات المسجّلة في تقويم الموقع (' + ar(sm.Nr) + ' من ' + ar(sm.N) + ')، والجمعات اللي مش في التقويم مش داخلة في الحساب.</div>' +
@@ -3402,10 +3402,10 @@ var grid =
 '<table class="t" style="table-layout:fixed;width:100%;min-width:' + (NW + days.length * F.length * CW) + 'px;border-collapse:separate;border-spacing:0">' +
 '<colgroup><col style="width:' + NW + 'px">' + days.map(function(){ var s = ''; for(var q = 0; q < F.length; q++){ s += '<col style="width:' + CW + 'px">'; } return s; }).join('') + '</colgroup>' +
 '<thead><tr>' +
-'<th rowspan="2" style="' + nmS + 'background:#f8f4e9;z-index:5">اسم الخادم</th>' +
-days.map(function(dd){ return '<th colspan="' + F.length + '" style="' + hdS + '">' + friLabel(dd) + '</th>'; }).join('') +
+'<th scope="col" rowspan="2" style="' + nmS + 'background:#f8f4e9;z-index:5">اسم الخادم</th>' +
+days.map(function(dd){ return '<th scope="col" colspan="' + F.length + '" style="' + hdS + '">' + friLabel(dd) + '</th>'; }).join('') +
 '</tr><tr>' +
-days.map(function(){ return F.map(function(x){ return '<th style="' + sbS + '">' + x[1] + '</th>'; }).join(''); }).join('') +
+days.map(function(){ return F.map(function(x){ return '<th scope="col" style="' + sbS + '">' + x[1] + '</th>'; }).join(''); }).join('') +
 '</tr></thead><tbody id="amb"></tbody></table></div>';
 p.innerHTML =
 '<div class="banner blue"><span>🙋</span><div>علّم لكل خادم في كل جمعة تلات حاجات منفصلة: قداس، خدمة، تحضير الدرس — وكل واحدة بتتحسب لوحدها في الملخص اللي تحت.</div></div>' +
@@ -3484,8 +3484,8 @@ box.innerHTML =
 '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;background:#fff">' +
 '<table class="t" style="table-layout:fixed;width:100%;min-width:0;border-collapse:separate;border-spacing:0">' +
 '<colgroup><col style="width:40%"><col style="width:30%"><col style="width:30%"></colgroup>' +
-'<thead><tr><th style="' + nmM + 'background:#f8f4e9;z-index:5">اسم الخادم</th>' +
-MEET_ITEMS.map(function(it){ return '<th style="background:#f8f4e9;padding:9px 2px;font-size:11.5px">' + esc(it.label) + '</th>'; }).join('') +
+'<thead><tr><th scope="col" style="' + nmM + 'background:#f8f4e9;z-index:5">اسم الخادم</th>' +
+MEET_ITEMS.map(function(it){ return '<th scope="col" style="background:#f8f4e9;padding:9px 2px;font-size:11.5px">' + esc(it.label) + '</th>'; }).join('') +
 '</tr></thead><tbody>' + body + '</tbody></table></div>' +
 '<div class="' + (MEET_ERR ? 'banner wine' : 'muted') + '" style="margin-top:8px;font-size:11.5px;line-height:1.8">' +
 esc(MEET_ERR ? 'مش قادر أجيب مربعات الاجتماعات من السيرفر دلوقتي — اللي تحت ممكن يكون ناقص، وعلامتك ممكن متظهرش. جرّب تحديث الصفحة.'
@@ -3531,7 +3531,7 @@ box.innerHTML =
 '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;background:#fff">' +
 '<table class="t" style="table-layout:fixed;width:100%;min-width:0;border-collapse:separate;border-spacing:0">' +
 '<colgroup><col style="width:' + NW + 'px">' + F.map(function(){ return '<col style="width:' + RCW + 'px">'; }).join('') + '</colgroup>' +
-'<thead><tr><th style="' + nmS + 'background:#f8f4e9;z-index:5">الاسم</th>' + F.map(function(x){ return '<th style="' + sbS + 'background:#f8f4e9;font-size:10.5px;padding:8px 2px">' + x[1] + '</th>'; }).join('') + '</tr></thead>' +
+'<thead><tr><th scope="col" style="' + nmS + 'background:#f8f4e9;z-index:5">الاسم</th>' + F.map(function(x){ return '<th scope="col" style="' + sbS + 'background:#f8f4e9;font-size:10.5px;padding:8px 2px">' + x[1] + '</th>'; }).join('') + '</tr></thead>' +
 '<tbody>' + body + '</tbody></table></div>';
 var sm = svSummary(dRef, ym);
 box.innerHTML += svSummaryHTML(sm, ym);
@@ -4033,7 +4033,7 @@ box.innerHTML =
 (otherSec ? '<div class="banner blue"><span>📥</span><div>فيه <b>' + ar(otherSec) + '</b> صف قسمهم في الملف مختلف عن القسم اللي اخترته (' + esc(secInfo(IMP_SEC).name) + ') — دول هيتحفظوا في القسم اللي مكتوب في الملف، مش في قسمك. شوف عمود «القسم» تحت.</div></div>' : '') +
 (noSec ? '<div class="banner wine"><span>⚠️</span><div>فيه <b>' + ar(noSec) + '</b> صف من غير قسم خالص، ومش هيتحفظوا. ضيف عمود «القسم» في الملف أو راجع الصفوف دي.</div></div>' : '') +
 (warns.length ? '<div class="banner wine"><span>⚠️</span><div>' + warns.map(esc).join('<br>') + '</div></div>' : '') +
-'<div style="max-height:260px;overflow:auto"><table class="t"><thead><tr><th>الاسم</th><th>القسم</th><th>الموبايل</th><th>الميلاد</th><th>السنة</th><th>نقاط</th></tr></thead><tbody>' +
+'<div style="max-height:260px;overflow:auto"><table class="t"><thead><tr><th scope="col">الاسم</th><th scope="col">القسم</th><th scope="col">الموبايل</th><th scope="col">الميلاد</th><th scope="col">السنة</th><th scope="col">نقاط</th></tr></thead><tbody>' +
 students.map(function(st){
 var effSec = isSplitCls() ? (st.section || IMP_SEC || '') : 'all';
 var secTxt = effSec ? (secInfo(effSec).name || effSec) : 'مش محدد';
@@ -4227,7 +4227,7 @@ admSeg() +
 '<button class="btn" id="adm-report">تقرير الشهر للطباعة</button>' +
 '<a class="btn" href="d-2f7c9.html" target="_blank" rel="noopener" id="adm-demo" title="بيانات وهمية للتدريب — مش بيانات الخدمة">نسخة تجريبية للتدريب</a></div>' +
 '<h2 style="margin:20px 0 8px">الخدام</h2>' +
-'<div class="tw sw sc svw"><table class="t sv"><thead><tr><th>الاسم</th><th>الكود</th><th>الفصل</th><th>الموبايل</th><th>آخر دخول</th><th></th></tr></thead><tbody id="svb"></tbody></table></div>' +
+'<div class="tw sw sc svw"><table class="t sv"><thead><tr><th scope="col">الاسم</th><th scope="col">الكود</th><th scope="col">الفصل</th><th scope="col">الموبايل</th><th scope="col">آخر دخول</th><th scope="col"></th></tr></thead><tbody id="svb"></tbody></table></div>' +
 '<h2 style="margin:20px 0 8px">باسوردات الفصول</h2>' +
 '<div class="grid g2" id="pwb"></div>' +
 '<h2 style="margin:20px 0 8px">الأرشيف (30 يوم)</h2>' +
@@ -4263,7 +4263,7 @@ Array.from(new Set((d.activity||[]).map(function(a){ return a.actor; }).filter(B
 '<input id="act-q" placeholder="دور على كلمة…" style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit">' +
 '<input type="date" id="act-from" min="' + LAUNCH_DATE + '" value="' + LAUNCH_DATE + '" style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit">' +
 '<span class="muted" id="act-n"></span></div>' +
-'<div style="max-height:360px;overflow:auto"><table class="t"><thead><tr><th>الوقت</th><th>مين</th><th>عمل إيه</th><th>تفاصيل</th></tr></thead><tbody id="actb"></tbody></table></div>';
+'<div style="max-height:360px;overflow:auto"><table class="t"><thead><tr><th scope="col">الوقت</th><th scope="col">مين</th><th scope="col">عمل إيه</th><th scope="col">تفاصيل</th></tr></thead><tbody id="actb"></tbody></table></div>';
 function paintAct(){
 var who = ($('#act-who')||{}).value || '';
 var q = (($('#act-q')||{}).value || '').trim();
@@ -4434,7 +4434,7 @@ var delArgs = { p_admin:adminPass(), p_id:id };
 delArgs[ADM_DEL_TOKEN_FIELD] = tok || '';
 rpc('admin_servant_delete', delArgs).then(function(ok){
 if(ok === true){ toast('اتشال — في الأرشيف 30 يوم'); renderAdmin(); }
-else { toast('باسورد الفصل غلط — الحذف اترفض'); renderAdmin(); }
+else { toast('الحذف اترفض من السيرفر — جرّب تاني، ولو اتكرر كلّم المسؤول'); renderAdmin(); }
 }).catch(function(err){ toast(errMsg(err)); });
 });
 });
@@ -4909,7 +4909,7 @@ if(c.list.length > 1){ rows.push(rowHtml('إجمالي ' + cname(c.class_code), 
 rows.push(rowHtml(cname(c.class_code), c.students, c.days, c.present, c.absent, c.pct, false));
 }
 });
-units.push({ t:'table', head: '<tr><th>الفصل / القسم</th><th>مخدومين</th><th>جمعات مسجّلة</th><th>حاضر</th><th>غايب</th><th>نسبة حضور الخدمة</th></tr>',
+units.push({ t:'table', head: '<tr><th scope="col">الفصل / القسم</th><th scope="col">مخدومين</th><th scope="col">جمعات مسجّلة</th><th scope="col">حاضر</th><th scope="col">غايب</th><th scope="col">نسبة حضور الخدمة</th></tr>',
 rows: rows });
 
 var bars = grps.map(function(g){
@@ -4944,7 +4944,7 @@ units.push({ t:'block', html: '<h2 class="rh2">نسبة الحضور لكل قس
 
 units.push({ t:'block', html: '<h2 class="rh2">أكثر غياب</h2>' });
 if(rep.absentees && rep.absentees.length){
-units.push({ t:'table', head:'<tr><th>الاسم</th><th>الفصل / القسم</th><th>جمعات غايب</th></tr>',
+units.push({ t:'table', head:'<tr><th scope="col">الاسم</th><th scope="col">الفصل / القسم</th><th scope="col">جمعات غايب</th></tr>',
 rows: rep.absentees.map(function(a){
 return '<tr><td class="rn">' + esc(a.name) + '</td><td>' + esc(glabel(a.class_code, a.sec)) + '</td><td>' + ar(a.absent) + '</td></tr>';
 }) });
@@ -4955,7 +4955,7 @@ units.push({ t:'block', html: '<p class="rnote">مفيش غياب متسجل ف�
 
 units.push({ t:'block', html: '<h2 class="rh2">أفضل المخدومين</h2>' });
 if(rep.top && rep.top.length){
-units.push({ t:'table', head:'<tr><th>#</th><th>الاسم</th><th>الفصل / القسم</th><th>قداس</th><th>خدمة</th><th>النقاط</th></tr>',
+units.push({ t:'table', head:'<tr><th scope="col">#</th><th scope="col">الاسم</th><th scope="col">الفصل / القسم</th><th scope="col">قداس</th><th scope="col">خدمة</th><th scope="col">النقاط</th></tr>',
 rows: rep.top.map(function(s, i){
 return '<tr><td>' + ar(i + 1) + '</td><td class="rn">' + esc(s.name) + '</td><td>' + esc(glabel(s.class_code, s.sec)) + '</td><td>' + ar(s.m) + '</td><td>' + ar(s.s) + '</td><td class="rb">' + ar(s.pts) + '</td></tr>';
 }) });
@@ -4967,7 +4967,7 @@ units.push({ t:'block', html: '<p class="rnote">مفيش علامات متابع
 units.push({ t:'block', html: '<h2 class="rh2">الافتقاد والمتابعة</h2>' });
 if(rep.followups && rep.followups.length){
 units.push({ t:'block', html: '<p class="rline">عدد زيارات/اتصالات الافتقاد المسجلة في الفترة: <b>' + ar(rep.followTotal) + '</b></p>' });
-units.push({ t:'table', head:'<tr><th>التاريخ</th><th>الاسم</th><th>الفصل / القسم</th><th>النوع</th><th>ملاحظة</th></tr>',
+units.push({ t:'table', head:'<tr><th scope="col">التاريخ</th><th scope="col">الاسم</th><th scope="col">الفصل / القسم</th><th scope="col">النوع</th><th scope="col">ملاحظة</th></tr>',
 rows: rep.followups.map(function(x){
 var kind = x.kind === 'phone' ? 'تليفوني' : (x.kind === 'home' ? 'منزلي' : '—');
 return '<tr><td>' + esc(arDate(x.week)) + '</td><td class="rn">' + esc(x.name) + '</td><td>' + esc(glabel(x.class_code, x.sec)) + '</td><td>' + kind + '</td><td class="rnt">' + esc(x.note || '—') + '</td></tr>';
@@ -5369,10 +5369,10 @@ function mbPctCell(p){ return p == null ? '<td class="mb-dash">—</td>' : '<td 
 
 function mbAttTable(days, roll, students, kids, opts){
   opts = opts || {};
-  var head = '<tr><th style="width:15%">الجمعة</th><th>المسجلين</th>' +
-    '<th colspan="2">حضور القداس</th><th colspan="2">حضور الخدمة</th>' +
-    '<th colspan="2">افتقاد تليفوني</th><th>افتقاد منزلي</th></tr>' +
-    '<tr><th></th><th></th><th>عدد</th><th>%</th><th>عدد</th><th>%</th><th>عدد</th><th>%</th><th>عدد</th></tr>';
+  var head = '<tr><th scope="col" style="width:15%">الجمعة</th><th scope="col">المسجلين</th>' +
+    '<th scope="col" colspan="2">حضور القداس</th><th scope="col" colspan="2">حضور الخدمة</th>' +
+    '<th scope="col" colspan="2">افتقاد تليفوني</th><th scope="col">افتقاد منزلي</th></tr>' +
+    '<tr><th scope="col"></th><th scope="col"></th><th scope="col">عدد</th><th scope="col">%</th><th scope="col">عدد</th><th scope="col">%</th><th scope="col">عدد</th><th scope="col">%</th><th scope="col">عدد</th></tr>';
   var partial = false;
   var rows = days.map(function(x){
     var mark = '';
@@ -5402,14 +5402,14 @@ function mbAttTable(days, roll, students, kids, opts){
 
 function mbGridTable(sec, days, caption){
   var cols = 1 + days.length * 2;
-  var head = '<tr><th colspan="' + cols + '" class="mb-cap">' + mbEsc(caption) + '</th></tr>' +
-    '<tr><th rowspan="2" style="width:33%">الاسم</th>' +
+  var head = '<tr><th scope="col" colspan="' + cols + '" class="mb-cap">' + mbEsc(caption) + '</th></tr>' +
+    '<tr><th scope="col" rowspan="2" style="width:33%">الاسم</th>' +
     days.map(function(x){
-      return x.attRec ? '<th colspan="2">' + mbEsc(mbShortDate(x.d)) + '</th>'
-        : '<th colspan="2" class="mb-na-h">' + mbEsc(mbShortDate(x.d)) + '<br><span>مفيش تسجيل</span></th>';
+      return x.attRec ? '<th scope="col" colspan="2">' + mbEsc(mbShortDate(x.d)) + '</th>'
+        : '<th scope="col" colspan="2" class="mb-na-h">' + mbEsc(mbShortDate(x.d)) + '<br><span>مفيش تسجيل</span></th>';
     }).join('') + '</tr>' +
     '<tr>' + days.map(function(x){
-      return x.attRec ? '<th class="mb-mk">قداس</th><th class="mb-mk">خدمة</th>' : '<th class="mb-mk mb-na-h">—</th><th class="mb-mk mb-na-h">—</th>';
+      return x.attRec ? '<th scope="col" class="mb-mk">قداس</th><th scope="col" class="mb-mk">خدمة</th>' : '<th scope="col" class="mb-mk mb-na-h">—</th><th scope="col" class="mb-mk mb-na-h">—</th>';
     }).join('') + '</tr>';
   var CROSS = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="11" fill="#dcf1e3" stroke="#7fc79a" stroke-width="1.2"/><path d="M12 5.2v13.6M6.6 10.4h10.8" stroke="#111" stroke-width="2.7" stroke-linecap="round" fill="none"/></svg>';
   var rows = sec.students.map(function(st){
@@ -5539,7 +5539,7 @@ function monthlyUnits(rep, meta){
     '</div>' });
 
   units.push({ t: 'block', html: '<h2 class="mb-h2">الفصول في التقرير</h2>', keep: true });
-  units.push({ t: 'table', head: '<tr><th style="width:30%">الفصل</th><th>مخدومين</th><th>قداس</th><th>خدمة</th><th>تليفوني</th><th>منزلي</th></tr>',
+  units.push({ t: 'table', head: '<tr><th scope="col" style="width:30%">الفصل</th><th scope="col">مخدومين</th><th scope="col">قداس</th><th scope="col">خدمة</th><th scope="col">تليفوني</th><th scope="col">منزلي</th></tr>',
     rows: cls.map(function(c){
       return '<tr><td class="n">' + mbEsc(c.name) + '</td><td>' + mbAr(c.students) + '</td><td>' + mbPctTxt(c.roll.pctM) + '</td><td>' +
         mbPctTxt(c.roll.pctS) + '</td><td>' + mbPctTxt(c.roll.pctP) + '</td><td>' + mbAr(c.homeKids) + '</td></tr>';
@@ -5612,7 +5612,7 @@ function monthlyUnits(rep, meta){
   });
   srow.push('<tr class="tot"><td class="n">إجمالي ' + mbEsc(rep.stageName) + '</td><td>' + mbAr(rep.students) + '</td><td>' + mbPctTxt(rep.roll.pctM) + '</td><td>' +
     mbPctTxt(rep.roll.pctS) + '</td><td>' + mbPctTxt(rep.roll.pctP) + '</td><td>' + mbAr(rep.homeKids) + '</td></tr>');
-  units.push({ t: 'table', head: '<tr><th style="width:30%">الفصل</th><th>مخدومين</th><th>قداس</th><th>خدمة</th><th>تليفوني</th><th>منزلي</th></tr>', rows: srow });
+  units.push({ t: 'table', head: '<tr><th scope="col" style="width:30%">الفصل</th><th scope="col">مخدومين</th><th scope="col">قداس</th><th scope="col">خدمة</th><th scope="col">تليفوني</th><th scope="col">منزلي</th></tr>', rows: srow });
   units.push({ t: 'block', html: mbBars(rep) });
   units.push({ t: 'block', html: mbRead(rep) });
   units.push({ t: 'block', html:
