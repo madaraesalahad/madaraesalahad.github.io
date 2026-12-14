@@ -1674,7 +1674,7 @@ bds.sort(function(a, b){ return a.day < b.day ? -1 : (a.day > b.day ? 1 : 0); })
 var h = '<div class="card smartc">';
 h += '<div class="sc-h"><div>' +
 '<div class="sc-n">' + ci.icon + ' ' + esc(ci.name) + ' <span class="chip gold">فصلك</span></div>' +
-'<div class="muted" style="margin-top:5px">' + ar(list.length) + ' مخدوم في الفصل كله (القسمين)</div>' +
+'<div class="muted" style="margin-top:5px">' + kidN(list.length) + ' في الفصل كله (القسمين)</div>' +
 '</div>' +
 '<a class="btn small ghost" href="#/class/' + esc(code) + '" style="text-decoration:none">افتح الفصل</a></div>';
 
@@ -1694,7 +1694,7 @@ h += '<div class="muted">مفيش جمعة مسجّلة عشان نحسب منه
 } else if(!absent.length){
 h += '<div class="okmsg">كل الفصل حضر ' + esc(friLabel(last)) + ' ✓</div>';
 } else {
-h += '<div class="muted" style="margin-bottom:7px">اللي غاب ' + esc(friLabel(last)) + ' — ' + ar(absent.length) + ' مخدوم</div>' +
+h += '<div class="muted" style="margin-bottom:7px">اللي غاب ' + esc(friLabel(last)) + ' — ' + kidN(absent.length) + '</div>' +
 '<div class="misslist">' + absent.map(function(st){
 return '<div class="missrow"><span class="mn">' + esc(st.name) + '</span>' + callBtn(st) + '</div>';
 }).join('') + '</div>';
@@ -3040,7 +3040,7 @@ return '<td style="text-align:center;padding:9px 2px;white-space:normal"><b>' + 
 box.innerHTML =
 '<div class="row between" style="align-items:center;margin-bottom:8px">' +
 '<h2 style="margin:0;font-size:15px">تقرير ' + MONTH_AR[+ym.slice(5,7) - 1] + ' ' + ym.slice(0,4) + '</h2>' +
-'<span class="muted" style="font-size:11.5px">على ' + friWord(Nr) + ' متسجلة</span>' +
+'<span class="muted" style="font-size:11.5px">' + (Nr ? ('على ' + friWord(Nr) + ' متسجلة') : 'لسه مفيش جمع متسجلة') + '</span>' +
 '</div>' +
 '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;background:#fff">' +
 '<table class="t" style="table-layout:fixed;width:100%;min-width:0;border-collapse:separate;border-spacing:0">' +
@@ -3647,7 +3647,8 @@ if(txt !== '' && isFinite(Number(txt))) return Number(txt);
 return 0;
 }
 function effPoints(st, hs){ return autoPoints(st, hs) + manualPoints(st); }
-function friWord(n){ n = +n || 0; if(n === 1) return 'جمعة واحدة'; if(n === 2) return 'جمعتين'; if(n >= 3 && n <= 10) return ar(n) + ' جمعات'; return ar(n) + ' جمعة'; }
+function friWord(n){ n = +n || 0; if(n === 0) return 'مفيش جمع'; if(n === 1) return 'جمعة واحدة'; if(n === 2) return 'جمعتين'; if(n >= 3 && n <= 10) return ar(n) + ' جمعات'; return ar(n) + ' جمعة'; }
+function kidN(n, fmt){ n = +n || 0; return n === 2 ? 'مخدومين' : (fmt ? fmt(n) : ar(n)) + ' مخدوم'; }
 function kidWord(n){ n = +n || 0; if(n === 0) return 'مفيش مخدومين'; if(n === 1) return 'مخدوم واحد'; if(n === 2) return 'مخدومين'; if(n >= 3 && n <= 10) return ar(n) + ' مخدومين'; return ar(n) + ' مخدوم'; }
 function recordedFridays(days, mm, list){
 return (days || []).filter(function(d){
@@ -4965,7 +4966,7 @@ units.push({ t:'table', head:'<tr><th scope="col">الاسم</th><th scope="col"
 rows: rep.absentees.map(function(a){
 return '<tr><td class="rn">' + esc(a.name) + '</td><td>' + esc(glabel(a.class_code, a.sec)) + '</td><td>' + ar(a.absent) + '</td></tr>';
 }) });
-units.push({ t:'block', html: '<p class="rnote">أعلى ' + ar(rep.absentees.length) + ' حالات من إجمالي ' + ar(rep.absentTotal) + ' مخدوم عندهم غياب في الفترة.</p>' });
+units.push({ t:'block', html: '<p class="rnote">أعلى ' + ar(rep.absentees.length) + ' حالات من إجمالي ' + kidN(rep.absentTotal) + ' عندهم غياب في الفترة.</p>' });
 } else {
 units.push({ t:'block', html: '<p class="rnote">مفيش غياب متسجل في الفترة دي 👌</p>' });
 }
@@ -5453,7 +5454,7 @@ function mbRollStrip(roll, kids, students){
     '</div>';
 }
 function mbClassBand(cl){
-  var sub = mbAr(cl.students) + ' مخدوم';
+  var sub = kidN(cl.students, mbAr);
   if(cl.split) sub += ' · ' + cl.sections.map(function(s){ return mbSecName(s.sec) + ' ' + mbAr(s.students.length); }).join(' · ');
   return '<div class="mb-band"><h2>' + mbEsc(cl.name) + '</h2><div class="mb-sub">' + sub + '</div></div>';
 }
@@ -5595,7 +5596,7 @@ function monthlyUnits(rep, meta){
       units.push({ t: 'block', html: '<div class="mb-foot-note"><b>الفاضي = غايب.</b> عمود القداس بيعد علامة «قداس»، وعمود الخدمة بيعد علامة «خدمة» — و«خدمة» هي الحضور في تقرير الحضور والغياب. أي جمعة فيها تسجيل ومفيش فيها ولا علامة قداس بتطلع نسبة القداس 0%.<br>«إجمالي الشهر» بيجمع أعداد الجمعات، و«متوسط الشهر» بيحط متوسط النسب. عمود الافتقاد بيعد أطفال مختلفين في الشهر.' + (at.partial ? ' * الجمعة دي متسجلة في قسم واحد بس، فالنسبة عليها لوحدها.' : '') + '</div>' });
     }
     cl.sections.forEach(function(sec){
-      var title = cl.split ? (mbSecName(sec.sec) + ' · ' + mbAr(sec.students.length) + ' مخدوم') : 'ملخص حضور الجمعات';
+      var title = cl.split ? (mbSecName(sec.sec) + ' · ' + kidN(sec.students.length, mbAr)) : 'ملخص حضور الجمعات';
       var kids = mbKids([sec]);
       units.push({ t: 'block', html: '<h3 class="mb-h3">' + mbEsc(title) + '<i>' + (cl.split ? cl.name : '') + '</i></h3>', keep: true });
       var t2 = mbAttTable(sec.days, sec.roll, sec.students.length, kids, { multi: false });
@@ -5606,7 +5607,7 @@ function monthlyUnits(rep, meta){
     cl.sections.forEach(function(sec){
       var cap = (cl.split ? cl.name + ' — ' + mbSecName(sec.sec) : cl.name) + ' · حضور الجمعات · قداس / خدمة';
       var gtitle = cl.split ? (mbSecName(sec.sec) + ' · حضور الجمعات') : 'حضور الجمعات';
-      units.push({ t: 'block', html: '<h3 class="mb-h3">' + mbEsc(gtitle) + '<i>' + mbAr(sec.students.length) + ' مخدوم · قداس / خدمة</i></h3>', keep: true });
+      units.push({ t: 'block', html: '<h3 class="mb-h3">' + mbEsc(gtitle) + '<i>' + kidN(sec.students.length, mbAr) + ' · قداس / خدمة</i></h3>', keep: true });
       var g = mbGridTable(sec, sec.days, cap);
       units.push({ t: 'table', head: g.head, rows: g.rows, min: 10, cls: 'mb-grid' });
     });
@@ -5955,8 +5956,8 @@ function renderMonthPage(){
     box.innerHTML = monthlyScreenHtml(rep, { by: by, at: new Date(), footNote: '' });
     var nstu = +(rep.students || 0);
     hint.textContent = (nstu
-      ? ('الشهر ده فيه ' + kidWord(nstu) + '، و' + friWord(nf) + ' عدّت. ')
-      : ('الشهر ده مفيهوش مخدومين، و' + friWord(nf) + ' عدّت. ')) + 'الطباعة بتطلع نفس التفصيل في PDF مرتب.';
+      ? ('الشهر ده فيه ' + kidWord(nstu) + '، ' + (nf ? ('و' + friWord(nf) + ' عدّت. ') : 'ولسه مفيش جمع عدّت. '))
+      : ('الشهر ده مفيهوش مخدومين، ' + (nf ? ('و' + friWord(nf) + ' عدّت. ') : 'ولسه مفيش جمع عدّت. '))) + 'الطباعة بتطلع نفس التفصيل في PDF مرتب.';
     pbtn.disabled = false;
   }
   function load(){
