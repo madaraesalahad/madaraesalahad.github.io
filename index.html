@@ -4712,14 +4712,21 @@ if(stage && (c.stage || 'primary') !== stage) return;
 if(c.split){ SECTIONS.forEach(function(sec){ combos.push([c.code, sec.code]); }); }
 else combos.push([c.code, null]);
 });
-var out = [], i = 0;
-(function next(){
-if(i >= combos.length){ cb(out); return; }
-var cc = combos[i][0], sc = combos[i][1]; i++;
+/* كل الفصول بتتجاب مع بعض (مش واحدة ورا التانية) — نفس النتيجة بنفس الترتيب،
+   بس الوقت بقى وقت أبطأ نداء واحد بدل مجموع النداءات كلها. */
+var out = new Array(combos.length), done = 0;
+if(!combos.length){ cb(out); return; }
+combos.forEach(function(pair, idx){
+var cc = pair[0], sc = pair[1];
 rpc('admin_class_view', secArg({ p_atok:adminPass(), p_class:cc, p_section:sc })).then(function(d){
-out.push({ cls:cc, sec:sc, data:d || null }); next();
-}).catch(function(){ out.push({ cls:cc, sec:sc, data:null, failed:1 }); next(); });
-})();
+out[idx] = { cls:cc, sec:sc, data:d || null };
+}).catch(function(){
+out[idx] = { cls:cc, sec:sc, data:null, failed:1 };
+}).then(function(){
+done++;
+if(done >= combos.length) cb(out);
+});
+});
 }
 function isDemoClass(c){ return String(c || '') === 'demo'; }
 /* ---------- تجميع بيانات التقرير ---------- */
