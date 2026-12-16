@@ -1717,6 +1717,16 @@ window.addEventListener('hashchange', function(){ MEM.cls=null; MEM.entry=null; 
 window.addEventListener('pagehide', function(){ amanahLockNow(); });
 window.addEventListener('beforeunload', function(){ amanahLockNow(); });
 window.addEventListener('pageshow', function(e){ if(e && e.persisted){ admLoad(); MEM.amPass = null; render(); } });
+/* القفل من تاب واحد لازم يقفل التابات التانية المفتوحة على نفس الجهاز */
+window.addEventListener('storage', function(e){
+if(!e || e.key !== K_ADM2) return;
+if(!e.newValue){
+adminTokStop(); ADMIN_TOKS = { primary:null, prep:null }; ADMIN_TOK = null; ADMIN_TOK_AT = 0; MEM.admin = null; admCacheClear();
+try{ render(); }catch(_e){}
+return;
+}
+try{ admLoad(); render(); }catch(_e){}
+});
 /* ================= الرئيسية ================= */
 function bdayHTML(l){
 if(!l || !l.length) return '';
