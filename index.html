@@ -891,7 +891,9 @@ function p2(n){ return (n<10?'0':'')+n; }
 /* نافذة الافتقاد: عمود الجمعة يفتح للكتابة ٧ أيام قبل تاريخها بالظبط،
    ويفضل مفتوح لحد يوم الجمعة نفسه، وبعد كده يقفل. القاعدة دي في العرض والحفظ. */
 function folOpenFrom(d){ var x = new Date(String(d).slice(0,10) + 'T00:00:00'); x.setDate(x.getDate() - 7); return x.getFullYear() + '-' + p2(x.getMonth()+1) + '-' + p2(x.getDate()); }
-function folState(d){ var t = todayISO(), dd = String(d).slice(0,10); if(t < folOpenFrom(dd)) return 'soon'; if(t > dd) return 'closed'; return 'open'; }
+/* الأدمن بس (جلسة الأدمن المفتوحة) يقدر يعدّل جمعات قديمة بعد ما العمود يقفل — الخدام لأ */
+function folIsAdmin(){ try{ return !!window.ADMIN_TOK; }catch(e){ return false; } }
+function folState(d){ var t = todayISO(), dd = String(d).slice(0,10); if(t < folOpenFrom(dd)) return 'soon'; if(t > dd) return folIsAdmin() ? 'open' : 'closed'; return 'open'; }
 /* توحيد رقم الموبايل: 01000000001 — ويقبل +20 و0020 كمان.
    الرقم الغلط بيمنع الخادم أو ولي الأمر من الدخول، فبنمنع حفظه لو اتغيّر. */
 function normPhone(v){
