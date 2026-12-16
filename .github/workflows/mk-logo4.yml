@@ -1,0 +1,31 @@
+name: mk-logo4
+on:
+  push:
+    paths:
+      - 'logo4.json'
+permissions:
+  contents: write
+jobs:
+  mk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: write assets
+        run: |
+          python3 - <<'PY'
+          import json, base64, hashlib
+          pay = json.load(open('logo4.json', encoding='utf-8'))['files']
+          for name, b64 in pay.items():
+              data = base64.b64decode(b64)
+              open(name, 'wb').write(data)
+              print(name, len(data), hashlib.md5(data).hexdigest())
+          PY
+      - name: commit
+        run: |
+          git config user.name "mk-logo4"
+          git config user.email "actions@users.noreply.github.com"
+          git add icon-192.png icon-512.png icon-512-maskable.png og.png
+          git rm -q logo4.json
+          git rm -q .github/workflows/mk-logo4.yml
+          git commit -m "Logo: high-res icons and og image from the original artwork"
+          git push
