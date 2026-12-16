@@ -1612,22 +1612,22 @@ function admSeg(){ var a = (ADM_STAGE === 'prep' ? '' : ' primary'), b = (ADM_ST
 var ADMIN_TOK_AT = 0, ADMIN_TTL_MS = 2 * 60 * 60 * 1000, ADMIN_TTL_T = null;
 var AM_TOK_AT = 0;
 function adminTokStop(){ if(ADMIN_TTL_T){ try{ clearTimeout(ADMIN_TTL_T); }catch(e){} ADMIN_TTL_T = null; } }
-/* تصريح الأدمن بيفضل شغال في كل صفحات الموقع طول الجلسة (نفس التاب)،
-وبيتمسح لما يدوس قفل أو لما التاب يتقفل أو لما التصريح يخلص بعد ساعتين. */
+/* تصريح الأدمن بيفضل شغال في كل صفحات الموقع وفي كل التابات (localStorage)
+لحد ساعتين من الدخول، وبيتمسح لما يدوس قفل أو لما التصريح يخلص. */
 var K_ADM2 = 'ss.adm2.v1';
 function admSave(){
 try{
-if(!ADMIN_TOK && !ADMIN_TOKS.primary && !ADMIN_TOKS.prep){ sessionStorage.removeItem(K_ADM2); return; }
-sessionStorage.setItem(K_ADM2, JSON.stringify({ p:ADMIN_TOKS.primary || null, q:ADMIN_TOKS.prep || null, at:ADMIN_TOK_AT || Date.now() }));
+if(!ADMIN_TOK && !ADMIN_TOKS.primary && !ADMIN_TOKS.prep){ localStorage.removeItem(K_ADM2); sessionStorage.removeItem(K_ADM2); return; }
+localStorage.setItem(K_ADM2, JSON.stringify({ p:ADMIN_TOKS.primary || null, q:ADMIN_TOKS.prep || null, at:ADMIN_TOK_AT || Date.now() }));
 }catch(e){}
 }
 function admLoad(){
 try{
-var raw = sessionStorage.getItem(K_ADM2); if(!raw) return false;
+var raw = localStorage.getItem(K_ADM2) || sessionStorage.getItem(K_ADM2); if(!raw) return false;
 var o = JSON.parse(raw) || {};
-if(!o.p && !o.q){ sessionStorage.removeItem(K_ADM2); return false; }
+if(!o.p && !o.q){ localStorage.removeItem(K_ADM2); sessionStorage.removeItem(K_ADM2); return false; }
 var age = Date.now() - (+o.at || 0);
-if(!(age >= 0) || age >= ADMIN_TTL_MS){ sessionStorage.removeItem(K_ADM2); return false; }
+if(!(age >= 0) || age >= ADMIN_TTL_MS){ localStorage.removeItem(K_ADM2); sessionStorage.removeItem(K_ADM2); return false; }
 ADMIN_TOKS = { primary:o.p || null, prep:o.q || null };
 ADMIN_TOK = ADMIN_TOKS[ADM_STAGE] || ADMIN_TOKS.primary || ADMIN_TOKS.prep || null;
 ADMIN_TOK_AT = +o.at || Date.now();
@@ -1644,7 +1644,7 @@ ADMIN_TTL_T = setTimeout(function(){
 ADMIN_TTL_T = null;
 if(!ADMIN_TOK) return;
 ADMIN_TOKS = { primary:null, prep:null }; ADMIN_TOK = null; MEM.admin = null; admCacheClear();
-try{ sessionStorage.removeItem(K_ADM2); }catch(e){}
+try{ localStorage.removeItem(K_ADM2); sessionStorage.removeItem(K_ADM2); }catch(e){}
 toast('التصريح خلص بعد ساعتين — اكتب باسورد الأدمن تاني');
 try{ if((location.hash || '').indexOf('#/admin') === 0) render(); }catch(e){}
 }, left);
@@ -1668,7 +1668,7 @@ body: JSON.stringify({ p_token: tok })
 }catch(e){}
 }
 function admCacheClear(){ try{ localStorage.removeItem(ADM_CACHE_K + '.primary'); localStorage.removeItem(ADM_CACHE_K + '.prep'); }catch(e){} }
-function adminLockNow(){ var t1 = ADMIN_TOKS.primary, t2 = ADMIN_TOKS.prep; adminTokStop(); ADMIN_TOKS = { primary:null, prep:null }; ADMIN_TOK = null; ADMIN_TOK_AT = 0; MEM.admin = null; admCacheClear(); try{ sessionStorage.removeItem(K_ADM2); }catch(e){} tokLock(t1); tokLock(t2); }
+function adminLockNow(){ var t1 = ADMIN_TOKS.primary, t2 = ADMIN_TOKS.prep; adminTokStop(); ADMIN_TOKS = { primary:null, prep:null }; ADMIN_TOK = null; ADMIN_TOK_AT = 0; MEM.admin = null; admCacheClear(); try{ localStorage.removeItem(K_ADM2); sessionStorage.removeItem(K_ADM2); }catch(e){} tokLock(t1); tokLock(t2); }
 function amanahLockNow(){ var t = MEM.amPass; MEM.amPass = null; AM_TOK_AT = 0; tokLock(t); }
 function amTokExpired(){ return !!(MEM.amPass && AM_TOK_AT && (Date.now() - AM_TOK_AT) > ADMIN_TTL_MS); }
 function adminPurgeOld(){
@@ -6228,7 +6228,7 @@ $('#app').innerHTML =
 if(location.pathname.indexOf('demo') < 0){
 try{ var _sv = servant(); if(_sv && _sv.class_code === 'demo'){ setServant(null); setAuthTok(null); } }catch(e){}
 }
-if('serviceWorker' in navigator && location.protocol === 'https:'){ try{ navigator.serviceWorker.register('sw.js').catch(function(){}); }catch(e){} }
+if('serviceWorker' in navigator && location.protocol === 'https:'){ try{ navigator.serviceWorker.register('sw.js?v=2026-12-17a').catch(function(){}); }catch(e){} }
 var OAUTH = grabOAuth();
 render();
 /* طابور الحفظ: يظهر العدد اللي لسه مش مرفوع، ويتحاول يرفعه أول ما الصفحة تفتح */
