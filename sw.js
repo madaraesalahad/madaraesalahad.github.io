@@ -2,7 +2,7 @@
    الصفحات نفسها مش بتتكاش هنا — بتتحدّث من الشبكة عادي. */
 var MS_VER = 'ms-xlsx-v2';
 var MS_ASSETS = ['xlsx.full.min.js'];
-var MS_PAGES = 'ms-pages-v1';
+var MS_PAGES = 'ms-pages-v2';
 
 self.addEventListener('install', function(e){
   e.waitUntil(
@@ -54,7 +54,7 @@ self.addEventListener('fetch', function(e){
   try{ uu = new URL(e.request.url); }catch(err){ return; }
   if(uu.origin !== self.location.origin) return;
   e.respondWith(
-    fetch(e.request).then(function(res){
+    fetch(e.request, { cache: 'no-store' }).then(function(res){
       if(res && res.ok && res.type === 'basic'){
         var cl = res.clone();
         caches.open(MS_PAGES).then(function(c){ c.put(e.request, cl); }).catch(function(){});
