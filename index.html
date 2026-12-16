@@ -2876,7 +2876,7 @@ var lbl = k === 'phone' ? 'تليفوني' : (k === 'home' ? 'منزلي' : '—
 var note = (f.note || '').trim();
 return '<td style="padding:2px 1px;text-align:center;border-top:1px solid var(--line2)">' +
 '<button data-sid="' + sid + '" data-d="' + d + '" ' + ((fst !== 'open') ? ('disabled aria-disabled="true" title="' + (fst === 'soon' ? 'العمود يفتح ٧ أيام قبل الجمعة' : 'الجمعة دي اتقفلت — كلّم أمين الخدمة') + '" ') : '') +
-'style="position:relative;width:100%;height:36px;padding:0 2px;border-radius:9px;border:1px solid ' + (k ? '#bfe3ca' : (fut ? '#e6dfd0' : 'var(--line)')) + ';background:' + (k ? '#e8f5ec' : (fut ? '#f4f1ea' : '#fff')) + ';color:' + (k ? '#1f6b3b' : (fut ? '#d8d2c4' : '#c9c1b2')) + ';font-size:9.5px;font-weight:800;font-family:inherit;cursor:' + ((fut && !k) ? 'not-allowed' : 'pointer') + ';white-space:nowrap">' +
+'style="position:relative;width:100%;height:36px;padding:0 2px;border-radius:9px;border:1px solid ' + (k ? '#bfe3ca' : (fut ? '#e6dfd0' : 'var(--gold)')) + ';background:' + (k ? '#e8f5ec' : (fut ? '#f4f1ea' : '#fff')) + ';color:' + (k ? '#1f6b3b' : (fut ? '#d8d2c4' : '#8a7f6a')) + ';font-size:9.5px;font-weight:800;font-family:inherit;cursor:' + ((fut && !k) ? 'not-allowed' : 'pointer') + ';white-space:nowrap">' +
 lbl +
 (note ? '<span style="position:absolute;top:-3px;inset-inline-start:-3px;width:8px;height:8px;border-radius:50%;background:#8a6a1e"></span>' : '') +
 '</button></td>';
@@ -3065,7 +3065,7 @@ var wt = wst === 'soon' ? 'العمود يفتح ٧ أيام قبل الجمعة
 return '<td style="padding:2px 1px;text-align:center;border-top:1px solid var(--line2)">' +
 '<button class="pill' + (on ? ' p' : '') + '" data-f="' + f + '" data-id="' + id + '" data-d="' + d + '" ' + (fut ? 'disabled aria-disabled="true" title="' + wt + '" ' : '') +
 'style="display:flex;align-items:center;justify-content:center;margin:0 auto;box-sizing:border-box;width:100%;max-width:33px;aspect-ratio:1/1;height:auto;min-height:0;padding:0;border-radius:50%;font-size:13px;font-weight:900;line-height:1;' +
-(on ? 'background:#e8f5ec;border-color:#bfe3ca;color:#1f6b3b;' : (fut ? 'background:#f4f1ea;border-color:#e6dfd0;color:#d8d2c4;cursor:not-allowed;' : 'background:#fff;color:#c9c1b2;')) +
+(on ? 'background:#e8f5ec;border-color:#bfe3ca;color:#1f6b3b;' : (fut ? 'background:#f4f1ea;border-color:#e6dfd0;color:#d8d2c4;cursor:not-allowed;' : 'background:#fff;border-color:var(--gold);color:#8a7f6a;')) +
 '" aria-label="' + (f==='m'?'قداس':f==='t'?'تونية / إيشارب':'خدمة') + '">' + (on ? '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" style="display:block"><path d="M12 3.2v17.6M7.2 8.6h9.6" stroke="#111" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>' : '') + '</button></td>';
 }
 function rows(){
