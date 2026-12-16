@@ -1447,10 +1447,7 @@ throw e;
 });
 }
 function qSave(fn, args){
-if(fn === 'weekly_set' && args && args.p_day && String(args.p_day).slice(0,10) > todayISO()){
-toast('مش ينفع تعلّم جمعات لسه جاية');
-return Promise.resolve('future');
-}
+/* المتابعة الأسبوعية: مفيش منع لتواريخ مستقبلية — folState() هي اللي بتقرر (يفتح ٧ أيام قبل الجمعة) */
 /* الافتقاد: مفيش منع لتواريخ مستقبلية — folState() هي اللي بتقرر (العمود يفتح ٧ أيام قبل الجمعة) */
 var e = { op:qOpId(), fn:fn, args:args, at:Date.now() };
 cvClear();
@@ -3063,9 +3060,10 @@ wkYearOpts(ym) +
 (N ? grid : '<div class="card empty"><div class="i">📅</div>مفيش جمعات في الشهر ده</div>') +
 '<div id="wk-rep" style="margin-top:16px"></div>';
 function cellHTML(id, d, f, on){
-var fut = (d > todayISO());
+var wst = folState(d), fut = (wst !== 'open');
+var wt = wst === 'soon' ? 'العمود يفتح ٧ أيام قبل الجمعة' : (wst === 'closed' ? 'الجمعة دي اتقفلت — كلّم أمين الخدمة' : '');
 return '<td style="padding:2px 1px;text-align:center;border-top:1px solid var(--line2)">' +
-'<button class="pill' + (on ? ' p' : '') + '" data-f="' + f + '" data-id="' + id + '" data-d="' + d + '" ' + ((fut && !on) ? 'disabled aria-disabled="true" title="الجمعة دي لسه مجتش — مش ينفع تتعلّم" ' : '') +
+'<button class="pill' + (on ? ' p' : '') + '" data-f="' + f + '" data-id="' + id + '" data-d="' + d + '" ' + (fut ? 'disabled aria-disabled="true" title="' + wt + '" ' : '') +
 'style="display:flex;align-items:center;justify-content:center;margin:0 auto;box-sizing:border-box;width:100%;max-width:33px;aspect-ratio:1/1;height:auto;min-height:0;padding:0;border-radius:50%;font-size:13px;font-weight:900;line-height:1;' +
 (on ? 'background:#e8f5ec;border-color:#bfe3ca;color:#1f6b3b;' : (fut ? 'background:#f4f1ea;border-color:#e6dfd0;color:#d8d2c4;cursor:not-allowed;' : 'background:#fff;color:#c9c1b2;')) +
 '" aria-label="' + (f==='m'?'قداس':f==='t'?'تونية / إيشارب':'خدمة') + '">' + (on ? '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" style="display:block"><path d="M12 3.2v17.6M7.2 8.6h9.6" stroke="#111" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>' : '') + '</button></td>';
@@ -3097,7 +3095,8 @@ var btn = this;
 var id = btn.getAttribute('data-id'), f = btn.getAttribute('data-f'), d = btn.getAttribute('data-d');
 var old = (weeklyMap()[id] || {})[d] || {};
 var cur = !!old[f];
-if(d > todayISO() && !cur){ toast('مش ينفع تعلّم جمعات لسه جاية'); return; }
+var wst = folState(d);
+if(wst !== 'open'){ toast(wst === 'soon' ? 'العمود يفتح ٧ أيام قبل الجمعة' : 'الجمعة دي اتقفلت — كلّم أمين الخدمة'); return; }
 qSave('weekly_set', { p_code:servant().code, p_class:MEM.cls, p_entry:MEM.entry, p_id:id, p_day:d, p_field:f, p_val:!cur })
 .then(function(r){
 if(r === 'reject'){ toast(rejText('ماحصلش الحفظ — جرّب تاني', r)); return; }
@@ -6606,7 +6605,7 @@ button:not(:disabled):active,.btn:not(:disabled):active,.tabs button:active,.nav
    "«خدمة» = حاضر، فمش محتاج تسجل حضور لوحده.",
    "تحت الشبكة «تقرير» بالنسب لكل مخدوم وإجمالي الفصل — بيتحسب لوحده."
   ],
-  "answer": "تاب «المتابعة الأسبوعية» بيسجل كل جمعة لكل مخدوم:\n1. اختار الشهر والسنة.\n2. تحت كل جمعة 3 دواير: «قداس»، «تونية / إيشارب»، «خدمة». دوس على الدايرة عشان تعلّمها، ودوس تاني عشان تشيلها.\n3. «خدمة» = حاضر، فمش محتاج تسجل حضور لوحده.\n4. تحت الشبكة «تقرير» بالنسب لكل مخدوم وإجمالي الفصل — بيتحسب لوحده.\nمش ينفع تعلّم جمعات لسه جاية."
+  "answer": "تاب «المتابعة الأسبوعية» بيسجل كل جمعة لكل مخدوم:\n1. اختار الشهر والسنة.\n2. تحت كل جمعة 3 دواير: «قداس»، «تونية / إيشارب»، «خدمة». دوس على الدايرة عشان تعلّمها، ودوس تاني عشان تشيلها.\n3. «خدمة» = حاضر، فمش محتاج تسجل حضور لوحده.\n4. تحت الشبكة «تقرير» بالنسب لكل مخدوم وإجمالي الفصل — بيتحسب لوحده.\nعمود الجمعة بيفتح للكتابة ٧ أيام قبلها بالظبط، ويفضل مفتوح لحد يومها، وبعد كده بيقفل — والأدمن بس هو اللي يقدر يعدّل جمعات قديمة."
  },
  {
   "id": "kb-15",
