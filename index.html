@@ -549,9 +549,7 @@ button.btn,a.btn{min-height:40px}
 
 /* ---------- ٦) اللي مش عايز حركة ---------- */
 @media (prefers-reduced-motion: reduce){
-  #app > *, #pane > *, .grid > *, .toast.on, .tabs button.on, .pill svg path,
-    animation: none !important;
-  }
+  #app > *, #pane > *, .grid > *, .toast.on, .tabs button.on, .pill svg path{ animation: none !important; }
   .btn, .classcard, .tabs button, .pill, .acch, .nav a, .nav button{ transition: none !important; }
 }
 </style>
@@ -592,8 +590,8 @@ button.btn,a.btn{min-height:40px}
 
 
 @media (prefers-reduced-motion: reduce){
-  #mv-splash, #mv-splash .mv-lg, #mv-splash .mv-n, #mv-splash .mv-s, #mv-splash .mv-b i{
   #mv-splash{ display: none !important; }
+  #mv-splash .mv-lg, #mv-splash .mv-n, #mv-splash .mv-s, #mv-splash .mv-b i{ animation: none !important; }
 }
 </style>
 </head>
