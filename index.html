@@ -1451,10 +1451,7 @@ if(fn === 'weekly_set' && args && args.p_day && String(args.p_day).slice(0,10) >
 toast('مش ينفع تعلّم جمعات لسه جاية');
 return Promise.resolve('future');
 }
-if(fn === 'followup_set' && args && args.p_week && args.p_kind && String(args.p_week).slice(0,10) > todayISO()){
-toast('مش ينفع تعلّم جمعات لسه جاية');
-return Promise.resolve('future');
-}
+/* الافتقاد: مفيش منع لتواريخ مستقبلية — folState() هي اللي بتقرر (العمود يفتح ٧ أيام قبل الجمعة) */
 var e = { op:qOpId(), fn:fn, args:args, at:Date.now() };
 cvClear();
 var l = qRead(); l.push(e); qWrite(l);
