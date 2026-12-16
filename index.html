@@ -555,8 +555,50 @@ button.btn,a.btn{min-height:40px}
   .btn, .classcard, .tabs button, .pill, .acch, .nav a, .nav button{ transition: none !important; }
 }
 </style>
+<style id="mv-splash">/* ---------- ٥) شاشة الفتح ---------- */
+#mv-splash{
+  position: fixed; inset: 0; z-index: 9999;
+  display: grid; place-items: center; text-align: center;
+  background: radial-gradient(620px 380px at 50% -10%, #22598f, #0b2340 68%);
+  animation: mvSplashOut 1.15s var(--mv-e) both;
+  pointer-events: none;
+}
+#mv-splash .mv-lg{
+  width: 84px; height: 84px; border-radius: 50%; background: #fff; padding: 6px;
+  box-shadow: 0 18px 46px rgba(0,0,0,.42); object-fit: contain;
+  animation: mvLogo .5s var(--mv-e) both;
+}
+#mv-splash .mv-n{
+  margin-top: 14px; color: #fff; font-size: 20px; font-weight: 800; line-height: 1.4;
+  animation: mvUp .45s .1s var(--mv-e) both;
+}
+#mv-splash .mv-s{
+  margin-top: 4px; color: #cfe0f6; font-size: 12.5px; font-weight: 600;
+  animation: mvUp .45s .16s var(--mv-e) both;
+}
+#mv-splash .mv-b{
+  width: 120px; height: 3px; margin: 16px auto 0; border-radius: 99px;
+  background: rgba(255,255,255,.2); overflow: hidden;
+}
+#mv-splash .mv-b i{
+  display: block; height: 100%; border-radius: 99px;
+  background: linear-gradient(90deg, #c19a2b, #e8c766);
+  transform-origin: right center; animation: mvBar 1s .05s linear both;
+}
+@keyframes mvSplashOut{ 0%, 72%{ opacity: 1; } 100%{ opacity: 0; visibility: hidden; } }
+@keyframes mvLogo{ from{ opacity: 0; transform: scale(.92); } to{ opacity: 1; transform: none; } }
+@keyframes mvUp{ from{ opacity: 0; transform: translateY(6px); } to{ opacity: 1; transform: none; } }
+@keyframes mvBar{ from{ transform: scaleX(0); } to{ transform: scaleX(1); } }
+
+
+@media (prefers-reduced-motion: reduce){
+  #mv-splash, #mv-splash .mv-lg, #mv-splash .mv-n, #mv-splash .mv-s, #mv-splash .mv-b i{
+  #mv-splash{ display: none !important; }
+}
+</style>
 </head>
 <body>
+<div id="mv-splash" aria-hidden="true"><div><img class="mv-lg" alt=""><div class="mv-n">مدارس الأحد</div><div class="mv-s">كنيسة العذراء مريم برك الخيام</div><div class="mv-b"><i></i></div></div></div>
 <header class="site">
   <div class="wrap in">
     <div class="brand">
@@ -7769,6 +7811,9 @@ a.innerHTML='<div class="card empty"><div class="i">⚠️</div><div style="marg
 }catch(e){}
 }, 6000);
 })();
+</script>
+<script>/* اللوجو في شاشة الفتح هو نفسه لوجو الهيدر — من غير أي نسخة زيادة */
+try{ var mvl=document.querySelector('#mv-splash .mv-lg'), mvh=document.querySelector('header.site .brand img'); if(mvl&&mvh) mvl.src=mvh.src; }catch(e){}
 </script>
 </body>
 </html>
