@@ -888,6 +888,10 @@ function todayISO(){ var d=new Date(); return d.getFullYear()+'-'+p2(d.getMonth(
 var LAUNCH_DATE = '2026-12-05';
 function floorDate(x){ var d = String(x || '').slice(0,10); return (!d || d < LAUNCH_DATE) ? LAUNCH_DATE : d; }
 function p2(n){ return (n<10?'0':'')+n; }
+/* نافذة الافتقاد: عمود الجمعة يفتح للكتابة ٧ أيام قبل تاريخها بالظبط،
+   ويفضل مفتوح لحد يوم الجمعة نفسه، وبعد كده يقفل. القاعدة دي في العرض والحفظ. */
+function folOpenFrom(d){ var x = new Date(String(d).slice(0,10) + 'T00:00:00'); x.setDate(x.getDate() - 7); return x.getFullYear() + '-' + p2(x.getMonth()+1) + '-' + p2(x.getDate()); }
+function folState(d){ var t = todayISO(), dd = String(d).slice(0,10); if(t < folOpenFrom(dd)) return 'soon'; if(t > dd) return 'closed'; return 'open'; }
 /* توحيد رقم الموبايل: 01000000001 — ويقبل +20 و0020 كمان.
    الرقم الغلط بيمنع الخادم أو ولي الأمر من الدخول، فبنمنع حفظه لو اتغيّر. */
 function normPhone(v){
@@ -2812,7 +2816,8 @@ if(cs) cs.onclick = function(){ closeModal(); };
 var sv = document.querySelector('#fp-save');
 if(sv) sv.onclick = function(){
 var note = ta ? ta.value.trim() : '';
-if(day > todayISO() && kind && !cur.kind){ toast('مش ينفع تعلّم جمعات لسه جاية'); return; }
+var fst3 = folState(day);
+if(fst3 !== 'open'){ toast(fst3 === 'soon' ? 'العمود يفتح ٧ أيام قبل الجمعة' : 'الجمعة دي اتقفلت — كلّم أمين الخدمة'); return; }
 qSave('followup_set', { p_code:servant().code, p_class:MEM.cls, p_entry:MEM.entry, p_id:sid, p_week:day, p_kind:kind, p_note:note })
 .then(function(r){
 if(r === 'reject'){ toast(rejText('ماحصلش الحفظ — جرّب تاني', r)); return; }
@@ -2869,11 +2874,11 @@ wkYearOpts(ym) +
 function cell(sid, d){
 var f = (folMap()[sid] || {})[d] || {};
 var k = f.kind || '';
-var fut = (d > todayISO());
+var fst = folState(d);
 var lbl = k === 'phone' ? 'تليفوني' : (k === 'home' ? 'منزلي' : '—');
 var note = (f.note || '').trim();
 return '<td style="padding:2px 1px;text-align:center;border-top:1px solid var(--line2)">' +
-'<button data-sid="' + sid + '" data-d="' + d + '" ' + ((fut && !k) ? 'disabled aria-disabled="true" title="الجمعة دي لسه مجتش — مش ينفع تتعلّم" ' : '') +
+'<button data-sid="' + sid + '" data-d="' + d + '" ' + ((fst !== 'open') ? ('disabled aria-disabled="true" title="' + (fst === 'soon' ? 'العمود يفتح ٧ أيام قبل الجمعة' : 'الجمعة دي اتقفلت — كلّم أمين الخدمة') + '" ') : '') +
 'style="position:relative;width:100%;height:36px;padding:0 2px;border-radius:9px;border:1px solid ' + (k ? '#bfe3ca' : (fut ? '#e6dfd0' : 'var(--line)')) + ';background:' + (k ? '#e8f5ec' : (fut ? '#f4f1ea' : '#fff')) + ';color:' + (k ? '#1f6b3b' : (fut ? '#d8d2c4' : '#c9c1b2')) + ';font-size:9.5px;font-weight:800;font-family:inherit;cursor:' + ((fut && !k) ? 'not-allowed' : 'pointer') + ';white-space:nowrap">' +
 lbl +
 (note ? '<span style="position:absolute;top:-3px;inset-inline-start:-3px;width:8px;height:8px;border-radius:50%;background:#8a6a1e"></span>' : '') +
@@ -2892,7 +2897,8 @@ for(var i = 0; i < btns.length; i++){
 btns[i].onclick = function(){
 var sid = this.getAttribute('data-sid'), d = this.getAttribute('data-d');
 var st = list.filter(function(x){ return x.id === sid; })[0];
-if(d > todayISO() && !(((folMap()[sid] || {})[d] || {}).kind)){ toast('مش ينفع تعلّم جمعات لسه جاية'); return; }
+var fst2 = folState(d);
+if(fst2 !== 'open'){ toast(fst2 === 'soon' ? 'العمود يفتح ٧ أيام قبل الجمعة' : 'الجمعة دي اتقفلت — كلّم أمين الخدمة'); return; }
 folPanel(sid, d, st ? st.name : '');
 };
 }
