@@ -2175,7 +2175,7 @@ setServant(res.servant); afterLoginGo();
 };
 var gb = $('#gbox');
 if(gb){
-if(GOOGLE_ON){
+if(GOOGLE_ON && !window.AndroidHost){
 gb.innerHTML = '<a class="btn primary" id="g-btn" style="width:100%;display:block;text-align:center;text-decoration:none" href="' + googleUrl() + '">الدخول بحساب جوجل</a>' +
 '<div class="muted" style="text-align:center;margin-top:8px">أو سجّل بالاسم والرقم تحت</div>';
 } else { gb.innerHTML = ''; }
