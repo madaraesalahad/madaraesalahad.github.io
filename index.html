@@ -1075,7 +1075,8 @@ try{ sessionStorage.setItem(k, String(n)); }catch(e){}
 if(n !== 2) return;
 var nm = String(name || '').trim();
 if(!nm){ var s = servant(); nm = (s && s.name) ? s.name : ''; }
-rpc('pw_fail', { p_name:nm, p_page:page, p_class:cls || '', p_n:n }).catch(function(){});
+/* السيرفر مستني خمس باراميترات (p_typed الخامس). بنبعت فاضي عن قصد — مش عايزين باسورد حد في الطلب ولا في السجل */
+rpc('pw_fail', { p_name:nm, p_page:page, p_class:cls || '', p_n:n, p_typed:'' }).catch(function(){});
 }
 var RPC_TIMEOUT_MS = 12000;   /* لو السيرفر ما ردّش في ١٢ ثانية: بنعتبرها شبكة مقطوعة
                                  عشان الحفظ يروح الطابور ويقول للمستخدم إنه لسه ما اترفعش،
@@ -2297,7 +2298,7 @@ app.innerHTML =
 '</div>';
 $('#f-cls').onsubmit = function(e){
 e.preventDefault();
-var p = $('#c-pass').value;
+var p = ($('#c-pass').value || '').trim();   /* المسافة الزايدة من كيبورد الموبايل كانت بتخلي الباسورد الصح يترفض */
 var em = $('#f-pass').querySelector('.errmsg');
 if(!p){ if(em) em.textContent = 'اكتب الباسورد'; $('#f-pass').classList.add('err'); return; }
 if(em) em.textContent = 'الباسورد غلط';
@@ -2573,7 +2574,7 @@ modal('<h2>باسورد التعديل</h2><p class="lead">باسورد التع
 '<button class="btn primary" id="m-ok" style="width:100%">تمام</button>');
 setTimeout(function(){ var el=$('#m-p'); if(el) el.focus(); }, 60);
 $('#m-ok').onclick = function(){
-var v = $('#m-p').value;
+var v = ($('#m-p').value || '').trim();
 var em1 = $('#m-f').querySelector('.errmsg');
 if(!v){ if(em1) em1.textContent = 'اكتب الباسورد'; $('#m-f').classList.add('err'); return; }
 if(em1) em1.textContent = 'الباسورد غلط';
@@ -2597,7 +2598,7 @@ modal('<h2>باسورد الإضافة والتعديل</h2><p class="lead">ال
 '<button class="btn primary" id="mf-ok" style="width:100%">تمام</button>');
 setTimeout(function(){ var el=$('#mf-p'); if(el) el.focus(); }, 60);
 $('#mf-ok').onclick = function(){
-var v = $('#mf-p').value;
+var v = ($('#mf-p').value || '').trim();
 var em1 = $('#mf-f').querySelector('.errmsg');
 if(!v){ if(em1) em1.textContent = 'اكتب الباسورد'; $('#mf-f').classList.add('err'); return; }
 var btn = $('#mf-ok'); btn.disabled = true; btn.textContent = 'بيتأكد…';
@@ -4528,7 +4529,7 @@ app.innerHTML = '<h1>صفحة الأدمن</h1>' + admSeg() +
 '</form></div>';
 $('#f-adm').onsubmit = function(e){
 e.preventDefault();
-var v = $('#ad-pass').value;
+var v = ($('#ad-pass').value || '').trim();
 /* نفس اللي بوابة الفصل وأمناء الخدمة بيعملوه: مفيش طلب فاضي للسيرفر */
 if(!String(v||'').trim()){
 var em0 = document.querySelector('#a-pass .errmsg'); if(em0) em0.textContent = 'اكتب الباسورد';
@@ -4781,7 +4782,7 @@ modal('<h2>باسورد الإضافة والتعديل</h2><p class="lead">ال
 '<button class="btn primary" id="ap-ok" style="width:100%">تمام</button>');
 setTimeout(function(){ var el=$('#ap-p'); if(el) el.focus(); }, 60);
 $('#ap-ok').onclick = function(){
-var v = $('#ap-p').value;
+var v = ($('#ap-p').value || '').trim();
 var em1 = $('#ap-f').querySelector('.errmsg');
 if(!v){ if(em1) em1.textContent = 'اكتب الباسورد'; $('#ap-f').classList.add('err'); return; }
 var btn = $('#ap-ok'); btn.disabled = true; btn.textContent = 'بيتأكد…';
