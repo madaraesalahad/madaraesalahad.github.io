@@ -5548,7 +5548,7 @@ function monthlyData(rows, ym, asOf, stageKey){
   allFri.forEach(function(d){ if(d <= asOf) fri.push(d); else fut.push(d); });
   if(stageKey === 'prep'){ fri = fri.filter(function(d){ return d >= '2026-12-18'; }); }
   var rep = { ym: ym, y: y, mo: mo, asOf: asOf, allFri: allFri, fri: fri, future: fut, classes: [], missing: [], students: 0,
-    stage: (stageKey === 'prep' ? 'prep' : 'primary'), stageName: (stageKey === 'prep' ? 'خدمة إعدادي' : 'خدمة ابتدائي') };
+    stage: (stageKey === 'prep' ? 'prep' : 'primary'), stageName: (stageKey === 'prep' ? 'خدمة إعدادي' : 'خدمات كنيسة العذراء مريم برك الخيام') };
   var acc = {}, order = [];
   (rows || []).forEach(function(r){
     if(!r || mbIsDemo(r.cls)) return;
