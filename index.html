@@ -5255,6 +5255,7 @@ rows.push(rowHtml(cname(c.class_code), c.students, c.days, c.present, c.absent, 
 });
 units.push({ t:'table', head: '<tr><th scope="col">الفصل / القسم</th><th scope="col">مخدومين</th><th scope="col">جمعات مسجّلة</th><th scope="col">حاضر</th><th scope="col">غايب</th><th scope="col">نسبة حضور الخدمة</th></tr>',
 rows: rows });
+units.push({ t:'block', html: '<p class="rnote">النسبة = حاضر ÷ (حاضر + غايب). المخدوم اللي اتسجل بعد الجمعات المسجّلة مبيتحسبش في المقام.</p>' });
 
 var bars = grps.map(function(g){
 var w = g.pct == null ? 0 : Math.max(0, Math.min(100, g.pct));
