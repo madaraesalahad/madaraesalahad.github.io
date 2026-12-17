@@ -2372,7 +2372,7 @@ if(__cst) fr = fr.filter(function(x){ return x >= __cst; });
 var done = dl.filter(function(x){ return x.slice(0,7) === ym && fr.indexOf(x) >= 0; }).length;
 sub.innerHTML =
 '<span class="chip green">المخدومين: ' + ar((MEM.data.students||[]).length) + '</span>' +
-'<span class="chip blue">جمعات ' + (MONTH_AR[+ym.slice(5,7) - 1] || '') + ' المسجّلة: ' + ar(done) + ' من ' + ar(fr.length) + '</span>' +
+'<span class="chip blue">جمعات ' + (MONTH_AR[+ym.slice(5,7) - 1] || '') + ' المسجّلة (متابعة): ' + ar(done) + ' من ' + ar(fr.length) + '</span>' +
 '<span class="chip gold">آخر جمعة: ' + esc(lastD) + '</span>';
 }
 /* تمييز «رد فيه بيانات فصل» من «رد خطأ» — من غير ما نعتمد على شكل واحد بالظبط.
