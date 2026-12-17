@@ -3353,6 +3353,57 @@ function meetLoad(ym, code, pass, cb){
     cb();
   });
 }
+/* لو العلامة اتحفظت على الجهاز بس (السيرفر مش راضي يستقبل)، الخادم لازم يشوف ده
+   بوضوح بدل ما يفتكر إنه سجّل. شريط + زرار محاولة رفع تاني. */
+function meetWarnHide(){ try{ var o = document.getElementById('meet-warn'); if(o && o.parentNode) o.parentNode.removeChild(o); }catch(e){} }
+function meetWarnShow(ym){
+try{
+meetWarnHide();
+var d = document.createElement('div');
+d.id = 'meet-warn';
+d.setAttribute('role','alert');
+d.style.cssText = 'position:fixed;z-index:9997;left:8px;right:8px;bottom:8px;background:#8a5a00;color:#fff;padding:10px 12px;border-radius:12px;display:flex;gap:8px;align-items:center;font-family:inherit;box-shadow:0 6px 20px rgba(0,0,0,.25)';
+var tx = document.createElement('div');
+tx.style.cssText = 'flex:1;font-size:14px';
+tx.textContent = 'العلامة اتحفظت على الجهاز ده بس — مش متزامنة مع السيرفر.';
+var b = document.createElement('button');
+b.type = 'button'; b.id = 'meet-warn-retry';
+b.style.cssText = 'background:#fff;color:#8a5a00;border:0;border-radius:8px;padding:8px 12px;font-weight:700;font-family:inherit;cursor:pointer';
+b.textContent = 'حاول ترفعها للسيرفر تاني';
+b.onclick = function(){ meetRetry(ym); };
+d.appendChild(tx); d.appendChild(b);
+document.body.appendChild(d);
+}catch(e){}
+}
+function meetRetry(ym){
+var b = document.getElementById('meet-warn-retry');
+if(b){ b.disabled = true; b.textContent = 'بيحاول…'; }
+MEET_SERVER = null; MEET_ERR = 0;
+meetLoad(ym, (servant() || {}).code, MEM.amPass, function(){
+if(MEET_SERVER !== 1 || !MEET_TOK[ym]){ if(b){ b.disabled = false; b.textContent = 'لسه مش قادر — جرّب تاني'; } return; }
+var m = meetAll()[ym] || {}, jobs = [];
+Object.keys(m).forEach(function(sid){ Object.keys(m[sid] || {}).forEach(function(key){ if(m[sid][key]) jobs.push({ sid:sid, key:key }); }); });
+if(!jobs.length){ meetWarnHide(); return; }
+var i = 0, bad = 0;
+function next(){
+if(i >= jobs.length){
+if(!bad){
+meetWarnHide();
+try{ var a = meetAll(); delete a[ym]; localStorage.setItem(MEET_KEY, JSON.stringify(a)); }catch(e){}
+toast('اترفعت للسيرفر');
+} else if(b){ b.disabled = false; b.textContent = 'حاول ترفعها للسيرفر تاني'; }
+return;
+}
+var j = jobs[i++];
+var item = String(j.key).replace(/[0-9]+$/, '');
+var box = +String(j.key).replace(/[^0-9]/g, '');
+svMeetSet({ p_code:(servant() || {}).code, p_ym:ym, p_sid:j.sid, p_item:item, p_box:box, p_val:true, p_exp:MEET_TOK[ym].exp, p_tok:MEET_TOK[ym].tok })
+.then(function(ok){ if(ok !== true) bad++; next(); })
+.catch(function(){ bad++; next(); });
+}
+next();
+});
+}
 function meetGet(ym, sid, key){
   if(MEET_SERVER === 1){ var mm = MEET_MEM[ym] || {}; return !!((mm[sid] || {})[key]); }
   var m = meetMonth(ym); return !!((m[sid] || {})[key]);
@@ -3376,6 +3427,7 @@ function meetSet(ym, sid, key, val, done){
   var a = meetAll(); a[ym] = a[ym] || {}; a[ym][sid] = a[ym][sid] || {};
   if(val) a[ym][sid][key] = 1; else delete a[ym][sid][key];
   try{ localStorage.setItem(MEET_KEY, JSON.stringify(a)); }catch(e){}
+  meetWarnShow(ym);
   fin();
 }
 function meetCount(ym, sid, k){
