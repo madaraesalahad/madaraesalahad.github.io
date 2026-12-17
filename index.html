@@ -3573,7 +3573,12 @@ var svIds = [];
 (d.servants || []).forEach(function(x){ if(x && x.id !== undefined && x.id !== null) svIds.push(String(x.id)); });
 var svYr = revYear();
 revSync(['servant', 'meet'], svIds, svYr.from, svYr.to);
-meetLoad(ym, servant().code, MEM.amPass, function(){ drawAmanah(p, ym, d); });
+/* الصفحة كانت بتستنى نداءين ورا بعض (sv_month بعدين اجتماعات الشهر)، فكانت
+   بتاخد دقيقة على سيرفر بطيء. بنرسم فورًا باللي وصل، والاجتماعات بتيجي بعدين. */
+drawAmanah(p, ym, d);
+meetLoad(ym, servant().code, MEM.amPass, function(){
+if(document.getElementById('am-pane') === p) drawAmanah(p, ym, d);
+});
 }).catch(function(err){ p.innerHTML = '<div class="card empty">' + esc(errMsg(err)) + '</div>'; });
 }
 function amAddServant(after){
