@@ -855,6 +855,7 @@ clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove('on'); }, 2
 }
 function modal(html){
 $('#modalbox').innerHTML = html; $('#modal').classList.add('on');
+try{ if(window.AndroidHost && AndroidHost.setPullEnabled) AndroidHost.setPullEnabled(false); }catch(e){}
 $$('#modalbox input, #modalbox select, #modalbox textarea').forEach(function(el){
 if(el.getAttribute('aria-label') || el.getAttribute('aria-labelledby')) return;
 if(el.id && document.querySelector('label[for="' + el.id + '"]')) return;
@@ -882,7 +883,8 @@ if(f0) setTimeout(function(){ try{ f0.focus(); }catch(e){} }, 40);
 else setTimeout(function(){ try{ var mb = $('#modalbox'); mb.setAttribute('tabindex','-1'); mb.focus(); }catch(e){} }, 40);
 try{ history.pushState({ mb:1 }, '', ''); window.addEventListener('popstate', function(){ if($('#modal').classList.contains('on')) closeModal(); }, { once:true }); }catch(e){}
 }
-function closeModal(){ $('#modal').classList.remove('on'); }
+function closeModal(){ $('#modal').classList.remove('on');
+try{ if(window.AndroidHost && AndroidHost.setPullEnabled) AndroidHost.setPullEnabled(true); }catch(e){} }
 function todayISO(){ var d=new Date(); return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()); }
 /* أول يوم في الموقع — مفيش أي نطاق أو حساب بيبدأ قبله */
 var LAUNCH_DATE = '2026-12-05';
@@ -1078,22 +1080,29 @@ rpc('pw_fail', { p_name:nm, p_page:page, p_class:cls || '', p_n:n }).catch(funct
 var RPC_TIMEOUT_MS = 12000;   /* لو السيرفر ما ردّش في ١٢ ثانية: بنعتبرها شبكة مقطوعة
                                  عشان الحفظ يروح الطابور ويقول للمستخدم إنه لسه ما اترفعش،
                                  بدل ما الزرار يفضل «بيحفظ…» للأبد من غير أي رسالة */
-function rpcTimeout(){
+/* السيرفر بيدخل سكون: أول نداء بعد خمول بياخد ١٠-٢٥ ثانية. أول نداء في الصفحة
+   بياخد مهلة أطول (30 ثانية)، وبعد ما السيرفر يرد بنرجع للمهلة العادية. */
+var RPC_FIRST_TIMEOUT_MS = 30000;
+var RPC_RETRY_TIMEOUT_MS = 18000;
+var RPC_BOOTED = false;
+function rpcTimeout(lim){
 var ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
 if(!ac) return { signal:null, stop:function(){} };
-var t = setTimeout(function(){ try{ ac.abort(); }catch(e){} }, RPC_TIMEOUT_MS);
+var ms = lim || (RPC_BOOTED ? RPC_TIMEOUT_MS : RPC_FIRST_TIMEOUT_MS);
+var t = setTimeout(function(){ try{ ac.abort(); }catch(e){} }, ms);
 return { signal:ac.signal, stop:function(){ clearTimeout(t); } };
 }
 function rpc(fn, args){
 var body = JSON.stringify(args||{});
-function call(){
-var T = rpcTimeout();
+var RPC_DELAYS = [0, 2000, 4000];   /* 3 محاولات: فورًا، بعد ثانيتين، بعد 4 */
+function call(lim){
+var T = rpcTimeout(lim);
 return fetch(CFG.url + '/rest/v1/rpc/' + fn, {
 method:'POST',
 headers:{ 'apikey':CFG.key, 'Authorization':'Bearer '+CFG.key, 'Content-Type':'application/json' },
 body: body,
 signal: T.signal
-}).then(function(r){ T.stop();
+}).then(function(r){ T.stop(); RPC_BOOTED = true;
 if(!r.ok) return r.text().then(function(t){
 var e = new Error(fn + ' ' + r.status + ' ' + t);
 e.status = r.status; e.fn = fn; e.detail = t;
@@ -1102,13 +1111,16 @@ throw e;
 return r.json();
 });
 }
-return call().catch(function(err){
+/* محاولة أولى بمهلة السكون، وبعدها محاولتين إضافيتين. رسالة «مش قادر أوصل»
+   متظهرش غير بعد ما التلاتة يخلصوا - قبل كده الشاشة تفضل «بيحمّل». */
+function attempt(i){
+return call(i === 0 ? RPC_FIRST_TIMEOUT_MS : RPC_RETRY_TIMEOUT_MS).catch(function(err){
 if(err && err.status) throw err;
-return new Promise(function(res){ setTimeout(res, 700); }).then(call).catch(function(e2){
-if(e2 && !e2.status){ var n = new Error('NETWORK ' + fn); n.network = true; n.fn = fn; throw n; }
-throw e2;
+if(i >= RPC_DELAYS.length - 1){ var n = new Error('NETWORK ' + fn); n.network = true; n.fn = fn; throw n; }
+return new Promise(function(res){ setTimeout(res, RPC_DELAYS[i + 1] || 2000); }).then(function(){ return attempt(i + 1); });
 });
-});
+}
+return attempt(0);
 }
 function secArg(o){ if(o && (o.p_section === null || o.p_section === undefined || o.p_section === '')){ delete o.p_section; } return o; }
 /* الباسورد بيتحقق منه على السيرفر وبيرجّع تصريح (توكن)، والتصريح ده بيتبعت
@@ -3915,6 +3927,13 @@ closeModal(); MEM.data = null; loadClass();
 /* ---------- استيراد وتصدير ---------- */
 function csvEsc(v){ var s=String(v==null?'':v); if(/^[=+\-@\t\r]/.test(s)) s="'"+s; return '"'+s.replace(/"/g,'""')+'"'; }
 function download(name, text, mime){
+/* جوه الأبلكيشن: نروح للبريدج مباشرة بدل الشيم — Blob/`download` مش مضمونين هناك */
+if(window.AndroidHost){ try{ var m = mime || (text && text.type) || '';
+if(text && typeof text.arrayBuffer === 'function'){ text.arrayBuffer().then(function(ab){ var b=new Uint8Array(ab), s='', CH=0x8000, i;
+for(i=0;i<b.length;i+=CH){ s+=String.fromCharCode.apply(null,b.subarray(i,i+CH)); }
+try{ AndroidHost.saveBase64(name,m,btoa(s)); }catch(e){} }); }
+else { AndroidHost.saveText(name,m,String(text==null?'':text)); }
+return; }catch(e){} }
 var blob = new Blob([text], { type: mime || 'text/csv;charset=utf-8;' });
 var url = URL.createObjectURL(blob);
 var a = document.createElement('a');
