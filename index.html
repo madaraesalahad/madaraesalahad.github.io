@@ -892,15 +892,19 @@ function p2(n){ return (n<10?'0':'')+n; }
    ويفضل مفتوح لحد يوم الجمعة نفسه، وبعد كده يقفل. القاعدة دي في العرض والحفظ. */
 function folOpenFrom(d){ var x = new Date(String(d).slice(0,10) + 'T00:00:00'); x.setDate(x.getDate() - 6); return x.getFullYear() + '-' + p2(x.getMonth()+1) + '-' + p2(x.getDate()); }
 /* الأدمن بس (جلسة الأدمن المفتوحة) يقدر يعدّل جمعات قديمة بعد ما العمود يقفل — الخدام لأ */
-function folIsAdmin(){ try{ return !!window.ADMIN_TOK; }catch(e){ return false; } }
+function folStage(){ try{ var ci = (MEM.cls ? classInfo(MEM.cls) : null); return (ci && ci.stage === 'prep') ? 'prep' : 'primary'; }catch(e){ return 'primary'; } }
+/* الأدمن بيبقى أدمن في قسمه بس: تصريح ابتدائي بيفتح ابتدائي، وتصريح إعدادي بيفتح إعدادي */
+function folIsAdmin(){ try{ if(!MEM.cls) return !!(ADMIN_TOKS.primary || ADMIN_TOKS.prep || ADMIN_TOK); return !!ADMIN_TOKS[folStage()]; }catch(e){ return false; } }
 /* كود الجوكر لما يتكتب في خانة باسورد الفصل أو باسورد الإضافة:
 لو السيرفر قبله كباسورد أدمن، بنحط التصريح ونخلي الأدمن شغال في كل الموقع. */
 function admProbe(pass){
-if(!pass || folIsAdmin()) return;
+if(!pass) return;
+var st = folStage();
+if(ADMIN_TOKS[st]) return;
 try{
-rpc('admin_unlock', { p_pass:pass, p_device:devId(), p_scope:'admin' }).then(function(res){
+rpc('admin_unlock', { p_pass:pass, p_device:devId(), p_scope:(st === 'prep' ? 'prep' : 'admin') }).then(function(res){
 if(res && res.ok && res.token){
-ADMIN_TOKS.primary = res.token; ADMIN_TOK = res.token; ADMIN_TOK_AT = Date.now();
+ADMIN_TOKS[st] = res.token; ADMIN_TOK = res.token; ADMIN_TOK_AT = Date.now();
 adminTokStart(); admSave();
 try{ render(); }catch(e){}
 }
