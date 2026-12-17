@@ -4553,7 +4553,7 @@ admSeg() +
 '<div class="stat"><b>' + ar(c.servants||0) + '</b><span>خادم مسجّل</span></div>' +
 '<div class="stat"><b>' + ar(c.students||0) + '</b><span>مخدوم</span></div>' +
 '<div class="stat"><b>' + ar(c.service_month||0) + '</b><span>خدمة الشهر</span></div>' +
-'<div class="stat"><b>' + ar(c.followups||0) + '</b><span>افتقاد</span></div>' +
+'<div class="stat"><b>' + ar(c.followups||0) + '</b><span>افتقاد (من التأسيس)</span></div>' +
 '</div>' +
 '<h2 style="margin:20px 0 8px">أدوات</h2>' +
 '<div class="row adm-tools"><button class="btn" id="adm-backup">نسخة مرحلة ' + admStageName() + ' (ملف)</button>' +
@@ -5067,7 +5067,7 @@ d.setDate(d.getDate()+1);
 }
 return n;
 }
-var byClass = {}, absentees = [], topList = [], fus = [], allDays = {}, missing = [], folCount = 0;
+var byClass = {}, absentees = [], topList = [], fus = [], allDays = {}, missing = [];
 var cal = {};
 (function(){
 var y = +f.slice(0,4), m = +f.slice(5,7), y2 = +t.slice(0,4), m2 = +t.slice(5,7);
@@ -5113,8 +5113,6 @@ if(pts > 0) topList.push({ name:st.name, class_code:r.cls, sec:g, m:rec.m, t:rec
 });
 (r.data.followups||[]).forEach(function(x){
 var wk = String(x.week || '').slice(0,10);
-/* رقم الافتقاد المعروض في الكارت والتقرير: من تاريخ تأسيس الموقع وبسجلات لها نوع */
-if(wk && wk >= LAUNCH_DATE && String(x.kind || '') !== '') folCount++;
 if(!wk || wk < f || wk > t) return;
 if(!cal[wk]) return;
 var st = byId[x.sid];
@@ -5150,6 +5148,8 @@ topList.sort(function(a, b){ return (b.pts - a.pts) || (b.s - a.s) || (b.m - a.m
 /* نفس استثناء الافتقاد اللي في الشاشة: 11/12 مش محسوبة، عشان التقرير والشاشة يقولوا نفس الرقم */
 fus = fus.filter(function(x){ return !isFolSkippedDay(x.week); });
 fus.sort(function(a, b){ return a.week < b.week ? 1 : (a.week > b.week ? -1 : 0); });
+/* رقم التقرير = عدد الصفوف المعروضة بالظبط */
+var shownFol = fus.slice(0, 8);
 var students = classes.reduce(function(s, c){ return s + c.students; }, 0);
 var unkStudents = classes.reduce(function(s, c){ return s + c.unk; }, 0);
 cb({
@@ -5163,8 +5163,8 @@ unkStudents: unkStudents,
 absentees: absentees.slice(0, 10),
 absentTotal: absentees.length,
 top: topList.slice(0, 5),
-followups: fus.slice(0, 8),
-followTotal: folCount,
+followups: shownFol,
+followTotal: shownFol.length,
 students: students,
 stage: (stage || 'primary')
 });
@@ -5312,8 +5312,7 @@ units.push({ t:'block', html: '<p class="rnote">مفيش علامات متابع
 }
 
 units.push({ t:'block', html: '<h2 class="rh2">الافتقاد والمتابعة</h2>' });
-units.push({ t:'block', html: '<p class="rline">عدد زيارات/اتصالات الافتقاد المسجلة من التأسيس: <b>' + ar(rep.followTotal) + '</b></p>' });
-units.push({ t:'block', html: '<p class="rnote">من تاريخ تأسيس الموقع، والسجلات اللى من غير نوع مش محسوبة.</p>' });
+units.push({ t:'block', html: '<p class="rline">عدد زيارات/اتصالات الافتقاد المسجلة في الفترة: <b>' + ar(rep.followTotal) + '</b></p>' });
 if(rep.followups && rep.followups.length){
 units.push({ t:'table', head:'<tr><th scope="col">التاريخ</th><th scope="col">الاسم</th><th scope="col">الفصل / القسم</th><th scope="col">النوع</th><th scope="col">ملاحظة</th></tr>',
 rows: rep.followups.map(function(x){
