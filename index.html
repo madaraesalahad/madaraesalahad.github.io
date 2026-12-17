@@ -3619,19 +3619,44 @@ var ym = MEM.amMonth || todayISO().slice(0,7);
 MEM.amMonth = ym;
 p.innerHTML = '<div class="card empty"><div class="i">⏳</div>بيحمّل…</div>';
 var wasExp = amTokExpired();
-rpc('sv_month', { p_code:servant().code, p_pass:MEM.amPass, p_ym:ym }).then(function(d){
-if(!d || !d.ok){ MEM.amPass = null; AM_TOK_AT = 0; if(wasExp) toast('التصريح خلص بعد ساعتين — اكتب باسورد الجوكر تاني'); amGate(p); return; }
+function amUse(d){
+if(!d || !d.ok){ MEM.amPass = null; AM_TOK_AT = 0; if(wasExp) toast('التصريح خلص بعد ساعتين — اكتب باسورد الجوكر تاني'); amGate(p); return false; }
 var svIds = [];
 (d.servants || []).forEach(function(x){ if(x && x.id !== undefined && x.id !== null) svIds.push(String(x.id)); });
 var svYr = revYear();
 revSync(['servant', 'meet'], svIds, svYr.from, svYr.to);
-/* الصفحة كانت بتستنى نداءين ورا بعض (sv_month بعدين اجتماعات الشهر)، فكانت
-   بتاخد دقيقة على سيرفر بطيء. بنرسم فورًا باللي وصل، والاجتماعات بتيجي بعدين. */
+return true;
+}
+function amMeet(g){
+if(!g || !g.ok || !g.tok) return false;
+MEET_SERVER = 1;
+var m = {};
+(g.rows || []).forEach(function(x){ m[x.sid] = m[x.sid] || {}; m[x.sid][x.item + x.box] = 1; });
+MEET_MEM[ym] = m;
+MEET_TOK[ym] = { exp:g.exp, tok:g.tok };
+return true;
+}
+/* نداء واحد بيرجّع الشهر + اجتماعات الشهر مع بعض. لو الدالة مش موجودة أو فشلت
+   بنرجع للطريق القديم (نداءين) — مفيش طريق مسدود. */
+rpc('sv_month_all', { p_code:servant().code, p_pass:MEM.amPass, p_ym:ym }).then(function(r){
+if(!r || !r.ok || !r.month) throw { status:404 };
+if(!amUse(r.month)) return;
+var hadMeet = amMeet(r.meet);
+drawAmanah(p, ym, r.month);
+if(!hadMeet){
+meetLoad(ym, servant().code, MEM.amPass, function(){
+if(document.getElementById('am-pane') === p) drawAmanah(p, ym, r.month);
+});
+}
+}).catch(function(){
+rpc('sv_month', { p_code:servant().code, p_pass:MEM.amPass, p_ym:ym }).then(function(d){
+if(!amUse(d)) return;
 drawAmanah(p, ym, d);
 meetLoad(ym, servant().code, MEM.amPass, function(){
 if(document.getElementById('am-pane') === p) drawAmanah(p, ym, d);
 });
 }).catch(function(err){ p.innerHTML = '<div class="card empty">' + esc(errMsg(err)) + '</div>'; });
+});
 }
 function amAddServant(after){
 var opts = '<option value="">بدون فصل</option>' + CFG.classes.map(function(cl){ return '<option value="' + esc(cl.code) + '">' + esc(cl.name) + '</option>'; }).join('');
