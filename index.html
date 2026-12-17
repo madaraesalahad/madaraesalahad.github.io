@@ -3311,7 +3311,7 @@ var emj = document.querySelector('#am-f .errmsg');
 if(!v){ if(emj) emj.textContent = 'اكتب الباسورد'; document.querySelector('#am-f').classList.add('err'); return; }
 if(emj) emj.textContent = 'الباسورد غلط';
 b.disabled = true; b.textContent = 'بيتأكد…';
-rpc('admin_unlock', { p_pass:v, p_device:devId(), p_scope:(AM_STAGE === 'prep' ? 'prep' : 'amanah') }).then(function(res){
+rpc('admin_unlock', { p_pass:v, p_device:devId(), p_scope:(AM_STAGE === 'prep' ? 'prep' : 'amanah'), p_ttl_hours:8 }).then(function(res){
 b.disabled = false; b.textContent = 'فتح';
 if(!res || !res.ok || !res.token){ pwFail('أمناء الخدمة / الجوكر', '', (servant() || {}).name, v); var emAm = document.querySelector('#am-f .errmsg'); if(emAm) emAm.textContent = gateErr(res, 'الباسورد غلط'); document.querySelector('#am-f').classList.add('err'); return; }
 pwFailClear('أمناء الخدمة / الجوكر', '');
