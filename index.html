@@ -1677,6 +1677,8 @@ function admSeg(){ var a = (ADM_STAGE === 'prep' ? '' : ' primary'), b = (ADM_ST
   return '<div class="row" style="gap:8px;margin:10px 0"><button class="btn small' + a + '" type="button"' + dp + ' onclick="admSwitch(\'primary\')">ابتدائي</button>' +
          '<button class="btn small' + b + '" type="button"' + dq + ' onclick="admSwitch(\'prep\')">إعدادي</button></div>'; }
 var ADMIN_TOK_AT = 0, ADMIN_TTL_MS = 2 * 60 * 60 * 1000, ADMIN_TTL_T = null;
+/* تصريح أمناء الخدمة ٨ ساعات (قرار كيرلس ١٧/١٢) — تصريح الأدمن يفضل ساعتين */
+var AM_TTL_MS = 8 * 60 * 60 * 1000;
 var AM_TOK_AT = 0;
 function adminTokStop(){ if(ADMIN_TTL_T){ try{ clearTimeout(ADMIN_TTL_T); }catch(e){} ADMIN_TTL_T = null; } }
 /* تصريح الأدمن بيفضل شغال في كل صفحات الموقع وفي كل التابات (localStorage)
@@ -1737,7 +1739,7 @@ body: JSON.stringify({ p_token: tok })
 function admCacheClear(){ try{ localStorage.removeItem(ADM_CACHE_K + '.primary'); localStorage.removeItem(ADM_CACHE_K + '.prep'); }catch(e){} }
 function adminLockNow(){ var t1 = ADMIN_TOKS.primary, t2 = ADMIN_TOKS.prep; adminTokStop(); ADMIN_TOKS = { primary:null, prep:null }; ADMIN_TOK = null; ADMIN_TOK_AT = 0; MEM.admin = null; admCacheClear(); try{ localStorage.removeItem(K_ADM2); sessionStorage.removeItem(K_ADM2); }catch(e){} tokLock(t1); tokLock(t2); }
 function amanahLockNow(){ var t = MEM.amPass; MEM.amPass = null; AM_TOK_AT = 0; tokLock(t); }
-function amTokExpired(){ return !!(MEM.amPass && AM_TOK_AT && (Date.now() - AM_TOK_AT) > ADMIN_TTL_MS); }
+function amTokExpired(){ return !!(MEM.amPass && AM_TOK_AT && (Date.now() - AM_TOK_AT) > AM_TTL_MS); }
 function adminPurgeOld(){
 try{ sessionStorage.removeItem(K_ADMIN); localStorage.removeItem(K_ADMIN); }catch(e){}
 }
@@ -3620,7 +3622,7 @@ MEM.amMonth = ym;
 p.innerHTML = '<div class="card empty"><div class="i">⏳</div>بيحمّل…</div>';
 var wasExp = amTokExpired();
 function amUse(d){
-if(!d || !d.ok){ MEM.amPass = null; AM_TOK_AT = 0; if(wasExp) toast('التصريح خلص بعد ساعتين — اكتب باسورد الجوكر تاني'); amGate(p); return false; }
+if(!d || !d.ok){ MEM.amPass = null; AM_TOK_AT = 0; if(wasExp) toast('التصريح خلص بعد ٨ ساعات — اكتب باسورد الجوكر تاني'); amGate(p); return false; }
 var svIds = [];
 (d.servants || []).forEach(function(x){ if(x && x.id !== undefined && x.id !== null) svIds.push(String(x.id)); });
 var svYr = revYear();
@@ -3704,11 +3706,9 @@ var nmS = 'position:sticky;inset-inline-start:0;background:#fff;z-index:3;text-a
 var hdS = 'background:#f8f4e9;padding:7px 2px;font-size:11px;font-weight:800;color:#6f6657;text-align:center;white-space:normal;line-height:1.2;border-inline-start:1px solid var(--line2)';
 var sbS = 'background:#fbf8f0;padding:6px 1px;font-size:9.5px;font-weight:700;color:#6b6252;text-align:center;white-space:normal;line-height:1.15;word-break:break-word';
 function cell(sid, day, f, on){
-/* الجمعات اللي لسه مجتش ما ينفعش تتعلّم — زي شبكة الأطفال بالظبط */
-var fut0 = (String(day).slice(0,10) > todayISO());
+/* صفحة أمناء الخدمة مفتوحة لأي جمعة في الشهر — اللي عدّت واللي لسه مجتش (قرار كيرلس ١٧/١٢). مسار المخدومين مش متأثر. */
 return '<td style="padding:6px 0;text-align:center;border-top:1px solid var(--line2)">' +
 '<button class="pill" data-sid="' + sid + '" data-f="' + f + '" data-d="' + day + '" aria-label="' + (f==='mass'?'قداس':f==='service'?'خدمة':'تحضير') + '" ' +
-((fut0 && !on) ? 'disabled aria-disabled="true" title="الجمعة دي لسه مجتش — مش ينفع تتعلّم" ' : '') +
 'style="display:flex;align-items:center;justify-content:center;margin:0 auto;box-sizing:border-box;width:30px;height:30px;padding:0;border-radius:50%;font-size:14px;font-weight:900;line-height:1;' +
 (on ? 'background:#e8f5ec;border-color:#bfe3ca;color:#1f6b3b;' : 'background:#fff;color:#c9c1b2;') +
 '">' + (on ? '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" style="display:block"><path d="M12 3.2v17.6M7.2 8.6h9.6" stroke="#111" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>' : '') + '</button></td>';
