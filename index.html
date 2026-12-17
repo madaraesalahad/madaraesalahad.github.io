@@ -2903,7 +2903,7 @@ var list = MEM.data.students || [];
 if(!list.length){ p.innerHTML = '<div class="card empty"><div class="i">🧒</div>مفيش مخدومين</div>'; return; }
 var ym = MEM.folMonth || todayISO().slice(0,7);
 MEM.folMonth = ym;
-var days = monthFridays(ym);
+var days = monthFridays(ym, true);
 var __cst2 = classStart(MEM.cls);
 if(__cst2) days = days.filter(function(x){ return x >= __cst2; });
 var N = days.length;
@@ -3005,7 +3005,7 @@ var ms = document.querySelector('#fol-m'), ys = document.querySelector('#fol-y')
 function setYM(){ var m3 = ms ? ms.value : ym.slice(5,7), y3 = ys ? ys.value : ym.slice(0,4); MEM.folMonth = y3 + '-' + m3; MEM.folLoaded = null; paintFollow(p); }
 if(ms) ms.onchange = setYM;
 if(ys) ys.onchange = setYM;
-var fsum = document.querySelector('#fol-sum'); if(fsum) fsum.textContent = ar(N) + ' جمعات في الشهر' + skipNote(ym);
+var fsum = document.querySelector('#fol-sum'); if(fsum) fsum.textContent = ar(N) + ' جمعات في الشهر' + skipNote(ym, true);
 var fp = document.querySelector('#fol-prev'), fn2 = document.querySelector('#fol-next');
 if(fp) fp.onclick = function(){ MEM.folMonth = shiftMonth(ym, -1); MEM.folLoaded = null; paintFollow(p); };
 if(fn2) fn2.onclick = function(){ MEM.folMonth = shiftMonth(ym, 1); MEM.folLoaded = null; paintFollow(p); };
@@ -3044,27 +3044,31 @@ if(c) c.onclick = function(){ closeModal(); };
 if(o) o.onclick = function(){ closeModal(); clearSharePasses(); try{ PH_STORE.clear(); PH_MEM = {}; admCacheClear(); }catch(e){} doIt(); };
 }
 var MONTH_AR = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
-var SKIP_DAYS = {'2026-12-04': 1, '2026-12-11': 1};
+var SKIP_DAYS = {'2026-12-04': 1};
+/* 11/12: كيرلس طلب شيلها من الافتقاد بس (١٧/١٢) — المتابعة الأسبوعية بتعدّها عادي،
+   فبقت في قائمة لوحدها. 4/12 لسه متشالة من كل حاجة. */
+var FOL_SKIP_DAYS = {'2026-12-11': 1};
 function isSkippedDay(x){ return !!SKIP_DAYS[String(x).slice(0,10)]; }
+function isFolSkippedDay(x){ return isSkippedDay(x) || !!FOL_SKIP_DAYS[String(x).slice(0,10)]; }
 /* الجمعات المتشالة من الشهر (SKIP_DAYS): لازم تبان للمستخدم — قبل كده العمود كان
    بيختفي والعدد بيقل من غير أي تفسير، وأي علامة عليها كانت بتختفي من النسب في صمت */
-function skippedInMonth(ym){
+function skippedInMonth(ym, fol){
 var out = [], y = +ym.slice(0,4), mo = +ym.slice(5,7), last = new Date(y, mo, 0).getDate();
 for(var dd = 1; dd <= last; dd++){
-if(new Date(y, mo-1, dd).getDay() === 5){ var k = y + '-' + p2(mo) + '-' + p2(dd); if(isSkippedDay(k)) out.push(k); }
+if(new Date(y, mo-1, dd).getDay() === 5){ var k = y + '-' + p2(mo) + '-' + p2(dd); if(fol ? isFolSkippedDay(k) : isSkippedDay(k)) out.push(k); }
 }
 return out;
 }
-function skipNote(ym){
-var sk = skippedInMonth(ym); if(!sk.length) return '';
+function skipNote(ym, fol){
+var sk = skippedInMonth(ym, fol); if(!sk.length) return '';
 return ' · ' + sk.map(function(d){ return 'جمعة ' + ar(+d.slice(8,10)) + '/' + ar(+d.slice(5,7)) + ' مش محسوبة'; }).join(' · ');
 }
-function monthFridays(ym){
+function monthFridays(ym, fol){
 var y = +ym.slice(0,4), mo = +ym.slice(5,7), out = [], last = new Date(y, mo, 0).getDate();
 for(var dd = 1; dd <= last; dd++){
 if(new Date(y, mo-1, dd).getDay() === 5){
 var key = y + '-' + p2(mo) + '-' + p2(dd);
-if(!isSkippedDay(key)) out.push(key);
+if(!(fol ? isFolSkippedDay(key) : isSkippedDay(key))) out.push(key);
 }
 }
 return out;
