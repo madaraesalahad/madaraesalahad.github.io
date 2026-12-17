@@ -5145,6 +5145,8 @@ var groups = [];
 classes.forEach(function(c){ c.list.forEach(function(g){ groups.push(g); }); });
 absentees.sort(function(a, b){ return b.absent - a.absent; });
 topList.sort(function(a, b){ return (b.pts - a.pts) || (b.s - a.s) || (b.m - a.m); });
+/* نفس استثناء الافتقاد اللي في الشاشة: 11/12 مش محسوبة، عشان التقرير والشاشة يقولوا نفس الرقم */
+fus = fus.filter(function(x){ return !isFolSkippedDay(x.week); });
 fus.sort(function(a, b){ return a.week < b.week ? 1 : (a.week > b.week ? -1 : 0); });
 var students = classes.reduce(function(s, c){ return s + c.students; }, 0);
 var unkStudents = classes.reduce(function(s, c){ return s + c.unk; }, 0);
