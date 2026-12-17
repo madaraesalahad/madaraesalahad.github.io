@@ -1092,6 +1092,32 @@ var ms = lim || (RPC_BOOTED ? RPC_TIMEOUT_MS : RPC_FIRST_TIMEOUT_MS);
 var t = setTimeout(function(){ try{ ac.abort(); }catch(e){} }, ms);
 return { signal:ac.signal, stop:function(){ clearTimeout(t); } };
 }
+/* شريط حالة الشبكة: «السيرفر بيصحى» أثناء إعادة المحاولة، وزرار «جرّب تاني»
+   بعد ما كل المحاولات تخلص. شريط واحد لكل الصفحات بدل رسالة في كل صفحة لوحدها. */
+function netBar(kind){
+try{
+var old = document.getElementById('net-bar');
+if(kind === 'ok'){ if(old && old.parentNode) old.parentNode.removeChild(old); return; }
+if(old) old.parentNode.removeChild(old);
+var d = document.createElement('div');
+d.id = 'net-bar';
+d.setAttribute('role','status');
+if(kind === 'wait'){
+d.style.cssText = 'position:fixed;z-index:9998;left:8px;right:8px;bottom:8px;background:#1f4f8b;color:#fff;padding:10px 14px;border-radius:12px;font-family:inherit;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);text-align:center';
+d.textContent = 'السيرفر بيصحى… بنحاول تاني';
+} else {
+d.style.cssText = 'position:fixed;z-index:9998;left:8px;right:8px;bottom:8px;background:#7a1f1f;color:#fff;padding:10px 12px;border-radius:12px;display:flex;gap:8px;align-items:center;font-family:inherit;box-shadow:0 6px 20px rgba(0,0,0,.25)';
+d.innerHTML = '<div style="flex:1;font-size:14px">مش قادر أوصل للسيرفر — يمكن بيدخل سكون.</div>';
+var b = document.createElement('button');
+b.type='button'; b.id='net-bar-retry';
+b.style.cssText = 'background:#fff;color:#7a1f1f;border:0;border-radius:8px;padding:8px 14px;font-weight:700;font-family:inherit;cursor:pointer';
+b.textContent = 'جرّب تاني';
+b.onclick = function(){ try{ d.parentNode.removeChild(d); }catch(e){} try{ render(); }catch(e){} };
+d.appendChild(b);
+}
+document.body.appendChild(d);
+}catch(e){}
+}
 function rpc(fn, args){
 var body = JSON.stringify(args||{});
 var RPC_DELAYS = [0, 2000, 4000];   /* 3 محاولات: فورًا، بعد ثانيتين، بعد 4 */
@@ -1102,7 +1128,7 @@ method:'POST',
 headers:{ 'apikey':CFG.key, 'Authorization':'Bearer '+CFG.key, 'Content-Type':'application/json' },
 body: body,
 signal: T.signal
-}).then(function(r){ T.stop(); RPC_BOOTED = true;
+}).then(function(r){ T.stop(); RPC_BOOTED = true; netBar('ok');
 if(!r.ok) return r.text().then(function(t){
 var e = new Error(fn + ' ' + r.status + ' ' + t);
 e.status = r.status; e.fn = fn; e.detail = t;
@@ -1116,7 +1142,8 @@ return r.json();
 function attempt(i){
 return call(i === 0 ? RPC_FIRST_TIMEOUT_MS : RPC_RETRY_TIMEOUT_MS).catch(function(err){
 if(err && err.status) throw err;
-if(i >= RPC_DELAYS.length - 1){ var n = new Error('NETWORK ' + fn); n.network = true; n.fn = fn; throw n; }
+if(i >= RPC_DELAYS.length - 1){ var n = new Error('NETWORK ' + fn); n.network = true; n.fn = fn; netBar('fail'); throw n; }
+netBar('wait');
 return new Promise(function(res){ setTimeout(res, RPC_DELAYS[i + 1] || 2000); }).then(function(){ return attempt(i + 1); });
 });
 }
