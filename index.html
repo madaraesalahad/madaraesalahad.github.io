@@ -5067,7 +5067,7 @@ d.setDate(d.getDate()+1);
 }
 return n;
 }
-var byClass = {}, absentees = [], topList = [], fus = [], allDays = {}, missing = [];
+var byClass = {}, absentees = [], topList = [], fus = [], allDays = {}, missing = [], folCount = 0;
 var cal = {};
 (function(){
 var y = +f.slice(0,4), m = +f.slice(5,7), y2 = +t.slice(0,4), m2 = +t.slice(5,7);
@@ -5113,6 +5113,8 @@ if(pts > 0) topList.push({ name:st.name, class_code:r.cls, sec:g, m:rec.m, t:rec
 });
 (r.data.followups||[]).forEach(function(x){
 var wk = String(x.week || '').slice(0,10);
+/* رقم الافتقاد المعروض في الكارت والتقرير: من تاريخ تأسيس الموقع وبسجلات لها نوع */
+if(wk && wk >= LAUNCH_DATE && String(x.kind || '') !== '') folCount++;
 if(!wk || wk < f || wk > t) return;
 if(!cal[wk]) return;
 var st = byId[x.sid];
@@ -5162,7 +5164,7 @@ absentees: absentees.slice(0, 10),
 absentTotal: absentees.length,
 top: topList.slice(0, 5),
 followups: fus.slice(0, 8),
-followTotal: fus.length,
+followTotal: folCount,
 students: students,
 stage: (stage || 'primary')
 });
@@ -5310,8 +5312,9 @@ units.push({ t:'block', html: '<p class="rnote">مفيش علامات متابع
 }
 
 units.push({ t:'block', html: '<h2 class="rh2">الافتقاد والمتابعة</h2>' });
+units.push({ t:'block', html: '<p class="rline">عدد زيارات/اتصالات الافتقاد المسجلة من التأسيس: <b>' + ar(rep.followTotal) + '</b></p>' });
+units.push({ t:'block', html: '<p class="rnote">من تاريخ تأسيس الموقع، والسجلات اللى من غير نوع مش محسوبة.</p>' });
 if(rep.followups && rep.followups.length){
-units.push({ t:'block', html: '<p class="rline">عدد زيارات/اتصالات الافتقاد المسجلة في الفترة: <b>' + ar(rep.followTotal) + '</b></p>' });
 units.push({ t:'table', head:'<tr><th scope="col">التاريخ</th><th scope="col">الاسم</th><th scope="col">الفصل / القسم</th><th scope="col">النوع</th><th scope="col">ملاحظة</th></tr>',
 rows: rep.followups.map(function(x){
 var kind = x.kind === 'phone' ? 'تليفوني' : (x.kind === 'home' ? 'منزلي' : '—');
