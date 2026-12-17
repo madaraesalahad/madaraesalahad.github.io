@@ -5318,7 +5318,24 @@ var kind = x.kind === 'phone' ? 'تليفوني' : (x.kind === 'home' ? 'منز�
 return '<tr><td>' + esc(arDate(x.week)) + '</td><td class="rn">' + esc(x.name) + '</td><td>' + esc(glabel(x.class_code, x.sec)) + '</td><td>' + kind + '</td><td class="rnt">' + esc(x.note || '—') + '</td></tr>';
 }) });
 } else {
-units.push({ t:'block', html: '<p class="rnote">مفيش افتقاد متسجل في الفترة دي.</p>' });
+/* الجمعات المستثناة من الافتقاد بس (مش من الشهر كله) — لازم تتقال،
+   وإلا القارئ يفهم إن محدش سجّل حاجة خالص */
+var _fsk = [];
+(function(){
+var lo = String(rep.from).slice(0,10), hi = String(rep.stop || rep.to).slice(0,10);
+var y = +lo.slice(0,4), mo = +lo.slice(5,7), y2 = +hi.slice(0,4), mo2 = +hi.slice(5,7);
+if(!y || !mo || !y2 || !mo2) return;
+while(y < y2 || (y === y2 && mo <= mo2)){
+skippedInMonth(y + '-' + p2(mo), true).forEach(function(d){
+if(d >= lo && d <= hi && !isSkippedDay(d) && _fsk.indexOf(d) < 0) _fsk.push(d);
+});
+mo++; if(mo > 12){ mo = 1; y++; }
+}
+})();
+var _fskTxt = _fsk.map(function(d){ return ar(+d.slice(8,10)) + '/' + ar(+d.slice(5,7)); });
+units.push({ t:'block', html: '<p class="rnote">مفيش افتقاد متسجل في الفترة دي' +
+(_fskTxt.length === 1 ? (' — وجمعة ' + _fskTxt[0] + ' مستثناة من الافتقاد.') :
+(_fskTxt.length > 1 ? (' — والجمعات دي مستثناة من الافتقاد: ' + _fskTxt.join('، ') + '.') : '.')) + '</p>' });
 }
 
 var unitsJson = JSON.stringify(units).replace(/<\/script/gi, '<\\/script');
