@@ -1759,6 +1759,11 @@ function afterLoginSet(h){ try{ if(h) localStorage.setItem('ss.after.v1', h); el
 function afterLoginGet(){ try{ var t = localStorage.getItem('ss.after.v1') || ''; return /^#\/class\/[a-z0-9]+$/i.test(t) ? t : ''; }catch(e){ return ''; } }
 function afterLoginGo(){ var t = afterLoginGet(); afterLoginSet(''); if(t && t !== (location.hash||'')) location.hash = t; render(); }
 function render(){
+/* أي رد سيرفر متأخر كان بيكتب فوق الصفحة اللي المستخدم فتحها بعد كده.
+   بنستبدل عنصر #app بنسخة جديدة كل رسمة: الردود القديمة بتكتب في عنصر مقطوع
+   من الصفحة، فمش بتظهر، والصفحة الحالية مابتتلمسش. */
+try{ var _old = document.getElementById('app'); if(_old && _old.parentNode){ _old.parentNode.replaceChild(_old.cloneNode(false), _old); } }catch(e){}
+window.__RT = (window.__RT || 0) + 1;
 hdr();
 var r = route();
 var _pg = r[0] || '';
@@ -4384,7 +4389,10 @@ function renderAdminInner(){
 var app = $('#app');
 var pass = adminPass();
 if(!pass){
+var _admRt = window.__RT || 0;
 rpc(ADM_STAGE === 'prep' ? 'admin_ready_prep' : 'admin_ready').then(function(ready){
+/* لو المستخدم ساب صفحة الأدمن قبل ما الرد يوصل: نرمي الرد بدل ما نرسم فوق صفحته */
+if((window.__RT || 0) !== _admRt) return;
 app.innerHTML = '<h1>صفحة الأدمن</h1>' + admSeg() +
 (ready ? '<p class="lead">اكتب باسورد الأدمن.</p>' : '<div class="banner blue"><span>🔑</span><div><b>أول مرة:</b> اختار باسورد الأدمن. خليه 6 حروف على الأقل، ومتقولهوش لحد.</div></div>') +
 '<div class="card" style="max-width:420px">' +
