@@ -888,11 +888,25 @@ function todayISO(){ var d=new Date(); return d.getFullYear()+'-'+p2(d.getMonth(
 var LAUNCH_DATE = '2026-12-05';
 function floorDate(x){ var d = String(x || '').slice(0,10); return (!d || d < LAUNCH_DATE) ? LAUNCH_DATE : d; }
 function p2(n){ return (n<10?'0':'')+n; }
-/* نافذة الافتقاد: عمود الجمعة يفتح للكتابة ٧ أيام قبل تاريخها بالظبط،
+/* نافذة الافتقاد: عمود الجمعة يفتح للكتابة من السبت اللي قبلها بالظبط،
    ويفضل مفتوح لحد يوم الجمعة نفسه، وبعد كده يقفل. القاعدة دي في العرض والحفظ. */
-function folOpenFrom(d){ var x = new Date(String(d).slice(0,10) + 'T00:00:00'); x.setDate(x.getDate() - 7); return x.getFullYear() + '-' + p2(x.getMonth()+1) + '-' + p2(x.getDate()); }
+function folOpenFrom(d){ var x = new Date(String(d).slice(0,10) + 'T00:00:00'); x.setDate(x.getDate() - 6); return x.getFullYear() + '-' + p2(x.getMonth()+1) + '-' + p2(x.getDate()); }
 /* الأدمن بس (جلسة الأدمن المفتوحة) يقدر يعدّل جمعات قديمة بعد ما العمود يقفل — الخدام لأ */
 function folIsAdmin(){ try{ return !!window.ADMIN_TOK; }catch(e){ return false; } }
+/* كود الجوكر لما يتكتب في خانة باسورد الفصل أو باسورد الإضافة:
+لو السيرفر قبله كباسورد أدمن، بنحط التصريح ونخلي الأدمن شغال في كل الموقع. */
+function admProbe(pass){
+if(!pass || folIsAdmin()) return;
+try{
+rpc('admin_unlock', { p_pass:pass, p_device:devId(), p_scope:'admin' }).then(function(res){
+if(res && res.ok && res.token){
+ADMIN_TOKS.primary = res.token; ADMIN_TOK = res.token; ADMIN_TOK_AT = Date.now();
+adminTokStart(); admSave();
+try{ render(); }catch(e){}
+}
+}).catch(function(){});
+}catch(e){}
+}
 function folState(d){ var t = todayISO(), dd = String(d).slice(0,10); if(folIsAdmin()) return 'open'; if(t < folOpenFrom(dd)) return 'soon'; if(t > dd) return 'closed'; return 'open'; }
 /* توحيد رقم الموبايل: 01000000001 — ويقبل +20 و0020 كمان.
    الرقم الغلط بيمنع الخادم أو ولي الأمر من الدخول، فبنمنع حفظه لو اتغيّر. */
@@ -1447,8 +1461,8 @@ throw e;
 });
 }
 function qSave(fn, args){
-/* المتابعة الأسبوعية: مفيش منع لتواريخ مستقبلية — folState() هي اللي بتقرر (يفتح ٧ أيام قبل الجمعة) */
-/* الافتقاد: مفيش منع لتواريخ مستقبلية — folState() هي اللي بتقرر (العمود يفتح ٧ أيام قبل الجمعة) */
+/* المتابعة الأسبوعية: مفيش منع لتواريخ مستقبلية — folState() هي اللي بتقرر (يفتح السبت اللي قبل الجمعة) */
+/* الافتقاد: مفيش منع لتواريخ مستقبلية — folState() هي اللي بتقرر (العمود يفتح السبت اللي قبل الجمعة) */
 var e = { op:qOpId(), fn:fn, args:args, at:Date.now() };
 cvClear();
 var l = qRead(); l.push(e); qWrite(l);
@@ -2194,6 +2208,7 @@ app.innerHTML = '<h1>' + ci.icon + ' ' + esc(ci.name) + '</h1>' +
 rpc('class_open', { p_code:s.code, p_class:code, p_pass:sp }).then(function(ok){
 MEM.opening = null;
 if(ok === true){
+admProbe(sp);
 MEM.cls = code; MEM.entry = sp; MEM.edit = null; MEM.tab = 'students'; MEM.data = null; MEM.section = null;
 var u1 = editUnlockGet();
 if(u1 && u1.cls === code) MEM.edit = u1.t;
@@ -2234,6 +2249,7 @@ rpc('class_open', { p_code:s.code, p_class:code, p_pass:p }).then(function(ok){
 btn.disabled = false; btn.textContent = 'افتح الفصل';
 if(ok !== true){ pwFail('باسورد الفصل', code, (servant() || {}).name, p); $('#f-pass').classList.add('err'); return; }
 pwFailClear('باسورد الفصل', code);
+admProbe(p);
 MEM.cls = code; MEM.entry = p; MEM.edit = null; MEM.tab = 'students'; MEM.data = null; MEM.section = null;
 try{ setSharePass(code, p); }catch(e){}
 var u0 = editUnlockGet();
@@ -2507,6 +2523,7 @@ var btn = $('#m-ok'); btn.disabled = true; btn.textContent = 'بيتأكد…';
 rpc('edit_unlock', { p_code:servant().code, p_class:MEM.cls, p_pass:v, p_device:devId() }).then(function(res){
 btn.disabled = false; btn.textContent = 'تمام';
 if(!res || res.ok !== true){ $('#m-f').classList.add('err'); return; }
+admProbe(v);
 MEM.edit = res.token;
 editUnlockSet(res.token, res.expires_at ? new Date(res.expires_at).getTime() : 0);
 paintEditState(); closeModal(); fn();
@@ -2529,6 +2546,7 @@ var btn = $('#mf-ok'); btn.disabled = true; btn.textContent = 'بيتأكد…';
 rpc('edit_unlock', { p_code:servant().code, p_class:MEM.cls, p_pass:v, p_device:devId() }).then(function(res){
 btn.disabled = false; btn.textContent = 'تمام';
 if(!res || res.ok !== true){ $('#mf-f').classList.add('err'); return; }
+admProbe(v);
 MEM.edit = res.token;
 editUnlockSet(res.token, res.expires_at ? new Date(res.expires_at).getTime() : 0);
 paintEditState(); closeModal(); fn(res.token);
@@ -2852,7 +2870,7 @@ var sv = document.querySelector('#fp-save');
 if(sv) sv.onclick = function(){
 var note = ta ? ta.value.trim() : '';
 var fst3 = folState(day);
-if(fst3 !== 'open'){ toast(fst3 === 'soon' ? 'العمود يفتح ٧ أيام قبل الجمعة' : 'الجمعة دي اتقفلت — كلّم أمين الخدمة'); return; }
+if(fst3 !== 'open'){ toast(fst3 === 'soon' ? 'العمود يفتح السبت اللي قبل الجمعة' : 'الجمعة دي اتقفلت — كلّم أمين الخدمة'); return; }
 qSave('followup_set', { p_code:servant().code, p_class:MEM.cls, p_entry:MEM.entry, p_id:sid, p_week:day, p_kind:kind, p_note:note })
 .then(function(r){
 if(r === 'reject'){ toast(rejText('ماحصلش الحفظ — جرّب تاني', r)); return; }
@@ -2913,7 +2931,7 @@ var fst = folState(d);
 var lbl = k === 'phone' ? 'تليفوني' : (k === 'home' ? 'منزلي' : '—');
 var note = (f.note || '').trim();
 return '<td style="padding:2px 1px;text-align:center;border-top:1px solid var(--line2)">' +
-'<button data-sid="' + sid + '" data-d="' + d + '" ' + ((fst !== 'open') ? ('disabled aria-disabled="true" title="' + (fst === 'soon' ? 'العمود يفتح ٧ أيام قبل الجمعة' : 'الجمعة دي اتقفلت — كلّم أمين الخدمة') + '" ') : '') +
+'<button data-sid="' + sid + '" data-d="' + d + '" ' + ((fst !== 'open') ? ('disabled aria-disabled="true" title="' + (fst === 'soon' ? 'العمود يفتح السبت اللي قبل الجمعة' : 'الجمعة دي اتقفلت — كلّم أمين الخدمة') + '" ') : '') +
 'style="position:relative;width:100%;height:36px;padding:0 2px;border-radius:9px;border:1px solid ' + (k ? '#bfe3ca' : (fst === 'open' ? 'var(--gold)' : '#e6dfd0')) + ';background:' + (k ? '#e8f5ec' : (fst === 'open' ? '#fff' : '#f4f1ea')) + ';color:' + (k ? '#1f6b3b' : (fst === 'open' ? '#8a7f6a' : '#d8d2c4')) + ';font-size:9.5px;font-weight:800;font-family:inherit;cursor:' + ((fst !== 'open' && !k) ? 'not-allowed' : 'pointer') + ';white-space:nowrap">' +
 lbl +
 (note ? '<span style="position:absolute;top:-3px;inset-inline-start:-3px;width:8px;height:8px;border-radius:50%;background:#8a6a1e"></span>' : '') +
@@ -2933,7 +2951,7 @@ btns[i].onclick = function(){
 var sid = this.getAttribute('data-sid'), d = this.getAttribute('data-d');
 var st = list.filter(function(x){ return x.id === sid; })[0];
 var fst2 = folState(d);
-if(fst2 !== 'open'){ toast(fst2 === 'soon' ? 'العمود يفتح ٧ أيام قبل الجمعة' : 'الجمعة دي اتقفلت — كلّم أمين الخدمة'); return; }
+if(fst2 !== 'open'){ toast(fst2 === 'soon' ? 'العمود يفتح السبت اللي قبل الجمعة' : 'الجمعة دي اتقفلت — كلّم أمين الخدمة'); return; }
 folPanel(sid, d, st ? st.name : '');
 };
 }
@@ -3099,7 +3117,7 @@ wkYearOpts(ym) +
 '<div id="wk-rep" style="margin-top:16px"></div>';
 function cellHTML(id, d, f, on){
 var wst = folState(d), fut = (wst !== 'open');
-var wt = wst === 'soon' ? 'العمود يفتح ٧ أيام قبل الجمعة' : (wst === 'closed' ? 'الجمعة دي اتقفلت — كلّم أمين الخدمة' : '');
+var wt = wst === 'soon' ? 'العمود يفتح السبت اللي قبل الجمعة' : (wst === 'closed' ? 'الجمعة دي اتقفلت — كلّم أمين الخدمة' : '');
 return '<td style="padding:2px 1px;text-align:center;border-top:1px solid var(--line2)">' +
 '<button class="pill' + (on ? ' p' : '') + '" data-f="' + f + '" data-id="' + id + '" data-d="' + d + '" ' + (fut ? 'disabled aria-disabled="true" title="' + wt + '" ' : '') +
 'style="display:flex;align-items:center;justify-content:center;margin:0 auto;box-sizing:border-box;width:100%;max-width:33px;aspect-ratio:1/1;height:auto;min-height:0;padding:0;border-radius:50%;font-size:13px;font-weight:900;line-height:1;' +
@@ -3134,7 +3152,7 @@ var id = btn.getAttribute('data-id'), f = btn.getAttribute('data-f'), d = btn.ge
 var old = (weeklyMap()[id] || {})[d] || {};
 var cur = !!old[f];
 var wst = folState(d);
-if(wst !== 'open'){ toast(wst === 'soon' ? 'العمود يفتح ٧ أيام قبل الجمعة' : 'الجمعة دي اتقفلت — كلّم أمين الخدمة'); return; }
+if(wst !== 'open'){ toast(wst === 'soon' ? 'العمود يفتح السبت اللي قبل الجمعة' : 'الجمعة دي اتقفلت — كلّم أمين الخدمة'); return; }
 qSave('weekly_set', { p_code:servant().code, p_class:MEM.cls, p_entry:MEM.entry, p_id:id, p_day:d, p_field:f, p_val:!cur })
 .then(function(r){
 if(r === 'reject'){ toast(rejText('ماحصلش الحفظ — جرّب تاني', r)); return; }
@@ -6644,7 +6662,7 @@ button:not(:disabled):active,.btn:not(:disabled):active,.tabs button:active,.nav
    "«خدمة» = حاضر، فمش محتاج تسجل حضور لوحده.",
    "تحت الشبكة «تقرير» بالنسب لكل مخدوم وإجمالي الفصل — بيتحسب لوحده."
   ],
-  "answer": "تاب «المتابعة الأسبوعية» بيسجل كل جمعة لكل مخدوم:\n1. اختار الشهر والسنة.\n2. تحت كل جمعة 3 دواير: «قداس»، «تونية / إيشارب»، «خدمة». دوس على الدايرة عشان تعلّمها، ودوس تاني عشان تشيلها.\n3. «خدمة» = حاضر، فمش محتاج تسجل حضور لوحده.\n4. تحت الشبكة «تقرير» بالنسب لكل مخدوم وإجمالي الفصل — بيتحسب لوحده.\nعمود الجمعة بيفتح للكتابة ٧ أيام قبلها بالظبط، ويفضل مفتوح لحد يومها، وبعد كده بيقفل — والأدمن بس هو اللي يقدر يعدّل جمعات قديمة."
+  "answer": "تاب «المتابعة الأسبوعية» بيسجل كل جمعة لكل مخدوم:\n1. اختار الشهر والسنة.\n2. تحت كل جمعة 3 دواير: «قداس»، «تونية / إيشارب»، «خدمة». دوس على الدايرة عشان تعلّمها، ودوس تاني عشان تشيلها.\n3. «خدمة» = حاضر، فمش محتاج تسجل حضور لوحده.\n4. تحت الشبكة «تقرير» بالنسب لكل مخدوم وإجمالي الفصل — بيتحسب لوحده.\nعمود الجمعة بيفتح للكتابة من السبت اللي قبلها، ويفضل مفتوح لحد آخر يومها، وبعد كده بيقفل — والأدمن بس هو اللي يقدر يعدّل جمعات قديمة."
  },
  {
   "id": "kb-15",
