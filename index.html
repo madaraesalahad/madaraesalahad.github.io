@@ -3614,6 +3614,44 @@ var html = svPrintHtml(sm, ym);
 w.document.open(); w.document.write(html); w.document.close();
 }
 
+/* ---------- ترتيب عرض أمناء الخدمة ----------
+   عرض بس: مفيش أي تغيير في البيانات ولا في الحفظ.
+   الافتراضي ترتيب الفصول (حضانة، أولى وتانية، تالتة ورابعة، خامسة وسادسة)
+   وجوّه كل فصل بالاسم A → Z. الاختيار بيتحفظ في localStorage على الجهاز. */
+var AM_SORT_KEY = 'ss.amsort.v1';
+var AM_CLASS_ORDER = ['nurs', 'g12', 'g34', 'g56'];
+var AM_SORTS = [['cls', 'الفصل'], ['az', 'الاسم A → Z'], ['za', 'الاسم Z → A'], ['ar', 'الاسم أ → ي'], ['ra', 'الاسم ي → أ']];
+function amSortGet(){
+try{ var v = localStorage.getItem(AM_SORT_KEY); for(var i = 0; i < AM_SORTS.length; i++){ if(AM_SORTS[i][0] === v) return v; } }catch(e){}
+return 'cls';
+}
+function amSortSet(v){ try{ localStorage.setItem(AM_SORT_KEY, v); }catch(e){} }
+function amColl(){ try{ return new Intl.Collator('ar', { numeric:true, sensitivity:'base' }); }catch(e){ return null; } }
+function amLatin(x){ return /^[A-Za-z]/.test(String(x == null ? '' : x).replace(/^[\s"'«»\-_.]+/, '')); }
+function amSorted(src, mode){
+mode = mode || amSortGet();
+var out = (src || []).slice();
+var col = amColl();
+var cmpN = function(a, b){ return col ? col.compare(a, b) : (a < b ? -1 : (a > b ? 1 : 0)); };
+if(mode === 'cls'){
+out.sort(function(x, y){
+var ix = AM_CLASS_ORDER.indexOf(String(x.class_code || '')), iy = AM_CLASS_ORDER.indexOf(String(y.class_code || ''));
+ix = ix < 0 ? 99 : ix; iy = iy < 0 ? 99 : iy;
+if(ix !== iy) return ix - iy;
+return cmpN(String(x.name || ''), String(y.name || ''));
+});
+return out;
+}
+var arabicFirst = (mode === 'ar' || mode === 'ra');
+out.sort(function(x, y){
+var a = String(x.name || ''), b = String(y.name || '');
+var la = amLatin(a), lb = amLatin(b);
+if(la !== lb){ var first = arabicFirst ? !la : la; return first ? -1 : 1; }
+return cmpN(a, b);
+});
+if(mode === 'za' || mode === 'ra') out.reverse();
+return out;
+}
 function paintAmanah(p){
 MEET_ITEMS[1].label = meetLbl2();
 if(!p) return;
@@ -3730,6 +3768,9 @@ p.innerHTML =
 MONTH_AR.map(function(nm2, i2){ return '<option value="' + p2(i2 + 1) + '"' + (+ym.slice(5, 7) === i2 + 1 ? ' selected' : '') + '>' + nm2 + '</option>'; }).join('') +
 '</select>' +
 '<select id="am-y" style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit;background:#fff">' + wkYearOpts(ym) + '</select>' +
+'<select id="am-sort" aria-label="ترتيب الأسماء" title="ترتيب الأسماء" style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit;background:#fff">' +
+AM_SORTS.map(function(s2){ return '<option value="' + s2[0] + '"' + (amSortGet() === s2[0] ? ' selected' : '') + '>' + esc(s2[1]) + '</option>'; }).join('') +
+'</select>' +
 '<span class="muted">' + ar(N) + ' جمعات في الشهر</span>' +
 '</div>' +
 (days.length ? grid : '<div class="card empty"><div class="i">📅</div>مفيش جمعات في الشهر ده</div>') +
@@ -3745,7 +3786,7 @@ function rows(){
 var tb = document.querySelector('#amb');
 if(!tb) return;
 if(!list.length){ tb.innerHTML = '<tr><td colspan="' + (1 + days.length * F.length) + '" class="muted" style="padding:14px">مفيش خدام مسجلين</td></tr>'; return; }
-tb.innerHTML = list.map(function(sv){
+tb.innerHTML = amSorted(list).map(function(sv){
 var cn = classInfo(sv.class_code).name;
 var row = '<tr><td style="' + nmS + '">' + esc(sv.name) + (cn && cn !== 'بدون فصل' ? '<div style="font-size:10px;color:#6b6252;font-weight:700;margin-top:1px">' + esc(cn) + '</div>' : '') + '</td>';
 days.forEach(function(dd){
@@ -3780,7 +3821,7 @@ function sq(sid, key, on){
 return '<button class="pill" data-msid="' + sid + '" data-mkey="' + key + '" type="button" style="display:inline-flex;align-items:center;justify-content:center;margin:0 2px;box-sizing:border-box;width:30px;height:30px;padding:0;border-radius:8px;font-size:13px;font-weight:900;line-height:1;' +
 (on ? 'background:#e8f5ec;border-color:#bfe3ca;color:#1f6b3b;' : 'background:#fff;color:#c9c1b2;') + '">' + (on ? '✔' : '') + '</button>';
 }
-var body = list.map(function(sv){
+var body = amSorted(list).map(function(sv){
 return '<tr><td style="' + nmM + '">' + esc(sv.name) + '</td>' + MEET_ITEMS.map(function(it){
 var cells = '', n = 0;
 for(var i = 1; i <= MEET_BOXES; i++){ var on = meetGet(ym, sv.id, it.k + i); if(on) n++; cells += sq(sv.id, it.k + i, on); }
@@ -3831,7 +3872,7 @@ if(r0 && (r0.mass || r0.service || r0.prep)) return true;
 return false;
 });
 var Nr2 = recDays.length;
-var body = list.map(function(sv){
+var body = amSorted(list).map(function(sv){
 var c = { mass:0, service:0, prep:0 };
 recDays.forEach(function(dd){ var r = (map[sv.id] || {})[dd]; if(r){ F.forEach(function(x){ if(r[x[0]]) c[x[0]]++; }); } });
 function one(v){
@@ -3860,6 +3901,8 @@ var ms = document.querySelector('#am-m'), ys = document.querySelector('#am-y');
 function setYM(){ var m3 = ms ? ms.value : ym.slice(5, 7), y3 = ys ? ys.value : ym.slice(0, 4); MEM.amMonth = y3 + '-' + m3; MEM.amPage = 0; paintAmanah(p); }
 if(ms) ms.onchange = setYM;
 if(ys) ys.onchange = setYM;
+var srt = document.querySelector('#am-sort');
+if(srt) srt.onchange = function(){ amSortSet(srt.value); rows(); paintMeet(); };
 document.querySelector('#am-add').onclick = function(){ amAddServant(function(){ paintAmanah(p); }); };
 document.querySelector('#am-ex').onclick = function(){
 var head = ['الاسم', 'الكود', 'الموبايل'];
