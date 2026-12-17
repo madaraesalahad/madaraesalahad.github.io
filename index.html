@@ -3044,7 +3044,7 @@ if(c) c.onclick = function(){ closeModal(); };
 if(o) o.onclick = function(){ closeModal(); clearSharePasses(); try{ PH_STORE.clear(); PH_MEM = {}; admCacheClear(); }catch(e){} doIt(); };
 }
 var MONTH_AR = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
-var SKIP_DAYS = {'2026-12-04': 1};
+var SKIP_DAYS = {'2026-12-04': 1, '2026-12-11': 1};
 function isSkippedDay(x){ return !!SKIP_DAYS[String(x).slice(0,10)]; }
 /* الجمعات المتشالة من الشهر (SKIP_DAYS): لازم تبان للمستخدم — قبل كده العمود كان
    بيختفي والعدد بيقل من غير أي تفسير، وأي علامة عليها كانت بتختفي من النسب في صمت */
