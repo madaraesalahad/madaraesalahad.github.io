@@ -606,6 +606,38 @@ button.btn,a.btn{min-height:40px}
     <nav class="nav" id="nav"></nav>
   </div>
 </header>
+<style>
+/* شريط الآية — إضافة مؤقتة: بيختفي لوحده السبت 19/12/2026 12 بالليل بتوقيت القاهرة */
+header.site .vbar{background:rgba(255,255,255,.10);border-top:1px solid rgba(255,255,255,.16)}
+header.site .vbar .in{display:flex;align-items:baseline;justify-content:center;gap:8px;padding:5px 0;flex-wrap:wrap;text-align:center}
+header.site .vbar .vtxt{color:#f7f1e0;font-size:13px;font-weight:700;line-height:1.55}
+header.site .vbar .vref{color:#f2dc94;font-size:11px;font-weight:800;white-space:nowrap}
+@media(max-width:640px){header.site .vbar .in{padding:4px 0;gap:5px}header.site .vbar .vtxt{font-size:11.5px}header.site .vbar .vref{font-size:10px}}
+</style>
+<script>
+/* شريط آية كولوسي ٣:٢٣ — بيتحط في الهيدر بس قبل السبت 19/12/2026 12 بالليل بتوقيت القاهرة.
+   بعد الميعاد مايتحطّش خالص في الصفحة (مش مخفي — مش موجود). */
+(function(){
+  try{
+    var now = new Date(), key = null;
+    try{
+      var parts = new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now), p = {};
+      for(var i=0;i<parts.length;i++){ if(parts[i].type) p[parts[i].type] = parts[i].value; }
+      var hh = (p.hour === '24') ? '00' : p.hour;
+      if(p.year && p.month && p.day && hh && p.minute) key = p.year + p.month + p.day + hh + p.minute;
+    }catch(e){ key = null; }
+    if(!key) key = (now.getTime() >= Date.parse('2026-12-18T22:00:00Z')) ? '202612190000' : '202612180000';
+    if(key >= '202612190000') return;
+    var head = document.querySelector('header.site');
+    if(!head) return;
+    var bar = document.createElement('div');
+    bar.className = 'vbar';
+    bar.setAttribute('role','note');
+    bar.innerHTML = '<div class="wrap in"><span class="vtxt">كُلُّ مَا تَعْمَلُونَهُ اعْمَلُوهُ مِنْ كُلِّ الْقَلْبِ كَمَا لِلرَّبِّ لَا لِلنَّاسِ</span><span class="vref">كولوسي ٣:٢٣</span></div>';
+    head.appendChild(bar);
+  }catch(e){}
+})();
+</script>
 <main class="wrap" id="app"></main>
 <footer class="site">
   <div class="wrap">
