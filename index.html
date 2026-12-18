@@ -2957,7 +2957,7 @@ var t = todayISO();
 return days.filter(function(d){ return d <= t; }).length;
 }
 /* ١ جمعة / ٢ جمعات — صيغة صحيحة للعدد */
-function friCountTxt(n){ return ar(n) + ' ' + (n === 1 ? 'جمعة' : 'جمعات'); }
+function friCountTxt(n){ n = +n || 0; if(n === 1) return ar(n) + ' جمعة'; if(n === 2) return 'جمعتين'; return ar(n) + ' جمعات'; }
 function nameCellHtml(st, style){
 var yr = String((st && st.school_year) || '').trim();
 return '<td style="' + style + '">' + esc(st.name) + (yr ? '<div style="font-size:9.5px;color:#6b6353;font-weight:600;margin-top:1px;line-height:1.15">' + esc(yr) + '</div>' : '') + '</td>';
@@ -3658,7 +3658,7 @@ return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><ti
 '<div class="rt">الجمعات: ' + ar(sm.N) + ' (مسجّلة ' + ar(sm.Nr) + ')<br>الخدام: ' + ar(sm.list.length) + '<br>madaraesalahad.github.io</div></div>' +
 (svNotice(sm, ym) ? '<div class="ntc">' + esc(svNotice(sm, ym)) + '</div>' : '') +
 '<div class="kpis">' +
-'<div class="kpi"><b>' + ar(sm.N) + '</b><span>جمعات الشهر</span></div>' +
+'<div class="kpi"><b>' + ar(sm.N) + '</b><span>' + (sm.N === 1 ? 'جمعة الشهر' : 'جمعات الشهر') + '</span></div>' +
 '<div class="kpi"><b>' + ar(sm.list.length) + '</b><span>خدام مسجّلين</span></div>' +
 '<div class="kpi"><b>' + ar(sm.avgM) + '%</b><span>متوسط القداس</span></div>' +
 '<div class="kpi"><b>' + ar(sm.avgS) + '%</b><span>متوسط الخدمة</span></div>' +
@@ -5334,7 +5334,7 @@ units.push({ t:'block', html:
 '</div>' });
 
 var sumLines = [];
-sumLines.push('من ' + esc(arDate(rep.from)) + ' لحد ' + esc(arDate(rep.stop || rep.to)) + ' فيها <b>' + ar(rep.expected) + '</b> جمعة، واتسجل حضور في <b>' + ar(recN) + '</b> منهم.' + ((rep.stop && rep.to && rep.stop < rep.to) ? ' (الجمعات اللي لسه مجتش مش بتتحسب.)' : ''));
+sumLines.push('من ' + esc(arDate(rep.from)) + ' لحد ' + esc(arDate(rep.stop || rep.to)) + ' فيها <b>' + friCountTxt(rep.expected) + '</b>، واتسجل حضور في <b>' + ar(recN) + '</b> منهم.' + ((rep.stop && rep.to && rep.stop < rep.to) ? ' (الجمعات اللي لسه مجتش مش بتتحسب.)' : ''));
 sumLines.push('عدد المخدومين <b>' + ar(rep.students) + '</b>، ونسبة الحضور الكلية <b>' + rptPctTxt(totPct) + '</b> من العلامات المتوقعة في الجمعات المسجّلة.');
 if(nBoys + nGirls > 0){
 var parts = [];
@@ -6011,7 +6011,7 @@ function monthlyUnits(rep, meta){
     mbKpi('المخدومين المسجلين', mbAr(rep.students), missN ? 'الفصول المتاحة بس' : 'الخدمة كلها') +
     mbKpi('حضور القداس', mbPctTxt(rep.roll.pctM), 'متوسط الجمعات') +
     mbKpi('حضور الخدمة', mbPctTxt(rep.roll.pctS), 'متوسط الجمعات') +
-    mbKpi('افتقاد تليفوني · متوسط التغطية الأسبوعية', mbPctTxt(rep.roll.pctP), 'متوسط ' + mbAr(rep.roll.recP) + ' جمعات مسجّلة') +
+    mbKpi('افتقاد تليفوني · متوسط التغطية الأسبوعية', mbPctTxt(rep.roll.pctP), 'متوسط ' + friCountTxt(rep.roll.recP) + ' مسجّلة') +
     mbKpi('افتقاد منزلي', mbAr(rep.homeKids), mbKidWord(rep.homeKids) + ' في الشهر') +
     '</div>' });
 
