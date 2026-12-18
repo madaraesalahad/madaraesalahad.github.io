@@ -614,6 +614,14 @@ header.site .vbar .vtxt{color:#f7f1e0;font-size:13px;font-weight:700;line-height
 header.site .vbar .vref{color:#f2dc94;font-size:11px;font-weight:800;white-space:nowrap}
 @media(max-width:640px){header.site .vbar .in{padding:4px 0;gap:5px}header.site .vbar .vtxt{font-size:11.5px}header.site .vbar .vref{font-size:10px}}
 </style>
+<style>
+/* شاشات 360px: القائمة تفضل كلها جوه الشاشة، وخلايا المتابعة تبقى 36px — مفيش أي تأثير فوق 360 */
+@media(max-width:360px){
+  #nav.many{gap:3px;padding-inline:6px;flex-wrap:wrap}
+  #nav.many a,#nav.many button{font-size:10px!important;padding:6px 4px!important}
+  #pane table.t td button.pill{max-width:36px!important;width:36px!important;height:36px!important;min-height:36px!important}
+}
+</style>
 <script>
 /* شريط آية كولوسي ٣:٢٣ — بيتحط في الهيدر بس قبل السبت 19/12/2026 12 بالليل بتوقيت القاهرة.
    بعد الميعاد مايتحطّش خالص في الصفحة (مش مخفي — مش موجود). */
