@@ -612,6 +612,7 @@ header.site .vbar{background:rgba(255,255,255,.10);border-top:1px solid rgba(255
 header.site .vbar .in{display:flex;align-items:baseline;justify-content:center;gap:8px;padding:5px 0;flex-wrap:wrap;text-align:center}
 header.site .vbar .vtxt{color:#f7f1e0;font-size:13px;font-weight:700;line-height:1.55}
 header.site .vbar .vref{color:#f2dc94;font-size:11px;font-weight:800;white-space:nowrap}
+header.site .vbar .vnum{unicode-bidi:isolate;direction:ltr;display:inline-block}
 @media(max-width:640px){header.site .vbar .in{padding:4px 0;gap:5px}header.site .vbar .vtxt{font-size:11.5px}header.site .vbar .vref{font-size:10px}}
 </style>
 <script>
@@ -633,7 +634,7 @@ header.site .vbar .vref{color:#f2dc94;font-size:11px;font-weight:800;white-space
     var bar = document.createElement('div');
     bar.className = 'vbar';
     bar.setAttribute('role','note');
-    bar.innerHTML = '<div class="wrap in"><span class="vtxt">كُلُّ مَا تَعْمَلُونَهُ اعْمَلُوهُ مِنْ كُلِّ الْقَلْبِ كَمَا لِلرَّبِّ لَا لِلنَّاسِ</span><span class="vref">كولوسي ٣:٢٣</span></div>';
+    bar.innerHTML = '<div class="wrap in"><span class="vtxt">كُلُّ مَا تَعْمَلُونَهُ اعْمَلُوهُ مِنْ كُلِّ الْقَلْبِ كَمَا لِلرَّبِّ لَا لِلنَّاسِ</span><span class="vref">كولوسي <span class="vnum" dir="ltr">٣:٢٣</span></span></div>';
     head.appendChild(bar);
   }catch(e){}
 })();
