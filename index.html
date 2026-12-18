@@ -2956,6 +2956,10 @@ if(classStage(MEM.cls) !== 'prep') return days.length;
 var t = todayISO();
 return days.filter(function(d){ return d <= t; }).length;
 }
+/* عدد الجمعات في الشهر بصياغة واضحة: لإعدادي بنقول «عدّت في الشهر» لأن الجمعة اللي لسه مجتش مش محسوبة */
+function friMonthTxt(days){
+return friCountTxt(friCountPast(days)) + (classStage(MEM.cls) === 'prep' ? ' عدّت في الشهر' : ' في الشهر');
+}
 /* ١ جمعة / ٢ جمعات — صيغة صحيحة للعدد */
 function friCountTxt(n){ n = +n || 0; if(n === 1) return ar(n) + ' جمعة'; if(n === 2) return 'جمعتين'; return ar(n) + ' جمعات'; }
 function nameCellHtml(st, style){
@@ -3119,7 +3123,7 @@ var ms = document.querySelector('#fol-m'), ys = document.querySelector('#fol-y')
 function setYM(){ var m3 = ms ? ms.value : ym.slice(5,7), y3 = ys ? ys.value : ym.slice(0,4); MEM.folMonth = y3 + '-' + m3; MEM.folLoaded = null; paintFollow(p); }
 if(ms) ms.onchange = setYM;
 if(ys) ys.onchange = setYM;
-var fsum = document.querySelector('#fol-sum'); if(fsum) fsum.textContent = friCountTxt(friCountPast(days)) + ' في الشهر' + skipNote(ym, true);
+var fsum = document.querySelector('#fol-sum'); if(fsum) fsum.textContent = friMonthTxt(days) + skipNote(ym, true);
 var fp = document.querySelector('#fol-prev'), fn2 = document.querySelector('#fol-next');
 if(fp) fp.onclick = function(){ MEM.folMonth = shiftMonth(ym, -1); MEM.folLoaded = null; paintFollow(p); };
 if(fn2) fn2.onclick = function(){ MEM.folMonth = shiftMonth(ym, 1); MEM.folLoaded = null; paintFollow(p); };
@@ -3271,7 +3275,7 @@ if(sum){
 var recN0 = recordedFridays(days, weeklyMap(), list).length;
 var _skM = MEM.weekMonth || todayISO().slice(0,7), _skD = skippedInMonth(_skM), _skN = 0;
 _skD.forEach(function(d){ list.forEach(function(st){ var w0 = (weeklyMap()[st.id] || {})[d]; if(w0 && (w0.m || w0.t || w0.s)) _skN++; }); });
-sum.textContent = friCountTxt(friCountPast(days)) + ' في الشهر — منها ' + ar(recN0) + ' مسجّلة' + skipNote(_skM) +
+sum.textContent = friMonthTxt(days) + ' — منها ' + ar(recN0) + ' مسجّلة' + skipNote(_skM) +
   (_skN ? (' · فيه ' + ar(_skN) + ' علامة على جمعات مش محسوبة') : '');
 }
 var btns = document.querySelectorAll('#wkb button[data-f]');
