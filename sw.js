@@ -3,10 +3,15 @@
 var MS_VER = 'ms-xlsx-v2';
 var MS_ASSETS = ['xlsx.full.min.js'];
 var MS_PAGES = 'ms-pages-v2';
+var MS_VERSE_CACHE = 'ms-verse-v1';
+var MS_VERSE_ASSET = 'daily-verse.v1.js';
 
 self.addEventListener('install', function(e){
   e.waitUntil(
-    caches.open(MS_VER).then(function(c){ return c.addAll(MS_ASSETS); })
+    Promise.all([
+      caches.open(MS_VER).then(function(c){ return c.addAll(MS_ASSETS); }),
+      caches.open(MS_VERSE_CACHE).then(function(c){ return c.add(MS_VERSE_ASSET); }).catch(function(){})
+    ])
       .then(function(){ return self.skipWaiting(); })
       .catch(function(){})
   );
@@ -15,7 +20,7 @@ self.addEventListener('install', function(e){
 self.addEventListener('activate', function(e){
   e.waitUntil(
     caches.keys().then(function(keys){
-      return Promise.all(keys.filter(function(k){ return k !== MS_VER && k !== MS_PAGES; })
+      return Promise.all(keys.filter(function(k){ return k !== MS_VER && k !== MS_PAGES && k !== MS_VERSE_CACHE; })
         .map(function(k){ return caches.delete(k); }));
     }).then(function(){ return self.clients.claim(); }).catch(function(){})
   );
@@ -39,6 +44,21 @@ self.addEventListener('fetch', function(e){
       });
     })
   );
+});
+
+/* Keep the separate daily verse available with the offline page. */
+self.addEventListener('fetch', function(e){
+  if(e.request.method !== 'GET') return;
+  if(e.request.url !== new URL(MS_VERSE_ASSET, self.registration.scope).href) return;
+  e.respondWith(caches.open(MS_VERSE_CACHE).then(function(c){
+    return c.match(e.request).then(function(hit){
+      if(hit) return hit;
+      return fetch(e.request).then(function(res){
+        if(res.ok) { var copy = res.clone(); return c.put(e.request, copy).catch(function(){}).then(function(){ return res; }); }
+        return res;
+      });
+    });
+  }).catch(function(){ return fetch(e.request); }));
 });
 
 /* الصفحات: من الشبكة الأول (عشان أي تعديل يوصل على طول)، والكاش بس لما النت يقع. */
