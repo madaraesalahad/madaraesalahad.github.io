@@ -623,6 +623,17 @@ header.site .vbar .vtxt{color:#f7f1e0;font-size:13px;font-weight:700;line-height
 }
 </style>
 <script defer src="daily-verse.v1.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+  var head=document.querySelector('header.site');
+  if(!head || head.querySelector('.vbar')) return;
+  var bar=document.createElement('div'), box=document.createElement('div'), text=document.createElement('span');
+  bar.className='vbar'; bar.setAttribute('role','note');
+  box.className='wrap in'; text.className='vtxt';
+  text.textContent='آية اليوم مش متاحة دلوقتي';
+  box.appendChild(text); bar.appendChild(box); head.appendChild(bar);
+},{once:true});
+</script>
 <main class="wrap" id="app"></main>
 <footer class="site">
   <div class="wrap">
