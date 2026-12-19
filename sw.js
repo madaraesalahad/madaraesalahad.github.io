@@ -5,12 +5,15 @@ var MS_ASSETS = ['xlsx.full.min.js'];
 var MS_PAGES = 'ms-pages-v2';
 var MS_VERSE_CACHE = 'ms-verse-v1';
 var MS_VERSE_ASSET = 'daily-verse.v1.js';
+var MS_IMG_CACHE = 'ms-img-v1';
+var MS_IMGS = ['logo-128.webp', 'hero-logo.webp', 'favicon-16.png', 'favicon-32.png', 'favicon-48.png'];
 
 self.addEventListener('install', function(e){
   e.waitUntil(
     Promise.all([
       caches.open(MS_VER).then(function(c){ return c.addAll(MS_ASSETS); }),
-      caches.open(MS_VERSE_CACHE).then(function(c){ return c.add(MS_VERSE_ASSET); }).catch(function(){})
+      caches.open(MS_VERSE_CACHE).then(function(c){ return c.add(MS_VERSE_ASSET); }).catch(function(){}),
+      caches.open(MS_IMG_CACHE).then(function(c){ return c.addAll(MS_IMGS); }).catch(function(){})
     ])
       .then(function(){ return self.skipWaiting(); })
       .catch(function(){})
@@ -20,7 +23,7 @@ self.addEventListener('install', function(e){
 self.addEventListener('activate', function(e){
   e.waitUntil(
     caches.keys().then(function(keys){
-      return Promise.all(keys.filter(function(k){ return k !== MS_VER && k !== MS_PAGES && k !== MS_VERSE_CACHE; })
+      return Promise.all(keys.filter(function(k){ return k !== MS_VER && k !== MS_PAGES && k !== MS_VERSE_CACHE && k !== MS_IMG_CACHE; })
         .map(function(k){ return caches.delete(k); }));
     }).then(function(){ return self.clients.claim(); }).catch(function(){})
   );
@@ -55,6 +58,25 @@ self.addEventListener('fetch', function(e){
       if(hit) return hit;
       return fetch(e.request).then(function(res){
         if(res.ok) { var copy = res.clone(); return c.put(e.request, copy).catch(function(){}).then(function(){ return res; }); }
+        return res;
+      });
+    });
+  }).catch(function(){ return fetch(e.request); }));
+});
+
+/* اللوجو والخلفية والأيقونات: من الكاش الأول عشان يظهروا أوفلاين زي الأول. */
+self.addEventListener('fetch', function(e){
+  if(e.request.method !== 'GET') return;
+  var uu;
+  try{ uu = new URL(e.request.url); }catch(err){ return; }
+  if(uu.origin !== self.location.origin) return;
+  var name = uu.pathname.replace(/^\/+/, '');
+  if(MS_IMGS.indexOf(name) < 0) return;
+  e.respondWith(caches.open(MS_IMG_CACHE).then(function(c){
+    return c.match(e.request).then(function(hit){
+      if(hit) return hit;
+      return fetch(e.request).then(function(res){
+        if(res && res.ok){ var copy = res.clone(); c.put(e.request, copy).catch(function(){}); }
         return res;
       });
     });
