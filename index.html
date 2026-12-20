@@ -2803,7 +2803,8 @@ return d;
 }
 function loadClass(){
 var s = servant();
-$('#pane').innerHTML = '<div class="card empty"><div class="i">⏳</div>بيحمّل بيانات الفصل…</div>';
+$('#pane').innerHTML = '<div class="card empty"><div class="i">⏳</div>بيحمّل بيانات الفصل…' +
+'<div class="skl" aria-hidden="true"><i></i><i></i><i></i></div></div>';
 cvClass(secArg({ p_code:s.code, p_class:MEM.cls, p_pass:MEM.entry, p_section:MEM.section })).then(function(d){
 /* رد الخطأ مايتعرضش كإنه فصل فاضي — لكن الفصل الفاضي الحقيقي (students: null أو []) لازم يفتح */
 if(!classPayloadOk(d)){ toast('مش قادر أفتح الفصل — جرّب تدخل تاني'); MEM.entry = null; renderClass(MEM.cls); return; }
@@ -3457,7 +3458,7 @@ qSave('followup_set', args)
 .then(function(r){
 if(r === 'reject'){ sv.disabled = false; toast(rejText('ماحصلش الحفظ — جرّب تاني', r)); return; }
 if(r === 'conflict'){ closeModal(); conflictReload(); return; }
-if(r === 'retry') toast('اتحفظ على جهازك — هيترفع لما النت يرجع', true);
+if(r === 'retry') toast('بيحاول يحفظ… هيكمّل لوحده لما النت يرجع');
 else if(r === 'future'){ /* الرسالة اتقالت خلاص */ }
 else toast('اتحفظ', true);
 closeModal(); MEM.folLoaded = null; paintFollow(document.querySelector('#pane'));
@@ -3470,7 +3471,9 @@ function paintFollow(p){
 if(!MEM.data) return;
 var list = MEM.data.students || [];
 if(!list.length){ p.innerHTML = '<div class="card empty"><div class="i">🧒</div>مفيش مخدومين</div>'; return; }
-var ym = MEM.folMonth || todayISO().slice(0,7);
+/* fx6: الغايبين اللي لسه محتاجين افتقاد بيطلعوا فوق أوتوماتيك */
+if(typeof folSortList === 'function') list = folSortList(list);
+var ym = MEM.folMonth || ((typeof folTargetDay === 'function' && folTargetDay()) || todayISO()).slice(0,7);   /* fx5: بنفتح على شهر الجمعة اللي بتتكتب دلوقتي بدل شهر النهاردة */
 MEM.folMonth = ym;
 var days = monthFridays(ym, true);
 var __cst2 = classStart(MEM.cls);
@@ -3523,7 +3526,7 @@ function rows(){
 var b = document.querySelector('#folb');
 if(!b) return;
 b.innerHTML = list.map(function(st){
-var row = '<tr>' + nameCellHtml(st, nmS);
+var row = '<tr data-fsid="' + esc(st.id) + '">' + nameCellHtml(st, nmS);
 days.forEach(function(d){ row += cell(st.id, d); });
 return row + '</tr>';
 }).join('');
@@ -9865,6 +9868,280 @@ window.addEventListener('beforeunload', function(ev){
   ev.returnValue = 'لسه فيه تعديلات في النافذة متحفظتش — لو خرجت دلوقتي هتضيع.';
   return ev.returnValue;
 });
+})();
+</script>
+
+
+<style id="fx5">
+/* ---------- fx5: عمود الجمعة الحالي + آخر خلية اتفتحت ---------- */
+#pane table.t thead th.fol-now{background:#fbf0d2 !important;box-shadow:inset 0 -3px 0 #c9a227}
+#pane table.t thead th.fol-now:after{content:"";display:block;width:5px;height:5px;border-radius:50%;background:#c9a227;margin:2px auto 0}
+#pane table.t button.fol-last{box-shadow:inset 0 0 0 2px #1f4f8b}
+#pane table.t button.fol-last:focus{outline:none}
+.fol-note{margin:8px 2px 0;font-size:11px;font-weight:700;color:#6b6252;line-height:1.7}
+.fol-note .g{display:inline-block;width:7px;height:7px;border-radius:50%;background:#c9a227;margin-inline-end:5px;vertical-align:middle}
+.fol-note b{color:#8a6a1e;font-weight:800}
+.fol-now-line{margin-top:8px;padding-top:8px;border-top:1px dashed rgba(31,79,139,.22);font-size:12.5px;font-weight:800;color:#1b457c;line-height:1.8}
+</style>
+
+<script id="fx5">
+/* ================= fx5: أوتوميشن الافتقاد =================
+   ١) بنفتح على عمود الجمعة اللي بيتكتب فيه دلوقتي، ومعلّمينه بالذهبي.
+   ٢) آخر خلية اتفتحت بتفضل متعلّمة، والصفحة بتنزل عليها بنعومة أول ما تفتح الافتقاد. */
+(function(){
+'use strict';
+function $(s, r){ return (r||document).querySelector(s); }
+function RM(){ try{ return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }catch(e){ return false; } }
+function addDays(iso, n){
+  var x = new Date(String(iso).slice(0,10) + 'T00:00:00');
+  x.setDate(x.getDate() + n);
+  return x.getFullYear() + '-' + ('0'+(x.getMonth()+1)).slice(-2) + '-' + ('0'+x.getDate()).slice(-2);
+}
+function isFri(d){ return new Date(String(d).slice(0,10) + 'T00:00:00').getDay() === 5; }
+function skipFol(d){ try{ return typeof isFolSkippedDay === 'function' && isFolSkippedDay(d); }catch(e){ return false; } }
+
+/* عمود الجمعة اللي بيتكتب فيه دلوقتي: من النهاردة لحد ٧ أيام قدام.
+   لو مفيش (يعني عدّينا الجمعة ولسه السبت مجاش)، بنرجع لأقرب جمعة قبله كانت مفتوحة. */
+window.folTargetDay = function(){
+  try{
+    var t = (typeof todayISO === 'function') ? todayISO() : '';
+    if(!t) return '';
+    var i, d;
+    for(i = 0; i <= 7; i++){
+      d = addDays(t, i);
+      if(isFri(d) && !skipFol(d) && folState(d) === 'open') return d;
+    }
+    for(i = 1; i <= 7; i++){
+      d = addDays(t, -i);
+      if(isFri(d) && !skipFol(d) && folState(d) === 'open') return d;
+    }
+  }catch(e){}
+  return '';
+};
+
+/* آخر خلية اتفتحت */
+var K_LAST = 'ss.fol.last.v1';
+function lastGet(){ try{ var v = JSON.parse(localStorage.getItem(K_LAST) || 'null'); return (v && v.sid && v.d) ? v : null; }catch(e){ return null; } }
+function lastSet(sid, d){ try{ localStorage.setItem(K_LAST, JSON.stringify({ sid:String(sid), d:String(d), at:Date.now() })); }catch(e){} }
+
+document.addEventListener('click', function(e){
+  try{
+    var b = e.target && e.target.closest ? e.target.closest('#folb button[data-sid]') : null;
+    if(b) lastSet(b.getAttribute('data-sid'), b.getAttribute('data-d'));
+    if(e.target && e.target.closest && e.target.closest('#tabs button[data-t="follow"]')) window.__FOL_JUMP = 1;
+  }catch(_e){}
+}, true);
+
+var __FOL_SEEN = 0;
+function folPolish(){
+  try{
+    var b = document.getElementById('folb');
+    if(!b || !b.querySelector('button[data-sid]')){
+      if(!b) __FOL_SEEN = 0;
+      return;
+    }
+    var cells = b.querySelectorAll('button[data-d]');
+    var order = [], i;
+    for(i = 0; i < cells.length; i++){
+      var dd = cells[i].getAttribute('data-d');
+      if(order.indexOf(dd) < 0) order.push(dd);
+    }
+    var tgt = window.folTargetDay();
+    var idx = order.indexOf(tgt);
+    var ths = document.querySelectorAll('#pane table.t thead th');
+    for(i = 0; i < ths.length; i++) ths[i].classList.remove('fol-now');
+    if(idx >= 0 && ths[idx + 1]) ths[idx + 1].classList.add('fol-now');
+
+    var last = lastGet(), hit = null;
+    var btns = b.querySelectorAll('button[data-sid]');
+    for(i = 0; i < btns.length; i++){
+      btns[i].classList.remove('fol-last');
+      if(last && btns[i].getAttribute('data-sid') === last.sid && btns[i].getAttribute('data-d') === last.d){
+        btns[i].classList.add('fol-last');
+        hit = btns[i];
+      }
+    }
+
+    /* سطر توضيحي صغير تحت الجدول: العمود المعلّم + الجمعة اللي بتتكتب */
+    var grid = b.closest('div');
+    var host = grid && grid.parentNode ? grid.parentNode : null;
+    if(host && !host.querySelector('.fol-note')){
+      var note = document.createElement('div');
+      note.className = 'fol-note';
+      note.innerHTML = '<span class="g"></span>العمود الذهبي = الجمعة اللي بتتكتب دلوقتي';
+      if(grid.nextSibling) host.insertBefore(note, grid.nextSibling); else host.appendChild(note);
+    }
+    /* سطر في البانر العلوي يقول الجمعة الجاي بوضوح */
+    var banner = document.querySelector('#pane .banner.blue');
+    var btxt = banner ? (banner.querySelector('div') || banner) : null;
+    if(btxt && tgt && !btxt.querySelector('.fol-now-line')){
+      var ln = document.createElement('div');
+      ln.className = 'fol-now-line';
+      ln.textContent = (typeof friLabel === 'function' ? friLabel(tgt) : tgt) + ' — العمود مفتوح للكتابة لحد يوم الجمعة.';
+      btxt.appendChild(ln);
+    }
+
+    /* fx6: بادج لكل صف محتاج افتقاد */
+    try{
+      var nm = (typeof window.folNeedMap === 'function') ? window.folNeedMap() : {};
+      var trs = b.querySelectorAll('tr[data-fsid]'), needN = 0;
+      for(i = 0; i < trs.length; i++){
+        var tr = trs[i], sid = tr.getAttribute('data-fsid'), info = nm[sid] || {};
+        tr.classList.remove('fol-need');
+        var oldB = tr.querySelector('.fol-badge'); if(oldB && oldB.parentNode) oldB.parentNode.removeChild(oldB);
+        var firstTd = tr.querySelector('td');
+        if(firstTd && info.miss){
+          if(info.need) needN++;
+          if(info.need) tr.classList.add('fol-need');
+          var bg = document.createElement('div');
+          bg.className = 'fol-badge ' + (info.need ? 'need' : 'miss');
+          bg.textContent = info.need ? 'محتاج افتقاد' : ('غاب ' + (info.day ? ar(+info.day.slice(8,10)) + '/' + ar(+info.day.slice(5,7)) : ''));
+          firstTd.appendChild(bg);
+        }
+      }
+      var noteEl = document.querySelector('.fol-note');
+      if(noteEl){
+        var oldC = noteEl.querySelector('.fol-needcount'); if(oldC && oldC.parentNode) oldC.parentNode.removeChild(oldC);
+        if(needN > 0){
+          var c = document.createElement('span');
+          c.className = 'fol-needcount';
+          c.textContent = ar(needN) + ' محتاج افتقاد فوق';
+          noteEl.appendChild(c);
+        }
+      }
+    }catch(_e6){}
+    if(!__FOL_SEEN){ __FOL_SEEN = 1; window.__FOL_JUMP = 1; }
+    if(window.__FOL_JUMP){
+      window.__FOL_JUMP = 0;
+      var target = hit || (idx >= 0 ? b.querySelector('button[data-d="' + tgt + '"]') : null);
+      if(target){
+        setTimeout(function(){
+          try{ target.scrollIntoView({ behavior: RM() ? 'auto' : 'smooth', block:'center', inline:'center' }); }
+          catch(e){ try{ target.scrollIntoView(); }catch(_e){} }
+        }, 90);
+      }
+    }
+  }catch(e){}
+}
+var t5 = null;
+function folSoon(){ if(t5) clearTimeout(t5); t5 = setTimeout(folPolish, 120); }
+window.__folPolish = folPolish;
+/* #app بيتبدّل بنسخة جديدة مع كل رسمة، فبنراقب body نفسه */
+var pane = document.body;
+if(pane && window.MutationObserver){ new MutationObserver(folSoon).observe(pane, { childList:true, subtree:true }); }
+window.addEventListener('hashchange', function(){ __FOL_SEEN = 0; setTimeout(folSoon, 200); }, { passive:true });
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', folSoon, { once:true }); else folSoon();
+})();
+</script>
+
+
+<style id="fx6">
+/* ---------- fx6: ترتيب المحتاجين للافتقاد + البادج ---------- */
+#pane table.t tr.fol-need td{background:#fffdf4}
+#pane table.t tr.fol-need td:first-child{box-shadow:inset 3px 0 0 #c9a227}
+.fol-badge{display:inline-block;margin-top:3px;padding:1px 6px;border-radius:999px;font-size:9px;font-weight:800;line-height:1.6;white-space:nowrap}
+.fol-badge.need{background:#fbf0d2;color:#8a5a00;border:1px solid #e6d29a}
+.fol-badge.miss{background:#fbf0f1;color:#8f2f3a;border:1px solid #f0d3d6}
+.fol-needcount{display:inline-block;margin-inline-start:6px;padding:1px 7px;border-radius:999px;background:#fbf0d2;color:#8a5a00;font-size:10.5px;font-weight:800}
+</style>
+
+<script id="fx6">
+/* ================= fx6: مين محتاج افتقاد =================
+   الغايب في آخر جمعة اتسجلت = محتاج افتقاد. لو لسه مفيش له افتقاد في العمود
+   المفتوح، بيطلع أول الصفوف ببادج واضح؛ ولو اتعمل له، بيفضل معلّم ببادج «غاب». */
+(function(){
+'use strict';
+function lastRecordedFriday(){
+  try{
+    var seen = {}, tdy = todayISO();
+    (MEM.data && MEM.data.weekly ? MEM.data.weekly : []).forEach(function(w){
+      var d = String((w || {}).day || '').slice(0, 10);
+      if(d && (w.s || w.m || w.t)) seen[d] = 1;
+    });
+    var past = Object.keys(seen).filter(function(x){
+      return isFridayISO(x) && !isSkippedDay(x) && x <= tdy;
+    }).sort();
+    return past.length ? past[past.length - 1] : '';
+  }catch(e){ return ''; }
+}
+window.folNeedMap = function(){
+  var out = {};
+  try{
+    var last = lastRecordedFriday();
+    var tgt = (typeof window.folTargetDay === 'function') ? window.folTargetDay() : '';
+    var wm = weeklyMap(), fm = folMap();
+    (MEM.data && MEM.data.students ? MEM.data.students : []).forEach(function(st){
+      var w = last ? ((wm[st.id] || {})[last] || {}) : null;
+      var absent = !!(last && w && !w.s);
+      var rec = tgt ? ((fm[st.id] || {})[tgt] || {}) : {};
+      var followed = !!(rec && rec.kind);
+      out[st.id] = { miss:absent, need:(absent && !followed), day:last };
+    });
+  }catch(e){}
+  return out;
+};
+window.folSortList = function(list){
+  try{
+    var m = window.folNeedMap(), idx = {};
+    list.forEach(function(st, i){ idx[st.id] = i; });
+    return list.slice().sort(function(a, b){
+      var A = m[a.id] || {}, B = m[b.id] || {};
+      if(!!B.need !== !!A.need) return B.need ? 1 : -1;
+      if(!!B.miss !== !!A.miss) return B.miss ? 1 : -1;
+      return (idx[a.id] || 0) - (idx[b.id] || 0);
+    });
+  }catch(e){ return list; }
+};
+})();
+</script>
+
+
+<style id="fx7">
+/* ---------- fx7: مؤشر الحفظ + صقل أخير ---------- */
+/* سكلتون خفيف بدل الانتظار الأعمى */
+.skl{display:flex;flex-direction:column;gap:7px;margin:14px auto 0;max-width:320px}
+.skl i{display:block;height:11px;border-radius:7px;background:linear-gradient(90deg,#efe9db,#f8f4ea,#efe9db);background-size:220% 100%}
+.skl i:nth-child(1){width:88%}.skl i:nth-child(2){width:70%}.skl i:nth-child(3){width:52%}
+@media(prefers-reduced-motion:no-preference){.skl i{animation:sklsh 1.5s ease-in-out infinite}@keyframes sklsh{0%{background-position:120% 0}100%{background-position:-120% 0}}}
+/* أرقام الجداول بعرض ثابت عشان الأعمدة تفضل متراصة */
+#pane table.t td,#pane table.t th{font-variant-numeric:tabular-nums}
+/* دخول ناعم لمحتوى الصفحة مع كل تنقّل */
+@media(prefers-reduced-motion:no-preference){#app > *{animation:fxpg .22s ease-out both}@keyframes fxpg{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}}
+/* مسافة أنضف بين الكروت المتتالية */
+#pane > .card + .card,#pane > .banner + .card,#pane > .card + .banner{margin-top:12px}
+</style>
+
+<script id="fx7">
+/* ================= fx7: مؤشر الحفظ الحقيقي =================
+   «بيحاول يحفظ» وهو لسه في الطابور، وبيكمّل لوحده أول ما النت يرجع،
+   و«اتحفظ» بس لما يترفع فعلاً. مفيش أي تغيير في منطق الحفظ نفسه. */
+(function(){
+'use strict';
+var pend = 0;
+try{
+  var _qSave = window.qSave;
+  if(typeof _qSave === 'function'){
+    window.qSave = function(){
+      return _qSave.apply(this, arguments).then(function(r){
+        if(r === 'retry') pend++;
+        return r;
+      });
+    };
+  }
+  var _qBadge = window.qBadge;
+  if(typeof _qBadge === 'function'){
+    window.qBadge = function(){
+      var out = _qBadge.apply(this, arguments);
+      try{
+        if(pend > 0 && !qRead().length && !(Q && Q.rej)){
+          pend = 0;
+          toast('اتحفظ', true);
+        }
+      }catch(e){}
+      return out;
+    };
+  }
+}catch(e){}
 })();
 </script>
 
