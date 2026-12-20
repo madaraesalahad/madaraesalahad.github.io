@@ -1774,16 +1774,52 @@ function admStageClasses(){ var st = (ADM_STAGE === 'prep' ? 'prep' : 'primary')
   return CFG.classes.filter(function(c){ return (c.stage || 'primary') === st; }); }
 function admInStage(code){ var ci = (code ? classInfo(code) : null);
   if(!ci) return false; return (ci.stage || 'primary') === (ADM_STAGE === 'prep' ? 'prep' : 'primary'); }
-function tokLock(tok){
-if(!tok) return;
-try{
-fetch(CFG.url + '/rest/v1/rpc/admin_lock', {
+/* إلغاء تصريح الأدمن على السيرفر لازم يوصل فعلًا: لو النت قطع أو الطلب فشل،
+التوكن بيتخزن في طابور على الجهاز، وبيتعاد عند رجوع الشبكة وعند أول تحميل
+للصفحة بعد كده، وبيتشال من الطابور بس لما السيرفر يأكد الإلغاء. */
+var K_LOCKQ = 'ss.lockq.v1';
+function lockQRead(){ try{ var a = JSON.parse(localStorage.getItem(K_LOCKQ) || '[]'); return Array.isArray(a) ? a.filter(function(x){ return typeof x === 'string' && x; }) : []; }catch(e){ return []; } }
+function lockQWrite(a){ try{ if(!a || !a.length){ localStorage.removeItem(K_LOCKQ); return; } localStorage.setItem(K_LOCKQ, JSON.stringify(a)); }catch(e){} }
+function lockQAdd(tok){ if(!tok) return; var a = lockQRead(); if(a.indexOf(tok) < 0){ a.push(tok); lockQWrite(a); } }
+function lockQDrop(tok){ var a = lockQRead(); var i = a.indexOf(tok); if(i >= 0){ a.splice(i, 1); lockQWrite(a); } }
+var LOCKQ_BUSY = false, LOCKQ_T = null;
+function lockRetryLater(){
+if(LOCKQ_T) return;
+LOCKQ_T = setTimeout(function(){ LOCKQ_T = null; try{ lockFlush(); }catch(e){} }, 20000);
+}
+function lockFlush(){
+if(LOCKQ_BUSY) return Promise.resolve(0);
+var q = lockQRead();
+if(!q.length){ if(LOCKQ_T){ try{ clearTimeout(LOCKQ_T); }catch(e){} LOCKQ_T = null; } return Promise.resolve(0); }
+LOCKQ_BUSY = true;
+var done = 0;
+return q.reduce(function(p, tok){
+return p.then(function(){
+return fetch(CFG.url + '/rest/v1/rpc/admin_lock', {
 method:'POST', keepalive:true,
 headers:{ 'apikey':CFG.key, 'Authorization':'Bearer '+CFG.key, 'Content-Type':'application/json' },
 body: JSON.stringify({ p_token: tok })
+}).then(function(r){
+if(!r || !r.ok) throw new Error('lock ' + (r ? r.status : 0));
+return r.json().catch(function(){ return true; });
+}).then(function(ok){
+if(ok === false) throw new Error('lock false');
+done++; lockQDrop(tok);
 }).catch(function(){});
-}catch(e){}
+});
+}, Promise.resolve()).then(function(){
+LOCKQ_BUSY = false;
+if(lockQRead().length) lockRetryLater();
+return done;
+}).catch(function(){ LOCKQ_BUSY = false; return done; });
 }
+function tokLock(tok){
+if(!tok) return;
+lockQAdd(tok);
+try{ lockFlush(); }catch(e){}
+}
+try{ window.addEventListener('online', function(){ try{ lockFlush(); }catch(e){} }); }catch(e){}
+setTimeout(function(){ try{ lockFlush(); }catch(e){} }, 900);
 function admCacheClear(){ try{ localStorage.removeItem(ADM_CACHE_K + '.primary'); localStorage.removeItem(ADM_CACHE_K + '.prep'); }catch(e){} }
 function adminLockNow(){ var t1 = ADMIN_TOKS.primary, t2 = ADMIN_TOKS.prep; adminTokStop(); ADMIN_TOKS = { primary:null, prep:null }; ADMIN_TOK = null; ADMIN_TOK_AT = 0; MEM.admin = null; admCacheClear(); try{ localStorage.removeItem(K_ADM2); sessionStorage.removeItem(K_ADM2); }catch(e){} tokLock(t1); tokLock(t2); }
 function amanahLockNow(){ var t = MEM.amPass; MEM.amPass = null; AM_TOK_AT = 0; tokLock(t); }
