@@ -7052,17 +7052,39 @@ function frGenRecord(iso){
   }
   return out;
 }
-var FR_ENG_BUSY = false, FR_ENG_TRIED = false;
-function frLoadEngine(cb){
-  if(window.__READINGS_ENGINE_V1){ if(cb) cb(); return; }
-  if(FR_ENG_BUSY){ if(cb) setTimeout(function(){ frLoadEngine(cb); }, 250); return; }
-  if(FR_ENG_TRIED && !window.__READINGS_ENGINE_V1){ return; }
-  FR_ENG_BUSY = true; FR_ENG_TRIED = true;
+/* المحرك مقسّم: ملف لكل شهر قبطي + ملف للصوم + ملف للخمسين. بنحمّل الجزء اللي محتاجه اليوم بس. */
+var FR_ENG_FAILED = false, FR_ENG_CB = {}, FR_ENG_DONE = {};
+function frEngNeed(iso){
+  var d = frDay(iso), easter = frDay(frEasterGreg(+iso.slice(0, 4)));
+  var diff = Math.round((d.getTime() - easter.getTime()) / 86400000);
+  if(diff >= -55 && diff <= -1) return 'el';
+  if(diff >= 0 && diff <= 49) return 'ep';
+  var cp = frCoptic(iso);
+  return cp ? ('e' + (cp.m < 10 ? '0' : '') + cp.m) : null;
+}
+function frEngLoaded(part){
+  if(!part) return false;
+  if(FR_ENG_DONE[part]) return true;
+  /* لو الجزء اتحمّل قبل كده في نفس الجلسة من غير ما نسجله */
+  var E = window.__READINGS_ENGINE_V1; if(!E) return false;
+  return false;
+}
+function frLoadEngine(iso, cb){
+  var part = frEngNeed(iso);
+  if(!part){ if(cb) cb(); return; }
+  if(frEngLoaded(part)){ if(cb) cb(); return; }
+  if(FR_ENG_CB[part]){ if(cb) FR_ENG_CB[part].push(cb); return; }
+  FR_ENG_CB[part] = cb ? [cb] : [];
   var sc = document.createElement('script');
-  sc.src = 'readings-engine.v1.js';
-  sc.onload = function(){ FR_ENG_BUSY = false; if(cb) cb(); };
-  sc.onerror = function(){ FR_ENG_BUSY = false; };
+  sc.src = part + '.v1.js';
+  sc.onload = function(){ FR_ENG_DONE[part] = true; var q = FR_ENG_CB[part] || []; FR_ENG_CB[part] = null; for(var i = 0; i < q.length; i++){ try{ q[i](); }catch(e){ if(window.console) console.error(e); } } };
+  sc.onerror = function(){ FR_ENG_CB[part] = null; FR_ENG_FAILED = true; frEngFailFlush(); };
   document.head.appendChild(sc);
+}
+function frEngFailFlush(){ try{ render(); }catch(e){} }
+function frRetryEngine(){
+  FR_ENG_FAILED = false;
+  try{ render(); }catch(e){}
 }
 /* نصوص القراءات الكاملة: ملف لكل نص شهر قبطي (نصين للشهر) + ملف لكل أسبوع صوم/خمسين.
    الصفحة بتحمّل ملف اليوم اللي بتعرضه بس. */
@@ -7214,6 +7236,8 @@ function frItemHTML(n, name, ref, summary, focus, syn, verse, full){
 function renderReadingsPage(){
   var app = $('#app');
   var _r = route();
+  var _want = (_r[1] && /^\d{4}-\d{2}-\d{2}$/.test(String(_r[1]))) ? _r[1] : frNextFriday(frCairoToday());
+  if(!frEngLoaded(frEngNeed(_want)) && !FR_ENG_FAILED){ frLoadEngine(_want, function(){ renderReadingsPage(); }); }
   var a = frActive(_r[1]);
   if(!a){
     if(FR_DATA_FAILED){
@@ -7228,7 +7252,7 @@ function renderReadingsPage(){
     return;
   }
   var r = a.rec, data = a.data;
-  if(!r && !window.__READINGS_ENGINE_V1){ frLoadEngine(function(){ renderReadingsPage(); }); }
+
   if(r && r.generated){
     if(!frTextFor(a.date)){ frLoadTexts(a.date, function(){ renderReadingsPage(); }); }
     else { r = frApplyTexts(r, frTextFor(a.date)); }
@@ -7249,8 +7273,17 @@ function renderReadingsPage(){
   '</section>' +
   frNavHTML(a);
   if(!r){
-    h += '<div class="card empty" style="margin-top:14px"><div class="i">📖</div><b>قراءات الجمعة دي لسه مش متاحة</b>' +
-      '<div>مفيش سجل للجمعة ' + esc(frDateLabel(a.date)) + ' في ملف القراءات لحد دلوقتي.</div></div>';
+    if(FR_ENG_FAILED){
+      h += '<div class="card empty" style="margin-top:14px"><div class="i">📖</div><b>مش قادر أحمل قراءات اليوم</b>' +
+        '<div>ملف المحرك اللي بيولّد قراءات أي يوم مش وصل. جرّب تحديث الصفحة، أو اضغط الزرار تحت.</div>' +
+        '<div style="margin-top:12px"><button class="btn primary" type="button" onclick="frRetryEngine()">جرّب تاني</button></div></div>';
+    } else if(!frEngLoaded(frEngNeed(_want))){
+      h += '<div class="card empty" style="margin-top:14px"><div class="i">⏳</div><b>بنحمّل قراءات اليوم…</b>' +
+        '<div>ثانية واحدة، بنجيب قراءات الجمعة ' + esc(frDateLabel(a.date)) + '.</div></div>';
+    } else {
+      h += '<div class="card empty" style="margin-top:14px"><div class="i">📖</div><b>قراءات الجمعة دي لسه مش متاحة</b>' +
+        '<div>مفيش سجل للجمعة ' + esc(frDateLabel(a.date)) + ' في ملف القراءات لحد دلوقتي.</div></div>';
+    }
     app.innerHTML = h;
     return;
   }

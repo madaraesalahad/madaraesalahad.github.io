@@ -9,9 +9,10 @@ var MS_VERSE_ASSET = 'daily-verse.v1.js';
    وبنجيبه من الشبكة الأول (مش من الكاش) عشان أي جمعة جديدة توصل على طول. */
 var MS_READ_CACHE = 'ms-readings-v1';
 var MS_READ_ASSET = 'friday-readings.v1.js';
-/* محرك السنة القبطية: بيتكاش مرة واحدة وبيتجاب من الشبكة الأول عشان أي تحديث يوصل. */
-var MS_ENG_CACHE = 'ms-engine-v1';
-var MS_ENG_ASSET = 'readings-engine.v1.js';
+/* محرك السنة القبطية بقى مقسّم: ملف لكل شهر قبطي (e01..e13) + ملف للصوم (el) + ملف للخمسين (ep).
+   كل جزء بيتكاش لوحده أول ما الصفحة تطلبه، وبيتجاب من الشبكة الأول عشان أي تحديث يوصل. */
+var MS_ENG_CACHE = 'ms-engine-v2';
+var MS_ENG_RE = /\/(e\d\d|el|ep)\.v1\.js$/;
 var MS_IMG_CACHE = 'ms-img-v1';
 var MS_IMGS = ['logo-128.webp', 'hero-logo.webp', 'favicon-16.png', 'favicon-32.png', 'favicon-48.png'];
 
@@ -92,7 +93,10 @@ self.addEventListener('fetch', function(e){
 /* محرك السنة القبطية: من الشبكة الأول، والكاش لما النت يقع. */
 self.addEventListener('fetch', function(e){
   if(e.request.method !== 'GET') return;
-  if(e.request.url !== new URL(MS_ENG_ASSET, self.registration.scope).href) return;
+  var ue;
+  try{ ue = new URL(e.request.url); }catch(err){ return; }
+  if(ue.origin !== self.location.origin) return;
+  if(!MS_ENG_RE.test(ue.pathname)) return;
   e.respondWith(
     fetch(e.request, { cache: 'no-store' }).then(function(res){
       if(res && res.ok && res.type === 'basic'){
