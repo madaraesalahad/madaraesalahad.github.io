@@ -6859,12 +6859,45 @@ function frAdd(iso, n){ var d = new Date(frDay(iso).getTime() + n * 86400000); r
 function frDateLabel(iso){ var p = iso.split('-'); return (+p[2]) + ' ' + FR_MONTHS[+p[1] - 1] + ' ' + p[0]; }
 function frShortLabel(iso){ var p = iso.split('-'); return (+p[2]) + ' ' + FR_MONTHS[+p[1] - 1]; }
 function frNextFriday(iso){ var d = (5 - frDay(iso).getUTCDay() + 7) % 7; return frAdd(iso, d); }
+/* ---------- التاريخ القبطي ----------
+   الجدول مخزّن بمفتاح قبطي (شهر-يوم) لأن قراءات اليوم بتتكرر كل سنة بنفس التاريخ القبطي.
+   أول توت بييجي ١١ سبتمبر، وبيبقى ١٢ سبتمبر في السنة اللي بعدها سنة كبيسة.
+   أيام الصوم الكبير والخمسين بتتحرك مع عيد القيامة، فبتتخزن بتاريخها الميلادي (سجل كامل). */
+var FR_CMONTHS = ['توت','بابة','هاتور','كيهك','طوبة','أمشير','برمهات','برمودة','بشنس','بؤونة','أبيب','مسرى','نسئ'];
+function frLeap(y){ return (y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0)); }
+function frToutDate(gy){
+  var d = frLeap(gy + 1) ? 12 : 11;
+  return new Date(Date.UTC(gy, 8, d));
+}
+function frCoptic(iso){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ''))) return null;
+  var p = iso.split('-'), gy = +p[0];
+  var t = frToutDate(gy), d = frDay(iso);
+  if(d.getTime() < t.getTime()) t = frToutDate(gy - 1);
+  var doy = Math.round((d.getTime() - t.getTime()) / 86400000);
+  if(doy < 0) return null;
+  var m = Math.floor(doy / 30) + 1, dd = (doy % 30) + 1;
+  var cy = t.getUTCFullYear() - 283;  /* ١ توت سنة ١ قبطي = سبتمبر ٢٨٤ م */
+  return { y:cy, m:m, d:dd, key:(m < 10 ? '0' : '') + m + '-' + (dd < 10 ? '0' : '') + dd, label:dd + ' ' + FR_CMONTHS[m - 1] + ' ' + cy };
+}
+function frLookup(date){
+  var data = frData(); if(!data) return null;
+  var list = data.fridays || [], i;
+  /* سجل كامل بالتاريخ الميلادي (الصوم الكبير/الخمسين أو سجل مكتوب صريح) */
+  for(i = 0; i < list.length; i++){ if(list[i] && list[i].date === date) return list[i]; }
+  /* ولا سجل بالتاريخ القبطي: نفس اليوم القبطي في أي سنة */
+  var cp = frCoptic(date), idx = data.coptic || {};
+  if(cp && idx[cp.key]){
+    var t = idx[cp.key];
+    return { date:date, coptic:cp.label, verified:true, sources:t.sources || [], readings:t.readings, synaxarion:t.synaxarion, thread:t.thread };
+  }
+  return null;
+}
 function frActive(){
   var data = frData(); if(!data) return null;
   var today = frCairoToday();
   var date = frNextFriday(today);
-  var rec = null, list = data.fridays;
-  for(var i = 0; i < list.length; i++){ if(list[i] && list[i].date === date) rec = list[i]; }
+  var rec = frLookup(date);
   return { today:today, date:date, rec:rec, opens:frAdd(date, -6), data:data };
 }
 function frChipsHTML(){
