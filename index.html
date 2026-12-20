@@ -7105,9 +7105,12 @@ function frLookup(date){
   var list = data.fridays || [], i;
   /* سجل كامل بالتاريخ الميلادي (الصوم الكبير/الخمسين أو سجل مكتوب صريح) */
   for(i = 0; i < list.length; i++){ if(list[i] && list[i].date === date) return list[i]; }
-  /* ولا سجل بالتاريخ القبطي: نفس اليوم القبطي في أي سنة */
+  /* ولا سجل بالتاريخ القبطي: نفس اليوم القبطي في أي سنة.
+     بس لو اليوم ده واقع في الصوم الكبير أو الخمسين، قراءات الصوم هي اللي تتقرأ مش قراءات اليوم القبطي. */
   var cp = frCoptic(date), idx = data.coptic || {};
-  if(cp && idx[cp.key]){
+  var eng = frEngineDay(date);
+  var movable = !!(eng && (eng.src === 'lent' || eng.src === 'pent'));
+  if(cp && idx[cp.key] && !movable){
     var t = idx[cp.key];
     return { date:date, coptic:cp.label, verified:(t.verified === true), sources:t.sources || [], readings:t.readings, synaxarion:t.synaxarion, thread:t.thread, vespers:t.vespers, matins:t.matins };
   }
