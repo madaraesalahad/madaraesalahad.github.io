@@ -3258,46 +3258,44 @@ modal('<div class="folp">' +
 '<button type="button" class="folp-k" data-k="phone">' + FOL_IC.phone + 'تليفوني</button>' +
 '<button type="button" class="folp-k" data-k="home">' + FOL_IC.home + 'منزلي</button>' +
 '</div>' +
+'<div id="fp-phone" hidden>' +
 '<div class="folp-lbl">2. النتيجة <span class="folp-hint">اختار واحدة</span></div>' +
 '<div class="folp-out" id="fp-out">' + FOL_OUT.map(function(o){
 return '<button type="button" class="folp-o" data-o="' + o.k + '">' + o.t + '</button>';
 }).join('') + '</div>' +
 '<div id="fp-alerts"></div>' +
+'</div>' +
+'<div id="fp-home" hidden>' +
+'<div class="folp-lbl">ملاحظات <span class="folp-hint">اختياري</span></div>' +
+'<textarea id="fp-note" maxlength="500" placeholder="اكتب ملاحظة عن الافتقاد المنزلي…" ' +
+'style="width:100%;min-height:96px;padding:10px 12px;border:1.5px solid var(--line,#e2e8f0);border-radius:12px;font-family:inherit;font-size:14px;line-height:1.8;resize:vertical"></textarea>' +
+'</div>' +
 '<div class="row" style="margin-top:16px;gap:8px">' +
 '<button class="btn primary" id="fp-save">حفظ</button>' +
 '<button class="btn ghost" id="fp-cancel">إلغاء</button>' +
 '</div></div>');
 var kbs = document.querySelectorAll('#modalbox .folp-k');
 var obs = document.querySelectorAll('#modalbox .folp-o');
+var ta = document.querySelector('#fp-note');
+if(ta) ta.value = cur.note || '';
 function paintKinds(){
 for(var i = 0; i < kbs.length; i++){ kbs[i].classList.toggle('on', kbs[i].getAttribute('data-k') === kind); }
-var off = !kind;
+var ph = document.querySelector('#fp-phone'), hm = document.querySelector('#fp-home');
+if(ph) ph.hidden = (kind !== 'phone');
+if(hm) hm.hidden = (kind !== 'home');
+var off = (kind !== 'phone');
 for(var j = 0; j < obs.length; j++){
 obs[j].disabled = off;
 obs[j].classList.toggle('dim', off);
 obs[j].classList.toggle('on', !off && obs[j].getAttribute('data-o') === outk);
 }
-}
-paintKinds();
-for(var i = 0; i < kbs.length; i++){
-kbs[i].onclick = function(){
-var k = this.getAttribute('data-k');
-kind = (kind === k) ? '' : k;
-if(!kind) outk = '';
-paintKinds();
-};
-}
-for(var j = 0; j < obs.length; j++){
-obs[j].onclick = function(){
-if(!kind) return;
-var o = this.getAttribute('data-o');
-outk = (outk === o) ? '' : o;
-paintKinds();
-};
+paintAlerts();
 }
 function paintAlerts(){
 var box = document.querySelector('#fp-alerts');
 if(!box) return;
+/* التنبيهات في التليفوني بس، وبتظهر لما يختار «تم الافتقاد» */
+if(kind !== 'phone' || outk !== 'done'){ box.innerHTML = ''; return; }
 if(alerts === undefined){ box.innerHTML = ''; return; }
 if(alerts === null){
 box.innerHTML = '<div class="folp-lbl">تنبيهات الأسبوع</div>' +
@@ -3311,11 +3309,31 @@ return '<label class="folp-a"><input type="checkbox" value="' + esc(a.id) + '"' 
 (picked[String(a.id)] ? ' checked' : '') + '><span>' + esc(a.t) + '</span></label>';
 }).join('');
 }
-paintAlerts();
-/* التنبيهات بتيجي من السيرفر بصلاحية الخادم — مفيش قراءة مباشرة للجدول */
+paintKinds();
+function loadAlerts(){
+if(alerts !== undefined) return;
+alerts = undefined;
 rpc('alert_week', { p_code:(servant() || {}).code, p_class:MEM.cls, p_entry:MEM.entry, p_week:day })
 .then(function(d){ alerts = Array.isArray(d) ? d : []; paintAlerts(); })
 .catch(function(){ alerts = null; paintAlerts(); });
+}
+if(kind === 'phone') loadAlerts();
+for(var i = 0; i < kbs.length; i++){
+kbs[i].onclick = function(){
+var k = this.getAttribute('data-k');
+kind = (kind === k) ? '' : k;
+if(kind === 'phone') loadAlerts();
+paintKinds();
+};
+}
+for(var j = 0; j < obs.length; j++){
+obs[j].onclick = function(){
+if(kind !== 'phone') return;
+var o = this.getAttribute('data-o');
+outk = (outk === o) ? '' : o;
+paintKinds();
+};
+}
 var cs = document.querySelector('#fp-cancel');
 if(cs) cs.onclick = function(){ closeModal(); };
 var sv = document.querySelector('#fp-save');
@@ -3325,9 +3343,13 @@ if(fst3 !== 'open'){ toast(fst3 === 'soon' ? 'العمود يفتح السبت �
 var ids = [];
 var cbs = document.querySelectorAll('#fp-alerts input[type=checkbox]');
 for(var i2 = 0; i2 < cbs.length; i2++){ if(cbs[i2].checked) ids.push(cbs[i2].value); }
+var noteTxt = (ta && kind === 'home') ? String(ta.value || '').trim() : '';
+var args = { p_code:servant().code, p_class:MEM.cls, p_entry:MEM.entry, p_id:sid, p_week:day,
+p_kind:kind, p_note:'', p_outcome:'', p_alerts:[], p_admin:(ADMIN_TOKS[folStage()] || null) };
+if(kind === 'home'){ args.p_note = noteTxt; }
+else { args.p_outcome = outk; args.p_alerts = ids; }
 sv.disabled = true;
-qSave('followup_set', { p_code:servant().code, p_class:MEM.cls, p_entry:MEM.entry, p_id:sid, p_week:day,
-p_kind:kind, p_note:'', p_outcome:outk, p_alerts:ids, p_admin:(ADMIN_TOKS[folStage()] || null) })
+qSave('followup_set', args)
 .then(function(r){
 if(r === 'reject'){ sv.disabled = false; toast(rejText('ماحصلش الحفظ — جرّب تاني', r)); return; }
 if(r === 'conflict'){ closeModal(); conflictReload(); return; }
@@ -3384,12 +3406,13 @@ var f = (folMap()[sid] || {})[d] || {};
 var k = f.kind || '';
 var fst = folState(d);
 var lbl = k === 'phone' ? 'تليفوني' : (k === 'home' ? 'منزلي' : '—');
-var dot = folOutColor(f.outcome);   /* الملاحظة القديمة مش بتتعرض — النتيجة هي اللي ليها نقطة */
+var _nt = String(f.note || '').trim();
+var dot = folOutColor(f.outcome) || ((k === 'home' && _nt) ? '#8a6a1e' : '');
 return '<td style="padding:2px 1px;text-align:center;border-top:1px solid var(--line2)">' +
 '<button data-sid="' + sid + '" data-d="' + d + '" ' + ((fst !== 'open') ? ('disabled aria-disabled="true" title="' + (fst === 'soon' ? 'العمود يفتح السبت اللي قبل الجمعة' : 'الجمعة دي اتقفلت — كلّم أمين الخدمة') + '" ') : '') +
 'style="position:relative;width:100%;height:36px;padding:0 2px;border-radius:9px;border:1px solid ' + (k ? '#bfe3ca' : (fst === 'open' ? 'var(--gold)' : '#e6dfd0')) + ';background:' + (k ? '#e8f5ec' : (fst === 'open' ? '#fff' : '#f4f1ea')) + ';color:' + (k ? '#1f6b3b' : (fst === 'open' ? '#8a7f6a' : '#d8d2c4')) + ';font-size:9.5px;font-weight:800;font-family:inherit;cursor:' + ((fst !== 'open' && !k) ? 'not-allowed' : 'pointer') + ';white-space:nowrap">' +
 lbl +
-(dot ? '<span title="' + esc(folOutLabel(f.outcome)) + '" style="position:absolute;top:-3px;inset-inline-start:-3px;width:8px;height:8px;border-radius:50%;background:' + dot + '"></span>' : '') +
+(dot ? '<span title="' + esc(folOutLabel(f.outcome) || (_nt ? 'فيه ملاحظة' : '')) + '" style="position:absolute;top:-3px;inset-inline-start:-3px;width:8px;height:8px;border-radius:50%;background:' + dot + '"></span>' : '') +
 '</button></td>';
 }
 function rows(){
@@ -5996,7 +6019,7 @@ if(rep.followups && rep.followups.length){
 units.push({ t:'table', head:'<tr><th scope="col">التاريخ</th><th scope="col">الاسم</th><th scope="col">الفصل / القسم</th><th scope="col">النوع</th><th scope="col">النتيجة</th></tr>',
 rows: rep.followups.map(function(x){
 var kind = x.kind === 'phone' ? 'تليفوني' : (x.kind === 'home' ? 'منزلي' : '—');
-return '<tr><td>' + esc(arDate(x.week)) + '</td><td class="rn">' + esc(x.name) + '</td><td>' + esc(glabel(x.class_code, x.sec)) + '</td><td>' + kind + '</td><td class="rnt">' + esc(folOutLabel(x.outcome) || '—') + '</td></tr>';
+return '<tr><td>' + esc(arDate(x.week)) + '</td><td class="rn">' + esc(x.name) + '</td><td>' + esc(glabel(x.class_code, x.sec)) + '</td><td>' + kind + '</td><td class="rnt">' + esc(folOutLabel(x.outcome) || (x.kind === 'home' ? (x.note || '') : '') || '—') + '</td></tr>';
 }) });
 } else {
 /* الجمعات المستثناة من الافتقاد بس (مش من الشهر كله) — لازم تتقال،
@@ -9367,36 +9390,19 @@ try{ var mvl=document.querySelector('#mv-splash .mv-lg'), mvh=document.querySele
    والرسالة بتتقرا من دالة سيرفر عامة بترجّع آخر رسالة بس. */
 (function(){
 var FM_AC = null;
+var FM_AUDIO = null;
 function fmSound(){
+/* صوت ظرف ورقي حقيقي (تسجيل بابير — ملكية عامة، Wikimedia Commons)، قصير وهادي.
+   الملف جوه الموقع نفسه، ولو مش اتلاقى أو المتصفح رفض التشغيل بنكمل في صمت. */
 try{
-var AC = window.AudioContext || window.webkitAudioContext;
-if(!AC) return;
-if(!FM_AC) FM_AC = new AC();
-var ac = FM_AC;
-if(ac.state === 'suspended'){ try{ ac.resume(); }catch(e){} }
-var t = ac.currentTime;
-/* نَفَس الورق */
-var dur = 0.34, buf = ac.createBuffer(1, Math.max(1, Math.floor(ac.sampleRate * dur)), ac.sampleRate);
-var d = buf.getChannelData(0);
-for(var i = 0; i < d.length; i++){
-var pr = i / d.length;
-d[i] = (Math.random() * 2 - 1) * Math.pow(1 - pr, 2.6) * 0.22;
+if(!FM_AUDIO){
+FM_AUDIO = new Audio('envelope-open.mp3');
+FM_AUDIO.preload = 'auto';
+FM_AUDIO.volume = 0.55;
 }
-var src = ac.createBufferSource(); src.buffer = buf;
-var bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2100; bp.Q.value = 0.8;
-var g = ac.createGain(); g.gain.value = 0.5;
-src.connect(bp); bp.connect(g); g.connect(ac.destination); src.start(t);
-/* نغمة خفيفة بعد ما المظروف يفتح */
-var notes = [880, 1174.7];
-for(var n = 0; n < notes.length; n++){
-var o = ac.createOscillator(), gg = ac.createGain();
-o.type = 'sine'; o.frequency.value = notes[n];
-gg.gain.setValueAtTime(0.0001, t + 0.12 + n * 0.09);
-gg.gain.linearRampToValueAtTime(0.05, t + 0.16 + n * 0.09);
-gg.gain.exponentialRampToValueAtTime(0.0001, t + 0.62 + n * 0.09);
-o.connect(gg); gg.connect(ac.destination);
-o.start(t + 0.12 + n * 0.09); o.stop(t + 0.68 + n * 0.09);
-}
+try{ FM_AUDIO.currentTime = 0; }catch(e){}
+var pr = FM_AUDIO.play();
+if(pr && pr.catch) pr.catch(function(){});
 }catch(e){}
 }
 function fmDate(iso){
