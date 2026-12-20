@@ -2526,7 +2526,10 @@ if(!p){ if(em) em.textContent = 'اكتب الباسورد'; $('#f-pass').classL
 if(em) em.textContent = 'الباسورد غلط';
 $('#f-pass').classList.remove('err');
 var btn = e.target.querySelector('button'); btn.disabled = true; btn.textContent = 'بيفتح… استنى شوية';
+/* لو السيرفر اتأخر: بعد ١٠ ثواني نقول للخدام إننا بنحاول تاني — من غير أي تغيير في منطق المحاولات */
+var slowT = setTimeout(function(){ try{ if(btn && btn.disabled) btn.textContent = 'السيرفر بطيء، بنحاول تاني…'; }catch(e){} }, 10000);
 rpc('class_open', { p_code:s.code, p_class:code, p_pass:p }).then(function(ok){
+clearTimeout(slowT);
 btn.disabled = false; btn.textContent = 'افتح الفصل';
 if(ok !== true){ pwFail('باسورد الفصل', code, (servant() || {}).name, p); $('#f-pass').classList.add('err'); return; }
 pwFailClear('باسورد الفصل', code);
@@ -2541,7 +2544,7 @@ rpc('edit_session', { p_token:u0.t, p_code:s.code, p_class:code, p_device:devId(
 if(!(r && r.ok === true)) editUnlockClear(true);
 }).catch(function(){});
 }
-}).catch(function(err){ btn.disabled = false; btn.textContent = 'افتح الفصل'; toast(errMsg(err)); });
+}).catch(function(err){ clearTimeout(slowT); btn.disabled = false; btn.textContent = 'افتح الفصل'; toast(errMsg(err)); });
 };
 return;
 }
