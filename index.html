@@ -6914,7 +6914,8 @@ function frCoptic(iso){
   return { y:cy, m:m, d:dd, key:(m < 10 ? '0' : '') + m + '-' + (dd < 10 ? '0' : '') + dd, label:dd + ' ' + FR_CMONTHS[m - 1] + ' ' + cy };
 }
 /* ---------- محرك السنة القبطية ----------
-   ملف readings-engine.v1.js فيه قراءات كل يوم قبطي (٣٦٦) وأسابيع الصوم الكبير (٥٣) والخمسين (٥٠).
+   المحرك مقسّم: e01..e13 (شهر قبطي لكل ملف) + el (الصوم الكبير) + ep (الخمسين).
+   الصفحة بتحمّل جزء اليوم اللي بتعرضه بس، ولو اليوم ليه سجل مكتوب مش بتحمّل حاجة خالص.
    الفكرة: أي جمعة في أي سنة تتحل لوحدها — تاريخ ميلادي → يوم قبطي → قراءات.
    الصوم الكبير والخمسين بيمشوا مع عيد القيامة (حساب أرثوذكسي)، وباقي السنة بالتاريخ القبطي. */
 /* الترقيم: البيانات محفوظة بترقيم المصدر (katameros = العبري، ونفس أرقام فان دايك)،
@@ -7135,6 +7136,20 @@ function frApplyTexts(rec, tx){
   out.hasTexts = true;
   return out;
 }
+/* اليوم ده واقع في الصوم الكبير أو الخمسين؟ (بيتحدد من فارق عيد القيامة، مش من المحرك) */
+function frMovable(iso){
+  var p = frEngNeed(iso);
+  return p === 'el' || p === 'ep';
+}
+/* اليوم ده ليه سجل مكتوب بإيد؟ لو أيوه مش محتاجين نحمّل جزء المحرك خالص. */
+function frWritten(iso){
+  var data = frData(); if(!data) return false;
+  var list = data.fridays || [], i;
+  for(i = 0; i < list.length; i++){ if(list[i] && list[i].date === iso) return true; }
+  if(frMovable(iso)) return false;
+  var cp = frCoptic(iso);
+  return !!(cp && (data.coptic || {})[cp.key]);
+}
 function frLookup(date){
   var data = frData(); if(!data) return null;
   var list = data.fridays || [], i;
@@ -7144,7 +7159,7 @@ function frLookup(date){
      بس لو اليوم ده واقع في الصوم الكبير أو الخمسين، قراءات الصوم هي اللي تتقرأ مش قراءات اليوم القبطي. */
   var cp = frCoptic(date), idx = data.coptic || {};
   var eng = frEngineDay(date);
-  var movable = !!(eng && (eng.src === 'lent' || eng.src === 'pent'));
+  var movable = frMovable(date) || !!(eng && (eng.src === 'lent' || eng.src === 'pent'));
   if(cp && idx[cp.key] && !movable){
     var t = idx[cp.key];
     return { date:date, coptic:cp.label, verified:(t.verified === true), sources:t.sources || [], readings:t.readings, synaxarion:t.synaxarion, thread:t.thread };
@@ -7237,7 +7252,8 @@ function renderReadingsPage(){
   var app = $('#app');
   var _r = route();
   var _want = (_r[1] && /^\d{4}-\d{2}-\d{2}$/.test(String(_r[1]))) ? _r[1] : frNextFriday(frCairoToday());
-  if(!frEngLoaded(frEngNeed(_want)) && !FR_ENG_FAILED){ frLoadEngine(_want, function(){ renderReadingsPage(); }); }
+  /* بنستنى ملف البيانات الأول: السجل المكتوب بيتعرف منه، ولو اليوم ليه سجل مش بنحمّل جزء المحرك خالص */
+  if(frData() && !frWritten(_want) && !frEngLoaded(frEngNeed(_want)) && !FR_ENG_FAILED){ frLoadEngine(_want, function(){ renderReadingsPage(); }); }
   var a = frActive(_r[1]);
   if(!a){
     if(FR_DATA_FAILED){
