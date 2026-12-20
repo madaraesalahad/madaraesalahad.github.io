@@ -614,6 +614,64 @@ header.site .vbar .vtxt{color:#f7f1e0;font-size:13px;font-weight:700;line-height
 @media(max-width:640px){header.site .vbar .in{padding:4px 0;gap:5px}header.site .vbar .vtxt{font-size:11.5px}}
 </style>
 <style>
+/* ---------- قراءات الجمعة: الصفحة والكارت اللي في الرئيسية ---------- */
+.fr-crumb{font-size:12.5px;color:var(--muted);margin:16px 0 0}
+.fr-crumb a{color:var(--muted)}
+.fr-head{position:relative;overflow:hidden;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  margin-top:10px;padding:20px;border:1px solid var(--line);border-radius:26px;box-shadow:var(--shadow);
+  background:linear-gradient(135deg,#fffdf8,#f7f2e5 72%)}
+.fr-head:before{content:"";position:absolute;inset:auto -70px -100px auto;width:250px;height:250px;border-radius:50%;
+  background:radial-gradient(circle at 30% 30%, rgba(42,108,181,.16), rgba(42,108,181,0) 70%);pointer-events:none}
+.fr-head h1{margin:2px 0 4px}
+.fr-kicker{font-size:12.5px;font-weight:800;color:#8a6a1e}
+.fr-sub{font-size:13px;color:var(--muted)}
+.fr-psalm{display:inline-block;margin-top:9px;padding:6px 13px;border-radius:12px;font-size:12.5px;font-weight:700;
+  color:#1b3d6b;background:var(--blue-soft);border:1px solid #d3e2f5}
+.fr-window{min-width:190px;padding:12px 16px;text-align:center;border-radius:18px;background:#fffdf6;
+  border:1.5px solid #e6d29a;box-shadow:var(--shadow-sm)}
+.fr-window .t{font-size:11.5px;font-weight:800;color:#8a6a1e}
+.fr-window .d{font-size:14px;font-weight:800;color:var(--blue-deep);margin:2px 0 6px}
+.fr-list{display:grid;gap:12px;margin-top:14px}
+.fr-item{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px 18px;box-shadow:var(--shadow-sm)}
+.fr-item .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fr-item h3{margin:0;font-size:16px;font-weight:800}
+.fr-num{display:grid;place-items:center;flex:0 0 auto;width:26px;height:26px;border-radius:50%;
+  background:var(--blue);color:#fff;font-size:12.5px;font-weight:800}
+.fr-ref{margin-inline-start:auto;padding:3px 11px;border-radius:999px;font-size:11.5px;font-weight:800;
+  color:#8a6a1e;background:var(--gold-soft);border:1px solid #ecdcae}
+.fr-txt{margin:10px 0 0;font-size:14px;line-height:1.95;color:#2f2a22}
+.fr-focus{margin-top:10px;padding:9px 13px;border-radius:14px;font-size:13px;line-height:1.85;
+  color:#1b3d6b;background:var(--blue-soft);border:1px solid #d7e5f7}
+.fr-focus b{font-weight:800;color:var(--blue)}
+.fr-item.syn .fr-num{background:var(--wine)}
+.fr-item.syn .fr-ref{color:var(--wine);background:#fbf0f1;border-color:#f0d3d6}
+.fr-item.syn .fr-focus{color:#6c1f2a;background:#fdf4f5;border-color:#f2dde0}
+.fr-item.syn .fr-focus b{color:var(--wine)}
+.fr-thread{margin-top:14px;padding:18px 20px;border-radius:20px;background:linear-gradient(135deg,#1b457c,#16396a);
+  box-shadow:0 14px 30px rgba(22,57,106,.22)}
+.fr-thread b{display:block;margin-bottom:6px;font-size:14px;font-weight:800;color:#f0d79a}
+.fr-thread p{margin:0;font-size:14.5px;line-height:1.95;color:#fff}
+.fr-note{margin-top:12px;padding:10px 14px;border-radius:14px;font-size:12px;line-height:1.85;
+  color:#7a6a45;background:#fdf8ea;border:1px solid #eddfb8}
+.fr-draft{margin-top:12px;padding:8px 13px;border-radius:12px;font-size:12px;font-weight:800;
+  color:#8a6a1e;background:#fbf3dd;border:1px dashed #d9bd72}
+.fr-card{margin-top:16px;border:1px solid var(--line);border-radius:22px;background:#fff;box-shadow:var(--shadow);overflow:hidden}
+.fr-card-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding:12px 18px;border-bottom:1px solid var(--line2);background:linear-gradient(180deg,#fffdf8,#fdf8ec)}
+.fr-card-title{display:flex;align-items:center;gap:8px}
+.fr-card-title b{font-size:15.5px;font-weight:800}
+.fr-card-date{font-size:12.5px;font-weight:700;color:var(--muted)}
+.fr-card-bd{padding:14px 18px 16px}
+.fr-card-bd p{margin:0 0 10px;font-size:13.5px;line-height:1.85;color:var(--muted)}
+.fr-card-chips{justify-content:center;margin:0 0 12px}
+.fr-card-go{display:flex;justify-content:flex-end}
+@media(max-width:640px){
+  .fr-head{padding:16px}
+  .fr-window{min-width:0;width:100%}
+  .fr-item{padding:14px}
+}
+</style>
+<style>
 /* شاشات 360px: القائمة تفضل كلها جوه الشاشة، وخلايا المتابعة تبقى 36px — مفيش أي تأثير فوق 360 */
 @media(max-width:360px){
   #nav.many{gap:3px;padding-inline:6px;flex-wrap:wrap}
@@ -668,6 +726,7 @@ document.addEventListener('click', function(e){
 <div class="modal" id="modal"><div class="box" id="modalbox"></div></div>
 <div id="qbar" role="status" aria-live="polite"><span class="qt"><span id="qb-t"></span><span class="qs" id="qb-s"></span></span><button class="qb" id="qb-btn" type="button">ارفع دلوقتي</button></div>
 <div class="toast" id="toast"></div>
+<script src="friday-readings.v1.js"></script>
 <script>/* ================= الإعدادات ================= */
 var CFG = {
 url: 'https://mpmtnnxhotiuornzlhnz.supabase.co',
@@ -1093,6 +1152,7 @@ var s = servant();
 var n = $('#nav');
 n.innerHTML = '<button type="button" id="ssbot-launch" aria-label="محتاج مساعدة">مساعدة</button>' +
 '<a href="#/" class="'+(route()[0]===''?'on':'')+'">الرئيسية</a>' +
+'<a href="#/readings" class="'+(route()[0]==='readings'?'on':'')+'">قراءات الجمعة</a>' +
 '<a href="#/guide" class="'+(route()[0]==='guide'?'on':'')+'">دليل الاستخدام</a>' +
 (s ? '<a href="#/me" class="'+(route()[0]==='me'?'on':'')+'">صفحتي</a>' : '') +
 (s ? '<a href="#/amanah" class="'+(route()[0]==='amanah'?'on':'')+'">أمناء الخدمة</a>' : '') +
@@ -1862,6 +1922,7 @@ if(r[0]==='class' && r[1]){
   if(classInfo(r[1]).name === 'بدون فصل'){ goHome(); return; }
   return renderClass(r[1]);
 }
+if(r[0]==='readings') return renderReadingsPage();
 if(r[0]==='admin') return renderAdmin(r[1] || '');
 if(r[0]==='me') return renderMePage();
 if(r[0]==='amanah') return renderAmanahPage();
@@ -2135,6 +2196,7 @@ var h = '<section class="hero">' +
 '<div class="codechip">كودك: <code>' + esc(s.code) + '</code></div>' +
 (hasCls ? '<span class="chip gold" style="margin-inline-start:8px">فصلك: ' + esc(ci.name) + '</span>' : '') + '</div>' +
 '</section>';
+h += frHomeCardHTML();
 if(hasCls) h += '<div id="smart" style="margin-top:16px"></div>';
 if(hasCls){
 var others = CFG.classes.filter(function(c){ return c.code !== s.class_code; });
@@ -2223,6 +2285,7 @@ app.innerHTML =
 '<div><h1 style="margin:0 0 6px">مدارس الأحد</h1>' +
 '<p class="lead" style="margin:0">سجّل مرة واحدة، وخد كود من 6 حروف وأرقام، وتدخل بيه من أي جهاز.</p></div>' +
 '</section>' +
+frHomeCardHTML() +
 '<div id="gbox" style="margin-top:16px"></div>' +
 '<div class="grid g2" style="margin-top:14px">' +
 '<div class="card">' +
@@ -6694,6 +6757,107 @@ function printMonthly(ymv, d, stageKey){
 }
 /* ===== MB REPORT END ===== */
 
+/* ================= قراءات الجمعة ================= */
+/* سجل لكل جمعة في ملف friday-readings.v1.js، والصفحة بتختار الجمعة الجاية لوحدها:
+   من السبت اللي قبلها لآخر يوم الجمعة بتوقيت القاهرة. مفيش أي تعديل يدوي أسبوعي. */
+var FR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+var FR_ORDER = [
+  { k:'paul', name:'البولس' },
+  { k:'catholic', name:'الكاثوليكون' },
+  { k:'acts', name:'الإبركسيس' },
+  { k:'gospel', name:'الإنجيل' }
+];
+function frData(){ var d = window.__FRIDAY_READINGS_V1; return (d && d.fridays && d.fridays.length) ? d : null; }
+function frCairoToday(){
+  try{
+    var s = new Intl.DateTimeFormat('en-CA', { timeZone:'Africa/Cairo', year:'numeric', month:'2-digit', day:'2-digit' }).format(new Date());
+    if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  }catch(e){}
+  var d = new Date();
+  return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+}
+function frDay(iso){ var p = iso.split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])); }
+function frAdd(iso, n){ var d = new Date(frDay(iso).getTime() + n * 86400000); return d.toISOString().slice(0, 10); }
+function frDateLabel(iso){ var p = iso.split('-'); return (+p[2]) + ' ' + FR_MONTHS[+p[1] - 1] + ' ' + p[0]; }
+function frShortLabel(iso){ var p = iso.split('-'); return (+p[2]) + ' ' + FR_MONTHS[+p[1] - 1]; }
+function frNextFriday(iso){ var d = (5 - frDay(iso).getUTCDay() + 7) % 7; return frAdd(iso, d); }
+function frActive(){
+  var data = frData(); if(!data) return null;
+  var today = frCairoToday();
+  var date = frNextFriday(today);
+  var rec = null, list = data.fridays;
+  for(var i = 0; i < list.length; i++){ if(list[i] && list[i].date === date) rec = list[i]; }
+  return { today:today, date:date, rec:rec, opens:frAdd(date, -6), data:data };
+}
+function frChipsHTML(){
+  return '<span class="chip blue">البولس</span><span class="chip blue">الكاثوليكون</span>' +
+    '<span class="chip blue">الإبركسيس</span><span class="chip blue">الإنجيل</span><span class="chip blue">السنكسار</span>';
+}
+function frHomeCardHTML(){
+  var a = frActive(); if(!a || !a.rec) return '';
+  return '<section class="fr-card">' +
+    '<div class="fr-card-hd">' +
+      '<div class="fr-card-title"><span class="chip gold">جديد</span><b>قراءات الجمعة</b></div>' +
+      '<div class="fr-card-date">' + esc(frDateLabel(a.date)) + '</div>' +
+    '</div>' +
+    '<div class="fr-card-bd">' +
+      '<p>نبذة قصيرة لكل قراءة + «نركز على إيه» + الخيط اللي رابطهم — عشان الخادم يشرح للأطفال وهو فاهم.</p>' +
+      '<div class="chips fr-card-chips">' + frChipsHTML() + '</div>' +
+      '<div class="fr-card-go"><a class="btn primary" href="#/readings">افتح قراءات الجمعة ←</a></div>' +
+    '</div>' +
+  '</section>';
+}
+function frItemHTML(n, name, ref, summary, focus, syn){
+  return '<article class="fr-item' + (syn ? ' syn' : '') + '">' +
+    '<div class="top"><span class="fr-num">' + n + '</span><h3>' + esc(name) + '</h3>' +
+    (ref ? '<span class="fr-ref">' + esc(ref) + '</span>' : '') + '</div>' +
+    (summary ? '<p class="fr-txt">' + esc(summary) + '</p>' : '') +
+    (focus ? '<div class="fr-focus"><b>نركز على إيه؟</b> ' + esc(focus) + '</div>' : '') +
+  '</article>';
+}
+function renderReadingsPage(){
+  var app = $('#app');
+  var a = frActive();
+  if(!a){
+    app.innerHTML = '<h1>قراءات الجمعة</h1><div class="card empty"><div class="i">📖</div><b>القراءات لسه مش متاحة</b><div>ملف القراءات مش متحمّل دلوقتي — جرّب تحديث الصفحة.</div></div>';
+    return;
+  }
+  var r = a.rec, data = a.data;
+  var h = '<div class="fr-crumb"><a href="#/">الرئيسية</a> › قراءات الجمعة</div>';
+  if(r && r.verified === false) h += '<div class="fr-draft">بيانات تجريبية — المحتوى النهائي للسجل ده لسه مش متحط. الشكل والمنطق بس اللي بيتشاف هنا.</div>';
+  h += '<section class="fr-head">' +
+    '<div class="fr-head-main">' +
+      '<div class="fr-kicker">قراءات الجمعة</div>' +
+      '<h1>الجمعة ' + esc(frDateLabel(a.date)) + '</h1>' +
+      '<div class="fr-sub">' + esc((r && r.coptic) || '—') + ' · قراءات القداس</div>' +
+      (r && r.readings && r.readings.psalm && r.readings.psalm.ref ? '<div class="fr-psalm">مزمور القداس: ' + esc(r.readings.psalm.ref) + '</div>' : '') +
+    '</div>' +
+    '<div class="fr-window">' +
+      '<div class="t">متاحة من</div>' +
+      '<div class="d">السبت ' + esc(frShortLabel(a.opens)) + '</div>' +
+      '<div class="t">لحد آخر يوم الجمعة</div>' +
+    '</div>' +
+  '</section>';
+  if(!r){
+    h += '<div class="card empty" style="margin-top:14px"><div class="i">📖</div><b>قراءات الجمعة دي لسه مش متاحة</b>' +
+      '<div>مفيش سجل للجمعة ' + esc(frDateLabel(a.date)) + ' في ملف القراءات لحد دلوقتي.</div></div>';
+    app.innerHTML = h;
+    return;
+  }
+  var rd = r.readings || {};
+  h += '<div class="fr-list">';
+  for(var i = 0; i < FR_ORDER.length; i++){
+    var it = rd[FR_ORDER[i].k] || {};
+    h += frItemHTML(i + 1, FR_ORDER[i].name, it.ref || '', it.summary || '', it.focus || '', false);
+  }
+  var sx = r.synaxarion || {};
+  h += frItemHTML(FR_ORDER.length + 1, 'السنكسار', sx.title || '', sx.summary || '', sx.focus || '', true);
+  h += '</div>';
+  if(r.thread) h += '<section class="fr-thread"><b>✚ الخيط اللي رابطهم</b><p>' + esc(r.thread) + '</p></section>';
+  h += '<div class="fr-note">القراءات بتتزل من السبت اللي قبل الجمعة وتفضل لحد آخر يوم الجمعة، وبعدها بتتغيّر لوحدها لقراءات الجمعة اللي بعدها — مفيش أي تعديل يدوي أسبوعي.' +
+    (data.source && data.source.name ? ' المصدر: ' + esc(data.source.name) + '.' : '') + '</div>';
+  app.innerHTML = h;
+}
 /* ================= دليل الاستخدام ================= */
 function renderGuide(){
 $('#app').innerHTML =
