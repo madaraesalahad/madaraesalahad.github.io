@@ -5098,6 +5098,14 @@ if((window.__RT || 0) !== _admRt2 || _pgNow2 !== 'admin') return;
 app.innerHTML = '<div class="card empty">' + esc(errMsg(err)) + '</div>';
 });
 }
+/* تاريخ بصيغة مقروءة بتوقيت الجهاز (مش UTC) */
+function fmDay(x){
+try{
+if(window.fmDate) return window.fmDate(x);
+var d = new Date(x); if(isNaN(d.getTime())) return '';
+return d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear();
+}catch(e){ return ''; }
+}
 /* ---------- رسالة أبونا: قسم الأدمن ---------- */
 function fmAdminLoad(){
 var ta = document.getElementById('fm-body');
@@ -5107,7 +5115,7 @@ var ta2 = document.getElementById('fm-body');
 if(!ta2) return;
 if(d && d.body && !String(ta2.value || '').trim()) ta2.value = String(d.body);
 var l = document.getElementById('fm-last');
-if(l) l.textContent = (d && d.body) ? ('آخر رسالة محفوظة: ' + arDate(String(d.at).slice(0, 10))) : 'مفيش رسالة محفوظة لحد دلوقتي';
+if(l) l.textContent = (d && d.body) ? ('آخر رسالة محفوظة: ' + fmDay(d.at)) : 'مفيش رسالة محفوظة لحد دلوقتي';
 }).catch(function(){
 var l = document.getElementById('fm-last');
 if(l) l.textContent = 'مش قادر أقرا الرسالة دلوقتي — جرّب تحديث الصفحة';
@@ -5126,7 +5134,7 @@ if(!d || !Array.isArray(d.rows)){ box2.innerHTML = '<li class="muted">مش قا�
 if(!d.rows.length){ box2.innerHTML = '<li class="muted">مفيش تنبيهات الأسبوع ده</li>'; return; }
 box2.innerHTML = d.rows.map(function(r, i){
 return '<li class="fa-item"><span class="fa-n">' + ar(i + 1) + '</span><span class="fa-t">' + esc(r.t) +
-'<span class="fa-m">' + esc(r.by || 'أدمن') + ' — ' + esc(arDate(String(r.at).slice(0, 10))) + '</span></span>' +
+'<span class="fa-m">' + esc(r.by || 'أدمن') + ' — ' + esc(fmDay(r.at)) + '</span></span>' +
 '<button class="btn small ghost fa-del" type="button" data-id="' + esc(r.id) + '">امسح</button></li>';
 }).join('');
 var ds = box2.querySelectorAll('.fa-del');
@@ -9413,6 +9421,7 @@ if(b) b.innerHTML = '<div class="fm-empty">مش قادر أجيب الرسالة
 });
 }
 window.fmOpen = fmOpen;
+window.fmDate = fmDate;   /* بيستخدمها قسم الأدمن عشان التاريخ يطلع بتوقيت القاهرة مش UTC */
 function fmWire(){
 var b = document.getElementById('fm-fab');
 if(b) b.onclick = function(e){ if(e && e.preventDefault) e.preventDefault(); fmOpen(); };
