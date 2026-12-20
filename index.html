@@ -6957,7 +6957,7 @@ function renderReadingsPage(){
     '<div class="fr-head-main">' +
       '<div class="fr-kicker">قراءات الجمعة</div>' +
       '<h1>الجمعة ' + esc(frDateLabel(a.date)) + '</h1>' +
-      '<div class="fr-sub">' + esc((r && r.coptic) || '—') + ' · القداس والعشية والباكرة</div>' +
+      '<div class="fr-sub">' + (r && r.rite ? esc(r.rite) + ' · طقس الساعات' : esc((r && r.coptic) || '—') + ' · القداس والعشية والباكرة') + '</div>' +
       (r && r.readings && r.readings.psalm && r.readings.psalm.ref ? '<div class="fr-psalm">مزمور القداس: ' + esc(r.readings.psalm.ref) + '</div>' : '') +
     '</div>' +
     '<div class="fr-window">' +
@@ -6975,6 +6975,29 @@ function renderReadingsPage(){
   if(r.pending){
     h += '<div class="card empty" style="margin-top:14px"><div class="i">⏳</div><b>قراءات الجمعة دي قيد المراجعة</b>' +
       '<div>' + esc(r.note || 'في فرق بين المصادر، والقراءات مش هتتنشر غير لما يتحسم.') + '</div></div>';
+    app.innerHTML = h;
+    return;
+  }
+  if(r.rite){
+    h += '<div class="fr-draft" style="background:#fdf3e7;border-color:#e6c88a;color:#7a5a1e">' +
+      '<b>طقس ' + esc(r.rite) + '</b> — النهاردة مش قداس عادي: الكنيسة بتصلي ساعات، وكل ساعة ليها مزمورها وإنجيلها.</div>';
+    if(r.summary) h += '<section class="fr-thread" style="margin-top:10px"><b>✚ اليوم ده إيه؟</b><p>' + esc(r.summary) + '</p></section>';
+    h += '<div class="fr-list">';
+    var hrs = r.hours || [];
+    for(var i = 0; i < hrs.length; i++){
+      var o = hrs[i] || {};
+      h += '<article class="fr-item">' +
+        '<div class="top"><span class="fr-num">' + (i + 1) + '</span><h3>' + esc(o.name || '') + '</h3></div>' +
+        (o.psalm ? '<div class="fr-psalm" style="margin:0 0 8px">المزمور: ' + esc(o.psalm) + '</div>' : '') +
+        (o.epistle ? '<div class="fr-psalm" style="margin:0 0 8px">البولس: ' + esc(o.epistle) + '</div>' : '') +
+        ((o.gospels || []).length ? '<div class="fr-txt" style="margin:0 0 6px">' + o.gospels.map(function(g){ return esc(g); }).join(' · ') + '</div>' : '') +
+        (o.focus ? '<div class="fr-focus"><b>نركز على إيه؟</b> ' + esc(o.focus) + '</div>' : '') +
+      '</article>';
+    }
+    h += '</div>';
+    if(r.thread) h += '<section class="fr-thread"><b>✚ الخيط اللي رابطهم</b><p>' + esc(r.thread) + '</p></section>';
+    h += '<div class="fr-note">القراءات بتتزل من السبت اللي قبل الجمعة وتفضل لحد آخر يوم الجمعة، وبعدها بتتغيّر لوحدها لقراءات الجمعة اللي بعدها.' +
+      (data.source && data.source.name ? ' المصدر: ' + esc(data.source.name) + '.' : '') + '</div>';
     app.innerHTML = h;
     return;
   }
