@@ -2196,6 +2196,7 @@ var h = '<section class="hero">' +
 '<div class="codechip">كودك: <code>' + esc(s.code) + '</code></div>' +
 (hasCls ? '<span class="chip gold" style="margin-inline-start:8px">فصلك: ' + esc(ci.name) + '</span>' : '') + '</div>' +
 '</section>';
+h += '<div id="svbd"></div>';
 h += frHomeCardHTML();
 if(hasCls) h += '<div id="smart" style="margin-top:16px"></div>';
 if(hasCls){
@@ -2263,6 +2264,7 @@ window.__bd = MEM.bd;
 var bx = $('#bday'); if(bx) bx.innerHTML = bdayHTML(MEM.bd);
 }).catch(function(){ MEM.bdBusy = null; var bxf = $('#bday'); if(bxf) bxf.innerHTML = '<div class="card empty"><div class="i">🎂</div>مش قادر أجيب أعياد الشهر دلوقتي — جرّب تحديث الصفحة.</div>'; });
 }
+try{ paintServantWeek(s); }catch(e){}
 }
 /* اسم الحقل اللي بيتبعت فيه باسورد الفصل وقت التسجيل — مكان واحد بس، يتغير من هنا */
 var REG_CPASS_FIELD = 'p_class_pass';
@@ -2772,7 +2774,7 @@ ME.prof.name = n2; ME.prof.email = e2;
 var cur = servant() || {}; cur.name = n2; setServant(cur);
 if(b2 === birthISO()){ done('اتحفظت بياناتك'); hdr(); birthNudge(); return; }
 rpc('servant_set_birth', { p_code:s.code, p_birth:b2 }).then(function(r2){
-if(r2 && r2.ok){ birthSet(r2.birth); done('اتحفظت بياناتك'); hdr(); birthNudge(); }
+if(r2 && r2.ok){ birthSet(r2.birth); SVBD_CACHE = null; done('اتحفظت بياناتك'); hdr(); birthNudge(); }
 else done((r2 && r2.error) ? r2.error : 'تاريخ الميلاد ما اتحفظش');
 }).catch(function(err){ done(errMsg(err)); });
 }).catch(function(err){ done(errMsg(err)); });
@@ -3974,13 +3976,26 @@ BD_CACHE = r.servants || []; BD_KEY = k;
 if(document.querySelector('#am-bd') === box) bdRender(box, BD_CACHE);
 }).catch(function(){});
 }
+/* تاريخ الميلاد لازم يكون تاريخ حقيقي مش شكل تاريخ بس:
+   الشهر من ١ لـ ١٢، واليوم موجود في الشهر ده فعلًا (وفبراير ٢٩ في السنة الكبيسة بس).
+   أي صف قديم شكله صح ومحتواه مستحيل (زي ١٩٩٠-١٣-٤٠) بيتجاهل بهدوء ومبيظهرش في القايمة. */
+function bdValidISO(v){
+var b = String(v == null ? '' : v);
+if(!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(b)) return false;
+var y = +b.slice(0, 4), m = +b.slice(5, 7), dd = +b.slice(8, 10);
+if(y < 1900 || y > 2100) return false;
+if(m < 1 || m > 12) return false;
+if(dd < 1) return false;
+var leap = (y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0));
+var dim = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1];
+return dd <= dim;
+}
 function bdRender(box, list){
 var by = {};
 (list || []).forEach(function(x){
 var b = String(x.birth || '');
-if(!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(b)) return;
+if(!bdValidISO(b)) return;
 var m = +b.slice(5, 7), dd = +b.slice(8, 10);
-if(!m || !dd) return;
 (by[m] = by[m] || []).push({ name: x.name, day: dd, cls: x.class_code || '' });
 });
 var months = Object.keys(by).map(Number).sort(function(a, b){ return a - b; });
@@ -4000,6 +4015,63 @@ return '<div style="display:flex;gap:8px;align-items:baseline;padding:5px 0;bord
 '<div style="flex:1;min-width:0;line-height:1.9">' + items + '</div></div>';
 }).join('');
 box.innerHTML = head + '<div style="font-size:11.5px;color:#6b6252;margin-bottom:2px">الشهور اللي فيها أعياد ميلاد بس — اليوم والاسم والفصل.</div>' + rows;
+}
+/* ---------- أعياد ميلاد الخدام الأسبوع ده ----------
+   كارت في الرئيسية لأي خادم داخل: خدام نفس المرحلة بس اللي عيد ميلادهم
+   من السبت للجمعة — بالاسم والفصل ويوم عيد الميلاد، وجنب كل واحد زرار
+   واتساب برسالة «كل سنه وانت طيب». مفيش أعياد في الأسبوع = مفيش كارت خالص.
+   فلترة المرحلة بتحصل على السيرفر (sv_birthdays_week) مش هنا. */
+var SVBD_CACHE = null, SVBD_KEY = '';
+var SVBD_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+function svbdWhen(day, inDays){
+var d = String(day || '').slice(0, 10);
+if(!bdValidISO(d)) return '';
+var i = (inDays === null || inDays === undefined || inDays === '') ? -1 : +inDays;
+if(i === 0) return 'النهاردة';
+if(i === 1) return 'بكرة';
+var wd = SVBD_DAYS[new Date(d + 'T12:00:00').getDay()] || '';
+return (wd ? wd + ' ' : '') + d.slice(8, 10) + '/' + d.slice(5, 7);
+}
+function svbdHomeCardHTML(d, s){
+var list = ((d && d.list) || []).filter(function(x){
+return x && x.name && bdValidISO(String(x.day || ''));
+});
+if(!list.length) return '';
+var mine = null;
+list.forEach(function(x){ if(x.is_me === true) mine = x; });
+var h = '<div class="card" style="margin-top:16px;padding:14px 16px">';
+if(mine){
+h += '<div class="banner blue" style="margin:0 0 12px"><span aria-hidden="true">🎉</span><div>' +
+'<b>كل سنه وانت طيب</b><div style="margin-top:2px;font-size:13px">' + esc(mine.name) + '</div></div></div>';
+}
+h += '<div style="display:flex;align-items:center;gap:8px;margin:0 0 4px"><span aria-hidden="true">🎂</span>' +
+'<b style="font-size:14px">أعياد ميلاد الخدام الأسبوع ده</b></div>' +
+'<div class="muted" style="font-size:11.5px;margin:0 0 8px">من السبت للجمعة — ابعتله «كل سنه وانت طيب» على واتساب.</div>' +
+'<div style="border:1px solid var(--line2);border-radius:12px;background:#fff;overflow:hidden">' + list.map(function(x){
+var nm = String(x.name || '');
+var cn = classInfo(x.class_code) ? classInfo(x.class_code).name : '';
+var ph = egIntl(x.phone).replace('+', '');
+var act = ph
+? '<a class="btn small" href="https://wa.me/' + ph + '?text=' + encodeURIComponent('كل سنه وانت طيب') + '" target="_blank" rel="noopener" style="text-decoration:none;padding:6px 12px;font-size:12px;white-space:nowrap">واتساب</a>'
+: '<span class="muted" style="font-size:11px">مفيش رقم</span>';
+return '<div class="missrow"><span class="mn">' + esc(nm) +
+(cn && cn !== 'بدون فصل' ? ' <span class="muted" style="font-size:11px">(' + esc(cn) + ')</span>' : '') +
+'<span class="bd">' + esc(svbdWhen(x.day, x.in_days)) + '</span></span>' + act + '</div>';
+}).join('') + '</div></div>';
+return h;
+}
+function paintServantWeek(s){
+var box = document.querySelector('#svbd');
+if(!box) return;
+box.innerHTML = '';
+if(!s || !s.code) return;
+if(SVBD_CACHE && SVBD_KEY === s.code){ box.innerHTML = svbdHomeCardHTML(SVBD_CACHE, s); return; }
+rpc('sv_birthdays_week', { p_code: s.code }).then(function(r){
+if(!r || !r.ok) return;
+SVBD_CACHE = r; SVBD_KEY = s.code;
+var b = document.querySelector('#svbd');
+if(b) b.innerHTML = svbdHomeCardHTML(r, s);
+}).catch(function(){});
 }
 function drawAmanah(p, ym, d){
 var dRef = d;
