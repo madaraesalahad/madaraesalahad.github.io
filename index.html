@@ -4712,6 +4712,8 @@ app.innerHTML =
 /* ================= الأدمن ================= */
 var ADM_CACHE_K = 'ss.adm.cache.v2';
 function admCacheGet(){ try{ var v = JSON.parse(localStorage.getItem(ADM_CACHE_K + '.' + ADM_STAGE) || 'null'); if(v && v.d && (Date.now() - v.t) < 86400000) return v; }catch(e){} return null; }
+/* كم من الوقت عدّى على الأرقام المحفوظة — بتتعرض جنب تحذير «أرقام قديمة» */
+function admAgo(t){ try{ var m = Math.round((Date.now() - t) / 60000); if(!(m >= 0)) return ''; if(m < 1) return ' (من أقل من دقيقة)'; if(m < 60) return ' (من ' + ar(m) + ' دقيقة)'; var h = Math.round(m / 60); if(h < 24) return ' (من ' + ar(h) + ' ساعة)'; return ' (من ' + ar(Math.round(h / 24)) + ' يوم)'; }catch(e){ return ''; } }
 function admCacheSet(d){ try{ localStorage.setItem(ADM_CACHE_K + '.' + ADM_STAGE, JSON.stringify({ t: Date.now(), d: d })); }catch(e){} }
 function renderAdmin(sub){
 var app = $('#app');
@@ -4734,7 +4736,9 @@ var _admRt = window.__RT || 0;
 rpc(ADM_STAGE === 'prep' ? 'admin_ready_prep' : 'admin_ready').then(function(ready){
 /* لو المستخدم ساب صفحة الأدمن قبل ما الرد يوصل: نرمي الرد بدل ما نرسم فوق صفحته */
 if((window.__RT || 0) !== _admRt) return;
-app.innerHTML = '<h1>صفحة الأدمن</h1>' + admSeg() +
+app.innerHTML = '<h1>صفحة الأدمن</h1>' +
+(window.__ADM_EXPIRED ? '<div class="banner wine" style="margin:10px 0"><span>🔒</span><div><b>التصريح بتاعك انتهى أو اتلغى.</b> اكتب باسورد الأدمن تاني عشان تدخل.</div></div>' : '') +
+admSeg() +
 (ready ? '<p class="lead">اكتب باسورد الأدمن.</p>' : '<div class="banner blue"><span>🔑</span><div><b>أول مرة:</b> اختار باسورد الأدمن. خليه 6 حروف على الأقل، ومتقولهوش لحد.</div></div>') +
 '<div class="card" style="max-width:420px">' +
 '<form id="f-adm" novalidate>' +
@@ -4770,17 +4774,38 @@ ADMIN_TOKS[ADM_STAGE] = res.token; ADMIN_TOK = res.token; adminTokStart(); admSa
 return;
 }
 var __c = admCacheGet();
-if(__c){ MEM.admin = __c.d; paintAdmin(__c.d, 1); }
+var _admRt2 = window.__RT || 0;
+if(__c){ MEM.admin = __c.d; paintAdmin(__c.d, __c.t || 1); }
 else app.innerHTML = '<h1>صفحة الأدمن</h1><div class="muted">بيحمّل…</div>';
 rpc('admin_data', { p_admin:pass }).then(function(d){
-if(!d || d.ok === false){ ADMIN_TOK = null; admSave(); toast(srvErr(d, 'التصريح انتهى — اكتب الباسورد تاني')); renderAdmin(); return; }
+/* لو المستخدم ساب صفحة الأدمن قبل ما الرد يوصل: نرمي الرد بدل ما نرسم فوق صفحته */
+var _pgNow = (location.hash || '#/').replace(/^#\/?/, '').split('/')[0] || '';
+if((window.__RT || 0) !== _admRt2 || _pgNow !== 'admin') return;
+if(!d || d.ok === false){
+/* التوكن بقى مرفوض على السيرفر: بنمسحه من الجهاز ومن الذاكرة، وبنمسح أرقام الكاش
+   (مينفعش حد يقرا أرقام قديمة على إنها حالية)، وبنطلب الباسورد برسالة واضحة
+   بدل ما الصفحة تفضل على «بيحمّل» أو على بانر «بيانات محفوظة» للأبد. */
+ADMIN_TOKS[ADM_STAGE] = null;
+if(ADMIN_TOK === pass) ADMIN_TOK = null;
+if(!ADMIN_TOKS.primary && !ADMIN_TOKS.prep){ ADMIN_TOK_AT = 0; adminTokStop(); }
+admSave(); admCacheClear(); MEM.admin = null;
+window.__ADM_EXPIRED = 1;
+renderAdmin();
+return;
+}
+window.__ADM_EXPIRED = 0;
 MEM.admin = d;
 admCacheSet(d);
 paintAdmin(d);
-}).catch(function(err){ app.innerHTML = '<div class="card empty">' + esc(errMsg(err)) + '</div>'; });
+}).catch(function(err){
+var _pgNow2 = (location.hash || '#/').replace(/^#\/?/, '').split('/')[0] || '';
+if((window.__RT || 0) !== _admRt2 || _pgNow2 !== 'admin') return;
+app.innerHTML = '<div class="card empty">' + esc(errMsg(err)) + '</div>';
+});
 }
 function paintAdmin(d, stale){
 d = d || {};
+var _staleAt = (typeof stale === 'number' && stale > 0) ? stale : (stale ? Date.now() : 0);
 var isDemoSv = function(s){ return s && (s.class_code === 'demo' || String(s.code || '').toUpperCase() === 'DEMO01'); };
 var dm = {}, realNm = {};
 (d.servants||[]).forEach(function(s){ if(!s) return; if(isDemoSv(s)) dm[s.name] = 1; else realNm[s.name] = 1; });
@@ -4806,7 +4831,7 @@ if(Array.isArray(d.servants)) c.servants = d.servants.length;
 app.innerHTML =
 '<div class="row between"><h1 style="margin:0">صفحة الأدمن</h1>' +
 '<button class="btn small ghost" id="adm-out">خروج من الأدمن</button></div>' +
-(stale ? '<div class="banner blue" style="margin-top:10px"><span>⏳</span><div>دي بيانات محفوظة من آخر زيارة لصفحة الأدمن — بتتحدّث دلوقتي.</div></div>' : '') +
+(_staleAt ? '<div class="banner wine" style="margin-top:10px"><span>⏳</span><div><b>أرقام قديمة</b> — دي بيانات محفوظة من آخر زيارة لصفحة الأدمن' + admAgo(_staleAt) + '، ولسه بتتحدّث. متعتمدش على الأرقام اللي تحت لحد ما الرسالة دي تختفي.</div></div>' : '') +
 admSeg() +
 '<div class="grid stats" style="margin-top:12px">' +
 '<div class="stat"><b>' + ar(c.servants||0) + '</b><span>خادم مسجّل</span></div>' +
