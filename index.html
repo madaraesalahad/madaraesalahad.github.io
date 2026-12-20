@@ -7028,7 +7028,7 @@ function frLoadTexts(iso, cb){
   if(FR_T_CB[slot.file]){ if(cb) FR_T_CB[slot.file].push(cb); return; }
   FR_T_CB[slot.file] = cb ? [cb] : [];
   var sc = document.createElement('script');
-  sc.src = 'fr-t/' + slot.file + '.v1.js';
+  sc.src = slot.file + '.v1.js';
   sc.onload = function(){ var q = FR_T_CB[slot.file] || []; FR_T_CB[slot.file] = null; for(var i=0;i<q.length;i++){ try{ q[i](); }catch(e){} } };
   sc.onerror = function(){ FR_T_CB[slot.file] = null; };
   document.head.appendChild(sc);

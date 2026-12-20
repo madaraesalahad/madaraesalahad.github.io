@@ -112,7 +112,7 @@ self.addEventListener('fetch', function(e){
   var u;
   try{ u = new URL(e.request.url); }catch(err){ return; }
   if(u.origin !== self.location.origin) return;
-  if(!/\/fr-t\/[a-z0-9]+\.v1\.js$/.test(u.pathname)) return;
+  if(!/\/(m\d\d[ab]|lw\d|pw\d)\.v1\.js$/.test(u.pathname)) return;
   e.respondWith(
     fetch(e.request, { cache: 'no-store' }).then(function(res){
       if(res && res.ok && res.type === 'basic'){
