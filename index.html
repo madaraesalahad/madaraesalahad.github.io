@@ -7222,7 +7222,7 @@ function frItemHTML(n, name, ref, summary, focus, syn, verse, full){
     (ref ? '<span class="fr-ref">' + esc(frPsRef(ref)) + '</span>' : '') + '</div>' +
     (full ? '<p class="fr-full">' + esc(full) + '</p>' : '') +
     (verse && verse.text ? '<blockquote class="fr-verse">' + esc(verse.text) +
-      (verse.ref ? '<cite>' + esc(verse.ref) + '</cite>' : '') + '</blockquote>' : '') +
+      (verse.ref ? '<cite>' + esc(frPsRef(verse.ref)) + '</cite>' : '') + '</blockquote>' : '') +
     (verse && verse.note ? '<p class="fr-vnote">' + esc(verse.note) + '</p>' : '') +
     (summary ? '<p class="fr-txt">' + esc(summary) + '</p>' : '') +
     (focus ? '<div class="fr-focus"><b>نركز على إيه؟</b> ' + esc(focus) + '</div>' : '') +
@@ -7254,7 +7254,7 @@ function frSideHTML(n, name, o){
   if(o.psalm && o.psalm.text) h += '<p class="fr-full">' + esc(o.psalm.text) + '</p>';
   if(g.full) h += '<p class="fr-full">' + esc(g.full) + '</p>';
   if(g.verse && g.verse.text) h += '<blockquote class="fr-verse">' + esc(g.verse.text) +
-    (g.verse.ref ? '<cite>' + esc(g.verse.ref) + '</cite>' : '') + '</blockquote>';
+    (g.verse.ref ? '<cite>' + esc(frPsRef(g.verse.ref)) + '</cite>' : '') + '</blockquote>';
   if(g.verse && g.verse.note) h += '<p class="fr-vnote">' + esc(g.verse.note) + '</p>';
   if(g.summary) h += '<p class="fr-txt">' + esc(g.summary) + '</p>';
   if(g.focus) h += '<div class="fr-focus"><b>نركز على إيه؟</b> ' + esc(g.focus) + '</div>';
@@ -7289,7 +7289,6 @@ function renderReadingsPage(){
       '<div class="fr-kicker">قراءات الجمعة</div>' +
       '<h1>الجمعة ' + esc(frDateLabel(a.date)) + '</h1>' +
       '<div class="fr-sub">' + frSubLine(r) + '</div>' +
-      (r && r.readings && r.readings.psalm && r.readings.psalm.ref ? '<div class="fr-psalm">مزمور القداس: ' + esc(frPsRef(r.readings.psalm.ref)) + '</div>' : '') +
     '</div>' +
     '<div class="fr-window">' +
       '<div class="t">متاحة من</div>' +
