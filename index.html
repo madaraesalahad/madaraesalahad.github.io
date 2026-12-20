@@ -733,6 +733,83 @@ document.addEventListener('click', function(e){
 }, true);
 })();
 </script>
+<style>
+/* ===== رسالة أبونا — الزرار العائم والنافذة ===== */
+#fm-fab{position:fixed;left:14px !important;right:auto !important;
+  bottom:14px;z-index:60;display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#22457c,#16305a);
+  color:#fff;border:1px solid rgba(217,178,76,.6);padding:9px 14px 9px 12px;border-radius:999px;font-family:inherit;
+  font-weight:800;font-size:12px;line-height:1;box-shadow:0 10px 24px rgba(16,35,60,.30);cursor:pointer;
+  transition:transform .18s,box-shadow .18s}
+#fm-fab:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(16,35,60,.34)}
+#fm-fab:active{transform:translateY(0)}
+#fm-fab svg{display:block;flex:0 0 auto}
+#fm-fab .fm-env-ic{transition:transform .2s}
+#fm-fab:hover .fm-env-ic{transform:translateY(-1px) rotate(-3deg)}
+body.q-on #fm-fab{bottom:98px !important}
+body.ss-chat-open #fm-fab{display:none}
+@media(max-width:520px){#fm-fab{font-size:11.5px;padding:8px 12px 8px 10px;gap:7px}}
+@media print{#fm-fab{display:none!important}}
+/* النافذة */
+.fm-stage{display:flex;align-items:flex-end;justify-content:center;height:118px;margin:6px 0 4px;overflow:hidden;
+  transition:height .38s ease,opacity .38s ease,margin .38s ease}
+.fm-stage.gone{height:0;opacity:0;margin:0}
+.fm-env{position:relative;width:152px;height:96px;perspective:700px}
+.fm-env .fm-front,.fm-env .fm-flap,.fm-env .fm-letter{position:absolute;inset:0;border-radius:9px}
+.fm-env .fm-letter{background:#fffdf6;border:1px solid #e6dcc2;z-index:2;transform:translateY(0);
+  transition:transform .6s cubic-bezier(.3,.1,.3,1) .22s;box-shadow:0 6px 14px rgba(0,0,0,.14)}
+.fm-env .fm-front{background:linear-gradient(160deg,#22457c,#16305a);border:1.5px solid #d9b24c;z-index:3}
+.fm-env .fm-front:after{content:'';position:absolute;left:1px;right:1px;bottom:1px;height:62%;
+  background:linear-gradient(160deg,#1c3b6d,#122a4e);clip-path:polygon(0 100%,50% 0,100% 100%);border-radius:0 0 8px 8px}
+.fm-env .fm-flap{background:linear-gradient(180deg,#2a5188,#1d3f70);border:1.5px solid #d9b24c;z-index:4;
+  transform-origin:top center;transform:rotateX(0deg);transition:transform .5s cubic-bezier(.4,.1,.3,1);
+  clip-path:polygon(0 0,100% 0,50% 80%)}
+.fm-stage.open .fm-flap{transform:rotateX(-172deg);z-index:1}
+.fm-stage.open .fm-letter{transform:translateY(-56px)}
+.fm-msg{opacity:0;transform:translateY(10px);transition:opacity .36s ease,transform .36s ease;max-height:0;overflow:hidden}
+.fm-msg.on{opacity:1;transform:none;max-height:62vh;overflow:auto;-webkit-overflow-scrolling:touch}
+.fm-msg-h{font-size:13px;font-weight:800;color:#8a6a1e;letter-spacing:.2px;margin-bottom:8px}
+.fm-msg-b{background:#fdfbf5;border:1px solid var(--line,#e2e8f0);border-radius:16px;padding:14px 16px}
+.fm-text{font-size:15px;line-height:2;color:#22303f;white-space:normal;word-break:break-word;overflow-wrap:anywhere}
+.fm-date{font-size:11.5px;color:#6b6357;margin-top:10px;border-top:1px solid #e6dfd0;padding-top:8px}
+.fm-empty{font-size:13.5px;color:#6b6357;line-height:1.9}
+@media(max-width:420px){.fm-text{font-size:14.5px;line-height:1.95}.fm-msg-b{padding:12px 13px}}
+/* نافذة الافتقاد */
+.folp-lbl{margin:16px 0 8px;font-size:12.5px;font-weight:800;color:#5f5748;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.folp-hint{font-size:11px;font-weight:600;color:#8a7f6a}
+.folp-kind{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.folp-k{display:flex;align-items:center;justify-content:center;gap:8px;min-height:58px;border-radius:14px;
+  border:1.5px solid var(--line,#e2e8f0);background:#fff;font-family:inherit;font-size:15px;font-weight:800;
+  color:#3a3428;cursor:pointer;transition:border-color .15s,background .15s,box-shadow .15s}
+.folp-ic{flex:0 0 auto}
+.folp-k.on{border-color:#1f6b3b;background:#e8f5ec;color:#1f6b3b;box-shadow:0 0 0 3px rgba(31,107,59,.12)}
+.folp-k:active{transform:scale(.985)}
+.folp-out{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.folp-o{min-height:48px;border-radius:12px;border:1.5px solid var(--line,#e2e8f0);background:#fff;font-family:inherit;
+  font-size:12.5px;font-weight:800;color:#3a3428;cursor:pointer;transition:border-color .15s,background .15s;padding:6px 4px}
+.folp-o.dim{opacity:.45;cursor:not-allowed}
+.folp-o.on{border-color:#1f3f74;background:#eaf0f9;color:#1f3f74;box-shadow:0 0 0 3px rgba(31,63,116,.10)}
+.folp-a{display:flex;align-items:flex-start;gap:9px;background:#fdfbf5;border:1px solid var(--line,#e2e8f0);
+  border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:13.5px;font-weight:700;color:#22303f;cursor:pointer}
+.folp-a input{width:18px;height:18px;margin:1px 0 0;flex:0 0 auto;accent-color:#1f6b3b}
+.folp-a span{min-width:0;word-break:break-word;line-height:1.7}
+.folp-err{font-size:12px;color:#8a5a00;background:#fff8e6;border:1px solid #f0dfb0;border-radius:10px;padding:8px 10px;line-height:1.7}
+/* تنبيهات الأدمن */
+.fa-list{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.fa-item{display:flex;align-items:flex-start;gap:10px;background:#fdfbf5;border:1px solid var(--line,#e2e8f0);
+  border-radius:12px;padding:10px 12px}
+.fa-n{flex:0 0 auto;width:22px;height:22px;border-radius:50%;background:#1f3f74;color:#fff;font-size:11.5px;
+  font-weight:800;display:flex;align-items:center;justify-content:center}
+.fa-t{flex:1;min-width:0;font-size:13.5px;font-weight:700;color:#22303f;word-break:break-word;line-height:1.7}
+.fa-m{display:block;font-size:11px;font-weight:600;color:#6b6357;margin-top:3px}
+.fa-item .btn{flex:0 0 auto}
+</style>
+<button id="fm-fab" type="button" aria-label="رسالة أبونا" title="رسالة أبونا">
+<svg class="fm-env-ic" viewBox="0 0 24 18" width="22" height="17" aria-hidden="true" focusable="false">
+<rect x="1" y="1" width="22" height="16" rx="2.6" fill="none" stroke="#e8c766" stroke-width="1.7"></rect>
+<path d="M2.4 3.4 12 10.4 21.6 3.4" fill="none" stroke="#e8c766" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span>رسالة أبونا</span>
+</button>
 <a id="support" href="#" target="_blank" rel="noopener" style="left:14px !important;right:auto !important;bottom:14px" title="عندك مشكلة؟"><span aria-hidden="true">💬</span> عندك مشكلة؟</a>
 <div class="modal" id="modal"><div class="box" id="modalbox"></div></div>
 <div id="qbar" role="status" aria-live="polite"><span class="qt"><span id="qb-t"></span><span class="qs" id="qb-s"></span></span><button class="qb" id="qb-btn" type="button">ارفع دلوقتي</button></div>
@@ -3144,47 +3221,117 @@ function nameCellHtml(st, style){
 var yr = String((st && st.school_year) || '').trim();
 return '<td style="' + style + '">' + esc(st.name) + (yr ? '<div style="font-size:9.5px;color:#6b6353;font-weight:600;margin-top:1px;line-height:1.15">' + esc(yr) + '</div>' : '') + '</td>';
 }
+/* ---------- الافتقاد: النوع + النتيجة + تنبيهات الأسبوع ----------
+   الترتيب: نوع الافتقاد (تليفوني/منزلي) الأول، وبعده النتيجة، وتحتهم
+   تنبيهات الأسبوع اللي الأدمن ضافها. مفيش خانة ملاحظات خلاص — الملاحظات
+   القديمة لسه في قاعدة البيانات ومش بتتعرض ولا بتتكتب تاني. */
+var FOL_OUT = [
+{ k:'unavail',  t:'غير متاح',    c:'#a33a3a' },
+{ k:'noanswer', t:'مبيردش',      c:'#a86a00' },
+{ k:'done',     t:'تم الافتقاد', c:'#1f6b3b' }
+];
+/* أيقونات SVG بدل الإيموجي — مضمونة على كل الأجهزة */
+var FOL_IC = {
+phone: '<svg class="folp-ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 3.5h2.2l1.5 3.6-1.9 1.3a12 12 0 0 0 5.2 5.2l1.3-1.9 3.6 1.5v2.2a2.4 2.4 0 0 1-2.6 2.4A15.6 15.6 0 0 1 4.2 6.1a2.4 2.4 0 0 1 2.4-2.6z"/></svg>',
+home: '<svg class="folp-ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.6 12 4l8 6.6V19a1.4 1.4 0 0 1-1.4 1.4H5.4A1.4 1.4 0 0 1 4 19z"/><path d="M9.6 20.4v-5.8h4.8v5.8"/></svg>'
+};
+function folOutLabel(k){
+for(var i = 0; i < FOL_OUT.length; i++){ if(FOL_OUT[i].k === k) return FOL_OUT[i].t; }
+return '';
+}
+function folOutColor(k){
+for(var i = 0; i < FOL_OUT.length; i++){ if(FOL_OUT[i].k === k) return FOL_OUT[i].c; }
+return '';
+}
 function folPanel(sid, day, name){
 var cur = (folMap()[sid] || {})[day] || {};
 var kind = cur.kind || '';
-modal('<h2>' + esc(name) + '</h2>' +
-'<p class="lead" style="margin-top:6px">' + friLabel(day) + '</p>' +
-'<div class="row" style="margin-top:12px;gap:8px">' +
-'<button class="pill" data-k="phone">افتقاد تليفوني</button>' +
-'<button class="pill" data-k="home">افتقاد منزلي</button>' +
+var outk = cur.outcome || '';
+var picked = {};
+(cur.alerts || []).forEach(function(a){ if(a && a.id) picked[String(a.id)] = 1; });
+var alerts;   /* undefined = لسه بيحمّل، [] = مفيش، null = فشل */
+modal('<div class="folp">' +
+'<h2>' + esc(name) + '</h2>' +
+'<p class="lead" style="margin-top:4px">' + friLabel(day) + '</p>' +
+'<div class="folp-lbl">1. نوع الافتقاد</div>' +
+'<div class="folp-kind">' +
+'<button type="button" class="folp-k" data-k="phone">' + FOL_IC.phone + 'تليفوني</button>' +
+'<button type="button" class="folp-k" data-k="home">' + FOL_IC.home + 'منزلي</button>' +
 '</div>' +
-'<textarea id="fp-note" placeholder="مثال: غير متاح" style="width:100%;margin-top:12px;min-height:74px;padding:10px;border:1px solid var(--line);border-radius:10px;font-family:inherit;font-size:14px;resize:vertical"></textarea>' +
-'<div class="row" style="margin-top:14px;gap:8px">' +
-'<button class="btn" id="fp-save">حفظ</button>' +
+'<div class="folp-lbl">2. النتيجة <span class="folp-hint">اختار واحدة</span></div>' +
+'<div class="folp-out" id="fp-out">' + FOL_OUT.map(function(o){
+return '<button type="button" class="folp-o" data-o="' + o.k + '">' + o.t + '</button>';
+}).join('') + '</div>' +
+'<div id="fp-alerts"></div>' +
+'<div class="row" style="margin-top:16px;gap:8px">' +
+'<button class="btn primary" id="fp-save">حفظ</button>' +
 '<button class="btn ghost" id="fp-cancel">إلغاء</button>' +
-'</div>');
-var ta = document.querySelector('#fp-note');
-if(ta) ta.value = cur.note || '';
-var ks = document.querySelectorAll('#modalbox .pill[data-k]');
+'</div></div>');
+var kbs = document.querySelectorAll('#modalbox .folp-k');
+var obs = document.querySelectorAll('#modalbox .folp-o');
 function paintKinds(){
-for(var j = 0; j < ks.length; j++){ ks[j].classList.toggle('p', ks[j].getAttribute('data-k') === kind); }
+for(var i = 0; i < kbs.length; i++){ kbs[i].classList.toggle('on', kbs[i].getAttribute('data-k') === kind); }
+var off = !kind;
+for(var j = 0; j < obs.length; j++){
+obs[j].disabled = off;
+obs[j].classList.toggle('dim', off);
+obs[j].classList.toggle('on', !off && obs[j].getAttribute('data-o') === outk);
+}
 }
 paintKinds();
-for(var i = 0; i < ks.length; i++){
-ks[i].onclick = function(){
+for(var i = 0; i < kbs.length; i++){
+kbs[i].onclick = function(){
 var k = this.getAttribute('data-k');
 kind = (kind === k) ? '' : k;
+if(!kind) outk = '';
 paintKinds();
 };
 }
+for(var j = 0; j < obs.length; j++){
+obs[j].onclick = function(){
+if(!kind) return;
+var o = this.getAttribute('data-o');
+outk = (outk === o) ? '' : o;
+paintKinds();
+};
+}
+function paintAlerts(){
+var box = document.querySelector('#fp-alerts');
+if(!box) return;
+if(alerts === undefined){ box.innerHTML = ''; return; }
+if(alerts === null){
+box.innerHTML = '<div class="folp-lbl">تنبيهات الأسبوع</div>' +
+'<div class="folp-err">مش قادر أجيب تنبيهات الأسبوع — الحفظ شغال عادي.</div>';
+return;
+}
+if(!alerts.length){ box.innerHTML = ''; return; }
+box.innerHTML = '<div class="folp-lbl">تنبيهات الأسبوع <span class="folp-hint">علّم على اللي نبّه عليه</span></div>' +
+alerts.map(function(a){
+return '<label class="folp-a"><input type="checkbox" value="' + esc(a.id) + '"' +
+(picked[String(a.id)] ? ' checked' : '') + '><span>' + esc(a.t) + '</span></label>';
+}).join('');
+}
+paintAlerts();
+/* التنبيهات بتيجي من السيرفر بصلاحية الخادم — مفيش قراءة مباشرة للجدول */
+rpc('alert_week', { p_code:(servant() || {}).code, p_class:MEM.cls, p_entry:MEM.entry, p_week:day })
+.then(function(d){ alerts = Array.isArray(d) ? d : []; paintAlerts(); })
+.catch(function(){ alerts = null; paintAlerts(); });
 var cs = document.querySelector('#fp-cancel');
 if(cs) cs.onclick = function(){ closeModal(); };
 var sv = document.querySelector('#fp-save');
 if(sv) sv.onclick = function(){
-var note = ta ? ta.value.trim() : '';
 var fst3 = folState(day);
 if(fst3 !== 'open'){ toast(fst3 === 'soon' ? 'العمود يفتح السبت اللي قبل الجمعة' : 'الجمعة دي اتقفلت — كلّم أمين الخدمة'); return; }
-qSave('followup_set', { p_code:servant().code, p_class:MEM.cls, p_entry:MEM.entry, p_id:sid, p_week:day, p_kind:kind, p_note:note, p_admin:(ADMIN_TOKS[folStage()] || null) })
+var ids = [];
+var cbs = document.querySelectorAll('#fp-alerts input[type=checkbox]');
+for(var i2 = 0; i2 < cbs.length; i2++){ if(cbs[i2].checked) ids.push(cbs[i2].value); }
+sv.disabled = true;
+qSave('followup_set', { p_code:servant().code, p_class:MEM.cls, p_entry:MEM.entry, p_id:sid, p_week:day,
+p_kind:kind, p_note:'', p_outcome:outk, p_alerts:ids, p_admin:(ADMIN_TOKS[folStage()] || null) })
 .then(function(r){
-if(r === 'reject'){ toast(rejText('ماحصلش الحفظ — جرّب تاني', r)); return; }
+if(r === 'reject'){ sv.disabled = false; toast(rejText('ماحصلش الحفظ — جرّب تاني', r)); return; }
 if(r === 'conflict'){ closeModal(); conflictReload(); return; }
 if(r === 'retry') toast('اتحفظ على جهازك — هيترفع لما النت يرجع');
-else if(r === 'reject') toast(rejText('ماحصلش الحفظ — جرّب تاني', r));
 else if(r === 'future'){ /* الرسالة اتقالت خلاص */ }
 else toast('اتحفظ');
 closeModal(); MEM.folLoaded = null; paintFollow(document.querySelector('#pane'));
@@ -3216,7 +3363,7 @@ days.map(function(d){ return '<th scope="col" style="' + hdS + '">' + '<span dir
 '</tr></thead><tbody id="folb"></tbody></table></div>';
 p.innerHTML =
 (MEM.folErr ? '<div class="banner wine" id="fol-err"><span>⚠️</span><div><b>مش قادر أجيب متابعة الشهر من السيرفر.</b> الجدول والتقرير اللي تحت ناقصين — متعتمدهمش. جرّب تحديث الصفحة أو شوف النت.</div></div>' : '') +
-'<div class="banner blue"><span>☎️</span><div>علّم الافتقاد لكل جمعة: تليفوني أو منزلي، وملاحظة لو محتاج.</div></div>' +
+'<div class="banner blue"><span>☎️</span><div>علّم الافتقاد لكل جمعة: اختار تليفوني أو منزلي، وبعدها النتيجة — وتنبيهات الأسبوع تحت لو فيه.</div></div>' +
 '<div class="row" style="margin-bottom:10px;align-items:center;gap:8px">' +
 '<label class="muted">الشهر</label>' +
 '<button class="btn small ghost" id="fol-prev">›</button>' +
@@ -3237,12 +3384,12 @@ var f = (folMap()[sid] || {})[d] || {};
 var k = f.kind || '';
 var fst = folState(d);
 var lbl = k === 'phone' ? 'تليفوني' : (k === 'home' ? 'منزلي' : '—');
-var note = (f.note || '').trim();
+var dot = folOutColor(f.outcome);   /* الملاحظة القديمة مش بتتعرض — النتيجة هي اللي ليها نقطة */
 return '<td style="padding:2px 1px;text-align:center;border-top:1px solid var(--line2)">' +
 '<button data-sid="' + sid + '" data-d="' + d + '" ' + ((fst !== 'open') ? ('disabled aria-disabled="true" title="' + (fst === 'soon' ? 'العمود يفتح السبت اللي قبل الجمعة' : 'الجمعة دي اتقفلت — كلّم أمين الخدمة') + '" ') : '') +
 'style="position:relative;width:100%;height:36px;padding:0 2px;border-radius:9px;border:1px solid ' + (k ? '#bfe3ca' : (fst === 'open' ? 'var(--gold)' : '#e6dfd0')) + ';background:' + (k ? '#e8f5ec' : (fst === 'open' ? '#fff' : '#f4f1ea')) + ';color:' + (k ? '#1f6b3b' : (fst === 'open' ? '#8a7f6a' : '#d8d2c4')) + ';font-size:9.5px;font-weight:800;font-family:inherit;cursor:' + ((fst !== 'open' && !k) ? 'not-allowed' : 'pointer') + ';white-space:nowrap">' +
 lbl +
-(note ? '<span style="position:absolute;top:-3px;inset-inline-start:-3px;width:8px;height:8px;border-radius:50%;background:#8a6a1e"></span>' : '') +
+(dot ? '<span title="' + esc(folOutLabel(f.outcome)) + '" style="position:absolute;top:-3px;inset-inline-start:-3px;width:8px;height:8px;border-radius:50%;background:' + dot + '"></span>' : '') +
 '</button></td>';
 }
 function rows(){
@@ -4951,6 +5098,57 @@ if((window.__RT || 0) !== _admRt2 || _pgNow2 !== 'admin') return;
 app.innerHTML = '<div class="card empty">' + esc(errMsg(err)) + '</div>';
 });
 }
+/* ---------- رسالة أبونا: قسم الأدمن ---------- */
+function fmAdminLoad(){
+var ta = document.getElementById('fm-body');
+if(!ta) return;
+rpc('father_msg_get', {}).then(function(d){
+var ta2 = document.getElementById('fm-body');
+if(!ta2) return;
+if(d && d.body && !String(ta2.value || '').trim()) ta2.value = String(d.body);
+var l = document.getElementById('fm-last');
+if(l) l.textContent = (d && d.body) ? ('آخر رسالة محفوظة: ' + arDate(String(d.at).slice(0, 10))) : 'مفيش رسالة محفوظة لحد دلوقتي';
+}).catch(function(){
+var l = document.getElementById('fm-last');
+if(l) l.textContent = 'مش قادر أقرا الرسالة دلوقتي — جرّب تحديث الصفحة';
+});
+}
+/* ---------- تنبيهات الافتقاد: قسم الأدمن ---------- */
+function faAdminLoad(){
+var box = document.getElementById('fa-list');
+if(!box) return;
+rpc('alert_admin_list', { p_admin:adminPass() }).then(function(d){
+var box2 = document.getElementById('fa-list');
+if(!box2) return;
+var wk = document.getElementById('fa-week');
+if(wk && d && d.week) wk.textContent = arDate(String(d.week).slice(0, 10));
+if(!d || !Array.isArray(d.rows)){ box2.innerHTML = '<li class="muted">مش قادر أجيب التنبيهات — جرّب تحديث الصفحة</li>'; return; }
+if(!d.rows.length){ box2.innerHTML = '<li class="muted">مفيش تنبيهات الأسبوع ده</li>'; return; }
+box2.innerHTML = d.rows.map(function(r, i){
+return '<li class="fa-item"><span class="fa-n">' + ar(i + 1) + '</span><span class="fa-t">' + esc(r.t) +
+'<span class="fa-m">' + esc(r.by || 'أدمن') + ' — ' + esc(arDate(String(r.at).slice(0, 10))) + '</span></span>' +
+'<button class="btn small ghost fa-del" type="button" data-id="' + esc(r.id) + '">امسح</button></li>';
+}).join('');
+var ds = box2.querySelectorAll('.fa-del');
+for(var i = 0; i < ds.length; i++){
+ds[i].onclick = function(){
+var id = this.getAttribute('data-id');
+if(!id) return;
+var self = this;
+askConfirm('مسح تنبيه', 'هيتشال من نافذة الافتقاد. سجلات الافتقاد اللي الخدام علموا عليها هتفضل محفوظة زي ما هي.', 'امسح', function(){
+self.disabled = true;
+rpc('alert_del', { p_admin:adminPass(), p_id:id }).then(function(ok){
+if(ok === true){ toast('اتمسح التنبيه'); faAdminLoad(); }
+else { self.disabled = false; toast('مش قادر أمسح التنبيه — جرّب تاني'); }
+}).catch(function(){ self.disabled = false; toast('مش قادر أمسح التنبيه — جرّب تاني'); });
+});
+};
+}
+}).catch(function(){
+var b2 = document.getElementById('fa-list');
+if(b2) b2.innerHTML = '<li class="muted">مش قادر أجيب التنبيهات — جرّب تحديث الصفحة</li>';
+});
+}
 function paintAdmin(d, stale){
 d = d || {};
 var _staleAt = (typeof stale === 'number' && stale > 0) ? stale : (stale ? Date.now() : 0);
@@ -4996,6 +5194,21 @@ admSeg() +
 '<div class="tw sw sc svw"><table class="t sv"><thead><tr><th scope="col">الاسم</th><th scope="col">الكود</th><th scope="col">الفصل</th><th scope="col">الموبايل</th><th scope="col">آخر دخول</th><th scope="col"></th></tr></thead><tbody id="svb"></tbody></table></div>' +
 '<h2 style="margin:20px 0 8px">باسوردات الفصول</h2>' +
 '<div class="grid g2" id="pwb"></div>' +
+'<h2 style="margin:20px 0 8px">رسالة أبونا</h2>' +
+'<div class="card" style="max-width:640px">' +
+'<div class="muted" style="margin-bottom:10px">الرسالة دي بتظهر لأي زائر في الموقع من زرار «رسالة أبونا» اللي تحت على الشمال، من غير تسجيل دخول. اللي بيظهر آخر رسالة محفوظة.</div>' +
+'<div class="field"><label for="fm-body">نص الرسالة</label><textarea id="fm-body" rows="5" maxlength="2000" style="width:100%;min-height:112px;padding:10px;border:1px solid var(--line);border-radius:10px;font-family:inherit;font-size:14px;resize:vertical"></textarea></div>' +
+'<div class="row" style="gap:10px;align-items:center;flex-wrap:wrap"><button class="btn primary" id="fm-save">حفظ الرسالة</button><span class="muted" id="fm-last"></span></div>' +
+'</div>' +
+'<h2 style="margin:20px 0 8px">تنبيهات الافتقاد</h2>' +
+'<div class="card" style="max-width:640px">' +
+'<div class="muted" style="margin-bottom:10px">بتظهر للخدام جوه نافذة الافتقاد بتاعة أسبوع <b id="fa-week">—</b>، وبيعلّم على اللي نبّه عليه بس. مسح التنبيه مش بيمسح سجلات الافتقاد اللي اتعلمت.</div>' +
+'<div class="row" style="gap:8px;align-items:stretch;flex-wrap:nowrap">' +
+'<input id="fa-body" maxlength="300" placeholder="تنبيه جديد…" style="flex:1;min-width:0;padding:10px;border:1px solid var(--line);border-radius:10px;font-family:inherit;font-size:14px">' +
+'<button class="btn primary" id="fa-add" style="flex:0 0 auto">أضف</button>' +
+'</div>' +
+'<ol id="fa-list" class="fa-list"><li class="muted">بيحمّل…</li></ol>' +
+'</div>' +
 '<h2 style="margin:20px 0 8px">الأرشيف (30 يوم)</h2>' +
 '<div class="card">' +
 '<div class="muted" style="margin-bottom:10px">أي حذف — مخدوم، خادم، أو علامة متابعة — بيروح هنا لمدة 30 يوم قبل ما يتمسح نهائي. تقدر ترجّع أي حاجة بضغطة.</div>' +
@@ -5386,6 +5599,30 @@ toast(read ? ('نسخة مرحلة ' + admStageName() + ' اتنزّلت — ' +
 }, ADM_STAGE);
 };
 $('#adm-report').onclick = function(){ printReport(d); };
+/* رسالة أبونا + تنبيهات الافتقاد: تحميل وأزرار */
+try{ fmAdminLoad(); faAdminLoad(); }catch(e){}
+if($('#fm-save')) $('#fm-save').onclick = function(){
+var fb = $('#fm-save'), ta = $('#fm-body');
+var v = ta ? String(ta.value || '').trim() : '';
+if(!v){ toast('اكتب الرسالة الأول'); return; }
+fb.disabled = true; fb.textContent = 'بيحفظ…';
+rpc('father_msg_set', { p_admin:adminPass(), p_body:v }).then(function(ok){
+fb.disabled = false; fb.textContent = 'حفظ الرسالة';
+if(ok === true){ toast('اتحفظت الرسالة — ظاهرة دلوقتي لكل زائر'); fmAdminLoad(); }
+else toast('مش قادر أحفظ الرسالة — جرّب تاني');
+}).catch(function(){ fb.disabled = false; fb.textContent = 'حفظ الرسالة'; toast('مش قادر أحفظ الرسالة — جرّب تاني'); });
+};
+if($('#fa-add')) $('#fa-add').onclick = function(){
+var ab = $('#fa-add'), inp = $('#fa-body');
+var v = inp ? String(inp.value || '').trim() : '';
+if(!v){ toast('اكتب التنبيه الأول'); return; }
+ab.disabled = true;
+rpc('alert_add', { p_admin:adminPass(), p_week:null, p_body:v, p_by:((servant() || {}).name || '') }).then(function(r){
+ab.disabled = false;
+if(r && r.id){ if(inp) inp.value = ''; toast('اتضاف التنبيه'); faAdminLoad(); }
+else toast('مش قادر أضيف التنبيه — جرّب تاني');
+}).catch(function(){ ab.disabled = false; toast('مش قادر أضيف التنبيه — جرّب تاني'); });
+};
 if($('#adm-month')) $('#adm-month').onclick = function(){ location.hash = '#/admin/month'; };
 archLoad();
 }
@@ -5550,7 +5787,7 @@ var wk = String(x.week || '').slice(0,10);
 if(!wk || wk < f || wk > t) return;
 if(!cal[wk]) return;
 var st = byId[x.sid];
-fus.push({ week:wk, name:st ? st.name : '—', class_code:r.cls, sec:(st ? gOf(r, st) : (r.sec || 'unk')), kind:x.kind || '', note:x.note || '', by:x.by || '' });
+fus.push({ week:wk, name:st ? st.name : '—', class_code:r.cls, sec:(st ? gOf(r, st) : (r.sec || 'unk')), kind:x.kind || '', note:x.note || '', outcome:x.outcome || '', by:x.by || '' });
 });
 });
 var GORD = { girls:0, boys:1, unk:2 };
@@ -5748,10 +5985,10 @@ units.push({ t:'block', html: '<p class="rnote">مفيش علامات متابع
 units.push({ t:'block', html: '<h2 class="rh2">الافتقاد والمتابعة</h2>' });
 units.push({ t:'block', html: '<p class="rline">عدد زيارات/اتصالات الافتقاد المسجلة في الفترة: <b>' + ar(rep.followTotal) + '</b></p>' });
 if(rep.followups && rep.followups.length){
-units.push({ t:'table', head:'<tr><th scope="col">التاريخ</th><th scope="col">الاسم</th><th scope="col">الفصل / القسم</th><th scope="col">النوع</th><th scope="col">ملاحظة</th></tr>',
+units.push({ t:'table', head:'<tr><th scope="col">التاريخ</th><th scope="col">الاسم</th><th scope="col">الفصل / القسم</th><th scope="col">النوع</th><th scope="col">النتيجة</th></tr>',
 rows: rep.followups.map(function(x){
 var kind = x.kind === 'phone' ? 'تليفوني' : (x.kind === 'home' ? 'منزلي' : '—');
-return '<tr><td>' + esc(arDate(x.week)) + '</td><td class="rn">' + esc(x.name) + '</td><td>' + esc(glabel(x.class_code, x.sec)) + '</td><td>' + kind + '</td><td class="rnt">' + esc(x.note || '—') + '</td></tr>';
+return '<tr><td>' + esc(arDate(x.week)) + '</td><td class="rn">' + esc(x.name) + '</td><td>' + esc(glabel(x.class_code, x.sec)) + '</td><td>' + kind + '</td><td class="rnt">' + esc(folOutLabel(x.outcome) || '—') + '</td></tr>';
 }) });
 } else {
 /* الجمعات المستثناة من الافتقاد بس (مش من الشهر كله) — لازم تتقال،
@@ -7435,9 +7672,11 @@ $('#app').innerHTML =
 '<p>يعني خدمة واحدة كفاية، ومش محتاج تسجّل الحضور مرتين.</p></div>' +
 '<div class="card" style="margin-bottom:14px"><h2>5. الافتقاد</h2>' +
 '<p>صفحة الافتقاد شبكة شهرية: من فوق اختار الشهر والسنة، وهتلاقي جمعات الشهر كلها أعمدة، وأسماء المخدومين صفوف.</p>' +
-'<p>دوس على خانة المخدوم في الجمعة اللي عايزها، وهتفتح نافذة تختار فيها «افتقاد تليفوني» أو «افتقاد منزلي»، وتكتب ملاحظة لو محتاج (زي: غير متاح)، وبعدين دوس حفظ.</p>' +
-'<p>الخانة بعد الحفظ بتتحول خضرا ومكتوب فيها نوع الافتقاد، ولو فيه ملاحظة بيظهر نقطة صغيرة على طرف الخانة.</p>' +
-'<p>لو عايز تشيل افتقاد اتسجل بالغلط: افتح الخانة تاني، ودوس على النوع المختار عشان يتشال، وامسح الملاحظة، واحفظ.</p>' +
+'<p>دوس على خانة المخدوم في الجمعة اللي عايزها. أول حاجة تختار نوع الافتقاد: «تليفوني» أو «منزلي» — زرارين كبار جنب بعض.</p>' +
+'<p>بعد كده تختار النتيجة: «غير متاح» أو «مبيردش» أو «تم الافتقاد». لازم تختار النوع الأول عشان النتيجة تفتح.</p>' +
+'<p>وتحت النتيجة بتلاقي تنبيهات الأسبوع اللي أمين الخدمة ضافها، كل واحدة مربع — علّم على اللي نبّه عليه بس. لو مفيش تنبيهات، الجزء ده مش بيظهر.</p>' +
+'<p>الخانة بعد الحفظ بتتحول خضرا ومكتوب فيها نوع الافتقاد، ونقطة صغيرة على طرفها بلون النتيجة (أخضر: تم الافتقاد، برتقالي: مبيردش، أحمر: غير متاح).</p>' +
+'<p>لو عايز تشيل افتقاد اتسجل بالغلط: افتح الخانة تاني، ودوس على النوع المختار عشان يتشال، وشيل علامة التنبيهات، واحفظ.</p>' +
 '<p>تحت الشبكة تقرير افتقاد الشهر: عدد الافتقادات التليفونية والمنزلية لكل مخدوم، وفي الآخر إجمالي الفصل.</p></div>' +
 '<div class="card" style="margin-bottom:14px"><h2>6. المتابعة الأسبوعية</h2>' +
 '<p>من فوق اختار الشهر والسنة. الشبكة بتعرض جمعات الشهر أعمدة، وتحت كل جمعة 3 دواير لكل مخدوم: قداس، تونية / إيشارب، وخدمة.</p>' +
@@ -7852,11 +8091,11 @@ button:not(:disabled):active,.btn:not(:disabled):active,.tabs button:active,.nav
   ],
   "steps": [
    "اختار الشهر والسنة من فوق.",
-   "دوس على خانة المخدوم في الجمعة، واختار «تليفوني» أو «منزلي»، واكتب ملاحظة لو محتاج.",
-   "دوس حفظ — الخانة بتتحول خضرا.",
+   "دوس على خانة المخدوم في الجمعة، واختار «تليفوني» أو «منزلي»، وبعدها النتيجة: غير متاح أو مبيردش أو تم الافتقاد.",
+   "علّم على تنبيهات الأسبوع اللي تخصه (لو فيه)، وبعدها دوس حفظ — الخانة بتتحول خضرا.",
    "تحت الشبكة «تقرير افتقاد» بعدد التليفوني والمنزلي لكل مخدوم وإجمالي الفصل."
   ],
-  "answer": "تاب «الافتقاد» شبكة شهرية: الجمعات أعمدة والمخدومين صفوف.\n1. اختار الشهر والسنة من فوق.\n2. دوس على خانة المخدوم في الجمعة، واختار «تليفوني» أو «منزلي»، واكتب ملاحظة لو محتاج.\n3. دوس حفظ — الخانة بتتحول خضرا.\n4. تحت الشبكة «تقرير افتقاد» بعدد التليفوني والمنزلي لكل مخدوم وإجمالي الفصل.\nلو سجلت بالغلط: افتح الخانة ودوس على النوع المختار عشان يتشال."
+  "answer": "تاب «الافتقاد» شبكة شهرية: الجمعات أعمدة والمخدومين صفوف.\n1. اختار الشهر والسنة من فوق.\n2. دوس على خانة المخدوم في الجمعة، واختار «تليفوني» أو «منزلي»، وبعدها النتيجة: غير متاح أو مبيردش أو تم الافتقاد.\n3. علّم على تنبيهات الأسبوع اللي تخصه (لو فيه)، وبعدها دوس حفظ — الخانة بتتحول خضرا.\n4. تحت الشبكة «تقرير افتقاد» بعدد التليفوني والمنزلي لكل مخدوم وإجمالي الفصل.\nلو سجلت بالغلط: افتح الخانة ودوس على النوع المختار عشان يتشال."
  },
  {
   "id": "kb-14",
@@ -9090,6 +9329,97 @@ a.innerHTML='<div class="card empty"><div class="i">⚠️</div><div style="marg
 </script>
 <script>/* اللوجو في شاشة الفتح هو نفسه لوجو الهيدر — من غير أي نسخة زيادة */
 try{ var mvl=document.querySelector('#mv-splash .mv-lg'), mvh=document.querySelector('header.site .brand img'); if(mvl&&mvh) mvl.src=mvh.src; }catch(e){}
+</script>
+<script>
+/* ===== رسالة أبونا: الزرار العائم + نافذة الرسالة =====
+   الصوت بيتعمل في المتصفح نفسه (WebAudio) ومش بيشتغل غير لما الزائر يدوس،
+   والرسالة بتتقرا من دالة سيرفر عامة بترجّع آخر رسالة بس. */
+(function(){
+var FM_AC = null;
+function fmSound(){
+try{
+var AC = window.AudioContext || window.webkitAudioContext;
+if(!AC) return;
+if(!FM_AC) FM_AC = new AC();
+var ac = FM_AC;
+if(ac.state === 'suspended'){ try{ ac.resume(); }catch(e){} }
+var t = ac.currentTime;
+/* نَفَس الورق */
+var dur = 0.34, buf = ac.createBuffer(1, Math.max(1, Math.floor(ac.sampleRate * dur)), ac.sampleRate);
+var d = buf.getChannelData(0);
+for(var i = 0; i < d.length; i++){
+var pr = i / d.length;
+d[i] = (Math.random() * 2 - 1) * Math.pow(1 - pr, 2.6) * 0.22;
+}
+var src = ac.createBufferSource(); src.buffer = buf;
+var bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2100; bp.Q.value = 0.8;
+var g = ac.createGain(); g.gain.value = 0.5;
+src.connect(bp); bp.connect(g); g.connect(ac.destination); src.start(t);
+/* نغمة خفيفة بعد ما المظروف يفتح */
+var notes = [880, 1174.7];
+for(var n = 0; n < notes.length; n++){
+var o = ac.createOscillator(), gg = ac.createGain();
+o.type = 'sine'; o.frequency.value = notes[n];
+gg.gain.setValueAtTime(0.0001, t + 0.12 + n * 0.09);
+gg.gain.linearRampToValueAtTime(0.05, t + 0.16 + n * 0.09);
+gg.gain.exponentialRampToValueAtTime(0.0001, t + 0.62 + n * 0.09);
+o.connect(gg); gg.connect(ac.destination);
+o.start(t + 0.12 + n * 0.09); o.stop(t + 0.68 + n * 0.09);
+}
+}catch(e){}
+}
+function fmDate(iso){
+try{
+var d = new Date(iso);
+if(isNaN(d.getTime())) return '';
+var M = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+return d.getDate() + ' ' + M[d.getMonth()] + ' ' + d.getFullYear();
+}catch(e){ return ''; }
+}
+function fmOpen(){
+fmSound();
+modal('<div class="fm-wrap">' +
+'<div class="fm-stage" id="fm-stage"><div class="fm-env">' +
+'<span class="fm-letter"></span><span class="fm-front"></span><span class="fm-flap"></span>' +
+'</div></div>' +
+'<div class="fm-msg" id="fm-msg">' +
+'<div class="fm-msg-h">رسالة أبونا</div>' +
+'<div class="fm-msg-b" id="fm-msg-b"><div class="fm-empty">بنجيب الرسالة…</div></div>' +
+'</div>' +
+'<div class="row" style="margin-top:14px"><button class="btn ghost" id="fm-close">قفل</button></div>' +
+'</div>');
+var cl = document.querySelector('#fm-close');
+if(cl) cl.onclick = function(){ closeModal(); };
+setTimeout(function(){
+var st = document.querySelector('#fm-stage');
+if(st) st.classList.add('open');
+}, 40);
+setTimeout(function(){
+var st = document.querySelector('#fm-stage');
+if(st) st.classList.add('gone');
+var ms = document.querySelector('#fm-msg');
+if(ms) ms.classList.add('on');
+}, 1150);
+rpc('father_msg_get', {}).then(function(d){
+var b = document.querySelector('#fm-msg-b');
+if(!b) return;
+var body = (d && d.body) ? String(d.body) : '';
+if(!body){ b.innerHTML = '<div class="fm-empty">مفيش رسالة الأسبوع ده</div>'; return; }
+b.innerHTML = '<div class="fm-text">' + esc(body).replace(/\n/g, '<br>') + '</div>' +
+(d.at ? ('<div class="fm-date">' + esc(fmDate(d.at)) + '</div>') : '');
+}).catch(function(){
+var b = document.querySelector('#fm-msg-b');
+if(b) b.innerHTML = '<div class="fm-empty">مش قادر أجيب الرسالة دلوقتي — اتأكد من النت وجرّب تاني</div>';
+});
+}
+window.fmOpen = fmOpen;
+function fmWire(){
+var b = document.getElementById('fm-fab');
+if(b) b.onclick = function(e){ if(e && e.preventDefault) e.preventDefault(); fmOpen(); };
+}
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fmWire);
+else fmWire();
+})();
 </script>
 </body>
 </html>
