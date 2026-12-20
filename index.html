@@ -7153,7 +7153,7 @@ function frWritten(iso){
 /* ---------- شرح الأيام القبطية (٣٦٦ يوم) ----------
    كل شهر قبطي له ملف fxMM.v1.js بيتحمّل بس لما الصفحة تعرض يوم من الشهر ده.
    الملف فيه لكل يوم: الآية المهمة بنصها + «يعني» + النبذة + نركز على إيه + الخيط + السنكسار. */
-var FR_EXP_CB = {};
+var FR_EXP_CB = {}, FR_EXP_FAILED = {};
 function frExpKey(iso){
   /* الأيام المتحرّكة (صوم/خمسين) مفتاحها أسبوعها ويومها مش اليوم القبطي */
   if(frMovable(iso)){
@@ -7175,12 +7175,14 @@ function frLoadExp(iso, cb){
   var file = frExpMonth(iso);
   if(!file || !frExpKey(iso)){ if(cb) cb(); return; }
   if(frExpFor(iso)){ if(cb) cb(); return; }
+  /* ملف الشرح لو فشل مرة، مش بنحاول تاني في نفس الجلسة (مافيش ٤٠٤ متكررة ولا رسايل كونسول) */
+  if(FR_EXP_FAILED[file]){ if(cb) cb(); return; }
   if(FR_EXP_CB[file]){ if(cb) FR_EXP_CB[file].push(cb); return; }
   FR_EXP_CB[file] = cb ? [cb] : [];
   var sc = document.createElement('script');
   sc.src = file + '.v1.js';
   sc.onload = function(){ var q = FR_EXP_CB[file] || []; FR_EXP_CB[file] = null; for(var i=0;i<q.length;i++){ try{ q[i](); }catch(e){} } };
-  sc.onerror = function(){ FR_EXP_CB[file] = null; };
+  sc.onerror = function(){ FR_EXP_CB[file] = null; FR_EXP_FAILED[file] = true; };
   document.head.appendChild(sc);
 }
 function frApplyExp(rec, exp){
