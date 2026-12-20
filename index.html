@@ -7200,7 +7200,6 @@ function frApplyExp(rec, exp){
     if(e.focus && !cur.focus) cur.focus = e.focus;
   });
   if(exp.thread && !rec.thread) rec.thread = exp.thread;
-  if(exp.note && !rec.dayNote) rec.dayNote = exp.note;
   if(exp.s && (!rec.synaxarion || !rec.synaxarion.summary)) rec.synaxarion = exp.s;
   rec.explained = true;
   return rec;
@@ -7395,9 +7394,6 @@ function renderReadingsPage(){
     h += '<div class="fr-draft" style="background:#eef4fb;border-color:#b9cfe6;color:#2f4a63">' +
       (r.hasTexts ? 'القراءات كاملة بنصها لهذا اليوم من القطمارس — الشرح والنبذة لسه هيتكتبوا.' : 'القراءات دي من محرك السنة القبطية (كل يوم قبطي في السنة) — الشرح والآية بالتشكيل والنبذة لسه هييجوا لهذا اليوم.') +
       (r.engineName ? ' <b>' + esc(r.engineName) + '</b>' : '') + '</div>';
-  }
-  if(r.dayNote){
-    h += '<div class="fr-draft" style="background:#fdf3e7;border-color:#e6c88a;color:#7a5a1e">' + esc(r.dayNote) + '</div>';
   }
   h += '<div class="fr-list">';
   for(var i = 0; i < FR_ORDER.length; i++){
