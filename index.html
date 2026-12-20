@@ -645,6 +645,7 @@ header.site .vbar .vtxt{color:#f7f1e0;font-size:13px;font-weight:700;line-height
   color:#4a3a14;background:var(--gold-soft);border:1px solid #ecdcae;border-inline-start:4px solid var(--gold)}
 .fr-verse cite{display:block;margin-top:6px;font-style:normal;font-size:11.5px;font-weight:800;color:#8a6a1e}
 .fr-vnote{margin:7px 0 0;font-size:13px;line-height:1.85;color:#6b5a2a;font-weight:600}
+.fr-full{margin:0 0 10px;font-size:13.5px;line-height:2.05;color:#2b2b2b}
 .fr-intro{margin:0 0 10px;font-size:12.5px;line-height:1.85;color:#4b5563;background:#f6f8fb;border:1px solid #e2e8f0;border-radius:10px;padding:7px 11px}
 .fr-intro b{color:#1e3a5f}
 .fr-nav{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;margin:14px 0 4px}
@@ -6953,25 +6954,25 @@ function frEngineDay(iso){
   var d = frDay(iso), y = +iso.slice(0, 4);
   var easter = frDay(frEasterGreg(y));
   var diff = Math.round((d.getTime() - easter.getTime()) / 86400000);
-  var dow = d.getUTCDay(), rec = null, src = '';
+  var dow = d.getUTCDay(), rec = null, src = '', ekey = '';
   if(diff >= -55 && diff <= -1){
     var w = Math.floor((diff + 55) / 7) + 1;
     var k = 'W' + w + '-D' + dow;
-    if(E.lent && E.lent[k]){ rec = E.lent[k]; src = 'lent'; }
+    if(E.lent && E.lent[k]){ rec = E.lent[k]; src = 'lent'; ekey = k; }
   } else if(diff >= 0 && diff <= 49){
     var w2 = Math.floor(diff / 7);
     var k2 = 'W' + w2 + '-D' + dow;
-    if(E.pent && E.pent[k2]){ rec = E.pent[k2]; src = 'pent'; }
+    if(E.pent && E.pent[k2]){ rec = E.pent[k2]; src = 'pent'; ekey = k2; }
   }
   if(!rec){
     var cp = frCoptic(iso);
     if(cp){
       var k3 = (cp.m < 10 ? '0' : '') + cp.m + '-' + (cp.d < 10 ? '0' : '') + cp.d;
-      if(E.annual && E.annual[k3]){ rec = E.annual[k3]; src = 'annual'; }
+      if(E.annual && E.annual[k3]){ rec = E.annual[k3]; src = 'annual'; ekey = k3; }
     }
   }
   if(!rec) return null;
-  return { src:src, name:rec.name || '', day:rec.day || {} };
+  return { src:src, key:ekey, name:rec.name || '', day:rec.day || {} };
 }
 function frGenRecord(iso){
   var g = frEngineDay(iso); if(!g) return null;
@@ -6997,6 +6998,62 @@ function frLoadEngine(cb){
   sc.onload = function(){ FR_ENG_BUSY = false; if(cb) cb(); };
   sc.onerror = function(){ FR_ENG_BUSY = false; };
   document.head.appendChild(sc);
+}
+/* نصوص القراءات الكاملة: ملف لكل نص شهر قبطي (نصين للشهر) + ملف لكل أسبوع صوم/خمسين.
+   الصفحة بتحمّل ملف اليوم اللي بتعرضه بس. */
+var FR_T_CB = {};
+function frTextSlot(iso){
+  var g = frEngineDay(iso); if(!g || !g.key) return null;
+  var cp = frCoptic(iso);
+  if(g.src === 'annual'){
+    if(!cp) return null;
+    var m = (cp.m < 10 ? '0' : '') + cp.m;
+    return { file:'m' + m + (cp.d <= 15 ? 'a' : 'b'), key:g.key };
+  }
+  if(g.src === 'lent') return { file:'l' + g.key.split('-')[0].toLowerCase(), key:g.key };
+  if(g.src === 'pent') return { file:'p' + g.key.split('-')[0].toLowerCase(), key:g.key };
+  return null;
+}
+function frTextFor(iso){
+  var slot = frTextSlot(iso); if(!slot) return null;
+  var store = window.__FR_T && window.__FR_T[slot.file];
+  if(!store) return null;
+  return store[slot.key] || null;
+}
+function frLoadTexts(iso, cb){
+  var slot = frTextSlot(iso);
+  if(!slot){ if(cb) cb(); return; }
+  var store = window.__FR_T && window.__FR_T[slot.file];
+  if(store){ if(cb) cb(); return; }
+  if(FR_T_CB[slot.file]){ if(cb) FR_T_CB[slot.file].push(cb); return; }
+  FR_T_CB[slot.file] = cb ? [cb] : [];
+  var sc = document.createElement('script');
+  sc.src = 'fr-t/' + slot.file + '.v1.js';
+  sc.onload = function(){ var q = FR_T_CB[slot.file] || []; FR_T_CB[slot.file] = null; for(var i=0;i<q.length;i++){ try{ q[i](); }catch(e){} } };
+  sc.onerror = function(){ FR_T_CB[slot.file] = null; };
+  document.head.appendChild(sc);
+}
+function frApplyTexts(rec, tx){
+  if(!rec || !tx) return rec;
+  var out = rec;
+  out.readings = out.readings || {};
+  var L = tx.l || {};
+  ['paul','catholic','acts','psalm','gospel'].forEach(function(k){
+    if(L[k] && L[k].text){
+      out.readings[k] = out.readings[k] || {};
+      out.readings[k].ref = L[k].ref || out.readings[k].ref;
+      out.readings[k].full = L[k].text;
+    }
+  });
+  [['vespers','v'],['matins','m']].forEach(function(pair){
+    var side = tx[pair[1]] || {};
+    if(!side.psalm && !side.gospel) return;
+    out[pair[0]] = out[pair[0]] || {};
+    if(side.psalm) out[pair[0]].psalm = { ref: side.psalm.ref, text: side.psalm.text };
+    if(side.gospel) out[pair[0]].gospel = { ref: side.gospel.ref, full: side.gospel.text };
+  });
+  out.hasTexts = true;
+  return out;
 }
 function frLookup(date){
   var data = frData(); if(!data) return null;
@@ -7089,10 +7146,11 @@ function frHomeCardHTML(){
     '</div>' +
   '</section>';
 }
-function frItemHTML(n, name, ref, summary, focus, syn, verse){
+function frItemHTML(n, name, ref, summary, focus, syn, verse, full){
   return '<article class="fr-item' + (syn ? ' syn' : '') + '">' +
     '<div class="top"><span class="fr-num">' + n + '</span><h3>' + esc(name) + '</h3>' +
     (ref ? '<span class="fr-ref">' + esc(frPsRef(ref)) + '</span>' : '') + '</div>' +
+    (full ? '<p class="fr-full">' + esc(full) + '</p>' : '') +
     (verse && verse.text ? '<blockquote class="fr-verse">' + esc(verse.text) +
       (verse.ref ? '<cite>' + esc(verse.ref) + '</cite>' : '') + '</blockquote>' : '') +
     (verse && verse.note ? '<p class="fr-vnote">' + esc(verse.note) + '</p>' : '') +
@@ -7123,6 +7181,8 @@ function frSideHTML(n, name, o){
     (g.ref ? '<span class="fr-ref">' + esc(g.ref) + '</span>' : '') + '</div>';
   if(o.psalm && o.psalm.ref) h += '<div class="fr-psalm" style="margin:0 0 10px">' + esc(o.psalmLabel || 'المزمور') + ': ' + esc(frPsRef(o.psalm.ref)) + '</div>';
   h += frIntroHTML(o);
+  if(o.psalm && o.psalm.text) h += '<p class="fr-full">' + esc(o.psalm.text) + '</p>';
+  if(g.full) h += '<p class="fr-full">' + esc(g.full) + '</p>';
   if(g.verse && g.verse.text) h += '<blockquote class="fr-verse">' + esc(g.verse.text) +
     (g.verse.ref ? '<cite>' + esc(g.verse.ref) + '</cite>' : '') + '</blockquote>';
   if(g.verse && g.verse.note) h += '<p class="fr-vnote">' + esc(g.verse.note) + '</p>';
@@ -7141,6 +7201,10 @@ function renderReadingsPage(){
   }
   var r = a.rec, data = a.data;
   if(!r && !window.__READINGS_ENGINE_V1){ frLoadEngine(function(){ renderReadingsPage(); }); }
+  if(r && r.generated){
+    if(!frTextFor(a.date)){ frLoadTexts(a.date, function(){ renderReadingsPage(); }); }
+    else { r = frApplyTexts(r, frTextFor(a.date)); }
+  }
   var h = '<div class="fr-crumb"><a href="#/">الرئيسية</a> › قراءات الجمعة</div>';
   if(r && r.verified === false) h += '<div class="fr-draft">بيانات تجريبية — المحتوى النهائي للسجل ده لسه مش متحط. الشكل والمنطق بس اللي بيتشاف هنا.</div>';
   h += '<section class="fr-head">' +
@@ -7196,13 +7260,13 @@ function renderReadingsPage(){
   var rd = r.readings || {};
   if(r.generated){
     h += '<div class="fr-draft" style="background:#eef4fb;border-color:#b9cfe6;color:#2f4a63">' +
-      'القراءات دي من محرك السنة القبطية (كل يوم قبطي في السنة) — الشرح والآية بالتشكيل والنبذة لسه هييجوا لهذا اليوم.' +
+      (r.hasTexts ? 'القراءات كاملة بنصها لهذا اليوم من القطمارس — الشرح والنبذة لسه هيتكتبوا.' : 'القراءات دي من محرك السنة القبطية (كل يوم قبطي في السنة) — الشرح والآية بالتشكيل والنبذة لسه هييجوا لهذا اليوم.') +
       (r.engineName ? ' <b>' + esc(r.engineName) + '</b>' : '') + '</div>';
   }
   h += '<div class="fr-list">';
   for(var i = 0; i < FR_ORDER.length; i++){
     var it = rd[FR_ORDER[i].k] || {};
-    h += frItemHTML(i + 1, FR_ORDER[i].name, it.ref || '', it.summary || '', it.focus || '', false, it.verse || null);
+    h += frItemHTML(i + 1, FR_ORDER[i].name, it.ref || '', it.summary || '', it.focus || '', false, it.verse || null, it.full || '');
   }
   var nx = FR_ORDER.length;
   if(frHasSide(r.vespers)){ nx++; h += frSideHTML(nx, 'العشية', r.vespers); }

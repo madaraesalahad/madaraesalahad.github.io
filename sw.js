@@ -105,6 +105,25 @@ self.addEventListener('fetch', function(e){
   );
 });
 
+/* نصوص القراءات الكاملة (fr-t/*): من الشبكة الأول، وبتتكاش بعد أول تحميل عشان تشتغل أوفلاين. */
+var MS_TEXT_CACHE = 'ms-text-v1';
+self.addEventListener('fetch', function(e){
+  if(e.request.method !== 'GET') return;
+  var u;
+  try{ u = new URL(e.request.url); }catch(err){ return; }
+  if(u.origin !== self.location.origin) return;
+  if(!/\/fr-t\/[a-z0-9]+\.v1\.js$/.test(u.pathname)) return;
+  e.respondWith(
+    fetch(e.request, { cache: 'no-store' }).then(function(res){
+      if(res && res.ok && res.type === 'basic'){
+        var cl = res.clone();
+        caches.open(MS_TEXT_CACHE).then(function(c){ c.put(e.request, cl); }).catch(function(){});
+      }
+      return res;
+    }).catch(function(){ return caches.match(e.request, { ignoreSearch: true }); })
+  );
+});
+
 /* اللوجو والخلفية والأيقونات: من الكاش الأول عشان يظهروا أوفلاين زي الأول. */
 self.addEventListener('fetch', function(e){
   if(e.request.method !== 'GET') return;
