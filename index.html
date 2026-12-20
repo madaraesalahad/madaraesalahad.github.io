@@ -594,6 +594,46 @@ button.btn,a.btn{min-height:40px}
   #mv-splash .mv-lg, #mv-splash .mv-n, #mv-splash .mv-s, #mv-splash .mv-b i{ animation: none !important; }
 }
 </style>
+<style id="fx2">
+/* ============================================================
+   طبقة إيفكتس ٢ — إضافية فوق طبقة الحركة الموجودة.
+   كل الحركة على transform و opacity بس، وبتتقفل بالكامل
+   مع prefers-reduced-motion. مفيش أي مكتبة ومفيش أي صور.
+   ============================================================ */
+:root{ --fx-e: cubic-bezier(.2,.7,.2,1); }
+
+/* ٢) شريط تقدم رفيع — في الصفحات الطويلة بس */
+#fx-bar{ position: fixed; top: 0; right: 0; left: 0; height: 2px; z-index: 70; pointer-events: none;
+  background: linear-gradient(90deg, #c19a2b, #e8c766); transform-origin: right center; transform: scaleX(0);
+  opacity: 0; transition: opacity .22s var(--fx-e); }
+#fx-bar.on{ opacity: 1; }
+
+/* ٣) الكروت اللي تحت الشاشة بتدخل وهي بتوصل — اللي فوق مش بيتلمس */
+.fx-rev{ opacity: 0; transform: translateY(14px); }
+.fx-rev.fx-on{ opacity: 1; transform: none;
+  transition: opacity .34s var(--fx-e), transform .34s var(--fx-e); }
+
+/* ٤) رفعة خفيفة للكارت على الماوس بس */
+@media (hover:hover) and (pointer:fine){
+  .card, .fr-item{ transition: transform .2s var(--fx-e), box-shadow .22s var(--fx-e); }
+  .card:hover, .fr-item:hover{ transform: translateY(-2px);
+    box-shadow: 0 18px 40px rgba(63,45,15,.10), 0 3px 8px rgba(63,45,15,.05); }
+}
+
+/* ٥) فوكس واضح للكيبورد */
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible,
+textarea:focus-visible, [tabindex]:focus-visible{ outline: 2px solid #c19a2b; outline-offset: 2px; }
+
+@media print{ .fx-rev, .fx-rev.fx-on{ opacity: 1 !important; transform: none !important; } #fx-bar{ display: none !important; } }
+
+@media (prefers-reduced-motion: reduce){
+  .fx-rev, .fx-rev.fx-on{ opacity: 1 !important; transform: none !important; transition: none !important; }
+  #fx-bar{ display: none !important; }
+  .card, .fr-item{ transition: none !important; }
+  .card:hover, .fr-item:hover{ transform: none !important; }
+}
+</style>
+
 </head>
 <body>
 <div id="mv-splash" aria-hidden="true"><div><img class="mv-lg" alt=""><div class="mv-n">مدارس الأحد</div><div class="mv-s">كنيسة العذراء مريم برك الخيام</div><div class="mv-b"><i></i></div></div></div>
@@ -9496,6 +9536,101 @@ fmOpen();
 }
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fmWire);
 else fmWire();
+})();
+</script>
+
+<script>
+/* ===== fx2 — هيدر، شريط تقدم، وظهور الكروت مع السكرول ===== */
+(function(){
+try{
+var RM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+var head = document.querySelector('header.site');
+var app  = document.getElementById('app');
+var bar  = null, io = null, raf = false, lastY = -1;
+
+try{
+  bar = document.createElement('div'); bar.id = 'fx-bar'; bar.setAttribute('aria-hidden','true');
+  document.body.appendChild(bar);
+}catch(e){ bar = null; }
+
+try{
+  if(!RM && 'IntersectionObserver' in window){
+    io = new IntersectionObserver(function(es){
+      for(var i=0;i<es.length;i++){
+        if(es[i].isIntersecting){
+          try{ es[i].target.classList.add('fx-on'); io.unobserve(es[i].target); }catch(e){}
+        }
+      }
+    }, { rootMargin: '0px 0px -6% 0px', threshold: 0.01 });
+  }
+}catch(e){ io = null; }
+
+function longPage(){
+  try{
+    var h = (document.documentElement.scrollHeight || 0);
+    return h > (window.innerHeight || 800) * 1.6;
+  }catch(e){ return false; }
+}
+
+function onScroll(){
+  raf = false;
+  var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+  if(y === lastY) return;
+  lastY = y;
+  try{
+    if(bar){
+      if(!RM && longPage()){
+        var max = (document.documentElement.scrollHeight - window.innerHeight) || 1;
+        var pr = y / max; if(pr < 0) pr = 0; if(pr > 1) pr = 1;
+        bar.style.transform = 'scaleX(' + pr.toFixed(4) + ')';
+        bar.classList.add('on');
+      } else {
+        bar.classList.remove('on');
+      }
+    }
+  }catch(e){}
+}
+
+function kick(){ if(raf) return; raf = true;
+  (window.requestAnimationFrame || function(f){ return setTimeout(f, 16); })(onScroll);
+}
+
+function scan(){
+  if(!io || !app) return;
+  try{
+    var nodes = app.querySelectorAll('.card:not(.fx-seen), .fr-item:not(.fx-seen), .classcard:not(.fx-seen)');
+    var vh = window.innerHeight || 800, n = 0;
+    for(var i=0;i<nodes.length && n<80;i++){
+      var el = nodes[i];
+      el.classList.add('fx-seen');
+      var r = el.getBoundingClientRect();
+      if(r.top > vh * 0.94){ el.classList.add('fx-rev'); io.observe(el); n++; }
+    }
+  }catch(e){}
+}
+
+var t = null;
+function scanSoon(){ if(t) clearTimeout(t); t = setTimeout(scan, 220); }
+
+try{
+  window.addEventListener('hashchange', function(){
+    try{ window.scrollTo(0, 0); lastY = -1; }catch(e){}
+    kick(); scanSoon();
+  }, { passive: true });
+  window.addEventListener('scroll', kick, { passive: true });
+  window.addEventListener('resize', function(){ kick(); scanSoon(); }, { passive: true });
+}catch(e){}
+
+try{
+  if(app && window.MutationObserver){
+    new MutationObserver(scanSoon).observe(app, { childList: true, subtree: true });
+  }
+}catch(e){}
+
+if(document.readyState === 'loading'){
+  document.addEventListener('DOMContentLoaded', function(){ onScroll(); scanSoon(); }, { once: true });
+} else { onScroll(); scanSoon(); }
+}catch(e){}
 })();
 </script>
 </body>
