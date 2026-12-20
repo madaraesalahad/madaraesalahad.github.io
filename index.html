@@ -9671,5 +9671,202 @@ if(document.readyState === 'loading'){
 }catch(e){}
 })();
 </script>
+
+<style id="fx4">
+/* ---------- fx4: التاريخ القبطي + اختصارات الكيبورد + تنبيه التعديلات ---------- */
+header.site .vbar .in{gap:9px}
+header.site .vbar .cd{color:#efd9a3;font-size:11.5px;font-weight:800;white-space:nowrap;opacity:.95;
+  border-inline-start:1px solid rgba(255,255,255,.22);padding-inline-start:9px;letter-spacing:.2px}
+@media(max-width:640px){header.site .vbar .cd{font-size:10.5px;padding-inline-start:7px}}
+.modal .box .unsaved{margin:14px 0 0;padding:11px 13px;border-radius:14px;background:#fdf8ea;
+  border:1px solid #eddfb8;color:#6b5320;font-size:12.5px;font-weight:700;line-height:1.75}
+.modal .box .unsaved b{color:#8a5a00;font-weight:800;display:block;margin-bottom:2px}
+.modal .box .unsaved .ub{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+.modal .box .unsaved .btn{font-size:12px;padding:8px 14px;min-height:0;flex:1 1 auto;justify-content:center}
+@media(min-width:521px){.modal .box .unsaved .ub{justify-content:flex-end}.modal .box .unsaved .btn{flex:0 0 auto}}
+</style>
+
+<script id="fx4">
+/* ================= fx4: التاريخ القبطي + اختصارات الكيبورد + تنبيه التعديلات =================
+   كل حاجة هنا زيادة على اللي موجود: مفيش أي تغيير في منطق الحفظ ولا في الصلاحيات ولا في قاعدة البيانات. */
+(function(){
+'use strict';
+function $(s, r){ return (r||document).querySelector(s); }
+function RM(){ try{ return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }catch(e){ return false; } }
+
+/* ---------- 1) التاريخ القبطي النهاردة — في هيدر كل الصفحات ---------- */
+function rdGreg(y,m,d){                       /* رقم اليوم المطلق من تاريخ ميلادي */
+  var leap = (y%4===0 && y%100!==0) || y%400===0;
+  var adj = (m<=2) ? 0 : (leap ? -1 : -2);
+  return 365*(y-1) + Math.floor((y-1)/4) - Math.floor((y-1)/100) + Math.floor((y-1)/400)
+       + Math.floor((367*m-362)/12) + adj + d - 1;
+}
+var C_ANCHOR = rdGreg(2026,9,11);             /* 1 توت 1743 */
+var C_Y0 = 1743;
+var C_MONTHS = ['توت','بابه','هاتور','كيهك','طوبة','أمشير','برمهات','برمودة','بشنس','بؤونة','أبيب','مسرى','النسئ'];
+function copticOf(y,m,d){
+  var rd = rdGreg(y,m,d);
+  function start(cy){
+    var s = C_ANCHOR, k;
+    if(cy >= C_Y0){ for(k=C_Y0;k<cy;k++) s += (k%4===3 ? 366 : 365); }
+    else { for(k=cy;k<C_Y0;k++) s -= (k%4===3 ? 366 : 365); }
+    return s;
+  }
+  var cy = C_Y0 + Math.floor((rd - C_ANCHOR)/365.25), s = start(cy), g = 0;
+  while(rd < s && g++ < 8){ cy--; s = start(cy); }
+  g = 0;
+  while(rd >= s + (cy%4===3 ? 366 : 365) && g++ < 8){ cy++; s = start(cy); }
+  var yd = rd - s, mo, day;
+  if(yd < 360){ mo = Math.floor(yd/30)+1; day = (yd%30)+1; } else { mo = 13; day = yd-360+1; }
+  return { y:cy, m:mo, d:day, name:C_MONTHS[mo-1] };
+}
+function cairoToday(){                         /* تاريخ القاهرة الحقيقي مش تاريخ الجهاز */
+  var t = new Date();
+  try{
+    var p = new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(t), o = {};
+    for(var i=0;i<p.length;i++) if(p[i].type) o[p[i].type] = p[i].value;
+    if(o.year) return { y:+o.year, m:+o.month, d:+o.day };
+  }catch(e){}
+  return { y:t.getFullYear(), m:t.getMonth()+1, d:t.getDate() };
+}
+var CD_EL = null, CD_TXT = '';
+function paintCoptic(){
+  var bar = $('header.site .vbar .in');
+  if(!bar) return false;
+  var n = cairoToday(), c = copticOf(n.y, n.m, n.d);
+  var txt = c.d + ' ' + c.name + ' ' + c.y;
+  if(!CD_EL || !CD_EL.parentNode){
+    CD_EL = document.createElement('span');
+    CD_EL.className = 'cd';
+    bar.appendChild(CD_EL);
+  }
+  if(CD_TXT !== txt){
+    CD_TXT = txt;
+    CD_EL.textContent = txt;
+    CD_EL.title = 'النهاردة ' + n.d + '/' + n.m + '/' + n.y + ' ميلادي';
+    CD_EL.setAttribute('aria-label', 'التاريخ القبطي النهاردة: ' + txt);
+  }
+  return true;
+}
+var cdTries = 0;
+function cdTick(){ if(!paintCoptic() && cdTries++ < 40) setTimeout(cdTick, 150); }
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', cdTick, { once:true });
+else cdTick();
+setInterval(function(){ try{ paintCoptic(); }catch(e){} }, 60000);
+document.addEventListener('visibilitychange', function(){ if(!document.hidden){ cdTries = 0; cdTick(); } });
+
+/* ---------- 2) اختصارات الكيبورد ---------- */
+function typing(el){
+  if(!el) return false;
+  var t = (el.tagName || '').toUpperCase();
+  return t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT' || el.isContentEditable === true;
+}
+function modalOn(){ var m = document.getElementById('modal'); return !!(m && m.classList.contains('on')); }
+function navTo(href, label){
+  var a = document.querySelector('#nav a[href="' + href + '"]');
+  if(!a){ longToast('الصفحة دي بتفتح بعد تسجيل الدخول'); return; }
+  try{ location.hash = href.replace('#', ''); }catch(e){}
+  if(label) shortToast(label);
+}
+function shortToast(m){
+  try{ window.toast(m); }catch(e){}
+}
+function longToast(m){
+  try{
+    window.toast(m);
+    var t = document.getElementById('toast');
+    if(t){ clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove('on'); }, 6500); }
+  }catch(e){}
+}
+function openFollow(){
+  var b = document.querySelector('#tabs button[data-t="follow"]');
+  if(!b){ longToast('افتح فصل الأول — وبعدها f هتوديك على الافتقاد'); return; }
+  if(!b.classList.contains('on')) b.click();
+  setTimeout(function(){ try{ var p = document.getElementById('pane'); if(p) p.scrollIntoView({ block:'start' }); }catch(e){} }, 140);
+}
+function helpSheet(){
+  longToast('اختصارات: g+h الرئيسية · g+r قراءات الجمعة · g+d الدليل · g+m صفحتي · g+a الأدمن · f الافتقاد · Ctrl+Enter حفظ · Esc قفل');
+}
+function saveKey(){
+  if(!modalOn()) return;
+  var b = document.querySelector('#modalbox .btn.primary:not([disabled]), #modalbox .btn.pri:not([disabled])');
+  if(b){ try{ b.click(); }catch(e){} }
+}
+var seq = '', seqT = 0;
+document.addEventListener('keydown', function(e){
+  try{
+    var k = e.key || '';
+    if((e.ctrlKey || e.metaKey) && (k === 'Enter' || e.keyCode === 13)){ if(modalOn()){ e.preventDefault(); saveKey(); } return; }
+    if(e.ctrlKey || e.metaKey || e.altKey) return;
+    if(e.repeat) return;
+    if(typing(e.target) || typing(document.activeElement)) return;
+    if(k === '?' || k === '؟'){ helpSheet(); return; }
+    var c = '';
+    if(e.code && /^Key[A-Z]$/.test(e.code)) c = e.code.slice(3).toLowerCase();
+    else if(k.length === 1) c = k.toLowerCase();
+    if(!c) return;
+    if(c === 'g'){ seq = 'g'; clearTimeout(seqT); seqT = setTimeout(function(){ seq = ''; }, 1000); return; }
+    if(seq === 'g'){
+      seq = '';
+      if(c === 'h'){ navTo('#/', null); }
+      else if(c === 'r'){ navTo('#/readings', null); }
+      else if(c === 'd'){ navTo('#/guide', null); }
+      else if(c === 'm'){ navTo('#/me', null); }
+      else if(c === 'a'){ navTo('#/admin', null); }
+      else if(c === 's'){ navTo('#/amanah', null); }
+      return;
+    }
+    if(c === 'f'){ openFollow(); return; }
+  }catch(_e){}
+}, true);
+
+/* ---------- 3) تنبيه ناعم قبل ما تسيب تعديلات مش متحفظة ---------- */
+var DIRTY = false;
+function inModal(el){ try{ return !!(el && el.closest && el.closest('#modalbox')); }catch(e){ return false; } }
+document.addEventListener('input', function(e){ if(inModal(e.target)) DIRTY = true; }, true);
+document.addEventListener('change', function(e){ if(inModal(e.target)) DIRTY = true; }, true);
+function hideAsk(){ var a = document.getElementById('uns-ask'); if(a && a.parentNode) a.parentNode.removeChild(a); }
+function showAsk(){
+  var box = document.getElementById('modalbox');
+  if(!box || document.getElementById('uns-ask')) return;
+  var d = document.createElement('div');
+  d.className = 'unsaved';
+  d.id = 'uns-ask';
+  d.setAttribute('role', 'status');
+  d.innerHTML = '<b>لسه فيه تعديلات متحفظتش</b><span>لو قفلت دلوقتي هتضيع.</span>' +
+    '<div class="ub"><button type="button" class="btn primary" id="uns-stay">رجّعني</button>' +
+    '<button type="button" class="btn ghost" id="uns-go">اقفل من غير حفظ</button></div>';
+  box.appendChild(d);
+  try{ d.scrollIntoView({ block:'nearest' }); }catch(e){}
+  var st = document.getElementById('uns-stay'), go = document.getElementById('uns-go');
+  if(st) st.onclick = function(){ hideAsk(); };
+  if(go) go.onclick = function(){ DIRTY = false; hideAsk(); try{ window.closeModal(1); }catch(e){} };
+}
+/* Escape على النافذة، أو دوسة برة النافذة: لو فيه تعديلات بنسأل الأول بدل ما نقفل على طول */
+document.addEventListener('keydown', function(e){
+  if(e.key !== 'Escape' || !modalOn() || !DIRTY) return;
+  e.preventDefault(); e.stopPropagation(); showAsk();
+}, true);
+document.addEventListener('click', function(e){
+  if(!modalOn() || !DIRTY) return;
+  var mm = document.getElementById('modal');
+  if(e.target === mm){ e.preventDefault(); e.stopPropagation(); showAsk(); }
+}, true);
+/* أي قفل للنافذة (بما فيه بعد الحفظ) بينضّف الحالة */
+try{
+  var _closeModal = window.closeModal;
+  if(typeof _closeModal === 'function'){
+    window.closeModal = function(){ DIRTY = false; hideAsk(); return _closeModal.apply(this, arguments); };
+  }
+}catch(e){}
+window.addEventListener('beforeunload', function(ev){
+  if(!DIRTY) return;
+  ev.preventDefault();
+  ev.returnValue = 'لسه فيه تعديلات في النافذة متحفظتش — لو خرجت دلوقتي هتضيع.';
+  return ev.returnValue;
+});
+})();
+</script>
+
 </body>
 </html>
