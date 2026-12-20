@@ -627,6 +627,7 @@ header.site .vbar .vtxt{color:#f7f1e0;font-size:13px;font-weight:700;line-height
 .fr-sub{font-size:13px;color:var(--muted)}
 .fr-psalm{display:inline-block;margin-top:9px;padding:6px 13px;border-radius:12px;font-size:12.5px;font-weight:700;
   color:#1b3d6b;background:var(--blue-soft);border:1px solid #d3e2f5}
+.fr-hline{display:block;margin:0 0 8px;font-size:12.5px;color:#6b6252;background:#f7f1e4;border:1px solid #e8dcc2;border-radius:9px;padding:5px 10px}
 .fr-window{min-width:190px;padding:12px 16px;text-align:center;border-radius:18px;background:#fffdf6;
   border:1.5px solid #e6d29a;box-shadow:var(--shadow-sm)}
 .fr-window .t{font-size:11.5px;font-weight:800;color:#8a6a1e}
@@ -731,6 +732,7 @@ document.addEventListener('click', function(e){
 <div id="qbar" role="status" aria-live="polite"><span class="qt"><span id="qb-t"></span><span class="qs" id="qb-s"></span></span><button class="qb" id="qb-btn" type="button">ارفع دلوقتي</button></div>
 <div class="toast" id="toast"></div>
 <script src="friday-readings.v1.js"></script>
+<script src="readings-engine.v1.js"></script>
 <script>/* ================= الإعدادات ================= */
 var CFG = {
 url: 'https://mpmtnnxhotiuornzlhnz.supabase.co',
@@ -6880,6 +6882,72 @@ function frCoptic(iso){
   var cy = t.getUTCFullYear() - 283;  /* ١ توت سنة ١ قبطي = سبتمبر ٢٨٤ م */
   return { y:cy, m:m, d:dd, key:(m < 10 ? '0' : '') + m + '-' + (dd < 10 ? '0' : '') + dd, label:dd + ' ' + FR_CMONTHS[m - 1] + ' ' + cy };
 }
+/* ---------- محرك السنة القبطية ----------
+   ملف readings-engine.v1.js فيه قراءات كل يوم قبطي (٣٦٦) وأسابيع الصوم الكبير (٥٣) والخمسين (٥٠).
+   الفكرة: أي جمعة في أي سنة تتحل لوحدها — تاريخ ميلادي → يوم قبطي → قراءات.
+   الصوم الكبير والخمسين بيمشوا مع عيد القيامة (حساب أرثوذكسي)، وباقي السنة بالتاريخ القبطي. */
+var FR_PSALM_LXX = false;   /* flag واحد: لو true المزامير بتتعرض بترقيم سبتواجنتي (ناقص ١ لمز ١٠–١٤٨) */
+function frEng(){ return window.__READINGS_ENGINE_V1 || null; }
+function frEasterGreg(y){
+  var a = y % 4, b = y % 7, c = y % 19;
+  var d = (19 * c + 15) % 30, e = (2 * a + 4 * b - d + 34) % 7;
+  var mo = Math.floor((d + e + 114) / 31), da = ((d + e + 114) % 31) + 1;
+  var t = Date.UTC(y, mo - 1, da) + 13 * 86400000;   /* فصح يوليانس + ١٣ يوم = جريجوري (١٩٠٠–٢٠٩٩) */
+  return new Date(t).toISOString().slice(0, 10);
+}
+function frPsRef(ref){
+  if(!FR_PSALM_LXX || !ref) return ref;
+  return String(ref).replace(/مزامير\s*(\d+)/g, function(m, n){
+    var k = +n;
+    if(k >= 10 && k <= 148) return 'مزامير ' + (k - 1);
+    return m;
+  });
+}
+function frRefStr(parts){
+  var E = frEng(); if(!E || !parts || !parts.length) return '';
+  return parts.map(function(p){
+    var nm = (E.books && (E.books[p[0]] || E.books[String(p[0])])) || p[0];
+    return nm + ' ' + p[1] + ':' + p[2];
+  }).join('؛ ');
+}
+function frEngineDay(iso){
+  var E = frEng(); if(!E) return null;
+  var d = frDay(iso), y = +iso.slice(0, 4);
+  var easter = frDay(frEasterGreg(y));
+  var diff = Math.round((d.getTime() - easter.getTime()) / 86400000);
+  var dow = d.getUTCDay(), rec = null, src = '';
+  if(diff >= -55 && diff <= -1){
+    var w = Math.floor((diff + 55) / 7) + 1;
+    var k = 'W' + w + '-D' + dow;
+    if(E.lent && E.lent[k]){ rec = E.lent[k]; src = 'lent'; }
+  } else if(diff >= 0 && diff <= 49){
+    var w2 = Math.floor(diff / 7);
+    var k2 = 'W' + w2 + '-D' + dow;
+    if(E.pent && E.pent[k2]){ rec = E.pent[k2]; src = 'pent'; }
+  }
+  if(!rec){
+    var cp = frCoptic(iso);
+    if(cp){
+      var k3 = (cp.m < 10 ? '0' : '') + cp.m + '-' + (cp.d < 10 ? '0' : '') + cp.d;
+      if(E.annual && E.annual[k3]){ rec = E.annual[k3]; src = 'annual'; }
+    }
+  }
+  if(!rec) return null;
+  return { src:src, name:rec.name || '', day:rec.day || {} };
+}
+function frGenRecord(iso){
+  var g = frEngineDay(iso); if(!g) return null;
+  var cp = frCoptic(iso), rd = g.day;
+  function one(parts){ var r = frRefStr(parts); return r ? { ref:r } : null; }
+  var out = { date:iso, coptic:(cp ? cp.label : ''), generated:true, verified:true,
+    sources:['katameros.app'], engineName:g.name, engineSrc:g.src,
+    readings:{ paul:one(rd.paul), catholic:one(rd.catholic), acts:one(rd.acts),
+      psalm:one(rd.liturgy_psalm), gospel:one(rd.liturgy_gospel) },
+    vespers:{ psalmLabel:'مزمور العشية', psalm:one(rd.vespers_psalm), gospel:one(rd.vespers_gospel) },
+    matins:{ psalmLabel:'مزمور الباكرة', psalm:one(rd.matins_psalm), gospel:one(rd.matins_gospel) } };
+  if(rd.prophecy && rd.prophecy.length) out.prophecy = { ref:frRefStr(rd.prophecy) };
+  return out;
+}
 function frLookup(date){
   var data = frData(); if(!data) return null;
   var list = data.fridays || [], i;
@@ -6889,8 +6957,11 @@ function frLookup(date){
   var cp = frCoptic(date), idx = data.coptic || {};
   if(cp && idx[cp.key]){
     var t = idx[cp.key];
-    return { date:date, coptic:cp.label, verified:true, sources:t.sources || [], readings:t.readings, synaxarion:t.synaxarion, thread:t.thread };
+    return { date:date, coptic:cp.label, verified:true, sources:t.sources || [], readings:t.readings, synaxarion:t.synaxarion, thread:t.thread, vespers:t.vespers, matins:t.matins };
   }
+  /* ولا مكتوب: محرك السنة القبطية يطلّع القراءات (من غير شرح لسه) */
+  var gen = frGenRecord(date);
+  if(gen) return gen;
   return null;
 }
 function frActive(){
@@ -6921,7 +6992,7 @@ function frHomeCardHTML(){
 function frItemHTML(n, name, ref, summary, focus, syn, verse){
   return '<article class="fr-item' + (syn ? ' syn' : '') + '">' +
     '<div class="top"><span class="fr-num">' + n + '</span><h3>' + esc(name) + '</h3>' +
-    (ref ? '<span class="fr-ref">' + esc(ref) + '</span>' : '') + '</div>' +
+    (ref ? '<span class="fr-ref">' + esc(frPsRef(ref)) + '</span>' : '') + '</div>' +
     (verse && verse.text ? '<blockquote class="fr-verse">' + esc(verse.text) +
       (verse.ref ? '<cite>' + esc(verse.ref) + '</cite>' : '') + '</blockquote>' : '') +
     (verse && verse.note ? '<p class="fr-vnote">' + esc(verse.note) + '</p>' : '') +
@@ -6935,7 +7006,7 @@ function frSideHTML(n, name, o){
   var h = '<article class="fr-item">' +
     '<div class="top"><span class="fr-num">' + n + '</span><h3>' + esc(name) + '</h3>' +
     (g.ref ? '<span class="fr-ref">' + esc(g.ref) + '</span>' : '') + '</div>';
-  if(o.psalm && o.psalm.ref) h += '<div class="fr-psalm" style="margin:0 0 10px">' + esc(o.psalmLabel || 'المزمور') + ': ' + esc(o.psalm.ref) + '</div>';
+  if(o.psalm && o.psalm.ref) h += '<div class="fr-psalm" style="margin:0 0 10px">' + esc(o.psalmLabel || 'المزمور') + ': ' + esc(frPsRef(o.psalm.ref)) + '</div>';
   if(g.verse && g.verse.text) h += '<blockquote class="fr-verse">' + esc(g.verse.text) +
     (g.verse.ref ? '<cite>' + esc(g.verse.ref) + '</cite>' : '') + '</blockquote>';
   if(g.verse && g.verse.note) h += '<p class="fr-vnote">' + esc(g.verse.note) + '</p>';
@@ -6958,7 +7029,7 @@ function renderReadingsPage(){
       '<div class="fr-kicker">قراءات الجمعة</div>' +
       '<h1>الجمعة ' + esc(frDateLabel(a.date)) + '</h1>' +
       '<div class="fr-sub">' + (r && r.rite ? esc(r.rite) + ' · طقس الساعات' : esc((r && r.coptic) || '—') + ' · القداس والعشية والباكرة') + '</div>' +
-      (r && r.readings && r.readings.psalm && r.readings.psalm.ref ? '<div class="fr-psalm">مزمور القداس: ' + esc(r.readings.psalm.ref) + '</div>' : '') +
+      (r && r.readings && r.readings.psalm && r.readings.psalm.ref ? '<div class="fr-psalm">مزمور القداس: ' + esc(frPsRef(r.readings.psalm.ref)) + '</div>' : '') +
     '</div>' +
     '<div class="fr-window">' +
       '<div class="t">متاحة من</div>' +
@@ -6988,8 +7059,8 @@ function renderReadingsPage(){
       var o = hrs[i] || {};
       h += '<article class="fr-item">' +
         '<div class="top"><span class="fr-num">' + (i + 1) + '</span><h3>' + esc(o.name || '') + '</h3></div>' +
-        (o.psalm ? '<div class="fr-psalm" style="margin:0 0 8px">المزمور: ' + esc(o.psalm) + '</div>' : '') +
-        (o.epistle ? '<div class="fr-psalm" style="margin:0 0 8px">البولس: ' + esc(o.epistle) + '</div>' : '') +
+        (o.psalm ? '<div class="fr-hline">المزمور: ' + esc(o.psalm) + '</div>' : '') +
+        (o.epistle ? '<div class="fr-hline">البولس: ' + esc(o.epistle) + '</div>' : '') +
         ((o.gospels || []).length ? '<div class="fr-txt" style="margin:0 0 6px">' + o.gospels.map(function(g){ return esc(g); }).join(' · ') + '</div>' : '') +
         (o.focus ? '<div class="fr-focus"><b>نركز على إيه؟</b> ' + esc(o.focus) + '</div>' : '') +
       '</article>';
@@ -7002,6 +7073,11 @@ function renderReadingsPage(){
     return;
   }
   var rd = r.readings || {};
+  if(r.generated){
+    h += '<div class="fr-draft" style="background:#eef4fb;border-color:#b9cfe6;color:#2f4a63">' +
+      'القراءات دي من محرك السنة القبطية (كل يوم قبطي في السنة) — الشرح والآية بالتشكيل والنبذة لسه هييجوا لهذا اليوم.' +
+      (r.engineName ? ' <b>' + esc(r.engineName) + '</b>' : '') + '</div>';
+  }
   h += '<div class="fr-list">';
   for(var i = 0; i < FR_ORDER.length; i++){
     var it = rd[FR_ORDER[i].k] || {};
