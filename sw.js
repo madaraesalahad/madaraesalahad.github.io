@@ -20,8 +20,7 @@ self.addEventListener('install', function(e){
     Promise.all([
       caches.open(MS_VER).then(function(c){ return c.addAll(MS_ASSETS); }),
       caches.open(MS_VERSE_CACHE).then(function(c){ return c.add(MS_VERSE_ASSET); }).catch(function(){}),
-      caches.open(MS_READ_CACHE).then(function(c){ return c.add(MS_READ_ASSET); }).catch(function(){}),
-      caches.open(MS_ENG_CACHE).then(function(c){ return c.add(MS_ENG_ASSET); }).catch(function(){}),
+
       caches.open(MS_IMG_CACHE).then(function(c){ return c.addAll(MS_IMGS); }).catch(function(){})
     ])
       .then(function(){ return self.skipWaiting(); })
