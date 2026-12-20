@@ -6930,16 +6930,26 @@ function frPsLxx(n){
 }
 function frPsSplit(n){ return (+n === 116 || +n === 147); }
 function frPsRef(ref){
-  if(!ref) return ref;
-  if(!FR_PSALM_LXX) return ref;
-  return String(ref).replace(/مزامير\s*(\d+)/g, function(m, n){
-    var k = +n;
-    return 'مزامير ' + frPsLxx(k) + (frPsSplit(k) ? ' *' : '');
-  });
+  if(!ref || !FR_PSALM_LXX) return ref;
+  var s = String(ref);
+  if(s.indexOf('مزامير') < 0) return s;
+  return s.split('؛').map(function(part){
+    var p = part.trim(), hasName = false;
+    if(p.indexOf('مزامير') === 0){ hasName = true; p = p.slice(6).trim(); }
+    var m = p.match(/^(\d+)(\s*:.*)?$/);
+    if(!m) return part;
+    var k = +m[1];
+    return (hasName ? 'مزامير ' : '') + frPsLxx(k) + (m[2] || '') + (frPsSplit(k) ? ' *' : '');
+  }).join('؛ ');
 }
 function frPsSpecial(ref){
   var hit = false;
-  String(ref || '').replace(/مزامير\s*(\d+)/g, function(m, n){ if(frPsSplit(n)) hit = true; return m; });
+  String(ref || '').split('؛').forEach(function(part){
+    var p = part.trim();
+    if(p.indexOf('مزامير') === 0) p = p.slice(6).trim();
+    var m = p.match(/^(\d+)/);
+    if(m && frPsSplit(m[1])) hit = true;
+  });
   return hit;
 }
 function frRefStr(parts){
