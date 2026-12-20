@@ -7041,9 +7041,7 @@ function frGenRecord(iso){
   var out = { date:iso, coptic:(cp ? cp.label : ''), generated:true, verified:null,
     sources:['katameros.app'], engineName:g.name, engineSrc:g.src,
     readings:{ paul:one(rd.paul), catholic:one(rd.catholic), acts:one(rd.acts),
-      psalm:one(rd.liturgy_psalm), gospel:one(rd.liturgy_gospel) },
-    vespers:{ psalmLabel:'مزمور العشية', psalm:one(rd.vespers_psalm), gospel:one(rd.vespers_gospel) },
-    matins:{ psalmLabel:'مزمور الباكرة', psalm:one(rd.matins_psalm), gospel:one(rd.matins_gospel) } };
+      psalm:one(rd.liturgy_psalm), gospel:one(rd.liturgy_gospel) } };
   if(rd.prophecy && rd.prophecy.length) out.prophecy = { ref:frRefStr(rd.prophecy) };
   /* أسبوع الآلام: طقس الساعات — بنعرضه بطقس الساعات زي الجمعة العظيمة */
   if(g.hours && g.hours.length){
@@ -7112,13 +7110,6 @@ function frApplyTexts(rec, tx){
       out.readings[k].full = L[k].text;
     }
   });
-  [['vespers','v'],['matins','m']].forEach(function(pair){
-    var side = tx[pair[1]] || {};
-    if(!side.psalm && !side.gospel) return;
-    out[pair[0]] = out[pair[0]] || {};
-    if(side.psalm) out[pair[0]].psalm = { ref: side.psalm.ref, text: side.psalm.text };
-    if(side.gospel) out[pair[0]].gospel = { ref: side.gospel.ref, full: side.gospel.text };
-  });
   out.hasTexts = true;
   return out;
 }
@@ -7134,7 +7125,7 @@ function frLookup(date){
   var movable = !!(eng && (eng.src === 'lent' || eng.src === 'pent'));
   if(cp && idx[cp.key] && !movable){
     var t = idx[cp.key];
-    return { date:date, coptic:cp.label, verified:(t.verified === true), sources:t.sources || [], readings:t.readings, synaxarion:t.synaxarion, thread:t.thread, vespers:t.vespers, matins:t.matins };
+    return { date:date, coptic:cp.label, verified:(t.verified === true), sources:t.sources || [], readings:t.readings, synaxarion:t.synaxarion, thread:t.thread };
   }
   /* ولا مكتوب: محرك السنة القبطية يطلّع القراءات (من غير شرح لسه) */
   var gen = frGenRecord(date);
@@ -7156,12 +7147,8 @@ function frChipsHTML(){
 function frSubLine(r){
   if(!r) return '—';
   if(r.rite) return esc(r.rite) + ' · طقس الساعات';
-  var bits = [];
-  if(r.readings && (r.readings.paul || r.readings.gospel)) bits.push('القداس');
-  if(frHasSide(r.vespers)) bits.push('العشية');
-  if(frHasSide(r.matins)) bits.push('الباكرة');
   var cp = esc(r.coptic || '—');
-  return bits.length ? cp + ' · ' + bits.join(' و') : cp;
+  return (r.readings && (r.readings.paul || r.readings.gospel)) ? cp + ' · القداس' : cp;
 }
 /* شارة «جديد»: تظهر أول مرة تفتح فيها الصفحة والقراءات الجديدة لسه ما ابتدتش (قبل سبتها)،
    وبتتخزن إنها اتشافت فمش بترجع تظهر تاني لنفس الجمعة. */
@@ -7175,8 +7162,6 @@ function frBadgeMark(a){ try{ localStorage.setItem('fr.badge.v1', a.date); }catc
 function frChipsHTML(rec){
   var h = '<span class="chip blue">البولس</span><span class="chip blue">الكاثوليكون</span>' +
     '<span class="chip blue">الإبركسيس</span><span class="chip blue">الإنجيل</span>';
-  if(frHasSide(rec && rec.vespers)) h += '<span class="chip blue">العشية</span>';
-  if(frHasSide(rec && rec.matins)) h += '<span class="chip blue">الباكرة</span>';
   return h + '<span class="chip blue">السنكسار</span>';
 }
 function frPsFootnote(r){
@@ -7184,8 +7169,6 @@ function frPsFootnote(r){
   var refs = [];
   var rd = r.readings || {};
   ['paul','catholic','acts','psalm','gospel'].forEach(function(k){ if(rd[k] && rd[k].ref) refs.push(rd[k].ref); });
-  if(frHasSide(r.vespers)) refs.push(((r.vespers.psalm||{}).ref)||'');
-  if(frHasSide(r.matins)) refs.push(((r.matins.psalm||{}).ref)||'');
   (r.hours || []).forEach(function(o){ if(o && o.psalm) refs.push(o.psalm); });
   var any = refs.some(function(x){ return frPsSpecial(x); });
   return any ? '<div class="fr-note" style="margin-top:6px">* المزمور ده من المزامير اللي انقسمت في السبتواجنتي (١١٦ = ١١٤+١١٥، و١٤٧ = ١٤٦+١٤٧)، فترقيم الآية جوّاه محتاج تأكيد — رقم الإصحاح نفسه صح.</div>' : '';
@@ -7227,38 +7210,6 @@ function frItemHTML(n, name, ref, summary, focus, syn, verse, full){
     (summary ? '<p class="fr-txt">' + esc(summary) + '</p>' : '') +
     (focus ? '<div class="fr-focus"><b>نركز على إيه؟</b> ' + esc(focus) + '</div>' : '') +
   '</article>';
-}
-function frHasSide(o){ return !!(o && ((o.psalm && o.psalm.ref) || (o.gospel && o.gospel.ref))); }
-function frEvangelist(ref){
-  var m = String(ref || '').match(/^\s*(متى|مرقس|لوقا|يوحنا)/);
-  return m ? m[1] : '';
-}
-function frIntroHTML(o){
-  var h = '';
-  if(o && o.psalm && o.psalm.ref) h += '<div class="fr-intro"><b>مقدمة المزمور:</b> من مزامير أبينا داود النبي والملك، بركاته يكون معنا أمين.</div>';
-  if(o && o.gospel && o.gospel.ref){
-    var ev = frEvangelist(o.gospel.ref);
-    h += '<div class="fr-intro"><b>مقدمة الإنجيل:</b> قفوا بخوف أمام الله، وانصتوا لسماع الإنجيل المقدس.' +
-      (ev ? ' فصل شريف من بشارة معلمنا ' + esc(ev) + ' الإنجيلي.' : '') + ' بركته تكون مع جميعنا، آمين.</div>';
-  }
-  return h;
-}
-function frSideHTML(n, name, o){
-  if(!frHasSide(o)) return '';
-  var g = o.gospel || {};
-  var h = '<article class="fr-item">' +
-    '<div class="top"><span class="fr-num">' + n + '</span><h3>' + esc(name) + '</h3>' +
-    (g.ref ? '<span class="fr-ref">' + esc(g.ref) + '</span>' : '') + '</div>';
-  if(o.psalm && o.psalm.ref) h += '<div class="fr-psalm" style="margin:0 0 10px">' + esc(o.psalmLabel || 'المزمور') + ': ' + esc(frPsRef(o.psalm.ref)) + '</div>';
-  h += frIntroHTML(o);
-  if(o.psalm && o.psalm.text) h += '<p class="fr-full">' + esc(o.psalm.text) + '</p>';
-  if(g.full) h += '<p class="fr-full">' + esc(g.full) + '</p>';
-  if(g.verse && g.verse.text) h += '<blockquote class="fr-verse">' + esc(g.verse.text) +
-    (g.verse.ref ? '<cite>' + esc(frPsRef(g.verse.ref)) + '</cite>' : '') + '</blockquote>';
-  if(g.verse && g.verse.note) h += '<p class="fr-vnote">' + esc(g.verse.note) + '</p>';
-  if(g.summary) h += '<p class="fr-txt">' + esc(g.summary) + '</p>';
-  if(g.focus) h += '<div class="fr-focus"><b>نركز على إيه؟</b> ' + esc(g.focus) + '</div>';
-  return h + '</article>';
 }
 function renderReadingsPage(){
   var app = $('#app');
@@ -7345,8 +7296,6 @@ function renderReadingsPage(){
     h += frItemHTML(i + 1, FR_ORDER[i].name, it.ref || '', it.summary || '', it.focus || '', false, it.verse || null, it.full || '');
   }
   var nx = FR_ORDER.length;
-  if(frHasSide(r.vespers)){ nx++; h += frSideHTML(nx, 'العشية', r.vespers); }
-  if(frHasSide(r.matins)){ nx++; h += frSideHTML(nx, 'الباكرة', r.matins); }
   var sx = r.synaxarion || {};
   h += frItemHTML(nx + 1, 'السنكسار', sx.title || '', sx.summary || '', sx.focus || '', true, null);
   h += '</div>';
