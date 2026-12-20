@@ -7482,6 +7482,18 @@ function frChipsHTML(){
   return '<span class="chip blue">البولس</span><span class="chip blue">الكاثوليكون</span>' +
     '<span class="chip blue">الإبركسيس</span><span class="chip blue">الإنجيل</span><span class="chip blue">السنكسار</span>';
 }
+/* أسبوع الآلام: مفيش قراءات خالص (قرار كيرلس ٢١/١٢/٢٠٢٦) — بيتعرض سطرين بس */
+function frHolyWeek(iso, r){
+  try{
+    var k = frExpKey(iso) || '';
+    if(/^lW8-/.test(k)) return true;
+    var g = frEngineDay(iso);
+    if(g && /^lW8-/.test(String(g.key || ''))) return true;
+    var nm = (r && (r.rite || r.engineName)) || '';
+    if(nm.indexOf('البصخة') >= 0 || nm.indexOf('العظيمة') >= 0) return true;
+  }catch(e){}
+  return false;
+}
 function frSubLine(r){
   if(!r) return '—';
   if(r.rite) return esc(r.rite) + ' · طقس الساعات';
@@ -7571,6 +7583,7 @@ function renderReadingsPage(){
   }
   var r = a.rec, data = a.data;
   if(r) r = frApplyExp(r, frExpFor(a.date));
+  var _hw = frHolyWeek(a.date, r);
 
   if(r && r.generated){
     if(!frTextFor(a.date)){ frLoadTexts(a.date, function(){ renderReadingsPage(); }); }
@@ -7582,7 +7595,7 @@ function renderReadingsPage(){
     '<div class="fr-head-main">' +
       '<div class="fr-kicker">قراءات الجمعة</div>' +
       '<h1>الجمعة ' + esc(frDateLabel(a.date)) + '</h1>' +
-      '<div class="fr-sub">' + frSubLine(r) + '</div>' +
+      '<div class="fr-sub">' + (_hw ? 'أسبوع الآلام' : frSubLine(r)) + '</div>' +
     '</div>' +
     '<div class="fr-window">' +
       '<div class="t">متاحة من</div>' +
@@ -7591,6 +7604,13 @@ function renderReadingsPage(){
     '</div>' +
   '</section>' +
   frNavHTML(a);
+  if(_hw){
+    h += '<div class="card" style="margin-top:14px;text-align:center">' +
+      '<h2 style="margin:0 0 10px;font-size:20px">أسبوع الآلام</h2>' +
+      '<p class="lead" style="margin:0">كل سنة وحضراتكم طيبين</p></div>';
+    app.innerHTML = h;
+    return;
+  }
   if(!r){
     if(FR_ENG_FAILED){
       h += '<div class="card empty" style="margin-top:14px"><div class="i">📖</div><b>مش قادر أحمل قراءات اليوم</b>' +
