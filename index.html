@@ -640,6 +640,10 @@ header.site .vbar .vtxt{color:#f7f1e0;font-size:13px;font-weight:700;line-height
 .fr-ref{margin-inline-start:auto;padding:3px 11px;border-radius:999px;font-size:11.5px;font-weight:800;
   color:#8a6a1e;background:var(--gold-soft);border:1px solid #ecdcae}
 .fr-txt{margin:10px 0 0;font-size:14px;line-height:1.95;color:#2f2a22}
+.fr-verse{margin:11px 0 0;padding:11px 14px;border-radius:14px;font-size:14.5px;line-height:2.05;font-weight:600;
+  color:#4a3a14;background:var(--gold-soft);border:1px solid #ecdcae;border-inline-start:4px solid var(--gold)}
+.fr-verse cite{display:block;margin-top:6px;font-style:normal;font-size:11.5px;font-weight:800;color:#8a6a1e}
+.fr-vnote{margin:7px 0 0;font-size:13px;line-height:1.85;color:#6b5a2a;font-weight:600}
 .fr-focus{margin-top:10px;padding:9px 13px;border-radius:14px;font-size:13px;line-height:1.85;
   color:#1b3d6b;background:var(--blue-soft);border:1px solid #d7e5f7}
 .fr-focus b{font-weight:800;color:var(--blue)}
@@ -6873,16 +6877,19 @@ function frHomeCardHTML(){
       '<div class="fr-card-date">' + esc(frDateLabel(a.date)) + '</div>' +
     '</div>' +
     '<div class="fr-card-bd">' +
-      '<p>نبذة قصيرة لكل قراءة + «نركز على إيه» + الخيط اللي رابطهم — عشان الخادم يشرح للأطفال وهو فاهم.</p>' +
+      '<p>الآية المهمة بنصها + شرحها + «نركز على إيه» + الخيط اللي رابطهم — عشان الخادم يشرح للأطفال وهو فاهم.</p>' +
       '<div class="chips fr-card-chips">' + frChipsHTML() + '</div>' +
       '<div class="fr-card-go"><a class="btn primary" href="#/readings">افتح قراءات الجمعة ←</a></div>' +
     '</div>' +
   '</section>';
 }
-function frItemHTML(n, name, ref, summary, focus, syn){
+function frItemHTML(n, name, ref, summary, focus, syn, verse){
   return '<article class="fr-item' + (syn ? ' syn' : '') + '">' +
     '<div class="top"><span class="fr-num">' + n + '</span><h3>' + esc(name) + '</h3>' +
     (ref ? '<span class="fr-ref">' + esc(ref) + '</span>' : '') + '</div>' +
+    (verse && verse.text ? '<blockquote class="fr-verse">' + esc(verse.text) +
+      (verse.ref ? '<cite>' + esc(verse.ref) + '</cite>' : '') + '</blockquote>' : '') +
+    (verse && verse.note ? '<p class="fr-vnote">' + esc(verse.note) + '</p>' : '') +
     (summary ? '<p class="fr-txt">' + esc(summary) + '</p>' : '') +
     (focus ? '<div class="fr-focus"><b>نركز على إيه؟</b> ' + esc(focus) + '</div>' : '') +
   '</article>';
@@ -6916,14 +6923,20 @@ function renderReadingsPage(){
     app.innerHTML = h;
     return;
   }
+  if(r.pending){
+    h += '<div class="card empty" style="margin-top:14px"><div class="i">⏳</div><b>قراءات الجمعة دي قيد المراجعة</b>' +
+      '<div>' + esc(r.note || 'في فرق بين المصادر، والقراءات مش هتتنشر غير لما يتحسم.') + '</div></div>';
+    app.innerHTML = h;
+    return;
+  }
   var rd = r.readings || {};
   h += '<div class="fr-list">';
   for(var i = 0; i < FR_ORDER.length; i++){
     var it = rd[FR_ORDER[i].k] || {};
-    h += frItemHTML(i + 1, FR_ORDER[i].name, it.ref || '', it.summary || '', it.focus || '', false);
+    h += frItemHTML(i + 1, FR_ORDER[i].name, it.ref || '', it.summary || '', it.focus || '', false, it.verse || null);
   }
   var sx = r.synaxarion || {};
-  h += frItemHTML(FR_ORDER.length + 1, 'السنكسار', sx.title || '', sx.summary || '', sx.focus || '', true);
+  h += frItemHTML(FR_ORDER.length + 1, 'السنكسار', sx.title || '', sx.summary || '', sx.focus || '', true, null);
   h += '</div>';
   if(r.thread) h += '<section class="fr-thread"><b>✚ الخيط اللي رابطهم</b><p>' + esc(r.thread) + '</p></section>';
   h += '<div class="fr-note">القراءات بتتزل من السبت اللي قبل الجمعة وتفضل لحد آخر يوم الجمعة، وبعدها بتتغيّر لوحدها لقراءات الجمعة اللي بعدها — مفيش أي تعديل يدوي أسبوعي.' +

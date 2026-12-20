@@ -5,6 +5,10 @@ var MS_ASSETS = ['xlsx.full.min.js'];
 var MS_PAGES = 'ms-pages-v2';
 var MS_VERSE_CACHE = 'ms-verse-v1';
 var MS_VERSE_ASSET = 'daily-verse.v1.js';
+/* ملف قراءات الجمعة: بيتكاش كمان عشان الصفحة تفتح لو النت ضعيف،
+   وبنجيبه من الشبكة الأول (مش من الكاش) عشان أي جمعة جديدة توصل على طول. */
+var MS_READ_CACHE = 'ms-readings-v1';
+var MS_READ_ASSET = 'friday-readings.v1.js';
 var MS_IMG_CACHE = 'ms-img-v1';
 var MS_IMGS = ['logo-128.webp', 'hero-logo.webp', 'favicon-16.png', 'favicon-32.png', 'favicon-48.png'];
 
@@ -13,6 +17,7 @@ self.addEventListener('install', function(e){
     Promise.all([
       caches.open(MS_VER).then(function(c){ return c.addAll(MS_ASSETS); }),
       caches.open(MS_VERSE_CACHE).then(function(c){ return c.add(MS_VERSE_ASSET); }).catch(function(){}),
+      caches.open(MS_READ_CACHE).then(function(c){ return c.add(MS_READ_ASSET); }).catch(function(){}),
       caches.open(MS_IMG_CACHE).then(function(c){ return c.addAll(MS_IMGS); }).catch(function(){})
     ])
       .then(function(){ return self.skipWaiting(); })
@@ -23,7 +28,7 @@ self.addEventListener('install', function(e){
 self.addEventListener('activate', function(e){
   e.waitUntil(
     caches.keys().then(function(keys){
-      return Promise.all(keys.filter(function(k){ return k !== MS_VER && k !== MS_PAGES && k !== MS_VERSE_CACHE && k !== MS_IMG_CACHE; })
+      return Promise.all(keys.filter(function(k){ return k !== MS_VER && k !== MS_PAGES && k !== MS_VERSE_CACHE && k !== MS_READ_CACHE && k !== MS_IMG_CACHE; })
         .map(function(k){ return caches.delete(k); }));
     }).then(function(){ return self.clients.claim(); }).catch(function(){})
   );
@@ -62,6 +67,23 @@ self.addEventListener('fetch', function(e){
       });
     });
   }).catch(function(){ return fetch(e.request); }));
+});
+
+/* قراءات الجمعة: من الشبكة الأول (عشان الجدول يتحدّث)، والكاش لما النت يقع. */
+self.addEventListener('fetch', function(e){
+  if(e.request.method !== 'GET') return;
+  if(e.request.url !== new URL(MS_READ_ASSET, self.registration.scope).href) return;
+  e.respondWith(
+    fetch(e.request, { cache: 'no-store' }).then(function(res){
+      if(res && res.ok && res.type === 'basic'){
+        var cl = res.clone();
+        caches.open(MS_READ_CACHE).then(function(c){ c.put(e.request, cl); }).catch(function(){});
+      }
+      return res;
+    }).catch(function(){
+      return caches.match(e.request, { ignoreSearch: true });
+    })
+  );
 });
 
 /* اللوجو والخلفية والأيقونات: من الكاش الأول عشان يظهروا أوفلاين زي الأول. */
