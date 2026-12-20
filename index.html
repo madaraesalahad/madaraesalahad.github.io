@@ -6929,6 +6929,20 @@ function frItemHTML(n, name, ref, summary, focus, syn, verse){
     (focus ? '<div class="fr-focus"><b>نركز على إيه؟</b> ' + esc(focus) + '</div>' : '') +
   '</article>';
 }
+function frSideHTML(n, name, o){
+  if(!o) return '';
+  var g = o.gospel || {};
+  var h = '<article class="fr-item">' +
+    '<div class="top"><span class="fr-num">' + n + '</span><h3>' + esc(name) + '</h3>' +
+    (g.ref ? '<span class="fr-ref">' + esc(g.ref) + '</span>' : '') + '</div>';
+  if(o.psalm && o.psalm.ref) h += '<div class="fr-psalm" style="margin:0 0 10px">' + esc(o.psalmLabel || 'المزمور') + ': ' + esc(o.psalm.ref) + '</div>';
+  if(g.verse && g.verse.text) h += '<blockquote class="fr-verse">' + esc(g.verse.text) +
+    (g.verse.ref ? '<cite>' + esc(g.verse.ref) + '</cite>' : '') + '</blockquote>';
+  if(g.verse && g.verse.note) h += '<p class="fr-vnote">' + esc(g.verse.note) + '</p>';
+  if(g.summary) h += '<p class="fr-txt">' + esc(g.summary) + '</p>';
+  if(g.focus) h += '<div class="fr-focus"><b>نركز على إيه؟</b> ' + esc(g.focus) + '</div>';
+  return h + '</article>';
+}
 function renderReadingsPage(){
   var app = $('#app');
   var a = frActive();
@@ -6943,7 +6957,7 @@ function renderReadingsPage(){
     '<div class="fr-head-main">' +
       '<div class="fr-kicker">قراءات الجمعة</div>' +
       '<h1>الجمعة ' + esc(frDateLabel(a.date)) + '</h1>' +
-      '<div class="fr-sub">' + esc((r && r.coptic) || '—') + ' · قراءات القداس</div>' +
+      '<div class="fr-sub">' + esc((r && r.coptic) || '—') + ' · القداس والعشية والباكرة</div>' +
       (r && r.readings && r.readings.psalm && r.readings.psalm.ref ? '<div class="fr-psalm">مزمور القداس: ' + esc(r.readings.psalm.ref) + '</div>' : '') +
     '</div>' +
     '<div class="fr-window">' +
@@ -6970,8 +6984,11 @@ function renderReadingsPage(){
     var it = rd[FR_ORDER[i].k] || {};
     h += frItemHTML(i + 1, FR_ORDER[i].name, it.ref || '', it.summary || '', it.focus || '', false, it.verse || null);
   }
+  var nx = FR_ORDER.length;
+  if(r.vespers){ nx++; h += frSideHTML(nx, 'العشية', r.vespers); }
+  if(r.matins){ nx++; h += frSideHTML(nx, 'الباكرة', r.matins); }
   var sx = r.synaxarion || {};
-  h += frItemHTML(FR_ORDER.length + 1, 'السنكسار', sx.title || '', sx.summary || '', sx.focus || '', true, null);
+  h += frItemHTML(nx + 1, 'السنكسار', sx.title || '', sx.summary || '', sx.focus || '', true, null);
   h += '</div>';
   if(r.thread) h += '<section class="fr-thread"><b>✚ الخيط اللي رابطهم</b><p>' + esc(r.thread) + '</p></section>';
   h += '<div class="fr-note">القراءات بتتزل من السبت اللي قبل الجمعة وتفضل لحد آخر يوم الجمعة، وبعدها بتتغيّر لوحدها لقراءات الجمعة اللي بعدها — مفيش أي تعديل يدوي أسبوعي.' +
