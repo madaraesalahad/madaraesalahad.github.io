@@ -3407,12 +3407,12 @@ var k = f.kind || '';
 var fst = folState(d);
 var lbl = k === 'phone' ? 'تليفوني' : (k === 'home' ? 'منزلي' : '—');
 var _nt = String(f.note || '').trim();
-var dot = folOutColor(f.outcome) || ((k === 'home' && _nt) ? '#8a6a1e' : '');
+var dot = folOutColor(f.outcome) || (_nt ? '#8a6a1e' : '');   /* الملاحظة القديمة للتليفوني بتفضل ظاهرة */
 return '<td style="padding:2px 1px;text-align:center;border-top:1px solid var(--line2)">' +
 '<button data-sid="' + sid + '" data-d="' + d + '" ' + ((fst !== 'open') ? ('disabled aria-disabled="true" title="' + (fst === 'soon' ? 'العمود يفتح السبت اللي قبل الجمعة' : 'الجمعة دي اتقفلت — كلّم أمين الخدمة') + '" ') : '') +
 'style="position:relative;width:100%;height:36px;padding:0 2px;border-radius:9px;border:1px solid ' + (k ? '#bfe3ca' : (fst === 'open' ? 'var(--gold)' : '#e6dfd0')) + ';background:' + (k ? '#e8f5ec' : (fst === 'open' ? '#fff' : '#f4f1ea')) + ';color:' + (k ? '#1f6b3b' : (fst === 'open' ? '#8a7f6a' : '#d8d2c4')) + ';font-size:9.5px;font-weight:800;font-family:inherit;cursor:' + ((fst !== 'open' && !k) ? 'not-allowed' : 'pointer') + ';white-space:nowrap">' +
 lbl +
-(dot ? '<span title="' + esc(folOutLabel(f.outcome) || (_nt ? 'فيه ملاحظة' : '')) + '" style="position:absolute;top:-3px;inset-inline-start:-3px;width:8px;height:8px;border-radius:50%;background:' + dot + '"></span>' : '') +
+(dot ? '<span title="' + esc([folOutLabel(f.outcome), _nt].filter(Boolean).join(' — ')) + '" style="position:absolute;top:-3px;inset-inline-start:-3px;width:8px;height:8px;border-radius:50%;background:' + dot + '"></span>' : '') +
 '</button></td>';
 }
 function rows(){
@@ -6019,7 +6019,7 @@ if(rep.followups && rep.followups.length){
 units.push({ t:'table', head:'<tr><th scope="col">التاريخ</th><th scope="col">الاسم</th><th scope="col">الفصل / القسم</th><th scope="col">النوع</th><th scope="col">النتيجة</th></tr>',
 rows: rep.followups.map(function(x){
 var kind = x.kind === 'phone' ? 'تليفوني' : (x.kind === 'home' ? 'منزلي' : '—');
-return '<tr><td>' + esc(arDate(x.week)) + '</td><td class="rn">' + esc(x.name) + '</td><td>' + esc(glabel(x.class_code, x.sec)) + '</td><td>' + kind + '</td><td class="rnt">' + esc(folOutLabel(x.outcome) || (x.kind === 'home' ? (x.note || '') : '') || '—') + '</td></tr>';
+return '<tr><td>' + esc(arDate(x.week)) + '</td><td class="rn">' + esc(x.name) + '</td><td>' + esc(glabel(x.class_code, x.sec)) + '</td><td>' + kind + '</td><td class="rnt">' + esc([folOutLabel(x.outcome), String(x.note || '').trim()].filter(Boolean).join(' — ') || '—') + '</td></tr>';
 }) });
 } else {
 /* الجمعات المستثناة من الافتقاد بس (مش من الشهر كله) — لازم تتقال،
