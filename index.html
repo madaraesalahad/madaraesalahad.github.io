@@ -7150,6 +7150,55 @@ function frWritten(iso){
   var cp = frCoptic(iso);
   return !!(cp && (data.coptic || {})[cp.key]);
 }
+/* ---------- شرح الأيام القبطية (٣٦٦ يوم) ----------
+   كل شهر قبطي له ملف fxMM.v1.js بيتحمّل بس لما الصفحة تعرض يوم من الشهر ده.
+   الملف فيه لكل يوم: الآية المهمة بنصها + «يعني» + النبذة + نركز على إيه + الخيط + السنكسار. */
+var FR_EXP_CB = {};
+function frExpKey(iso){
+  /* الأيام المتحرّكة (صوم/خمسين) مفتاحها أسبوعها ويومها مش اليوم القبطي */
+  if(frMovable(iso)){
+    var g = frEngineDay(iso);
+    if(g && g.key) return (g.src === 'pent' ? 'p' : 'l') + g.key;
+    return null;
+  }
+  var cp = frCoptic(iso); return cp ? cp.key : null;
+}
+function frExpMonth(iso){
+  if(frMovable(iso)) return 'fx-mov';
+  var cp = frCoptic(iso); return cp ? ('fx' + (cp.m < 10 ? '0' : '') + cp.m) : null;
+}
+function frExpFor(iso){
+  var k = frExpKey(iso); if(!k) return null;
+  return (window.__FR_EXP && window.__FR_EXP[k]) || null;
+}
+function frLoadExp(iso, cb){
+  var file = frExpMonth(iso);
+  if(!file || !frExpKey(iso)){ if(cb) cb(); return; }
+  if(frExpFor(iso)){ if(cb) cb(); return; }
+  if(FR_EXP_CB[file]){ if(cb) FR_EXP_CB[file].push(cb); return; }
+  FR_EXP_CB[file] = cb ? [cb] : [];
+  var sc = document.createElement('script');
+  sc.src = file + '.v1.js';
+  sc.onload = function(){ var q = FR_EXP_CB[file] || []; FR_EXP_CB[file] = null; for(var i=0;i<q.length;i++){ try{ q[i](); }catch(e){} } };
+  sc.onerror = function(){ FR_EXP_CB[file] = null; };
+  document.head.appendChild(sc);
+}
+function frApplyExp(rec, exp){
+  if(!rec || !exp) return rec;
+  var rd = rec.readings = rec.readings || {};
+  Object.keys(exp.r || {}).forEach(function(k){
+    var e = exp.r[k] || {}, cur = rd[k] = rd[k] || {};
+    if(e.ref && !cur.ref) cur.ref = e.ref;
+    if(e.full && !cur.full) cur.full = e.full;
+    if(e.note && (!cur.verse || !cur.verse.note)) cur.verse = { text:(cur.verse && cur.verse.text) || e.v || '', ref:(cur.verse && cur.verse.ref) || e.vref || '', note:e.note };
+    if(e.summary && !cur.summary) cur.summary = e.summary;
+    if(e.focus && !cur.focus) cur.focus = e.focus;
+  });
+  if(exp.thread && !rec.thread) rec.thread = exp.thread;
+  if(exp.s && (!rec.synaxarion || !rec.synaxarion.summary)) rec.synaxarion = exp.s;
+  rec.explained = true;
+  return rec;
+}
 function frLookup(date){
   var data = frData(); if(!data) return null;
   var list = data.fridays || [], i;
@@ -7254,6 +7303,7 @@ function renderReadingsPage(){
   var _want = (_r[1] && /^\d{4}-\d{2}-\d{2}$/.test(String(_r[1]))) ? _r[1] : frNextFriday(frCairoToday());
   /* بنستنى ملف البيانات الأول: السجل المكتوب بيتعرف منه، ولو اليوم ليه سجل مش بنحمّل جزء المحرك خالص */
   if(frData() && !frWritten(_want) && !frEngLoaded(frEngNeed(_want)) && !FR_ENG_FAILED){ frLoadEngine(_want, function(){ renderReadingsPage(); }); }
+  if(frData() && frExpKey(_want) && !frExpFor(_want)){ frLoadExp(_want, function(){ renderReadingsPage(); }); }
   var a = frActive(_r[1]);
   if(!a){
     if(FR_DATA_FAILED){
@@ -7268,6 +7318,7 @@ function renderReadingsPage(){
     return;
   }
   var r = a.rec, data = a.data;
+  if(r) r = frApplyExp(r, frExpFor(a.date));
 
   if(r && r.generated){
     if(!frTextFor(a.date)){ frLoadTexts(a.date, function(){ renderReadingsPage(); }); }
@@ -7334,7 +7385,7 @@ function renderReadingsPage(){
     return;
   }
   var rd = r.readings || {};
-  if(r.generated){
+  if(r.generated && !r.explained){
     h += '<div class="fr-draft" style="background:#eef4fb;border-color:#b9cfe6;color:#2f4a63">' +
       (r.hasTexts ? 'القراءات كاملة بنصها لهذا اليوم من القطمارس — الشرح والنبذة لسه هيتكتبوا.' : 'القراءات دي من محرك السنة القبطية (كل يوم قبطي في السنة) — الشرح والآية بالتشكيل والنبذة لسه هييجوا لهذا اليوم.') +
       (r.engineName ? ' <b>' + esc(r.engineName) + '</b>' : '') + '</div>';
