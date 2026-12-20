@@ -6837,6 +6837,8 @@ function printMonthly(ymv, d, stageKey){
 /* سجل لكل جمعة في ملف friday-readings.v1.js، والصفحة بتختار الجمعة الجاية لوحدها:
    من السبت اللي قبلها لآخر يوم الجمعة بتوقيت القاهرة. مفيش أي تعديل يدوي أسبوعي. */
 var FR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+/* شارة «جديد» على كارت الرئيسية: بتظهر لحد السبت ٢٦/١٢/٢٠٢٦ وبعدها بتختفي خالص */
+var FR_BADGE_UNTIL = '2026-12-26';
 var FR_ORDER = [
   { k:'paul', name:'البولس' },
   { k:'catholic', name:'الكاثوليكون' },
@@ -6873,7 +6875,7 @@ function frHomeCardHTML(){
   var a = frActive(); if(!a || !a.rec) return '';
   return '<section class="fr-card">' +
     '<div class="fr-card-hd">' +
-      '<div class="fr-card-title"><span class="chip gold">جديد</span><b>قراءات الجمعة</b></div>' +
+      '<div class="fr-card-title">' + (a.today <= FR_BADGE_UNTIL ? '<span class="chip gold">جديد</span>' : '') + '<b>قراءات الجمعة</b></div>' +
       '<div class="fr-card-date">' + esc(frDateLabel(a.date)) + '</div>' +
     '</div>' +
     '<div class="fr-card-bd">' +
