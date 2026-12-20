@@ -7445,6 +7445,8 @@ function frApplyExp(rec, exp){
     if(e.focus && !cur.focus) cur.focus = e.focus;
   });
   if(exp.thread && !rec.thread) rec.thread = exp.thread;
+  /* «نركز على إيه» لليوم: بييجي في ملف الشرح ومكانه كان بيتوه لأيام البصخة (طقس الساعات) */
+  if(exp.note && !rec.note) rec.note = exp.note;
   if(exp.s && (!rec.synaxarion || !rec.synaxarion.summary)) rec.synaxarion = exp.s;
   rec.explained = true;
   return rec;
@@ -7629,6 +7631,7 @@ function renderReadingsPage(){
     h += '</div>';
     h += frPsFootnote(r);
     if(r.thread) h += '<section class="fr-thread"><b>✚ الخيط اللي رابطهم</b><p>' + esc(r.thread) + '</p></section>';
+    if(r.note) h += '<div class="fr-focus" style="margin-top:10px"><b>نركز على إيه؟</b> ' + esc(String(r.note).replace(/^\s*نركز على إيه؟\s*/, '')) + '</div>';
     h += '<div class="fr-note">القراءات بتتزل من السبت اللي قبل الجمعة وتفضل لحد آخر يوم الجمعة، وبعدها بتتغيّر لوحدها لقراءات الجمعة اللي بعدها.' +
       (data.source && data.source.name ? ' المصدر: ' + esc(data.source.name) + '.' : '') + '</div>';
     app.innerHTML = h;
