@@ -6913,19 +6913,32 @@ function frEasterGreg(y){
   var t = Date.UTC(y, mo - 1, da) + 13 * 86400000;   /* فصح يوليانس + ١٣ يوم = جريجوري (١٩٠٠–٢٠٩٩) */
   return new Date(t).toISOString().slice(0, 10);
 }
-var FR_PS_SPECIAL = {9:1, 10:1, 114:1, 115:1, 116:1, 146:1, 147:1};
-function frPsLxx(n){ var k = +n; return (k >= 10 && k <= 147) ? (k - 1) : k; }
+/* خريطة الترقيم العبري → السبتواجنتي (مكتوبة صريحة، مش قاعدة طرح):
+   ١–٨ زي ما هم · ٩+١٠ = ٩ · ١١–١١٣ ناقص ١ · ١١٤+١١٥ = ١١٣ · ١١٦ = ١١٤/١١٥ ·
+   ١١٧–١٤٦ ناقص ١ · ١٤٧ = ١٤٦/١٤٧ · ١٤٨–١٥٠ زي ما هم. */
+function frPsLxx(n){
+  var k = +n;
+  if(k <= 8) return String(k);
+  if(k === 9 || k === 10) return '9';
+  if(k <= 113) return String(k - 1);
+  if(k === 114 || k === 115) return '113';
+  if(k === 116) return '114/115';
+  if(k <= 146) return String(k - 1);
+  if(k === 147) return '146/147';
+  return String(k);
+}
+function frPsSplit(n){ return (+n === 116 || +n === 147); }
 function frPsRef(ref){
   if(!ref) return ref;
   if(!FR_PSALM_LXX) return ref;
   return String(ref).replace(/مزامير\s*(\d+)/g, function(m, n){
     var k = +n;
-    return 'مزامير ' + frPsLxx(k) + (FR_PS_SPECIAL[k] ? ' *' : '');
+    return 'مزامير ' + frPsLxx(k) + (frPsSplit(k) ? ' *' : '');
   });
 }
 function frPsSpecial(ref){
   var hit = false;
-  String(ref || '').replace(/مزامير\s*(\d+)/g, function(m, n){ if(FR_PS_SPECIAL[+n]) hit = true; return m; });
+  String(ref || '').replace(/مزامير\s*(\d+)/g, function(m, n){ if(frPsSplit(n)) hit = true; return m; });
   return hit;
 }
 function frRefStr(parts){
@@ -7048,7 +7061,7 @@ function frPsFootnote(r){
   if(frHasSide(r.matins)) refs.push(((r.matins.psalm||{}).ref)||'');
   (r.hours || []).forEach(function(o){ if(o && o.psalm) refs.push(o.psalm); });
   var any = refs.some(function(x){ return frPsSpecial(x); });
-  return any ? '<div class="fr-note" style="margin-top:6px">* المزامير اللي عليها نجمة ترقيمها السبتواجنتي محتاج تأكيد (مز ٩/١٠، ١١٤/١١٥، ١٤٦/١٤٧) — الرقم المعروض هو الأقرب من المصدر.</div>' : '';
+  return any ? '<div class="fr-note" style="margin-top:6px">* المزمور ده من المزامير اللي انقسمت في السبتواجنتي (١١٦ = ١١٤+١١٥، و١٤٧ = ١٤٦+١٤٧)، فترقيم الآية جوّاه محتاج تأكيد — رقم الإصحاح نفسه صح.</div>' : '';
 }
 function frNavHTML(a){
   var pd = frAdd(a.date, -7), nd = frAdd(a.date, 7);
