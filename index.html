@@ -633,6 +633,37 @@ textarea:focus-visible, [tabindex]:focus-visible{ outline: 2px solid #c19a2b; ou
   .card:hover, .fr-item:hover{ transform: none !important; }
 }
 </style>
+<style id="fx3">
+/* ===== إيفكتس ٣ — الافتقاد والقراءات والتوست ===== */
+@media (max-width:640px){ .toast{ bottom: 86px; } }
+.toast .tk{ font-style:normal; font-weight:900; color:#e8c766; margin-inline-end:7px; display:inline-block;
+  animation: fxTick .34s var(--fx-e) both; }
+@keyframes fxTick{ 0%{ transform: scale(.4); opacity: 0; } 60%{ transform: scale(1.15); } 100%{ transform: scale(1); opacity: 1; } }
+
+#fp-phone:not([hidden]), #fp-home:not([hidden]){ animation: fxUp .22s var(--fx-e) both; }
+@keyframes fxUp{ from{ opacity: 0; transform: translateY(8px); } to{ opacity: 1; transform: none; } }
+#fp-out .folp-o{ animation: fxUp .22s var(--fx-e) both; }
+#fp-out .folp-o:nth-child(2){ animation-delay: .045s; }
+#fp-out .folp-o:nth-child(3){ animation-delay: .09s; }
+.folp-o.on{ animation: fxPick .22s var(--fx-e); }
+@keyframes fxPick{ 0%{ transform: scale(1); } 45%{ transform: scale(.955); } 100%{ transform: scale(1); } }
+.folp-k.on{ animation: fxPick .22s var(--fx-e); }
+.folp-a{ animation: fxUp .24s var(--fx-e) both; }
+.folp-a:nth-child(2){ animation-delay: .05s; }
+.folp-a:nth-child(3){ animation-delay: .10s; }
+.folp-a:nth-child(4){ animation-delay: .15s; }
+.folp-a:nth-child(5){ animation-delay: .20s; }
+.folp-a:nth-child(n+6){ animation-delay: .24s; }
+
+.fr-item.fx-on .fr-num{ animation: fxNum .4s var(--fx-e); }
+@keyframes fxNum{ 0%{ transform: scale(.6); } 55%{ transform: scale(1.12); } 100%{ transform: scale(1); } }
+
+@media (prefers-reduced-motion: reduce){
+  .toast .tk, #fp-phone:not([hidden]), #fp-home:not([hidden]), #fp-out .folp-o, .folp-o.on,
+  .folp-k.on, .folp-a, .fr-item.fx-on .fr-num{ animation: none !important; }
+}
+</style>
+
 
 </head>
 <body>
@@ -1089,9 +1120,11 @@ cb(c.toDataURL('image/jpeg', 0.7));
 img.onerror = function(){ URL.revokeObjectURL(url); cb(null); };
 img.src = url;
 }
-function toast(msg){
-var t = $('#toast'); t.textContent = msg; t.classList.add('on');
-clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove('on'); }, 2600);
+function toast(msg, ok){
+var t = $('#toast'); t.textContent = msg;
+if(ok){ var tk = document.createElement('i'); tk.className = 'tk'; tk.textContent = '✓'; t.insertBefore(tk, t.firstChild); }
+t.classList.add('on');
+clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove('on'); }, ok ? 2500 : 2600);
 }
 function modal(html){
 $('#modalbox').innerHTML = html; $('#modal').classList.add('on');
@@ -3419,9 +3452,9 @@ qSave('followup_set', args)
 .then(function(r){
 if(r === 'reject'){ sv.disabled = false; toast(rejText('ماحصلش الحفظ — جرّب تاني', r)); return; }
 if(r === 'conflict'){ closeModal(); conflictReload(); return; }
-if(r === 'retry') toast('اتحفظ على جهازك — هيترفع لما النت يرجع');
+if(r === 'retry') toast('اتحفظ على جهازك — هيترفع لما النت يرجع', true);
 else if(r === 'future'){ /* الرسالة اتقالت خلاص */ }
-else toast('اتحفظ');
+else toast('اتحفظ', true);
 closeModal(); MEM.folLoaded = null; paintFollow(document.querySelector('#pane'));
 });
 };
