@@ -927,19 +927,38 @@ function folStage(){ try{ var ci = (MEM.cls ? classInfo(MEM.cls) : null); return
 function folIsAdmin(){ try{ if(!MEM.cls) return false; return !!ADMIN_TOKS[folStage()]; }catch(e){ return false; } }
 /* كود الجوكر لما يتكتب في خانة باسورد الفصل أو باسورد الإضافة:
 لو السيرفر قبله كباسورد أدمن، بنحط التصريح ونخلي الأدمن شغال في كل الموقع. */
-function admProbe(pass){
-if(!pass) return;
-var st = folStage();
-if(ADMIN_TOKS[st]) return;
+function admProbe(pass, stg){
+if(!pass) return Promise.resolve(false);
+var st = (stg === 'prep' || stg === 'primary') ? stg : folStage();
+if(ADMIN_TOKS[st]) return Promise.resolve(true);
 try{
-rpc('admin_unlock', { p_pass:pass, p_device:devId(), p_scope:(st === 'prep' ? 'prep' : 'admin') }).then(function(res){
+return rpc('admin_unlock', { p_pass:pass, p_device:devId(), p_scope:(st === 'prep' ? 'prep' : 'admin') }).then(function(res){
 if(res && res.ok && res.token){
 ADMIN_TOKS[st] = res.token; ADMIN_TOK = res.token; ADMIN_TOK_AT = Date.now();
 adminTokStart(); admSave();
 try{ render(); }catch(e){}
+return true;
 }
-}).catch(function(){});
-}catch(e){}
+return false;
+}).catch(function(){ return false; });
+}catch(e){ return Promise.resolve(false); }
+}
+/* الباب اللي دخل منه هو اللي يحدد الصلاحية (قرار كيرلس ٢٠/١٢): أول ما فصل يتفتح
+   بباسورد الفصل، تصريح الأدمن القديم بيتشال من الجهاز ويتلغي على السيرفر كمان،
+   فباسورد الفصل ميفتحش غير جمعة الأسبوع الجاي. ولو الباسورد نفسه باسورد أدمن/جوكر
+   بناخد تصريح جديد لنفس المرحلة. */
+function classGateAdm(pass, code){
+var stg = 'primary';
+try{ var ci = classInfo(code); if(ci && ci.stage === 'prep') stg = 'prep'; }catch(e){}
+var old = ADMIN_TOKS[stg] || null;
+if(old){
+ADMIN_TOKS[stg] = null;
+var other = (stg === 'prep' ? ADMIN_TOKS.primary : ADMIN_TOKS.prep) || null;
+ADMIN_TOK = other;
+if(!other){ ADMIN_TOK_AT = 0; adminTokStop(); }
+admSave(); admCacheClear(); tokLock(old);
+}
+return admProbe(pass, stg);
 }
 function folState(d){ var t = todayISO(), dd = String(d).slice(0,10); if(folIsAdmin()) return 'open'; if(t < folOpenFrom(dd)) return 'soon'; if(t > dd) return 'closed'; return 'open'; }
 /* توحيد رقم الموبايل: 01000000001 — ويقبل +20 و0020 كمان.
@@ -2295,7 +2314,7 @@ app.innerHTML = '<h1>' + ci.icon + ' ' + esc(ci.name) + '</h1>' +
 rpc('class_open', { p_code:s.code, p_class:code, p_pass:sp }).then(function(ok){
 MEM.opening = null;
 if(ok === true){
-admProbe(sp);
+classGateAdm(sp, code);
 MEM.cls = code; MEM.entry = sp; MEM.edit = null; MEM.tab = 'students'; MEM.data = null; MEM.section = null;
 var u1 = editUnlockGet();
 if(u1 && u1.cls === code) MEM.edit = u1.t;
@@ -2336,7 +2355,7 @@ rpc('class_open', { p_code:s.code, p_class:code, p_pass:p }).then(function(ok){
 btn.disabled = false; btn.textContent = 'افتح الفصل';
 if(ok !== true){ pwFail('باسورد الفصل', code, (servant() || {}).name, p); $('#f-pass').classList.add('err'); return; }
 pwFailClear('باسورد الفصل', code);
-admProbe(p);
+classGateAdm(p, code);
 MEM.cls = code; MEM.entry = p; MEM.edit = null; MEM.tab = 'students'; MEM.data = null; MEM.section = null;
 try{ setSharePass(code, p); }catch(e){}
 var u0 = editUnlockGet();
