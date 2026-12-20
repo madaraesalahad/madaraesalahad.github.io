@@ -7032,19 +7032,26 @@ function frEngineDay(iso){
     }
   }
   if(!rec) return null;
-  return { src:src, key:ekey, name:rec.name || '', day:rec.day || {} };
+  return { src:src, key:ekey, name:rec.name || '', day:rec.day || {}, hours:rec.hours || null };
 }
 function frGenRecord(iso){
   var g = frEngineDay(iso); if(!g) return null;
   var cp = frCoptic(iso), rd = g.day;
   function one(parts){ var r = frRefStr(parts); return r ? { ref:r } : null; }
-  var out = { date:iso, coptic:(cp ? cp.label : ''), generated:true, verified:true,
+  var out = { date:iso, coptic:(cp ? cp.label : ''), generated:true, verified:null,
     sources:['katameros.app'], engineName:g.name, engineSrc:g.src,
     readings:{ paul:one(rd.paul), catholic:one(rd.catholic), acts:one(rd.acts),
       psalm:one(rd.liturgy_psalm), gospel:one(rd.liturgy_gospel) },
     vespers:{ psalmLabel:'مزمور العشية', psalm:one(rd.vespers_psalm), gospel:one(rd.vespers_gospel) },
     matins:{ psalmLabel:'مزمور الباكرة', psalm:one(rd.matins_psalm), gospel:one(rd.matins_gospel) } };
   if(rd.prophecy && rd.prophecy.length) out.prophecy = { ref:frRefStr(rd.prophecy) };
+  /* أسبوع الآلام: طقس الساعات — بنعرضه بطقس الساعات زي الجمعة العظيمة */
+  if(g.hours && g.hours.length){
+    out.rite = g.name || 'أسبوع الآلام';
+    out.hours = g.hours.map(function(h){
+      return { name:h.name || '', psalm:h.psalm || '', gospels:(h.gospels || []).slice() };
+    });
+  }
   return out;
 }
 var FR_ENG_BUSY = false, FR_ENG_TRIED = false;
@@ -7313,7 +7320,7 @@ function renderReadingsPage(){
       var o = hrs[i] || {};
       h += '<article class="fr-item">' +
         '<div class="top"><span class="fr-num">' + (i + 1) + '</span><h3>' + esc(o.name || '') + '</h3></div>' +
-        (o.psalm ? '<div class="fr-hline">المزمور: ' + esc(o.psalm) + '</div>' : '') +
+        (o.psalm ? '<div class="fr-hline">المزمور: ' + esc(frPsRef(o.psalm)) + '</div>' : '') +
         (o.epistle ? '<div class="fr-hline">البولس: ' + esc(o.epistle) + '</div>' : '') +
         ((o.gospels || []).length ? '<div class="fr-txt" style="margin:0 0 6px">' + o.gospels.map(function(g){ return esc(g); }).join(' · ') + '</div>' : '') +
         (o.focus ? '<div class="fr-focus"><b>نركز على إيه؟</b> ' + esc(o.focus) + '</div>' : '') +
