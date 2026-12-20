@@ -6852,17 +6852,31 @@ var FR_ORDER = [
   { k:'gospel', name:'الإنجيل' }
 ];
 function frData(){ var d = window.__FRIDAY_READINGS_V1; return (d && d.fridays && d.fridays.length) ? d : null; }
-var FR_DATA_BUSY = false, FR_DATA_TRIED = false, FR_DATA_CB = [];
+var FR_DATA_BUSY = false, FR_DATA_TRIES = 0, FR_DATA_FAILED = false, FR_DATA_CB = [];
+function frDataFlush(){
+  var q = FR_DATA_CB; FR_DATA_CB = [];
+  for(var i = 0; i < q.length; i++){ try{ q[i](); }catch(e){} }
+}
 function frLoadData(cb){
-  if(frData()){ if(cb) cb(); return; }
+  if(frData()){ FR_DATA_FAILED = false; if(cb) cb(); return; }
+  if(FR_DATA_FAILED){ if(cb) cb(); return; }
   if(cb) FR_DATA_CB.push(cb);
-  if(FR_DATA_BUSY || FR_DATA_TRIED) return;
-  FR_DATA_BUSY = true; FR_DATA_TRIED = true;
+  if(FR_DATA_BUSY) return;
+  if(FR_DATA_TRIES >= 2){ FR_DATA_FAILED = true; frDataFlush(); return; }
+  FR_DATA_BUSY = true; FR_DATA_TRIES++;
   var sc = document.createElement('script');
   sc.src = 'friday-readings.v1.js';
-  sc.onload = function(){ FR_DATA_BUSY = false; var q = FR_DATA_CB; FR_DATA_CB = []; for(var i=0;i<q.length;i++){ try{ q[i](); }catch(e){} } };
-  sc.onerror = function(){ FR_DATA_BUSY = false; };
+  sc.onload = function(){ FR_DATA_BUSY = false; frDataFlush(); };
+  sc.onerror = function(){
+    FR_DATA_BUSY = false;
+    /* محاولة تانية سريعة بعد ثانية، وبعدها رسالة واضحة بدل التحميل الأبدي */
+    setTimeout(function(){ frLoadData(); }, 1000);
+  };
   document.head.appendChild(sc);
+}
+function frRetryData(){
+  FR_DATA_FAILED = false; FR_DATA_TRIES = 0; FR_DATA_BUSY = false;
+  try{ render(); }catch(e){}
 }
 function frCairoToday(){
   try{
@@ -7243,6 +7257,13 @@ function renderReadingsPage(){
   var _r = route();
   var a = frActive(_r[1]);
   if(!a){
+    if(FR_DATA_FAILED){
+      app.innerHTML = '<h1>قراءات الجمعة</h1><div class="card empty"><div class="i">📖</div>' +
+        '<b>مش قادر أحمل القراءات</b>' +
+        '<div>النت قطع لحظة تحميل ملف القراءات. جرّب تحديث الصفحة، أو اضغط الزرار تحت.</div>' +
+        '<div style="margin-top:12px"><button class="btn primary" type="button" onclick="frRetryData()">جرّب تاني</button></div></div>';
+      return;
+    }
     frLoadData(function(){ render(); });
     app.innerHTML = '<h1>قراءات الجمعة</h1><div class="card empty"><div class="i">📖</div><b>بنحمّل قراءات الجمعة…</b><div>ثانية واحدة.</div></div>';
     return;
