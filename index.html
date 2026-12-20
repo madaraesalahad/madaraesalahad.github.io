@@ -6901,10 +6901,10 @@ function frCoptic(iso){
    ملف readings-engine.v1.js فيه قراءات كل يوم قبطي (٣٦٦) وأسابيع الصوم الكبير (٥٣) والخمسين (٥٠).
    الفكرة: أي جمعة في أي سنة تتحل لوحدها — تاريخ ميلادي → يوم قبطي → قراءات.
    الصوم الكبير والخمسين بيمشوا مع عيد القيامة (حساب أرثوذكسي)، وباقي السنة بالتاريخ القبطي. */
-/* المزامير بتتعرض بترقيم المصدر نفسه (katameros = محرك القطمارس، ونفس أرقامه في سانت تكلا).
-   قاعدة «ناقص ١ لكل مزمور» غلط: مز ٤٦ في العشية متطابق في المصدرين، ومز ١٣٤/١٣٥ بيختلف.
-   فالعلم مقفول لحد ما كل رقم يتحقق لوحده. */
-var FR_PSALM_LXX = false;
+/* الترقيم: البيانات محفوظة بترقيم المصدر (katameros = العبري، ونفس أرقام فان دايك)،
+   والعرض بترقيم سبتواجنتي: ناقص ١ لمز ١٠–١٤٧، ومز ١–٩ و١٤٨–١٥٠ زي ما هم.
+   مز ٩/١٠، ١١٤/١١٥، ١٤٦/١٤٧ ليهم نجمة لأن الترقيم السبتواجنتي فيهم محتاج تأكيد. */
+var FR_PSALM_LXX = true;
 function frEng(){ return window.__READINGS_ENGINE_V1 || null; }
 function frEasterGreg(y){
   var a = y % 4, b = y % 7, c = y % 19;
@@ -6913,13 +6913,20 @@ function frEasterGreg(y){
   var t = Date.UTC(y, mo - 1, da) + 13 * 86400000;   /* فصح يوليانس + ١٣ يوم = جريجوري (١٩٠٠–٢٠٩٩) */
   return new Date(t).toISOString().slice(0, 10);
 }
+var FR_PS_SPECIAL = {9:1, 10:1, 114:1, 115:1, 116:1, 146:1, 147:1};
+function frPsLxx(n){ var k = +n; return (k >= 10 && k <= 147) ? (k - 1) : k; }
 function frPsRef(ref){
-  if(!FR_PSALM_LXX || !ref) return ref;
+  if(!ref) return ref;
+  if(!FR_PSALM_LXX) return ref;
   return String(ref).replace(/مزامير\s*(\d+)/g, function(m, n){
     var k = +n;
-    if(k >= 10 && k <= 148) return 'مزامير ' + (k - 1);
-    return m;
+    return 'مزامير ' + frPsLxx(k) + (FR_PS_SPECIAL[k] ? ' *' : '');
   });
+}
+function frPsSpecial(ref){
+  var hit = false;
+  String(ref || '').replace(/مزامير\s*(\d+)/g, function(m, n){ if(FR_PS_SPECIAL[+n]) hit = true; return m; });
+  return hit;
 }
 function frRefStr(parts){
   var E = frEng(); if(!E || !parts || !parts.length) return '';
@@ -7031,6 +7038,17 @@ function frChipsHTML(rec){
   if(frHasSide(rec && rec.vespers)) h += '<span class="chip blue">العشية</span>';
   if(frHasSide(rec && rec.matins)) h += '<span class="chip blue">الباكرة</span>';
   return h + '<span class="chip blue">السنكسار</span>';
+}
+function frPsFootnote(r){
+  if(!r) return '';
+  var refs = [];
+  var rd = r.readings || {};
+  ['paul','catholic','acts','psalm','gospel'].forEach(function(k){ if(rd[k] && rd[k].ref) refs.push(rd[k].ref); });
+  if(frHasSide(r.vespers)) refs.push(((r.vespers.psalm||{}).ref)||'');
+  if(frHasSide(r.matins)) refs.push(((r.matins.psalm||{}).ref)||'');
+  (r.hours || []).forEach(function(o){ if(o && o.psalm) refs.push(o.psalm); });
+  var any = refs.some(function(x){ return frPsSpecial(x); });
+  return any ? '<div class="fr-note" style="margin-top:6px">* المزامير اللي عليها نجمة ترقيمها السبتواجنتي محتاج تأكيد (مز ٩/١٠، ١١٤/١١٥، ١٤٦/١٤٧) — الرقم المعروض هو الأقرب من المصدر.</div>' : '';
 }
 function frNavHTML(a){
   var pd = frAdd(a.date, -7), nd = frAdd(a.date, 7);
@@ -7155,6 +7173,7 @@ function renderReadingsPage(){
       '</article>';
     }
     h += '</div>';
+    h += frPsFootnote(r);
     if(r.thread) h += '<section class="fr-thread"><b>✚ الخيط اللي رابطهم</b><p>' + esc(r.thread) + '</p></section>';
     h += '<div class="fr-note">القراءات بتتزل من السبت اللي قبل الجمعة وتفضل لحد آخر يوم الجمعة، وبعدها بتتغيّر لوحدها لقراءات الجمعة اللي بعدها.' +
       (data.source && data.source.name ? ' المصدر: ' + esc(data.source.name) + '.' : '') + '</div>';
@@ -7178,6 +7197,7 @@ function renderReadingsPage(){
   var sx = r.synaxarion || {};
   h += frItemHTML(nx + 1, 'السنكسار', sx.title || '', sx.summary || '', sx.focus || '', true, null);
   h += '</div>';
+  h += frPsFootnote(r);
   if(r.thread) h += '<section class="fr-thread"><b>✚ الخيط اللي رابطهم</b><p>' + esc(r.thread) + '</p></section>';
   h += '<div class="fr-note">القراءات بتتزل من السبت اللي قبل الجمعة وتفضل لحد آخر يوم الجمعة، وبعدها بتتغيّر لوحدها لقراءات الجمعة اللي بعدها — مفيش أي تعديل يدوي أسبوعي.' +
     (data.source && data.source.name ? ' المصدر: ' + esc(data.source.name) + '.' : '') + '</div>';
