@@ -6929,6 +6929,30 @@ function frPsLxx(n){
   return String(k);
 }
 function frPsSplit(n){ return (+n === 116 || +n === 147); }
+/* المزامير المقسمة: العبري ١١٦ آياته ١–٩ = سبتواجنتي ١١٤، وآياته ١٠–١٩ = ١١٥.
+   والعبري ١٤٧ آياته ١–١١ = ١٤٦، وآياته ١٢–٢٠ = ١٤٧. بنوزّع الأعداد على المزمورين. */
+function frPsSplitRef(ch, vs){
+  var cut = (ch === 116) ? 9 : 11;
+  var lowCh = (ch === 116) ? '114' : '146';
+  var highCh = (ch === 116) ? '115' : '147';
+  if(!vs) return { txt: lowCh + '/' + highCh, split: true };
+  var toks = String(vs).replace(/،/g, ',').split(',');
+  var low = [], high = [], cross = false;
+  for(var i = 0; i < toks.length; i++){
+    var t = toks[i].trim();
+    if(!t) continue;
+    var m = t.match(/^(\d+)(?:-(\d+))?$/);
+    if(!m){ low.push(t); continue; }
+    var lo = +m[1], hi = m[2] ? +m[2] : lo;
+    if(hi <= cut) low.push(t);
+    else if(lo > cut) high.push(t);
+    else { cross = true; low.push(lo + '-' + cut); high.push((cut + 1) + '-' + hi); }
+  }
+  var parts = [];
+  if(low.length) parts.push(lowCh + ':' + low.join('، '));
+  if(high.length) parts.push(highCh + ':' + high.join('، '));
+  return { txt: parts.join('؛ '), split: cross };
+}
 function frPsRef(ref){
   if(!ref || !FR_PSALM_LXX) return ref;
   var s = String(ref);
@@ -6936,10 +6960,16 @@ function frPsRef(ref){
   return s.split('؛').map(function(part){
     var p = part.trim(), hasName = false;
     if(p.indexOf('مزامير') === 0){ hasName = true; p = p.slice(6).trim(); }
-    var m = p.match(/^(\d+)(\s*:.*)?$/);
+    var m = p.match(/^(\d+)(?:\s*:\s*(.*))?$/);
     if(!m) return part;
-    var k = +m[1];
-    return (hasName ? 'مزامير ' : '') + frPsLxx(k) + (m[2] || '') + (frPsSplit(k) ? ' *' : '');
+    var k = +m[1], vs = m[2] || '', out = '', star = '';
+    if(k === 116 || k === 147){
+      var r = frPsSplitRef(k, vs);
+      out = r.txt; star = r.split ? ' *' : '';
+    } else {
+      out = frPsLxx(k) + (vs ? ':' + vs : '');
+    }
+    return (hasName ? 'مزامير ' : '') + out + star;
   }).join('؛ ');
 }
 function frPsSpecial(ref){
@@ -6947,8 +6977,13 @@ function frPsSpecial(ref){
   String(ref || '').split('؛').forEach(function(part){
     var p = part.trim();
     if(p.indexOf('مزامير') === 0) p = p.slice(6).trim();
-    var m = p.match(/^(\d+)/);
-    if(m && frPsSplit(m[1])) hit = true;
+    var m = p.match(/^(\d+)(?:\s*:\s*(.*))?$/);
+    if(!m) return;
+    var k = +m[1], vs = m[2] || '';
+    if(k === 116 || k === 147){
+      var r = frPsSplitRef(k, vs);
+      if(r.split) hit = true;
+    }
   });
   return hit;
 }
