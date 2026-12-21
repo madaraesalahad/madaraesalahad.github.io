@@ -5251,6 +5251,10 @@ var l = document.getElementById('fm-last');
 if(l) l.textContent = 'مش قادر أقرا الرسالة دلوقتي — جرّب تحديث الصفحة';
 });
 }
+/* ---------- fx8: نجاح أي عملية كتابة = أي رد truthy ----------
+   السيرفر بيرجّع أحيانًا true وأحيانًا قيمة تانية (أو نص)، والمقارنة الصارمة
+   ok === true كانت بتطلّع رسالة فشل كاذبة بعد ما العملية تنجح فعلاً. */
+function okTrue(v){ return v === true || v === 'true' || v === 1 || v === '1' || (v && v.ok === true); }
 /* ---------- تنبيهات الافتقاد: قسم الأدمن ---------- */
 function faAdminLoad(){
 var box = document.getElementById('fa-list');
@@ -5270,15 +5274,29 @@ return '<li class="fa-item"><span class="fa-n">' + ar(i + 1) + '</span><span cla
 var ds = box2.querySelectorAll('.fa-del');
 for(var i = 0; i < ds.length; i++){
 ds[i].onclick = function(){
-var id = this.getAttribute('data-id');
+var id = String(this.getAttribute('data-id') || '');
 if(!id) return;
 var self = this;
 askConfirm('مسح تنبيه', 'هيتشال من نافذة الافتقاد. سجلات الافتقاد اللي الخدام علموا عليها هتفضل محفوظة زي ما هي.', 'امسح', function(){
 self.disabled = true;
+/* fx8: مش بنحكم من رد الحذف لوحده — بنسأل السيرفر عن القايمة الجديدة،
+   فمفيش رسالة فشل كاذبة، والقايمة بتترسم من الرد الجديد مش من القديم. */
+function afterDel(){
+rpc('alert_admin_list', { p_admin:adminPass() }).then(function(d){
+var rows = (d && Array.isArray(d.rows)) ? d.rows : [];
+var still = rows.some(function(r){ return String(r.id) === id; });
+if(!still){ toast('اتمسح التنبيه', true); }
+else { toast('مش قادر أمسح التنبيه — جرّب تاني'); }
+faAdminLoad();
+}).catch(function(){
+toast('مش قادر أمسح التنبيه — جرّب تاني');
+faAdminLoad();
+});
+}
 rpc('alert_del', { p_admin:adminPass(), p_id:id }).then(function(ok){
-if(ok === true){ toast('اتمسح التنبيه'); faAdminLoad(); }
-else { self.disabled = false; toast('مش قادر أمسح التنبيه — جرّب تاني'); }
-}).catch(function(){ self.disabled = false; toast('مش قادر أمسح التنبيه — جرّب تاني'); });
+if(okTrue(ok)){ toast('اتمسح التنبيه', true); faAdminLoad(); return; }
+afterDel();
+}).catch(function(){ afterDel(); });
 });
 };
 }
@@ -5418,7 +5436,7 @@ if(ADM_STAGE === 'prep'){
         ppb.disabled = true; ppb.textContent = 'بيحفظ…';
         rpc('admin_set_prep_password', { p_old:o, p_new:n2 }).then(function(ok){
           ppb.disabled = false; ppb.textContent = 'غيّر باسورد إعدادي';
-          if(ok === true){ toast('اتغيّر — ادخل بالباسورد الجديد'); ADMIN_TOKS.prep = null; ADMIN_TOK = null; admSave(); renderAdmin(); }
+          if(okTrue(ok)){ toast('اتغيّر — ادخل بالباسورد الجديد'); ADMIN_TOKS.prep = null; ADMIN_TOK = null; admSave(); renderAdmin(); }
           else toast('الباسورد الحالي غلط');
         }).catch(function(e){ ppb.disabled = false; ppb.textContent = 'غيّر باسورد إعدادي'; toast(errMsg(e)); });
       };
@@ -5468,7 +5486,7 @@ if(b.disabled) return;   /* ضغطتين بسرعة = طلبين حظر */
 b.disabled = true;
 rpc('admin_block', { p_admin:adminPass(), p_id:id, p_blocked:block }).then(function(ok){
 b.disabled = false;
-if(ok === true){ toast(block?'اتحظر':'اتفك الحظر'); renderAdmin(); } else toast(srvErr(ok, 'ماحصلش الحظر — جرّب تاني'));
+if(okTrue(ok)){ toast(block?'اتحظر':'اتفك الحظر'); renderAdmin(); } else toast(srvErr(ok, 'ماحصلش الحظر — جرّب تاني'));
 }).catch(function(err){ b.disabled = false; toast(errMsg(err)); });
 }
 if(block){ askConfirm('حظر خادم', 'تحظر الخادم؟ مش هيقدر يدخل الموقع.', 'احظره', goBlock); return; }
@@ -5480,7 +5498,7 @@ b.onclick = function(){
 var id = b.getAttribute('data-ph'), nm = b.getAttribute('data-n');
 askConfirm('مسح صورة الخادم', 'هتمسح صورة ' + nm + '، وبيظهر أول حرف من اسمه.', 'امسح الصورة', function(){
 rpc('admin_servant_photo_clear', { p_admin:adminPass(), p_id:id }).then(function(ok){
-if(ok === true){ toast('اتمسحت الصورة'); renderAdmin(); } else toast(srvErr(ok, 'ماحصلش مسح الصورة — جرّب تاني'));
+if(okTrue(ok)){ toast('اتمسحت الصورة'); renderAdmin(); } else toast(srvErr(ok, 'ماحصلش مسح الصورة — جرّب تاني'));
 }).catch(function(err){ toast(errMsg(err)); });
 });
 };
@@ -5508,7 +5526,7 @@ if(n2.length < 2){ toast('اكتب الاسم'); return; }
 if(p2 !== normPhone(ph0) && !phoneOk(p2)){ toast('رقم الموبايل لازم 11 رقم ويبدأ بـ 01'); return; }
 askConfirm('تأكيد التعديل', 'هتحفظ بيانات ' + n2 + '؟', 'حفظ', function(){
 rpc('admin_servant_update', { p_admin:adminPass(), p_id:id, p_name:n2, p_phone:p2, p_class:c2 }).then(function(r){
-if(r === true){ toast('اتحفظ'); renderAdmin(); } else toast(srvErr(r, 'ماحصلش — جرّب تاني'));
+if(okTrue(r)){ toast('اتحفظ'); renderAdmin(); } else toast(srvErr(r, 'ماحصلش — جرّب تاني'));
 }).catch(function(err){ toast(errMsg(err)); });
 });
 };
@@ -5550,7 +5568,7 @@ adminStagePass(cls, code, function(tok){
 var delArgs = { p_admin:adminPass(), p_id:id };
 delArgs[ADM_DEL_TOKEN_FIELD] = tok || '';
 rpc('admin_servant_delete', delArgs).then(function(ok){
-if(ok === true){ toast('اتشال — في الأرشيف 30 يوم'); renderAdmin(); }
+if(okTrue(ok)){ toast('اتشال — في الأرشيف 30 يوم'); renderAdmin(); }
 else { toast('الحذف اترفض من السيرفر — جرّب تاني، ولو اتكرر كلّم المسؤول'); renderAdmin(); }
 }).catch(function(err){ toast(errMsg(err)); });
 });
@@ -5630,7 +5648,7 @@ if(v.length < 4){ toast('الباسورد 4 حروف على الأقل'); return
 b.disabled = true; b.textContent = 'بيحفظ…';
 rpc('admin_set_master', { p_admin:adminPass(), p_pass:v }).then(function(ok){
 b.disabled = false;
-if(ok === true){ inp.value = ''; toast('اتحفظ باسورد الجوكر'); renderAdmin(); }
+if(okTrue(ok)){ inp.value = ''; toast('اتحفظ باسورد الجوكر'); renderAdmin(); }
 else { b.textContent = 'حفظ'; toast(srvErr(ok, 'ماحصلش — جرّب تاني')); }
 }).catch(function(err){ b.disabled = false; b.textContent = 'حفظ'; toast(errMsg(err)); });
 };
@@ -5638,7 +5656,7 @@ var jkc = $('#jk-clear');
 if(jkc) jkc.onclick = function(){
 askConfirm('مسح باسورد الجوكر', 'هيتوقف عن فتح الفصول وصفحة الأدمن. باقي الباسوردات زي ما هي.', 'امسح', function(){
 rpc('admin_set_master', { p_admin:adminPass(), p_pass:'' }).then(function(ok){
-if(ok === true){ toast('اتمسح'); renderAdmin(); } else toast(srvErr(ok, 'ماحصلش المسح — جرّب تاني'));
+if(okTrue(ok)){ toast('اتمسح'); renderAdmin(); } else toast(srvErr(ok, 'ماحصلش المسح — جرّب تاني'));
 }).catch(function(err){ toast(errMsg(err)); });
 });
 };
@@ -5746,7 +5764,7 @@ if(!v){ toast('اكتب الرسالة الأول'); return; }
 fb.disabled = true; fb.textContent = 'بيحفظ…';
 rpc('father_msg_set', { p_admin:adminPass(), p_body:v }).then(function(ok){
 fb.disabled = false; fb.textContent = 'حفظ الرسالة';
-if(ok === true){ toast('اتحفظت الرسالة — ظاهرة دلوقتي لكل زائر'); fmAdminLoad(); }
+if(okTrue(ok)){ toast('اتحفظت الرسالة — ظاهرة دلوقتي لكل زائر', true); fmAdminLoad(); }
 else toast('مش قادر أحفظ الرسالة — جرّب تاني');
 }).catch(function(){ fb.disabled = false; fb.textContent = 'حفظ الرسالة'; toast('مش قادر أحفظ الرسالة — جرّب تاني'); });
 };
