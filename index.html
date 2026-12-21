@@ -7801,7 +7801,7 @@ function renderReadingsPage(){
     if(r.thread) h += '<section class="fr-thread"><b>✚ الخيط اللي رابطهم</b><p>' + esc(r.thread) + '</p></section>';
     if(r.note) h += '<div class="fr-focus" style="margin-top:10px"><b>نركز على إيه؟</b> ' + esc(String(r.note).replace(/^\s*نركز على إيه؟\s*/, '')) + '</div>';
     h += '<div class="fr-note">القراءات بتتزل من السبت اللي قبل الجمعة وتفضل لحد آخر يوم الجمعة، وبعدها بتتغيّر لوحدها لقراءات الجمعة اللي بعدها.' +
-      (data.source && data.source.name ? ' المصدر: ' + esc(data.source.name) + '.' : '') + '</div>';
+      (data.source && data.source.name ? ' المصدر الأساسي: ' + esc(data.source.name) + '.' : '') + '</div>';
     app.innerHTML = h;
     return;
   }
@@ -7823,7 +7823,7 @@ function renderReadingsPage(){
   h += frPsFootnote(r);
   if(r.thread) h += '<section class="fr-thread"><b>✚ الخيط اللي رابطهم</b><p>' + esc(r.thread) + '</p></section>';
   h += '<div class="fr-note">القراءات بتتزل من السبت اللي قبل الجمعة وتفضل لحد آخر يوم الجمعة، وبعدها بتتغيّر لوحدها لقراءات الجمعة اللي بعدها — مفيش أي تعديل يدوي أسبوعي.' +
-    (data.source && data.source.name ? ' المصدر: ' + esc(data.source.name) + '.' : '') + '</div>';
+    (data.source && data.source.name ? ' المصدر الأساسي: ' + esc(data.source.name) + '.' : '') + '</div>';
   app.innerHTML = h;
 }
 /* ================= دليل الاستخدام ================= */
