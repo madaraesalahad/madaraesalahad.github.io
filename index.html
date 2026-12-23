@@ -1,12 +1,12 @@
 <!doctype html>
-<!-- build 2026-12-23T05:10 apk-1.19 vc20 fx14 -->
+<!-- build 2026-12-23T06:05 fx14 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
-<meta name="build" content="2026-12-23T05:35 fx14">
+<meta name="build" content="2026-12-23T06:05 fx14">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -5371,9 +5371,17 @@ setTimeout(function(){ var e3 = document.getElementById('st-fu');
 if(e3 && String(e3.textContent).trim() === '…'){ e3.textContent = '—'; e3.title = 'مش قادر أحسب العدد دلوقتي'; } }, 8000);
 try{
 allClassData(function(rows){
-var n = 0;
-(rows||[]).forEach(function(r){ n += ((r.data && r.data.followups) || []).length; });
+rows = rows || [];
+var failed = 0, okN = 0;
+rows.forEach(function(r){ if(!r) return; if(r.failed || !r.data) failed++; else okN++; });
 var e2 = document.getElementById('st-fu');
+if(failed || !okN){
+/* لو أي فصل ما اتقراش، الرقم بيبقى ناقص — بنكتب شرطة بدل رقم غلط */
+if(e2){ e2.textContent = '—'; e2.title = 'مش قادر أقرا كل الفصول دلوقتي'; }
+return;
+}
+var n = 0;
+rows.forEach(function(r){ n += ((r.data && r.data.followups) || []).length; });
 if(e2){ e2.textContent = ar(n); e2.title = 'عدد صفوف الافتقاد المسجّلة'; }
 }, ADM_STAGE === 'prep' ? 'prep' : 'primary');
 }catch(e){}
@@ -7845,7 +7853,7 @@ function renderReadingsPage(){
     else { r = frApplyTexts(r, frTextFor(a.date)); }
   }
   var h = '<div class="fr-crumb"><a href="#/">الرئيسية</a> › قراءات الجمعة</div>';
-  if(r && r.verified === false) h += '<div class="fr-draft">بيانات تجريبية — المحتوى النهائي للسجل ده لسه مش متحط. الشكل والمنطق بس اللي بيتشاف هنا.</div>';
+  if(r && r.verified === false && !r.pending) h += '<div class="fr-draft">بيانات تجريبية — المحتوى النهائي للسجل ده لسه مش متحط. الشكل والمنطق بس اللي بيتشاف هنا.</div>';
   h += '<section class="fr-head">' +
     '<div class="fr-head-main">' +
       '<div class="fr-kicker">قراءات الجمعة</div>' +
@@ -7882,10 +7890,11 @@ function renderReadingsPage(){
     return;
   }
   if(r.pending){
-    h += '<div class="card empty" style="margin-top:14px"><div class="i">⏳</div><b>قراءات الجمعة دي قيد المراجعة</b>' +
-      '<div>' + esc(r.note || 'في فرق بين المصادر، والقراءات مش هتتنشر غير لما يتحسم.') + '</div></div>';
-    app.innerHTML = h;
-    return;
+    h += '<div class="fr-draft" style="background:#fdf3e7;border-color:#e6c88a;color:#7a5a1e;margin-top:14px">' +
+      '<b>⏳ قراءات الجمعة دي لسه تحت المراجعة ومش منشورة.</b>' +
+      '<div style="margin-top:6px">' +
+      esc(r.dispute || r.note || 'في فرق بين المصادر على القراءات، فبنراجعها قبل ما تتنشر. اللي تحت هو اللي عندنا لحد دلوقتي وممكن يتغيّر.') +
+      '</div></div>';
   }
   if(r.rite){
     h += '<div class="fr-draft" style="background:#fdf3e7;border-color:#e6c88a;color:#7a5a1e">' +
