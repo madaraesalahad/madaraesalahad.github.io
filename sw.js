@@ -93,6 +93,28 @@ self.addEventListener('fetch', function(e){
   );
 });
 
+/* كارت الرئيسية الصغير (fr-card.v1.js): بيتكاش وقت التثبيت، ومن غير الـhandler ده
+   الكاش كان بيتعمل ومحدش بيقدّمه — فالكارت كان بيختفي أوفلاين.
+   زي ملف القراءات: من الشبكة الأول عشان أي تحديث يوصل، والكاش لما النت يقع. */
+self.addEventListener('fetch', function(e){
+  if(e.request.method !== 'GET') return;
+  if(e.request.url !== new URL(MS_CARD_ASSET, self.registration.scope).href) return;
+  e.respondWith(
+    fetch(e.request, { cache: 'no-store' }).then(function(res){
+      if(res && res.ok && res.type === 'basic'){
+        var cl = res.clone();
+        caches.open(MS_CARD_CACHE).then(function(c){ c.put(e.request, cl); }).catch(function(){});
+      }
+      return res;
+    }).catch(function(){
+      return caches.match(e.request, { ignoreSearch: true }).then(function(hit){
+        if(hit) return hit;
+        return caches.match(MS_CARD_ASSET, { ignoreSearch: true });
+      });
+    })
+  );
+});
+
 /* محرك السنة القبطية: من الشبكة الأول، والكاش لما النت يقع. */
 self.addEventListener('fetch', function(e){
   if(e.request.method !== 'GET') return;

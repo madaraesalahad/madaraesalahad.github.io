@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- build 2026-12-23T21:40 · demo-refork fx14 -->
+<!-- build 2026-12-23T22:15 · demo-refork fx14 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
-<meta name="build" content="2026-12-23T21:40 fx14">
+<meta name="build" content="2026-12-23T22:15 fx14">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -8272,7 +8272,7 @@ $('#app').innerHTML =
 if(location.pathname.indexOf('demo') < 0){
 try{ var _sv = servant(); if(_sv && _sv.class_code === 'demo'){ setServant(null); setAuthTok(null); } }catch(e){}
 }
-if('serviceWorker' in navigator && location.protocol === 'https:'){ try{ navigator.serviceWorker.register('sw.js?v=2026-12-19-verse').catch(function(){}); }catch(e){} }
+if('serviceWorker' in navigator && location.protocol === 'https:'){ try{ navigator.serviceWorker.register('sw.js?v=2026-12-23-cardoff').catch(function(){}); }catch(e){} }
 var OAUTH = grabOAuth();
 render();
 /* طابور الحفظ: يظهر العدد اللي لسه مش مرفوع، ويتحاول يرفعه أول ما الصفحة تفتح */
@@ -11160,6 +11160,17 @@ function demoAdminData(){
 rpc = function(fn, args){
   args = args || {};
   function done(v){ return Promise.resolve(v); }
+  /* الدوال المحمية (_safe) بتتنفّذ في الديمو بنفس منطق العادية.
+     من غير كده الحفظ المحمي بيرجع {ok:true} من غير ما يتخزن فعلًا،
+     والتحقق من التعارض بيعتبر الرد رفض. */
+  if(fn !== 'student_save_safe' && /_safe$/.test(fn)){
+    var plainFn = fn.replace(/_safe$/, '');
+    return Promise.resolve(rpc(plainFn, args)).then(function(r){
+      var ok = (r === true) || (r && r.ok === true);
+      if(!ok) return { ok:false };
+      return { ok:true, rev:(Date.now() % 1000000) };
+    });
+  }
   if(fn === 'servant_login') return done({ ok:true, servant:DEMO_SV });
   if(fn === 'servant_google') return done({ ok:true, servant:DEMO_SV });
   if(fn === 'servant_profile') return done({ ok:true, servant:DEMO_SV });
@@ -11311,6 +11322,22 @@ rpc = function(fn, args){
   return done({ ok:true });
 };
 rpcAuth = rpc;
+/* ---------- محاكاة النت واقف (في الديمو بس) ----------
+   بتخلّي نداءات الحفظ تفشل زي ما النت بيقطع بالظبط: خطأ شبكة من غير status،
+   فالطابور بيمسك العملية ويعيد لوحده لما النت يرجع. القراءة مش بتتأثر عشان الديمو يفضل شغال. */
+var __demoRpcStub = rpc;
+var __DEMO_WRITE_RE = /^(weekly_set|followup_set|sv_set|sv_meet_set|student_save|alert_add|alert_del|father_msg_set)(_safe)?$/;
+window.__DEMO_FAULT = false;
+rpc = function(fn, args){
+  if(window.__DEMO_FAULT && __DEMO_WRITE_RE.test(fn)){
+    var ne = new Error('NETWORK ' + fn); ne.network = true; ne.fn = fn;
+    try{ netBar('fail'); }catch(e){}
+    return Promise.reject(ne);
+  }
+  return __demoRpcStub(fn, args);
+};
+rpcAuth = rpc;
+try{ Object.defineProperty(navigator, 'onLine', { configurable:true, get:function(){ return !window.__DEMO_FAULT; } }); }catch(e){}
 /* ---- تجهيز النسخة التجريبية ---- */
 CFG.classes = [{ code:'demo', name:'أولى وتانية', icon:'📗', hint:'ابتدائي — أولاد وبنات', split:true }];
 setServant(DEMO_SV);
@@ -11318,6 +11345,37 @@ setServant(DEMO_SV);
    بنرجّع اللينك الأصلي بعد ما الخادم بقى موجود. */
 try{ var _h0 = window.__DEMO_HASH0 || ''; if(_h0 && _h0 !== '#/' && _h0 !== '#' && location.hash !== _h0){ location.hash = _h0; } }catch(e){}
 try{ var sup = document.getElementById('support'); if(sup) sup.style.display = 'none'; }catch(e){}
+/* ---------- زرار «اقطع النت» — في الديمو بس ---------- */
+try{
+  if(document.body && !document.getElementById('demo-fault')){
+    var fb = document.createElement('div');
+    fb.id = 'demo-fault';
+    fb.setAttribute('style','position:fixed;bottom:14px;left:14px;z-index:99999;display:flex;align-items:center;gap:8px;background:#111;color:#fff;border-radius:14px;padding:7px 9px;font:800 12px/1.4 Tahoma,Arial;box-shadow:0 6px 18px rgba(0,0,0,.35)');
+    var fbtn = document.createElement('button');
+    fbtn.type = 'button'; fbtn.id = 'demo-fault-btn';
+    fbtn.setAttribute('style','border:0;border-radius:10px;padding:7px 10px;font:800 12px/1 Tahoma,Arial;cursor:pointer;background:#8a5a00;color:#fff');
+    var fcnt = document.createElement('span'); fcnt.id = 'demo-fault-cnt';
+    fb.appendChild(fbtn); fb.appendChild(fcnt);
+    document.body.appendChild(fb);
+    function demoFaultPaint(){
+      fbtn.textContent = window.__DEMO_FAULT ? '✅ رجّع النت' : '🔌 اقطع النت (محاكاة)';
+      fbtn.style.background = window.__DEMO_FAULT ? '#1b6b2f' : '#8a5a00';
+      var n = 0; try{ n = (typeof qRead === 'function') ? qRead().length : 0; }catch(e){ n = 0; }
+      fcnt.textContent = 'الطابور: ' + n;
+      try{ fb.style.bottom = document.body.classList.contains('q-on') ? '104px' : '14px'; }catch(e){}
+    }
+    window.__demoFault = function(on){
+      window.__DEMO_FAULT = !!on;
+      try{ window.dispatchEvent(new Event(window.__DEMO_FAULT ? 'offline' : 'online')); }catch(e){}
+      demoFaultPaint();
+      return window.__DEMO_FAULT;
+    };
+    fbtn.onclick = function(){ window.__demoFault(!window.__DEMO_FAULT); };
+    setInterval(demoFaultPaint, 1500);
+    demoFaultPaint();
+  }
+}catch(e){}
+
 try{
   if(document.body && !document.getElementById('demo-bar')){
     var bar = document.createElement('div');
