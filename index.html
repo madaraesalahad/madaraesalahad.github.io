@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- build 2026-12-19T22:26 apk-1.19 vc20 -->
+<!-- build 2026-12-23T03:05 apk-1.19 vc20 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -2815,10 +2815,12 @@ if(s && s.code && !s.class_code){
 /* الباسورد اللي الخادم كتبه أصلاً لفتح الفصل هو نفسه اللي بيتبعت هنا */
 rpc('servant_set_class', { p_code:s.code, p_class:MEM.cls, p_class_pass:MEM.entry }).then(function(r){
 if(r && r.ok){ s.class_code = MEM.cls; setServant(s); }
-}).catch(function(){});
+else toast('اتفتح الفصل بس فصلك ماتسجّلش على السيرفر — جرّب تقفل الصفحة وتفتحها');
+}).catch(function(){ toast('اتفتح الفصل بس فصلك ماتسجّلش على السيرفر — جرّب تقفل الصفحة وتفتحها'); });
 }
 renderClassSub();
 paintTab();
+try{ if(window.ssIntegrityBanner) ssIntegrityBanner(); }catch(e){}
 }).catch(function(err){
 $('#pane').innerHTML = '<div class="card empty"><div class="i">⚠️</div><div style="margin-top:8px">' + esc(errMsg(err)) + '</div>' +
 '<div class="row" style="margin-top:12px"><button class="btn primary" id="cl-retry">جرّب تاني</button><button class="btn ghost" id="cl-back">رجوع</button></div></div>';
@@ -3506,6 +3508,10 @@ wkYearOpts(ym) +
 '<button class="btn small ghost" id="fol-next">‹</button>' +
 '<span class="muted" id="fol-sum"></span>' +
 '</div>' +
+(N ? ('<div class="row" style="margin:0 0 8px;gap:8px;align-items:center">' +
+ '<div class="field" style="flex:1;margin:0"><input id="fol-q" type="search" value="' + esc(MEM.folQ||'') + '" placeholder="دوّر على مخدوم بالاسم أو الموبايل…" autocomplete="off"></div>' +
+ '<button class="btn small ghost" id="fol-go" type="button" title="ينط على أول مخدوم لسه من غير افتقاد">كمّل من هنا</button></div>' +
+ '<div class="muted" id="fol-left" style="font-size:12px;margin:-4px 0 8px"></div>') : '') +
 (N ? grid : '<div class="card empty"><div class="i">📅</div>مفيش جمعات في الشهر ده</div>') +
 '<div id="fol-rep" style="margin-top:16px"></div>';
 function cell(sid, d){
@@ -3525,7 +3531,8 @@ lbl +
 function rows(){
 var b = document.querySelector('#folb');
 if(!b) return;
-b.innerHTML = list.map(function(st){
+var shownF = (window.stFilter ? stFilter(list, MEM.folQ) : list);
+b.innerHTML = shownF.map(function(st){
 var row = '<tr data-fsid="' + esc(st.id) + '">' + nameCellHtml(st, nmS);
 days.forEach(function(d){ row += cell(st.id, d); });
 return row + '</tr>';
@@ -3573,6 +3580,23 @@ box.innerHTML =
 }
 function render(){ rows(); report(); }
 render();
+var _fq = document.querySelector('#fol-q'), _fg = document.querySelector('#fol-go');
+if(_fq){ _fq.oninput = function(){ MEM.folQ = this.value; rows(); }; }
+if(_fg){ _fg.onclick = function(){ if(window.folJumpUnmarked) folJumpUnmarked(); }; }
+try{
+  var flc = document.querySelector('#fol-left');
+  if(flc){
+    var openD1 = null;
+    days.forEach(function(d){ if(folState(d) === 'open') openD1 = d; });
+    var mmF = folMap(), leftF = 0;
+    if(openD1) list.forEach(function(st){ if(!(mmF[st.id] || {})[openD1]) leftF++; });
+    var bF = [];
+    if(MEM.folQ) bF.push('معروض ' + ar((window.stFilter ? stFilter(list, MEM.folQ) : list).length) + ' من ' + ar(list.length));
+    if(openD1) bF.push('فاضل ' + ar(leftF) + ' على ' + openD1.slice(8,10) + '/' + openD1.slice(5,7));
+    else bF.push('مفيش جمعة مفتوحة للتسجيل دلوقتي');
+    flc.textContent = bF.join(' · ');
+  }
+}catch(e){}
 if(FOL_SKIP){ FOL_SKIP = 0; } else folLoad(ym, render);
 var ms = document.querySelector('#fol-m'), ys = document.querySelector('#fol-y');
 function setYM(){ var m3 = ms ? ms.value : ym.slice(5,7), y3 = ys ? ys.value : ym.slice(0,4); MEM.folMonth = y3 + '-' + m3; MEM.folLoaded = null; paintFollow(p); }
@@ -3702,6 +3726,10 @@ wkYearOpts(ym) +
 '<button class="btn small ghost" id="wk-next">‹</button>' +
 '<span class="muted" id="wk-sum"></span>' +
 '</div>' +
+(N ? ('<div class="row" style="margin:0 0 8px;gap:8px;align-items:center">' +
+ '<div class="field" style="flex:1;margin:0"><input id="wk-q" type="search" value="' + esc(MEM.wkQ||'') + '" placeholder="دوّر على مخدوم بالاسم أو الموبايل…" autocomplete="off"></div>' +
+ '<button class="btn small ghost" id="wk-go" type="button" title="ينط على أول مخدوم لسه معلّمش عليه">كمّل من هنا</button></div>' +
+ '<div class="muted" id="wk-left" style="font-size:12px;margin:-4px 0 8px"></div>') : '') +
 (N ? grid : '<div class="card empty"><div class="i">📅</div>مفيش جمعات في الشهر ده</div>') +
 '<div id="wk-rep" style="margin-top:16px"></div>';
 function cellHTML(id, d, f, on){
@@ -3715,8 +3743,9 @@ return '<td style="padding:2px 1px;text-align:center;border-top:1px solid var(--
 }
 function rows(){
 var mm = weeklyMap();
-var html = list.map(function(st){
-var row = '<tr>' + nameCellHtml(st, nmS);
+var shown = (window.stFilter ? stFilter(list, MEM.wkQ) : list);
+var html = shown.map(function(st){
+var row = '<tr data-wid="' + esc(st.id) + '">' + nameCellHtml(st, nmS);
 days.forEach(function(d){
 var w = (mm[st.id] || {})[d] || {};
 ['m','t','s'].forEach(function(f){ row += cellHTML(st.id, d, f, !!w[f]); });
@@ -3725,6 +3754,21 @@ return row + '</tr>';
 }).join('');
 var b = document.querySelector('#wkb');
 if(b) b.innerHTML = html;
+/* عدّاد «فاضل كام» على الجمعة المفتوحة + عدد المعروض لو فيه بحث */
+try{
+  var lc = document.querySelector('#wk-left');
+  if(lc){
+    var openD0 = null;
+    days.forEach(function(d){ if(folState(d) === 'open') openD0 = d; });
+    var leftN = 0;
+    if(openD0) shown.forEach(function(st){ var w0 = (mm[st.id] || {})[openD0] || {}; if(!(w0.m || w0.t || w0.s)) leftN++; });
+    var bits = [];
+    if(MEM.wkQ) bits.push('معروض ' + ar(shown.length) + ' من ' + ar(list.length));
+    if(openD0) bits.push('فاضل ' + ar(leftN) + ' على ' + openD0.slice(8,10) + '/' + openD0.slice(5,7));
+    else bits.push('مفيش جمعة مفتوحة للتسجيل دلوقتي');
+    lc.textContent = bits.join(' · ');
+  }
+}catch(e){}
 var sum = document.querySelector('#wk-sum');
 if(sum){
 var recN0 = recordedFridays(days, weeklyMap(), list).length;
@@ -3806,6 +3850,9 @@ box.innerHTML =
 '</tbody></table></div>';
 }
 rows(); report();
+var _wq = document.querySelector('#wk-q'), _wg = document.querySelector('#wk-go');
+if(_wq){ _wq.oninput = function(){ MEM.wkQ = this.value; rows(); }; }
+if(_wg){ _wg.onclick = function(){ if(window.wkJumpUnmarked) wkJumpUnmarked(); }; }
 var ms = document.querySelector('#wk-m'), ys = document.querySelector('#wk-y');
 function setYM(){ var m3 = ms ? ms.value : ym.slice(5,7), y3 = ys ? ys.value : ym.slice(0,4); MEM.weekMonth = y3 + '-' + m3; paintWeekly(p); renderClassSub(); }
 if(ms) ms.onchange = setYM;
@@ -4733,9 +4780,9 @@ function download(name, text, mime){
 if(window.AndroidHost){ try{ var m = mime || (text && text.type) || '';
 if(text && typeof text.arrayBuffer === 'function'){ text.arrayBuffer().then(function(ab){ var b=new Uint8Array(ab), s='', CH=0x8000, i;
 for(i=0;i<b.length;i+=CH){ s+=String.fromCharCode.apply(null,b.subarray(i,i+CH)); }
-try{ AndroidHost.saveBase64(name,m,btoa(s)); }catch(e){} }); }
-else { AndroidHost.saveText(name,m,String(text==null?'':text)); }
-return; }catch(e){} }
+try{ AndroidHost.saveBase64(name,m,btoa(s)); }catch(e){ toast('مش قادر أحفظ الملف على الجهاز — جرّب تاني'); } }); }
+else { try{ AndroidHost.saveText(name,m,String(text==null?'':text)); }catch(e){ toast('مش قادر أحفظ الملف على الجهاز — جرّب تاني'); } }
+return; }catch(e){ toast('مش قادر أحفظ الملف على الجهاز — جرّب تاني'); } }
 var blob = new Blob([text], { type: mime || 'text/csv;charset=utf-8;' });
 var url = URL.createObjectURL(blob);
 var a = document.createElement('a');
@@ -5356,6 +5403,7 @@ admSeg() +
 '<div class="stat"><b>' + ar(c.service_month||0) + '</b><span>خدمة الشهر</span></div>' +
 '<div class="stat"><b id="st-fu">' + ar(c.followups||0) + '</b><span>افتقاد (من التأسيس)</span></div>' +
 '</div>' +
+'<div class="muted" id="adm-health" style="margin-top:10px;font-size:12px;line-height:1.9">' + (window.healthLine ? healthLine() : '') + '</div>' +
 '<h2 style="margin:20px 0 8px">أدوات</h2>' +
 '<div class="row adm-tools"><button class="btn" id="adm-backup">نسخة مرحلة ' + admStageName() + ' (ملف)</button>' +
 '<button class="btn primary" id="adm-month">ملخص الشهر</button>' +
@@ -10176,6 +10224,185 @@ try{
     };
   }
 }catch(e){}
+})();
+</script>
+
+<script id="fx8">
+/* ================= fx8: شبكة أمان الأخطاء + بحث سريع + فحص بيانات الفصل =================
+   كل حاجة هنا زيادة على اللي موجود: مفيش تغيير في منطق الحفظ ولا في الصلاحيات ولا في قاعدة البيانات. */
+(function(){
+'use strict';
+var BUILD = '2026-12-23T03:05';
+var K_ERR = 'ss.lasterr.v1';
+var SHOWN_AT = 0;
+
+function curPage(){
+  try{ return (location.hash || '#/').replace(/^#\/?/, '').split('/')[0] || 'home'; }catch(e){ return '?'; }
+}
+function errSave(msg, src, line){
+  try{
+    var l = [];
+    try{ l = JSON.parse(localStorage.getItem(K_ERR) || '[]') || []; }catch(e){ l = []; }
+    if(!(l instanceof Array)) l = [];
+    l.unshift({ m:String(msg || '').slice(0, 280), s:String(src || '').slice(0, 120), l:line || 0, p:curPage(), t:Date.now() });
+    localStorage.setItem(K_ERR, JSON.stringify(l.slice(0, 5)));
+  }catch(e){}
+}
+window.ssLastErrors = function(){ try{ return JSON.parse(localStorage.getItem(K_ERR) || '[]') || []; }catch(e){ return []; } };
+
+function errBar(msg){
+  if(Date.now() - SHOWN_AT < 8000) return;
+  SHOWN_AT = Date.now();
+  try{
+    var old = document.getElementById('errnet');
+    if(old && old.parentNode) old.parentNode.removeChild(old);
+    var d = document.createElement('div');
+    d.id = 'errnet';
+    d.setAttribute('role', 'alert');
+    d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99998;background:#8a2b3a;color:#fff;' +
+      'padding:10px 12px;display:flex;gap:8px;align-items:center;justify-content:space-between;' +
+      'font-family:inherit;font-size:12.5px;line-height:1.6;box-shadow:0 -6px 22px rgba(0,0,0,.22)';
+    var t = document.createElement('span');
+    t.style.cssText = 'flex:1;min-width:0';
+    t.textContent = msg;
+    var b = document.createElement('button');
+    b.type = 'button'; b.textContent = 'تحديث';
+    b.style.cssText = 'border:1px solid rgba(255,255,255,.6);background:transparent;color:#fff;font-family:inherit;' +
+      'font-size:12.5px;font-weight:800;padding:7px 12px;border-radius:9px;cursor:pointer;white-space:nowrap';
+    b.onclick = function(){ location.reload(); };
+    var x = document.createElement('button');
+    x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', 'قفل');
+    x.style.cssText = 'border:0;background:transparent;color:#fff;font-size:20px;line-height:1;padding:0 4px;cursor:pointer';
+    x.onclick = function(){ if(d.parentNode) d.parentNode.removeChild(d); };
+    d.appendChild(t); d.appendChild(b); d.appendChild(x);
+    document.body.appendChild(d);
+    setTimeout(function(){ if(d.parentNode) d.parentNode.removeChild(d); }, 15000);
+  }catch(e){}
+}
+
+window.addEventListener('error', function(e){
+  try{
+    var m = (e && e.message) ? String(e.message) : '';
+    if(!m || /^Script error/i.test(m)) return;
+    errSave(m, e.filename, e.lineno);
+    errBar('حصل خطأ غير متوقع — بياناتك محفوظة. لو الشاشة بايظة، اضغط «تحديث».');
+  }catch(_e){}
+});
+window.addEventListener('unhandledrejection', function(e){
+  try{
+    var r = e && e.reason;
+    if(!r) return;
+    if(r.status || r.network) return;              /* أخطاء الشبكة بتتعرض في مكانها */
+    var m = r.message ? String(r.message) : String(r);
+    if(!m || /^Script error/i.test(m)) return;
+    errSave(m, 'promise', 0);
+    errBar('حصل خطأ غير متوقع — بياناتك محفوظة.');
+  }catch(_e){}
+});
+
+/* ---------- بحث سريع على المخدومين (نفس تطبيع الحروف اللي في الموقع) ---------- */
+window.stFilter = function(list, q){
+  q = nrm(q || '');
+  if(!q) return list || [];
+  return (list || []).filter(function(st){
+    if(!st) return false;
+    var hay = nrm((st.name || '') + ' ' + (st.phone || '') + ' ' + (st.phone_father || '') + ' ' + (st.phone_mother || ''));
+    return hay.indexOf(q) !== -1;
+  });
+};
+
+function jumpTo(sel, list, isEmpty, openDay){
+  if(!openDay){ toast('مفيش جمعة مفتوحة للتسجيل دلوقتي'); return; }
+  var target = null;
+  for(var i = 0; i < list.length; i++){
+    if(isEmpty(list[i])){ target = list[i].id; break; }
+  }
+  if(!target){ toast('كله متسجل على ' + openDay.slice(8,10) + '/' + openDay.slice(5,7) + ' ✓', true); return; }
+  var tr = document.querySelector(sel + '[data-id="' + target + '"], ' + sel + '[data-wid="' + target + '"], ' + sel + '[data-fsid="' + target + '"]');
+  if(!tr){ toast('المخدوم مش ظاهر في القايمة — امسح البحث'); return; }
+  try{ tr.scrollIntoView({ block:'center', behavior:'smooth' }); }catch(e){ try{ tr.scrollIntoView(); }catch(_e){} }
+  tr.style.outline = '2px solid var(--gold)';
+  setTimeout(function(){ tr.style.outline = ''; }, 2400);
+}
+
+/* «كمّل من هنا» في المتابعة الأسبوعية: أول مخدوم لسه من غير أي علامة على الجمعة المفتوحة */
+window.wkJumpUnmarked = function(){
+  try{
+    if(!MEM || !MEM.data) return;
+    var ym = MEM.weekMonth || todayISO().slice(0,7);
+    var days = monthFridays(ym), open = null;
+    days.forEach(function(d){ if(folState(d) === 'open') open = d; });
+    var mm = weeklyMap();
+    var list = (window.stFilter ? stFilter(MEM.data.students || [], MEM.wkQ) : (MEM.data.students || []));
+    jumpTo('#wkb tr', list, function(st){
+      var w = (mm[st.id] || {})[open] || {};
+      return !(w.m || w.t || w.s);
+    }, open);
+  }catch(e){}
+};
+
+/* «كمّل من هنا» في الافتقاد: أول مخدوم لسه من غير افتقاد على الجمعة المفتوحة */
+window.folJumpUnmarked = function(){
+  try{
+    if(!MEM || !MEM.data) return;
+    var ym = MEM.folMonth || todayISO().slice(0,7);
+    var days = monthFridays(ym, true), open = null;
+    days.forEach(function(d){ if(folState(d) === 'open') open = d; });
+    var fm = folMap();
+    var list = (window.stFilter ? stFilter(MEM.data.students || [], MEM.folQ) : (MEM.data.students || []));
+    jumpTo('#folb tr', list, function(st){ return !((fm[st.id] || {})[open]); }, open);
+  }catch(e){}
+};
+
+/* ---------- سطر حالة النظام في صفحة الأدمن ---------- */
+window.healthLine = function(){
+  var out = [];
+  out.push('نسخة الموقع: ' + BUILD);
+  var pend = 0;
+  try{ var q = JSON.parse(localStorage.getItem('ss.queue.v1') || '[]'); pend = (q && q.length) || 0; }catch(e){ pend = 0; }
+  out.push(pend ? ('<b style="color:#8a2b3a">فيه ' + ar(pend) + ' حفظ لسه مرفوعش</b>') : 'مفيش حفظ معلّق');
+  var e = (window.ssLastErrors ? ssLastErrors() : [])[0];
+  if(e){
+    var when = '';
+    try{ when = fmtDT(e.t); }catch(_e){}
+    out.push('آخر خطأ في المتصفح: <span dir="ltr" style="font-size:11px">' + esc(String(e.m).slice(0, 90)) + '</span>' + (when ? (' — ' + esc(when)) : ''));
+  } else out.push('مفيش أخطاء متسجلة في المتصفح');
+  return out.join(' · ');
+};
+
+/* ---------- فحص بيانات الفصل (للأدمن/الجوكر بس) ---------- */
+window.ssIntegrityBanner = function(){
+  try{
+    if(!MEM || !MEM.data || !MEM.data.students) return;
+    if(typeof folIsAdmin === 'function' && !folIsAdmin()) return;
+    var pane = document.querySelector('#pane');
+    if(!pane) return;
+    var K = 'ss.intg.' + (MEM.cls || '');
+    try{ if(sessionStorage.getItem(K) === '1') return; }catch(e){}
+    var ids = {}, dupId = 0, seen = {}, dups = [];
+    (MEM.data.students || []).forEach(function(st){
+      if(!st || !st.id) return;
+      if(ids[st.id]) dupId++; else ids[st.id] = 1;
+      var nm = nrm(st.name || '');
+      if(!nm) return;
+      var k = nm + '|' + (st.section || '');
+      if(seen[k]){ if(dups.indexOf(st.name) < 0) dups.push(String(st.name)); } else seen[k] = 1;
+    });
+    if(!dupId && !dups.length) return;
+    var bits = [];
+    if(dupId) bits.push('فيه ' + ar(dupId) + ' صف مكرر بنفس المعرّف');
+    if(dups.length) bits.push('أسماء مكررة في نفس القسم: ' + dups.slice(0, 6).map(esc).join(' · ') + (dups.length > 6 ? (' وغيرهم ' + ar(dups.length - 6)) : ''));
+    var d = document.createElement('div');
+    d.className = 'banner blue';
+    d.style.marginBottom = '10px';
+    d.innerHTML = '<span>🔎</span><div><b>فحص بيانات الفصل:</b> ' + bits.join(' — ') +
+      '.<div class="muted" style="margin-top:4px">مفيش حاجة اتغيرت لوحدها — دي ملاحظة بس.</div></div>' +
+      '<button type="button" class="btn small ghost" id="intg-x" style="margin-inline-start:auto">تمام</button>';
+    pane.insertBefore(d, pane.firstChild);
+    var bx = document.getElementById('intg-x');
+    if(bx) bx.onclick = function(){ try{ sessionStorage.setItem(K, '1'); }catch(e){} if(d.parentNode) d.parentNode.removeChild(d); };
+  }catch(e){}
+};
 })();
 </script>
 
