@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- build 2026-12-23T03:56 apk-1.19 vc20 -->
+<!-- build 2026-12-23T04:04 apk-1.19 vc20 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -3549,6 +3549,20 @@ if(fst2 !== 'open'){ toast(fst2 === 'soon' ? 'العمود يفتح السبت �
 folPanel(sid, d, st ? st.name : '');
 };
 }
+try{
+  var flc = document.querySelector('#fol-left');
+  if(flc){
+    var openD1 = null;
+    days.forEach(function(d){ if(folState(d) === 'open') openD1 = d; });
+    var mmF = folMap(), leftF = 0;
+    if(openD1) list.forEach(function(st){ if(!(mmF[st.id] || {})[openD1]) leftF++; });
+    var bF = [];
+    if(MEM.folQ) bF.push('معروض ' + ar(shownF.length) + ' من ' + ar(list.length));
+    if(openD1) bF.push('فاضل ' + ar(leftF) + ' على ' + openD1.slice(8,10) + '/' + openD1.slice(5,7));
+    else bF.push('مفيش جمعة مفتوحة للتسجيل دلوقتي');
+    flc.textContent = bF.join(' · ');
+  }
+}catch(e){}
 }
 function report(){
 var box = document.querySelector('#fol-rep');
@@ -3557,7 +3571,8 @@ if(!N){ box.innerHTML = ''; return; }
 var mm = folMap();
 var tp = 0, th = 0;
 var nmR = 'position:sticky;inset-inline-start:0;background:#fff;z-index:3;text-align:right;padding:9px 8px;font-weight:700;font-size:12px;white-space:normal;word-break:break-word';
-var rowsHtml = list.map(function(st){
+var shownR = (window.stFilter ? stFilter(list, MEM.folQ) : list);
+var rowsHtml = shownR.map(function(st){
 var c = { p:0, h:0 };
 days.forEach(function(d){ var f = (mm[st.id] || {})[d]; if(f){ if(f.kind === 'phone') c.p++; else if(f.kind === 'home') c.h++; } });
 tp += c.p; th += c.h;
@@ -3575,7 +3590,7 @@ box.innerHTML =
 '<th scope="col" style="' + nmR + 'background:#f8f4e9;z-index:5">الاسم</th>' +
 '<th scope="col" style="' + sbS + '">تليفوني</th><th scope="col" style="' + sbS + '">منزلي</th>' +
 '</tr></thead><tbody>' + rowsHtml +
-'<tr style="background:#fdfbf5"><td style="' + nmR + 'background:#fdfbf5">إجمالي الفصل</td>' +
+'<tr style="background:#fdfbf5"><td style="' + nmR + 'background:#fdfbf5">' + (MEM.folQ ? ('إجمالي المعروض (' + ar(shownR.length) + ')') : 'إجمالي الفصل') + '</td>' +
 '<td style="text-align:center;padding:9px 2px"><b>' + ar(tp) + '</b></td>' +
 '<td style="text-align:center;padding:9px 2px"><b>' + ar(th) + '</b></td></tr>' +
 '</tbody></table></div>';
@@ -3585,20 +3600,6 @@ render();
 var _fq = document.querySelector('#fol-q'), _fg = document.querySelector('#fol-go');
 if(_fq){ _fq.oninput = function(){ MEM.folQ = this.value; rows(); }; }
 if(_fg){ _fg.onclick = function(){ if(window.folJumpUnmarked) folJumpUnmarked(); }; }
-try{
-  var flc = document.querySelector('#fol-left');
-  if(flc){
-    var openD1 = null;
-    days.forEach(function(d){ if(folState(d) === 'open') openD1 = d; });
-    var mmF = folMap(), leftF = 0;
-    if(openD1) list.forEach(function(st){ if(!(mmF[st.id] || {})[openD1]) leftF++; });
-    var bF = [];
-    if(MEM.folQ) bF.push('معروض ' + ar((window.stFilter ? stFilter(list, MEM.folQ) : list).length) + ' من ' + ar(list.length));
-    if(openD1) bF.push('فاضل ' + ar(leftF) + ' على ' + openD1.slice(8,10) + '/' + openD1.slice(5,7));
-    else bF.push('مفيش جمعة مفتوحة للتسجيل دلوقتي');
-    flc.textContent = bF.join(' · ');
-  }
-}catch(e){}
 if(FOL_SKIP){ FOL_SKIP = 0; } else folLoad(ym, render);
 var ms = document.querySelector('#fol-m'), ys = document.querySelector('#fol-y');
 function setYM(){ var m3 = ms ? ms.value : ym.slice(5,7), y3 = ys ? ys.value : ym.slice(0,4); MEM.folMonth = y3 + '-' + m3; MEM.folLoaded = null; paintFollow(p); }
@@ -10238,7 +10239,7 @@ try{
    كل حاجة هنا زيادة على اللي موجود: مفيش تغيير في منطق الحفظ ولا في الصلاحيات ولا في قاعدة البيانات. */
 (function(){
 'use strict';
-var BUILD = '2026-12-23T03:56';
+var BUILD = '2026-12-23T04:04';
 var K_ERR = 'ss.lasterr.v1';
 var SHOWN_AT = 0;
 
