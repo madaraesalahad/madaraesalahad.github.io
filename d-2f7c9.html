@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- build 2026-12-11T18:25 apk-1.2 -->
+<!-- build 2026-12-11T18:25 apk-1.2 · demo-keys 2026-12-23T14:00 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -544,16 +544,16 @@ var SECTIONS = [
 { code:'boys',  name:'أولاد', icon:'👦', hint:'قسم الأولاد' },
 { code:'girls', name:'بنات', icon:'👧', hint:'قسم البنات' }
 ];
-var K_SERVANT = 'ss.servant.v1';
-var K_ADMIN = 'ss.admin.v1';
+var K_SERVANT = 'ss.demo.servant.v1';
+var K_ADMIN = 'ss.demo.admin.v1';
 var MEM = { cls:null, entry:null, edit:null, data:null, tab:'students', section:null };
 /* ===== فتح باسورد الإضافة على الجهاز =====
 الباسورد بيتكتب مرة واحدة على الجهاز ده، والسيرفر بيدّي تصريح مؤقت
 بدل ما الباسورد نفسه يتحفظ على الموبايل. التصريح مربوط بالجهاز ده
 وبالفصل وبالخادم، وبينتهي بعد المدة اللي تحت (بالساعات)، أو لما
 الخادمة تدوس «اقفل». أي جهاز تاني بيفضل مقفول ويطلب الباسورد. */
-var K_EDIT = 'ss.edit.v2';
-var K_DEV = 'ss.dev.v1';
+var K_EDIT = 'ss.demo.edit.v2';
+var K_DEV = 'ss.demo.dev.v1';
 var EDIT_HOURS = 8;
 var EDIT_MS = EDIT_HOURS * 60 * 60 * 1000;
 function devId(){
@@ -598,9 +598,9 @@ toast('التصريح انتهى — اكتب الباسورد تاني');
 }
 function editPurgeOld(){
 try{
-var old = JSON.parse(localStorage.getItem('ss.edit.v1') || 'null');
-if(old && old.p) localStorage.removeItem('ss.edit.v1');
-}catch(e){ try{ localStorage.removeItem('ss.edit.v1'); }catch(e2){} }
+var old = JSON.parse(localStorage.getItem('ss.demo.edit.v1') || 'null');
+if(old && old.p) localStorage.removeItem('ss.demo.edit.v1');
+}catch(e){ try{ localStorage.removeItem('ss.demo.edit.v1'); }catch(e2){} }
 }
 editPurgeOld();
 function paintEditState(){
@@ -634,7 +634,7 @@ return '<span class="' + cl + '">' + esc(ch) + '</span>';
 var PH_CTX = { cls: '', list: [] };
 var PH_MEM = {}, PH_Q = [], PH_BUSY = 0, PH_MAX = 4;
 var PH_STORE = (function(){
-var K = 'ss.ph.v1', CAP = 3500000, mem = {};
+var K = 'ss.demo.ph.v1', CAP = 3500000, mem = {};
 try{ mem = JSON.parse(localStorage.getItem(K) || '{}') || {}; }catch(e){ mem = {}; }
 function trim(){
 var ks = Object.keys(mem), tot = 0, i;
@@ -812,9 +812,9 @@ function egIntl(p){
   if(d.charAt(0) === '1' && d.length === 10) return '+20' + d;
   return d.length >= 8 ? ('+' + d) : '';
 }
-function sharePass(code){ try{ return sessionStorage.getItem('ss.share.' + code) || ''; }catch(e){ return ''; } }
-function setSharePass(code, v){ try{ if(v) sessionStorage.setItem('ss.share.' + code, v); else sessionStorage.removeItem('ss.share.' + code); }catch(e){} }
-function clearSharePasses(){ try{ var ks=[]; for(var i=0;i<sessionStorage.length;i++){ var k=sessionStorage.key(i); if(k && k.indexOf('ss.share.')===0) ks.push(k); } for(var j=0;j<ks.length;j++) sessionStorage.removeItem(ks[j]); }catch(e){} }
+function sharePass(code){ try{ return sessionStorage.getItem('ss.demo.share.' + code) || ''; }catch(e){ return ''; } }
+function setSharePass(code, v){ try{ if(v) sessionStorage.setItem('ss.demo.share.' + code, v); else sessionStorage.removeItem('ss.demo.share.' + code); }catch(e){} }
+function clearSharePasses(){ try{ var ks=[]; for(var i=0;i<sessionStorage.length;i++){ var k=sessionStorage.key(i); if(k && k.indexOf('ss.demo.share.')===0) ks.push(k); } for(var j=0;j<ks.length;j++) sessionStorage.removeItem(ks[j]); }catch(e){} }
 
 function waText(sv){
   var ci = classInfo(sv.class_code || '');
@@ -897,7 +897,7 @@ sup.href = 'https://wa.me/' + CFG.wa + '?text=' + encodeURIComponent(who + 'عن
 بعد غلطتين ورا بعض على نفس الجهاز، بيتسجل سطر واحد في سجل النشاط:
 الاسم، الصفحة والفصل، إنه غلط مرتين، والنص اللي اتكتب بالظبط.
 مفيش حظر ولا قفل — السطر للعلم بس. */
-var K_PWFAIL = 'ss.pwfail.v1';
+var K_PWFAIL = 'ss.demo.pwfail.v1';
 function pwFailKey(page, cls){ return K_PWFAIL + ':' + page + ':' + (cls || ''); }
 function pwFailClear(page, cls){ try{ sessionStorage.removeItem(pwFailKey(page, cls)); }catch(e){} }
 function pwFail(page, cls, name, typed){
@@ -983,7 +983,7 @@ if(err.status >= 500) return 'السيرفر فيه مشكلة دلوقتي (' +
 return 'السيرفر رفض الطلب (' + err.status + ')';
 }
 /* ---- طابور الحفظ الآمن: كل حفظ بيتسجل على الجهاز الأول، وبعدين يترفع ---- */
-var K_QUEUE = 'ss.queue.v1';
+var K_QUEUE = 'ss.demo.queue.v1';
 var Q = { timer:null, tries:0, busy:false, rej:0 };
 function qRead(){ try{ var v = JSON.parse(localStorage.getItem(K_QUEUE)||'[]'); return Array.isArray(v) ? v : []; }catch(e){ return []; } }
 function qWrite(l){ try{ localStorage.setItem(K_QUEUE, JSON.stringify(l||[])); }catch(e){} qBadge(); }
@@ -1079,7 +1079,7 @@ return 'retry';
 لو حد تاني عدّل نفس الخلية بعد ما فتحت الصفحة، الحفظ بيترفض برسالة واضحة
 بدل ما تعديله يضيع في هدوء. لو الدوال دي لسه مش على السيرفر، الصفحة
 بترجع تحفظ بالطريقة القديمة لوحدها من غير أي رسالة. */
-var K_REV = 'ss.rev.v1';
+var K_REV = 'ss.demo.rev.v1';
 var REV = (function(){ try{ return JSON.parse(localStorage.getItem(K_REV) || '{}') || {}; }catch(e){ return {}; } })();
 var REV_OFF = {};
 function revSave(){ try{ localStorage.setItem(K_REV, JSON.stringify(REV)); }catch(e){} }
@@ -1270,7 +1270,7 @@ try{ var v = JSON.parse(localStorage.getItem(K_SERVANT)||'null'); return v; }cat
 }
 function setServant(s){ if(s) localStorage.setItem(K_SERVANT, JSON.stringify(s)); else localStorage.removeItem(K_SERVANT); }
 /* ---- جوجل ---- */
-var K_AUTH = 'ss.auth.v1';
+var K_AUTH = 'ss.demo.auth.v1';
 function authTok(){ try{ return JSON.parse(localStorage.getItem(K_AUTH)||'null'); }catch(e){ return null; } }
 function setAuthTok(v){ if(v) localStorage.setItem(K_AUTH, JSON.stringify(v)); else localStorage.removeItem(K_AUTH); }
 function rpcAuth(fn, args){
@@ -2686,7 +2686,7 @@ var MEET_ITEMS = [
   { k:'gen', label:'اجتماع الخدمة العام' },
   { k:'pri', label:'اجتماع خدمة ابتدائي' }
 ];
-var MEET_KEY = 'ss.svmeet.v1';
+var MEET_KEY = 'ss.demo.svmeet.v1';
 var MEET_NOTE = 'البنود دي محفوظة على الجهاز اللي بتعلّم منه بس لحد ما تتضاف في السيرفر — بعد كده هتتشارك وتطلع في التقرير من أي جهاز.';
 function meetAll(){
   try{ return JSON.parse(localStorage.getItem(MEET_KEY) || '{}') || {}; }catch(e){ return {}; }
@@ -3653,7 +3653,7 @@ app.innerHTML =
 '</div>';
 }
 /* ================= الأدمن ================= */
-var ADM_CACHE_K = 'ss.adm.cache.v1';
+var ADM_CACHE_K = 'ss.demo.adm.cache.v1';
 function admCacheGet(){ try{ var v = JSON.parse(localStorage.getItem(ADM_CACHE_K) || 'null'); if(v && v.d && (Date.now() - v.t) < 86400000) return v; }catch(e){} return null; }
 function admCacheSet(d){ try{ localStorage.setItem(ADM_CACHE_K, JSON.stringify({ t: Date.now(), d: d })); }catch(e){} }
 function renderAdmin(sub){
