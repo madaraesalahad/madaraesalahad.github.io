@@ -671,6 +671,7 @@ textarea:focus-visible, [tabindex]:focus-visible{ outline: 2px solid #c19a2b; ou
 
 </head>
 <body>
+<script>window.__DEMO_HASH0 = location.hash || '';</script>
 <div id="mv-splash" aria-hidden="true"><div><div class="mv-lw"><img decoding="async" class="mv-lg" src="logo-128.webp" srcset="logo-128.webp 1x, logo-256.webp 2x" width="84" height="84" alt=""><i class="mv-sh"></i></div><div class="mv-n">مدارس الأحد</div><div class="mv-s">كنيسة العذراء مريم برك الخيام</div><div class="mv-b"><i></i></div></div></div>
 <script>/* شاشة الفتح: مرة واحدة عند الفتح، وبتختفي أول ما الصفحة تجهز — مش قبل ٢ ثانية ومش بعد ٢.٥ */
 (function(){
@@ -11237,6 +11238,9 @@ rpcAuth = rpc;
 /* ---- تجهيز النسخة التجريبية ---- */
 CFG.classes = [{ code:'demo', name:'أولى وتانية', icon:'📗', hint:'ابتدائي — أولاد وبنات', split:true }];
 setServant(DEMO_SV);
+/* الفصل اللي اتفتح بلينك مباشرة: التطبيق بيرسم قبل ما نحط الخادم، فبيحوّل #/class/... للرئيسية.
+   بنرجّع اللينك الأصلي بعد ما الخادم بقى موجود. */
+try{ var _h0 = window.__DEMO_HASH0 || ''; if(_h0 && _h0 !== '#/' && _h0 !== '#' && location.hash !== _h0){ location.hash = _h0; } }catch(e){}
 try{ var sup = document.getElementById('support'); if(sup) sup.style.display = 'none'; }catch(e){}
 try{
   if(document.body && !document.getElementById('demo-bar')){
