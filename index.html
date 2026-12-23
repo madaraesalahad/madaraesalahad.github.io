@@ -1,12 +1,12 @@
 <!doctype html>
-<!-- build 2026-12-23T15:25 fx14 -->
+<!-- build 2026-12-23T16:05 fx14 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
-<meta name="build" content="2026-12-23T15:25 fx14">
+<meta name="build" content="2026-12-23T16:05 fx14">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -6428,6 +6428,7 @@ var css = ''
 return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">' +
 '<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">' +
 '<title>تقرير الحضور والغياب — ' + esc(arDate(rep.from)) + ' إلى ' + esc(arDate(rep.to)) + '</title>' +
+'<style>' + fontFaceCss() + '</style>' +
 '<style>' + css + '</style></head><body>' +
 '<button class="rbtn" onclick="window.print()">طباعة / حفظ PDF</button>' +
 '<div class="rwrap" id="rroot"></div>' +
@@ -10831,7 +10832,8 @@ window.folPrintSheet = function(){
     });
     if(!rows.length){ toast('مفيش حد غايب على آخر جمعة مسجّلة'); return; }
     var html = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">' +
-      '<title>ورقة افتقاد — ' + esc(ci.name || '') + '</title><style>' +
+      '<title>ورقة افتقاد — ' + esc(ci.name || '') + '</title>' +
+      '<style>' + fontFaceCss() + '</style><style>' +
       'body{font-family:Cairo,Tahoma,sans-serif;padding:18px;color:#241f18}' +
       'h1{font-size:19px;margin:0 0 4px}.sub{color:#736a5a;font-size:12px;margin-bottom:14px}' +
       'table{width:100%;border-collapse:collapse;font-size:13px}' +
