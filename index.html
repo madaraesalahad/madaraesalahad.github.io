@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- build 2026-12-23T03:20 apk-1.19 vc20 -->
+<!-- build 2026-12-23T03:42 apk-1.19 vc20 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -5405,11 +5405,15 @@ admSeg() +
 '<div class="stat"><b id="st-fu">' + ar(c.followups||0) + '</b><span>افتقاد (من التأسيس)</span></div>' +
 '</div>' +
 '<div class="muted" id="adm-health" style="margin-top:10px;font-size:12px;line-height:1.9">' + (window.healthLine ? healthLine() : '') + '</div>' +
+'<h2 style="margin:20px 0 8px">دوّر على مخدوم في كل الفصول</h2>' +
+'<div class="card" style="max-width:680px">' +
+'<div class="field" style="margin:0"><input id="adm-q" type="search" placeholder="اسم المخدوم أو موبايله…" autocomplete="off"></div>' +
+'<div class="muted" id="adm-qhint" style="font-size:12px;margin-top:6px">بيدوّر في كل فصول ' + admStageName() + ' مرة واحدة، وبيقولك الفصل والقسم.</div>' +
+'<div id="adm-qres" style="margin-top:10px"></div></div>' +
 '<h2 style="margin:20px 0 8px">أدوات</h2>' +
 '<div class="row adm-tools"><button class="btn" id="adm-backup">نسخة مرحلة ' + admStageName() + ' (ملف)</button>' +
 '<button class="btn primary" id="adm-month">ملخص الشهر</button>' +
-'<button class="btn" id="adm-report">تقرير الشهر للطباعة</button>' +
-'<a class="btn" href="d-2f7c9.html" target="_blank" rel="noopener" id="adm-demo" title="بيانات وهمية للتدريب — مش بيانات الخدمة">نسخة تجريبية للتدريب</a></div>' +
+'<button class="btn" id="adm-report">تقرير الشهر للطباعة</button></div>' +
 '<h2 style="margin:20px 0 8px">الخدام</h2>' +
 '<div class="tw sw sc svw"><table class="t sv"><thead><tr><th scope="col">الاسم</th><th scope="col">الكود</th><th scope="col">الفصل</th><th scope="col">الموبايل</th><th scope="col">آخر دخول</th><th scope="col"></th></tr></thead><tbody id="svb"></tbody></table></div>' +
 '<h2 style="margin:20px 0 8px">باسوردات الفصول</h2>' +
@@ -10233,7 +10237,7 @@ try{
    كل حاجة هنا زيادة على اللي موجود: مفيش تغيير في منطق الحفظ ولا في الصلاحيات ولا في قاعدة البيانات. */
 (function(){
 'use strict';
-var BUILD = '2026-12-23T03:20';
+var BUILD = '2026-12-23T03:42';
 var K_ERR = 'ss.lasterr.v1';
 var SHOWN_AT = 0;
 
@@ -10406,6 +10410,66 @@ window.ssIntegrityBanner = function(){
     if(bx) bx.onclick = function(){ try{ sessionStorage.setItem(K, '1'); }catch(e){} if(d.parentNode) d.parentNode.removeChild(d); };
   }catch(e){}
 };
+
+/* ---------- بحث الأدمن/الجوكر على كل فصول المرحلة مرة واحدة ---------- */
+var ADM_ALL = {}, ADM_QT = null;
+function admCurStage(){ try{ return (ADM_STAGE === 'prep') ? 'prep' : 'primary'; }catch(e){ return 'primary'; } }
+function admSecName(code){
+  try{ for(var i=0;i<SECTIONS.length;i++){ if(SECTIONS[i].code === code) return SECTIONS[i].name; } }catch(e){}
+  return '';
+}
+function admClsName(code){
+  try{ var ci = classInfo(code); if(ci && ci.name) return ci.name; }catch(e){}
+  return code || '';
+}
+function admLoadAll(cb){
+  var st = admCurStage(), c = ADM_ALL[st];
+  if(c && (Date.now() - c.at) < 300000){ cb(c.rows); return; }
+  if(typeof allClassData !== 'function'){ cb(null); return; }
+  allClassData(function(rows){ ADM_ALL[st] = { at: Date.now(), rows: rows || [] }; cb(rows || []); }, st);
+}
+function admRender(list, q, failed){
+  var box = document.getElementById('adm-qres');
+  if(!box) return;
+  if(failed){ box.innerHTML = '<div class="muted">مش قادر أجيب بيانات الفصول دلوقتي — جرّب تاني.</div>'; return; }
+  if(!list.length){ box.innerHTML = '<div class="muted">مفيش مخدوم بالاسم ده في فصول المرحلة.</div>'; return; }
+  var head = '<div class="muted" style="font-size:12px;margin-bottom:6px">لقيته ' + ar(list.length) + ' نتيجة</div>';
+  var rows = list.slice(0, 60).map(function(x){
+    var st = x.st, ph = st.phone || st.phone_father || st.phone_mother || '';
+    return '<tr><td><b>' + esc(st.name || '') + '</b>' +
+      (st.school_year ? '<div class="muted" style="font-size:11px">' + esc(st.school_year) + '</div>' : '') + '</td>' +
+      '<td>' + esc(admClsName(x.cls)) + (x.sec ? (' — ' + esc(admSecName(x.sec))) : '') + '</td>' +
+      '<td dir="ltr" style="text-align:right">' + (ph ? ('<a href="tel:' + esc(String(ph).replace(/[^0-9+]/g, '')) + '">' + esc(ph) + '</a>') : '—') + '</td>' +
+      '<td style="text-align:right">' + esc(fmtDate(st.birth) || '—') + '</td></tr>';
+  }).join('');
+  box.innerHTML = head +
+    '<div class="tw sw"><table class="t" style="width:100%"><thead><tr><th scope="col">الاسم</th><th scope="col">الفصل</th><th scope="col">الموبايل</th><th scope="col">الميلاد</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+    (list.length > 60 ? '<div class="muted" style="font-size:12px;margin-top:6px">فيه نتايج أكتر — زوّد حرفين في البحث.</div>' : '');
+}
+function admSearch(q){
+  var box = document.getElementById('adm-qres');
+  q = String(q || '').trim();
+  if(!box) return;
+  if(q.length < 2){ box.innerHTML = ''; return; }
+  box.innerHTML = '<div class="muted" style="font-size:12px">بيدوّر…</div>';
+  admLoadAll(function(rows){
+    if(rows === null){ admRender([], q, true); return; }
+    var out = [];
+    rows.forEach(function(r){
+      if(!r || !r.data || !r.data.students) return;
+      stFilter(r.data.students, q).forEach(function(st){ out.push({ st:st, cls:r.cls, sec:r.sec }); });
+    });
+    admRender(out, q, false);
+  });
+}
+try{
+  document.addEventListener('input', function(e){
+    if(!e.target || e.target.id !== 'adm-q') return;
+    var v = e.target.value;
+    if(ADM_QT) clearTimeout(ADM_QT);
+    ADM_QT = setTimeout(function(){ admSearch(v); }, 280);
+  });
+}catch(e){}
 })();
 </script>
 
