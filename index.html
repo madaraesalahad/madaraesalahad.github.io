@@ -1,12 +1,12 @@
 <!doctype html>
-<!-- build 2026-12-23T06:45 fx14 -->
+<!-- build 2026-12-23T07:05 fx14 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
-<meta name="build" content="2026-12-23T06:45 fx14">
+<meta name="build" content="2026-12-23T07:05 fx14">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -1841,7 +1841,20 @@ function qSave(fn, args){
 /* الافتقاد: مفيش منع لتواريخ مستقبلية — folState() هي اللي بتقرر (العمود يفتح السبت اللي قبل الجمعة) */
 var e = { op:qOpId(), fn:fn, args:args, at:Date.now() };
 cvClear();
-var l = qRead(); l.push(e); qWrite(l);
+var l = qRead();
+/* لو نفس الخانة لسه في الطابور: بنستبدل العملية القديمة بالجديدة بدل ما نبعت اتنين.
+   من غير كده التانية بتتصادم مع الأولى (تعديل نفسك) وبتترفض، فالخادم يشوف «حد تاني عدّل». */
+var _kk = '';
+try{ _kk = revKeyOf(fn, args) || ''; }catch(_e){ _kk = ''; }
+if(_kk){
+l = l.filter(function(x){
+if(!x || x.fn !== fn) return true;
+var k2 = '';
+try{ k2 = revKeyOf(x.fn, x.args) || ''; }catch(_e2){ k2 = ''; }
+return k2 !== _kk;
+});
+}
+l.push(e); qWrite(l);
 return qSend(e).then(function(r){
 if(r === 'retry'){ Q.tries++; qBadge(); qRepaintPending(); }
 /* نثبّت سبب المحاولة دي (مش سبب أي محاولة تانية) قبل ما المُنادي يقراه */
