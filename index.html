@@ -1,12 +1,12 @@
 <!doctype html>
-<!-- build 2026-12-23T06:25 fx14 -->
+<!-- build 2026-12-23T06:45 fx14 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
-<meta name="build" content="2026-12-23T06:25 fx14">
+<meta name="build" content="2026-12-23T06:45 fx14">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -1555,6 +1555,11 @@ function qText(n){
 if(n === 1) return 'فيه عملية حفظ واحدة لسه مش مرفوعة على السيرفر';
 return 'فيه ' + ar(n) + ' عمليات حفظ لسه مش مرفوعة على السيرفر';
 }
+var K_QNOTE = 'ss.qnote.v1';
+function qNoteGet(){ try{ return JSON.parse(localStorage.getItem(K_QNOTE) || 'null'); }catch(e){ return null; } }
+function qNoteSet(msg, sub){ try{ localStorage.setItem(K_QNOTE, JSON.stringify({ m:String(msg||''), s:String(sub||''), at:Date.now() })); }catch(e){} qBadge(); }
+function qNoteClear(){ try{ localStorage.removeItem(K_QNOTE); }catch(e){} qBadge(); }
+function qBarFlush(){ Q.tries = 0; qFlush().then(function(n){ qRefreshAfterFlush(n); qDoneToast(n); }); }
 function qBadge(){
 var l = qRead(), n = l.length;
 var chip = document.getElementById('qbadge');
@@ -1581,17 +1586,29 @@ if(st) st.textContent = Q.busy
 ? 'النت واقف — هيحاول لوحده أول ما يرجع'
 : (Q.tries >= 3 ? 'مش قادر يرفع — جرّب تدخل تاني أو اتأكد من النت، وبعدين دوس «ارفع دلوقتي»'
 : (Q.tries ? 'آخر محاولة مانجحتش — هيعيد لوحده' : 'هيعيد لوحده — ومتقفلش الصفحة قبل ما يترفع')));
-if(b){ b.disabled = !!Q.busy; b.textContent = Q.busy ? 'بيرفع…' : 'ارفع دلوقتي'; }
+if(b){ b.disabled = !!Q.busy; b.textContent = Q.busy ? 'بيرفع…' : 'ارفع دلوقتي'; b.onclick = qBarFlush; }
 if(Q.busy) bar.classList.add('busy'); else bar.classList.remove('busy');
+} else {
+var _nt = qNoteGet();
+if(_nt && _nt.m){
+bar.classList.add('on');
+document.body.classList.add('q-on');
+bar.classList.remove('busy');
+var t2 = document.getElementById('qb-t'), s2 = document.getElementById('qb-s'), b2 = document.getElementById('qb-btn');
+if(t2) t2.textContent = _nt.m;
+if(s2) s2.textContent = _nt.s || '';
+if(b2){ b2.disabled = false; b2.textContent = 'تمام'; b2.onclick = function(){ qNoteClear(); }; }
 } else {
 bar.classList.remove('on');
 document.body.classList.remove('q-on');
 }
 }
+}
 if(n > 0) qArm(); else qDisarm();
 }
 function qDoneToast(n){
-var rj = Q.rej || 0;
+var rj = Q.rej || 0, cf = Q.conflictN || 0;
+if(cf){ toast((n > 0 ? 'اترفع ' + ar(n) + ' حفظ، و' : '') + ar(cf) + ' حفظ قديم مردود لأن حد تاني عدّل نفس الخانة قبلك'); return; }
 if(!rj){ if(n > 0) toast('اترفع ' + ar(n) + ' حفظ'); return; }
 toast((n > 0 ? 'اترفع ' + ar(n) + ' حفظ، و' : '') + ar(rj) + ' حفظ ماحصلش (السيرفر رفضه) — جرّب تدخله تاني');
 }
@@ -1627,10 +1644,23 @@ if(REV_KNOWN) a2.p_rev = rv;
 return rpc(safe, a2).then(function(res){
 var out = revTake(res, rk);
 if(out === 'reject'){ Q.rejByOp = Q.rejByOp || {}; Q.rejByOp[e.op] = { code: Q.rejCode || '', msg: Q.rejMsg || '' }; }
+if(out === 'conflict'){
+/* حد تاني عدّل نفس الخانة بعد ما الخادم سجّل: الحفظ القديم مردود وبيتبلّغ */
+Q.conflictN = (Q.conflictN || 0) + 1;
+Q.rejByOp = Q.rejByOp || {};
+Q.rejByOp[e.op] = { code: 'conflict', msg: 'حد تاني عدّل نفس الخانة قبلك' };
+qNoteSet('حفظك القديم مردود — حد تاني عدّل نفس الخانة قبلك',
+'الخانة رجعت لقيمة اللي عدّل بعدك. راجع اللي سجلته في الجلسة دي وسجّله تاني لو لسه محتاجه.');
+}
 qDel(e.op);
 return out;
 }).catch(function(err){
-if(revMissing(err)){ REV_OFF[e.fn] = true; return qSend(e); }
+if(revMissing(err)){
+REV_OFF[e.fn] = true;
+qNoteSet('التحقق من تعارض الحفظ مش شغال دلوقتي',
+'الدوال اللي بتتحقق من التعارض مش متاحة على السيرفر — يعني آخر واحد يحفظ هو اللي هيكسب، ومش بنقدر نقولك إن حد تاني عدّل نفس الخانة.');
+return qSend(e);
+}
 if(err && err.status && err.status >= 400 && err.status < 500 && err.status !== 408 && err.status !== 429 && err.status !== 401 && err.status !== 403){ Q.rejByOp = Q.rejByOp || {}; Q.rejByOp[e.op] = { code:'', msg: errMsg(err) }; qDel(e.op); return 'reject'; }
 return 'retry';
 });
@@ -1825,9 +1855,9 @@ if(!l.length){ qBadge(); return Promise.resolve(0); }
 if(Q.busy) return Promise.resolve(0);
 Q.busy = true; qBadge();
 var done = 0, rej = 0, failed = 0;
-Q.rej = 0;
+Q.rej = 0; Q.conflictN = 0;
 return l.reduce(function(p, e){
-return p.then(function(){ return qSend(e).then(function(r){ if(r === 'ok') done++; else if(r === 'reject') rej++; else failed++; }); });
+return p.then(function(){ return qSend(e).then(function(r){ if(r === 'ok') done++; else if(r === 'reject' || r === 'conflict') rej++; else failed++; }); });
 }, Promise.resolve()).then(function(){
 Q.busy = false; Q.rej = rej;
 if(failed) Q.tries++; else Q.tries = 0;
