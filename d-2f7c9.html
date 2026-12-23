@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- build 2026-12-23T23:10 · demo-refork fx14 -->
+<!-- build 2026-12-23T23:30 · demo-refork fx14 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
-<meta name="build" content="2026-12-23T23:10 fx14">
+<meta name="build" content="2026-12-23T23:30 fx14">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -6485,6 +6485,19 @@ var css = ''
 + '.rv{flex:0 0 16mm;font-size:9.5pt;font-weight:800;color:#1f4f8b;text-align:left}'
 + '.rbtn{position:fixed;inset-block-start:6mm;inset-inline-start:6mm;z-index:9;background:#1f4f8b;color:#fff;border:0;border-radius:3mm;padding:3mm 5mm;font:inherit;font-weight:800;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.2)}'
 + '@media screen and (max-width:820px){.rwrap{zoom:.44}.rbtn{zoom:1}}'
++ '/* نسخة مضغوطة: بتتستخدم بس لو التقرير طلع صفحة زيادة وفي آخر صفحة فراغ كبير. */'
++ '.rc .rti{margin:4mm 0 2mm;font-size:21pt}'
++ '.rc .rcov{padding:6mm 6mm}'
++ '.rc .rmeta{margin-top:4mm}'
++ '.rc .rmeta>div{padding:2.4mm 3mm}'
++ '.rc .rmeta b{font-size:13pt}'
++ '.rc .rwho{margin-top:4mm;padding-top:2mm}'
++ '.rc .rh2{margin:0 0 2mm;padding-bottom:1.2mm}'
++ '.rc .rsum{margin:0 0 2.5mm;line-height:1.7}'
++ '.rc .rline{margin:0 0 2mm}'
++ '.rc table.rt{margin:0 0 2mm}'
++ '.rc table.rt th{padding:1.8mm 2mm}'
++ '.rc table.rt td{padding:1.6mm 2mm}'
 + '@media print{body{background:#fff}.rwrap{padding:0}.rpg{margin:0;box-shadow:none;break-after:page;page-break-after:always}.rpg:last-child{break-after:auto;page-break-after:auto}.rbtn{display:none!important}}';
 
 return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">' +
@@ -6501,9 +6514,9 @@ return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">' +
 /* ---------- تقسيم المحتوى على صفحات A4 ---------- */
 function rptPaginate(units){
 /* تقسيم التقرير على صفحات A4.
-   قياس ارتفاع الصفحة المتاح بيتم من قالب الصفحة نفسه (مش رقم محسوب)،
-   وكل عنوان بيتحرك مع اللي بعده — فمفيش صفحة بتطلع فيها سطرين وباقيها فاضي،
-   ومفيش عنوان بيتقعد آخر صفحة لوحده. */
+   محاولة أولى بالتنسيق العادي. لو طلعت صفحة زيادة وآخر صفحة فيها محتوى قليل
+   (أقل من ٤٠٪ من الصفحة)، بنعيد التقسيم بنسخة مضغوطة شوية — فالتقرير القصير
+   بيطلع صفحة واحدة بدل صفحة ونص فاضية، والتقرير الطويل بيفضل زي ما هو. */
 var mm = 3.7795275591;
 var probe = document.createElement('section');
 probe.className = 'rpg';
@@ -6517,25 +6530,28 @@ if(!(H > 200)) H = (297 - 14 - 22) * mm - 26;
 var box = document.createElement('div');
 box.style.cssText = 'position:absolute;left:-99999px;top:0;visibility:hidden;width:' + ((210 - 13 * 2) * mm) + 'px;font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif;font-size:16px;';
 document.body.appendChild(box);
-var pages = [], cur = document.createElement('div');
+
+function build(compact){
+var pages = [], heights = [], cur = document.createElement('div');
 cur.style.overflow = 'hidden';
+if(compact) cur.className = 'rc';
 box.appendChild(cur);
 function pageH(){ return cur.getBoundingClientRect().height; }
-function next(){ pages.push(cur.innerHTML); cur = document.createElement('div'); cur.style.overflow = 'hidden'; box.appendChild(cur); }
+function next(){
+heights.push(Math.round(pageH()));
+pages.push(cur.innerHTML);
+cur = document.createElement('div'); cur.style.overflow = 'hidden';
+if(compact) cur.className = 'rc';
+box.appendChild(cur);
+}
 function put(el){
 cur.appendChild(el);
-if(pageH() > H && cur.childNodes.length > 1){ cur.removeChild(el); next(); cur.appendChild(el); return true; }
-return false;
+if(pageH() > H && cur.childNodes.length > 1){ cur.removeChild(el); next(); cur.appendChild(el); }
 }
-
-/* جدول: بيتقسم على صفوف، والعنوان (لو موجود) بيتحط في نفس بلوك أول جزء منه */
 function addTable(head, rows, leadHtml){
 var i = 0, first = true;
 rows = rows || [];
-if(!rows.length){
-if(leadHtml){ var d0 = document.createElement('div'); d0.innerHTML = leadHtml; put(d0); }
-return;
-}
+if(!rows.length){ if(leadHtml){ var d0 = document.createElement('div'); d0.innerHTML = leadHtml; put(d0); } return; }
 while(i < rows.length){
 var wrapEl = document.createElement('div');
 wrapEl.className = 'rtwrap';
@@ -6545,32 +6561,28 @@ var th = document.createElement('thead'); th.innerHTML = head; t.appendChild(th)
 var tb = document.createElement('tbody'); t.appendChild(tb);
 wrapEl.appendChild(t);
 cur.appendChild(wrapEl);
-var placed = 0;
+var placed = 0, moved = false;
 while(i < rows.length){
 var tr = document.createElement('tr'); tr.innerHTML = rows[i]; tb.appendChild(tr);
 if(pageH() > H){
 tb.removeChild(tr);
-/* لو العنوان لوحده على الصفحة وأول صف مش داخل، البلوك كله ينتقل لصفحة جديدة */
-if(placed === 0 && first && leadHtml && cur.childNodes.length > 1){ cur.removeChild(wrapEl); next(); i = i; break; }
+if(placed === 0 && first && leadHtml && cur.childNodes.length > 1){ cur.removeChild(wrapEl); next(); moved = true; break; }
 if(placed === 0){ tb.appendChild(tr); i++; placed++; }
 break;
 }
 i++; placed++;
 }
 first = false;
+if(moved){ continue; }
 if(i < rows.length) next();
 }
 }
-
-/* عنوان + بلوك نصي = بلوك واحد بيتحرك مع بعضه */
 function addBlock(html, leadHtml){
 var d = document.createElement('div');
-d.className = leadHtml ? 'rgrp' : '';
+if(leadHtml) d.className = 'rgrp';
 d.innerHTML = (leadHtml || '') + html;
 put(d);
 }
-
-/* تجميع: أي عنوان <h2> بيتجمع مع الوحدة اللي بعده */
 var groups = [];
 for(var i = 0; i < units.length; i++){
 var u = units[i];
@@ -6581,17 +6593,28 @@ groups.push({ t: 'h2block', lead: u.html, html: nx.html }); i++; continue;
 }
 groups.push(u);
 }
-
 groups.forEach(function(g){
 if(g.t === 'table') addTable(g.head, g.rows || [], null);
 else if(g.t === 'h2table') addTable(g.head, g.rows || [], g.lead);
 else if(g.t === 'h2block') addBlock(g.html, g.lead);
 else addBlock(g.html, null);
 });
-
+heights.push(Math.round(pageH()));
 pages.push(cur.innerHTML);
+while(box.firstChild) box.removeChild(box.firstChild);
+return { pages: pages, heights: heights };
+}
+
+var r = build(false);
+if(r.pages.length > 1){
+var lastH = r.heights[r.heights.length - 1];
+if(lastH < H * 0.4){
+var r2 = build(true);
+if(r2.pages.length < r.pages.length) r = r2;
+}
+}
 document.body.removeChild(box);
-return pages.length ? pages : [''];
+return r.pages.length ? r.pages : [''];
 }
 function printReport(d){
 askRange(function(from, to){
