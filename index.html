@@ -1,12 +1,12 @@
 <!doctype html>
-<!-- build 2026-12-23T07:05 fx14 -->
+<!-- build 2026-12-23T07:30 fx14 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
-<meta name="build" content="2026-12-23T07:05 fx14">
+<meta name="build" content="2026-12-23T07:30 fx14">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -2770,7 +2770,10 @@ renderClass(code);
 if(u0 && u0.cls === code){
 rpc('edit_session', { p_token:u0.t, p_code:s.code, p_class:code, p_device:devId() }).then(function(r){
 if(!(r && r.ok === true)) editUnlockClear(true);
-}).catch(function(){});
+}).catch(function(){
+/* النت قطع وقت التحقق: بنسيب وضع التعديل مفتوح، بس بنقول للخادم */
+try{ toast('مش متأكد من جلسة التعديل — لو رفض يحفظ، اقفل الصفحة وافتحها واكتب باسورد التعديل'); }catch(e){}
+});
 }
 }).catch(function(err){ clearTimeout(slowT); btn.disabled = false; btn.textContent = 'افتح الفصل'; toast(errMsg(err)); });
 };
@@ -4363,7 +4366,11 @@ rpc('sv_birthdays', { p_code: code, p_pass: pass }).then(function(r){
 if(!r || !r.ok) return;
 BD_CACHE = r.servants || []; BD_KEY = k;
 if(document.querySelector('#am-bd') === box) bdRender(box, BD_CACHE);
-}).catch(function(){});
+}).catch(function(){
+/* قبل كده الكارت كان بيفضل فاضي من غير أي كلمة لو النداء فشل */
+var b2 = document.querySelector('#am-bd');
+if(b2) b2.innerHTML = '<div class="muted" style="font-size:12px">مش قادر أجيب أعياد الميلاد دلوقتي — جرّب تحديث الصفحة.</div>';
+});
 }
 /* تاريخ الميلاد لازم يكون تاريخ حقيقي مش شكل تاريخ بس:
    الشهر من ١ لـ ١٢، واليوم موجود في الشهر ده فعلًا (وفبراير ٢٩ في السنة الكبيسة بس).
@@ -4460,7 +4467,10 @@ if(!r || !r.ok) return;
 SVBD_CACHE = r; SVBD_KEY = s.code;
 var b = document.querySelector('#svbd');
 if(b) b.innerHTML = svbdHomeCardHTML(r, s);
-}).catch(function(){});
+}).catch(function(){
+var b2 = document.querySelector('#svbd');
+if(b2) b2.innerHTML = '<div class="muted" style="font-size:12px">مش قادر أجيب أعياد الميلاد — جرّب تحديث الصفحة.</div>';
+});
 }
 function drawAmanah(p, ym, d){
 var dRef = d;
@@ -7028,7 +7038,8 @@ function monthlyDocHtml(rep, meta){
     '<span>صفحة \'+(i+1)+\' من \'+pages.length+\'</span></div></section>\';}).join("");}' +
     'function ratio(){var ns=root.querySelectorAll(".mbbody"),r=1;' +
     'for(var i=0;i<ns.length;i++){ if(ns[i].clientHeight>0){ var q=ns[i].scrollHeight/ns[i].clientHeight; if(q>r) r=q; } } return r;}' +
-    'function done(){' + (meta.noAutoPrint ? '' : 'try{if(!window.AndroidHost)window.print()}catch(e){}') + '}' +
+    'function done(){' + (meta.noAutoPrint ? '' : 'try{if(!window.AndroidHost)window.print()}catch(e){}') +
+    'try{if(ratio()>1.004){var _w=document.createElement("div");_w.setAttribute("style","position:fixed;top:0;left:0;right:0;z-index:99999;background:#a13a3a;color:#fff;padding:8px 12px;font:700 13px Cairo,Tahoma,sans-serif;text-align:center");_w.textContent="فيه محتوى زيادة عن الصفحة — التقرير مطبوع ناقص. قلّل عدد المخدومين أو اطبع على جزئين.";document.body.appendChild(_w);}}catch(e){}' + '}' +
     'function step(n){ paint(); setTimeout(function(){ var r=ratio();' +
     'if(r>1.004 && n<4){ F=F*Math.min(1.5,r+0.01); step(n+1); } else { done(); } }, 320); }' +
     'function ready(){' +
