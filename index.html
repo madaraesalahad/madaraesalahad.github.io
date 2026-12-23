@@ -1,12 +1,12 @@
 <!doctype html>
-<!-- build 2026-12-23T06:05 fx14 -->
+<!-- build 2026-12-23T06:25 fx14 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
-<meta name="build" content="2026-12-23T06:05 fx14">
+<meta name="build" content="2026-12-23T06:25 fx14">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -5373,7 +5373,7 @@ try{
 allClassData(function(rows){
 rows = rows || [];
 var failed = 0, okN = 0;
-rows.forEach(function(r){ if(!r) return; if(r.failed || !r.data) failed++; else okN++; });
+rows.forEach(function(r){ if(!r) return; if(r.failed) failed++; else okN++; });
 var e2 = document.getElementById('st-fu');
 if(failed || !okN){
 /* لو أي فصل ما اتقراش، الرقم بيبقى ناقص — بنكتب شرطة بدل رقم غلط */
@@ -7836,7 +7836,7 @@ function renderReadingsPage(){
   var r = a.rec, data = a.data;
   if(r) r = frApplyExp(r, frExpFor(a.date));
   /* السنكسار: ملف منفصل بيتحمّل مرة واحدة، ومصدره katameros.app — مش نص مكتوب عندنا */
-  if(r && !(r.synaxarion && r.synaxarion.summary) && !r.pending){
+  if(r && !(r.synaxarion && r.synaxarion.summary)){
     if(window.__SYNAX_V1){ if(window.__SYNAX_V1[a.date]) r.synaxarion = window.__SYNAX_V1[a.date]; }
     else if(!window.__SYNAX_TRIED){
       window.__SYNAX_TRIED = 1;
@@ -10529,7 +10529,9 @@ window.frReviewRun = function(){
           var core = !!(rd.paul && rd.catholic && rd.acts && rd.gospel && f.thread);
           var hasSyn = !!(f.synaxarion && f.synaxarion.summary) ||
             !!(window.__SYNAX_V1 && window.__SYNAX_V1[cur] && window.__SYNAX_V1[cur].summary);
-          if(!core){ st = 'فاضي'; col = '#a33a3a'; empty++; }
+          var rite = !!(f.rite || (f.hours && f.hours.length));
+          if(rite){ st = 'طقس ' + (f.rite || 'ساعات'); col = '#1f6b3b'; full++; }
+          else if(!core){ st = 'فاضي'; col = '#a33a3a'; empty++; }
           else if(!hasSyn){ st = 'ناقص السنكسار'; col = '#8a6a1e'; noSyn++; }
           else { st = 'كامل'; col = '#1f6b3b'; full++; }
         } else { st = 'مفيش سجل'; col = '#8a6a1e'; none++; }
@@ -10718,7 +10720,7 @@ var GUIDE =
 '<b>١) الدخول</b><br>اكتب كود الخادم وباسورد الفصل. لو الكود مش معاك، خُده من أمين فصلك.<br><br>' +
 '<b>٢) الحضور</b><br>افتح فصلك، اختار الجمعة، علّم الحاضرين. الحفظ بيتم مع كل علامة.<br><br>' +
 '<b>٣) الافتقاد</b><br>لوحة الافتقاد بتوريك مين غايب جمعتين ورا بعض، ومين ناقصه تليفون أو تاريخ ميلاد. زرار ورقة الافتقاد بيطبع الأسماء اللي محتاجة زيارة.<br><br>' +
-'<b>٤) المتابعة الأسبوعية</b><br>الشبكة الشهرية لكل الجمَع. «فاضل» = عدد المخدومين المطلوب متابعتهم في الفصل وثابت، و«معروض X من Y» = اللي ظاهر بعد البحث.<br><br>' +
+'<b>٤) المتابعة الأسبوعية</b><br>الشبكة الشهرية لكل الجمَع. «فاضل X» = عدد المخدومين اللي لسه محتاجين متابعة في الجمعة المفتوحة — بيتغيّر مع كل تعليم حضور، لكنه <b>مش بيتأثر بالبحث</b>. و«معروض X من Y» = اللي ظاهر بعد البحث.<br><br>' +
 '<b>٥) التقارير</b><br>تقرير الشهر وملخص الشهر بيطلعوا نفس الأرقام. لو ظهر تنبيه قبل الطباعة اقراه، لأنه بيقول إيه الناقص.<br><br>' +
 '<b>٦) الأدمن</b><br>بحث شامل في كل الفصول، مراجعة قراءات الجمعة، سجل النشاط، وباسوردات المراحل. أي تعديل على بيانات مخدوم محتاج باسورد التعديل.<br><br>' +
 '<b>٧) الأبلكيشن</b><br>لو نزلت نسخة أحدث هيظهر شريط في آخر الصفحة. بياناتك على السيرفر، فالتحديث مش بيضيّع حاجة.' +
@@ -10733,13 +10735,13 @@ function addCard(){
    '<div class="muted" style="margin-bottom:10px">مين بيقدر يعمل إيه.</div>' +
    '<div style="overflow:auto"><table class="t"><thead><tr><th scope="col">الدور</th><th scope="col">بيقدر يعمل إيه</th><th scope="col">محتاج إيه</th></tr></thead><tbody>' +
    '<tr><td>خادم</td><td>يفتح فصله ويسجّل الحضور والافتقاد والمتابعة</td><td>كود الخادم + باسورد الفصل</td></tr>' +
-   '<tr><td>أمين فصل</td><td>يضيف ويعدّل مخدومين فصله ويغيّر باسورد الفصل</td><td>باسورد التعديل</td></tr>' +
+   '<tr><td>أمين فصل</td><td>يضيف ويعدّل <b>ويحذف</b> مخدومين فصله. تغيير باسورد الفصل من صفحة الأدمن بس</td><td>باسورد التعديل</td></tr>' +
    '<tr><td>أمين مرحلة</td><td>صفحة الأدمن للمرحلة: كل الفصول، البحث الشامل، التقارير، قراءات الجمعة، سجل النشاط</td><td>باسورد أدمن المرحلة</td></tr>' +
-   '<tr><td>الأدمن العام</td><td>المرحلتين + باسوردات الأدمن + الحظر والاسترجاع</td><td>باسورد الماستر</td></tr>' +
+   '<tr><td>الأدمن العام</td><td>المرحلتين + باسوردات المراحل + الحظر والاسترجاع</td><td>باسورد الجوكر</td></tr>' +
    '</tbody></table></div>' +
    '<div class="row" style="margin-top:12px;gap:9px">' +
    '<button class="btn small" type="button" id="fx14-guide">دليل الاستخدام</button>' +
-   '<button class="btn small ghost" type="button" id="fx14-exp">نزّل سجل النشاط CSV</button>' +
+   '<button class="btn small ghost" type="button" id="fx14-exp">نزّل المعروض من السجل (CSV)</button>' +
    '</div></div>');
   app.appendChild(card);
   var g=document.getElementById('fx14-guide');
@@ -10752,8 +10754,8 @@ function addCard(){
       var c=Array.prototype.map.call(tr.children,function(td){ return String(td.textContent||'').replace(/\s+/g,' ').trim(); });
       if(c.length===4) rows.push(c);
     });
-    if(rows.length<2){ if(typeof toast==='function') toast('مفيش صفوف في السجل'); return; }
-    var csv=rows.map(function(r){ return r.map(function(v){ v=String(v); if(/^[=+\-@]/.test(v)) v="'"+v; return '"'+v.replace(/"/g,'""')+'"'; }).join(','); }).join('\r\n');
+    if(rows.length<2){ if(typeof toast==='function') toast('مفيش صفوف ظاهرة في السجل'); return; }
+    var csv='\ufeff'+rows.map(function(r){ return r.map(function(v){ v=String(v); if(/^[=+\-@]/.test(v)) v="'"+v; return '"'+v.replace(/"/g,'""')+'"'; }).join(','); }).join('\r\n');
     var name='activity-'+new Date().toISOString().slice(0,10)+'.csv';
     if(typeof download==='function') download(name, csv, 'text/csv;charset=utf-8');
     else { var b=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}); var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name; a.click(); }
