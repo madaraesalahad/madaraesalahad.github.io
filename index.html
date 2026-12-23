@@ -1,12 +1,12 @@
 <!doctype html>
-<!-- build 2026-12-23T14:35 fx14 -->
+<!-- build 2026-12-23T14:50 fx14 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
-<meta name="build" content="2026-12-23T14:35 fx14">
+<meta name="build" content="2026-12-23T14:50 fx14">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -1042,12 +1042,18 @@ var n = document.getElementById('fontface');
 return n ? n.textContent : '';
 }
 /* ---------- صورة المخدوم ---------- */
+/* صورة المخدوم: لو الصورة مش موجودة أو فشل تحميلها، أول حرف من الاسم بيبان مكانها —
+   من غير أي رسالة خطأ ومن غير أي طلب زيادة. */
+function avaImg(src, ch){
+return '<b class="phch">' + esc(ch || '؟') + '</b>' +
+'<img loading="lazy" decoding="async" src="' + esc(src) + '" alt="" onerror="this.remove()">';
+}
 function avaHTML(st, extra){
 var p = st && st.photo;
 var pv = st && st.ph;
 var ch = String((st && st.name) || '').trim().charAt(0) || '؟';
 var cl = 'ava' + (extra ? ' ' + extra : '');
-if(p) return '<span class="' + cl + '"><img src="' + esc(p) + '" alt="" loading="lazy" decoding="async"></span>';
+if(p) return '<span class="' + cl + '">' + avaImg(p, ch) + '</span>';
 if(pv) return '<span class="' + cl + '"><b class="phch">' + esc(ch) + '</b><img data-ph="' + esc(st.id) + '" data-v="' + esc(pv) + '" data-sec="' + esc(st.section || '') + '" alt="" decoding="async" style="opacity:0"></span>';
 return '<span class="' + cl + '">' + esc(ch) + '</span>';
 }
@@ -2979,7 +2985,7 @@ var ro = kv + ';background:#f6f3ea;color:#6b7684';
 p.innerHTML =
 '<div class="card">' +
 '<div style="display:flex;align-items:center;gap:14px">' +
-'<span class="ava lg" id="me-ava">' + (ph ? '<img loading="lazy" decoding="async" src="' + esc(ph) + '" alt="">' : esc(String(nm).trim().charAt(0) || '؟')) + '</span>' +
+'<span class="ava lg" id="me-ava">' + (ph ? avaImg(ph, String(nm).trim().charAt(0)) : esc(String(nm).trim().charAt(0) || '؟')) + '</span>' +
 '<div class="ph-b">' +
 '<label class="btn small ghost" for="me-photo">📷 غيّر الصورة</label>' +
 '<input type="file" id="me-photo" accept="image/*" class="filehide">' +
@@ -3284,7 +3290,7 @@ function paintAva(){
 var el = $('#s-ava'); if(!el) return;
 var nmEl = $('#modalbox input[data-k="name"]');
 var nm = (nmEl ? nmEl.value : '') || st.name || '';
-el.innerHTML = photoVal ? '<img loading="lazy" decoding="async" src="' + esc(photoVal) + '" alt="">' : esc(String(nm).trim().charAt(0) || '؟');
+el.innerHTML = photoVal ? avaImg(photoVal, String(nm).trim().charAt(0)) : esc(String(nm).trim().charAt(0) || '؟');
 var note = $('#s-photo-note');
 if(note) note.textContent = photoVal ? 'الصورة جاهزة وهتتحفظ مع البيانات.' : 'اختياري — لو مفيش صورة هيظهر أول حرف من الاسم.';
 var del = $('#s-photo-del');
