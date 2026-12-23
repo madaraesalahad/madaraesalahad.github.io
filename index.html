@@ -1,12 +1,12 @@
 <!doctype html>
-<!-- build 2026-12-23T10:35 fx14 -->
+<!-- build 2026-12-23T11:40 fx14 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
-<meta name="build" content="2026-12-23T10:35 fx14">
+<meta name="build" content="2026-12-23T11:40 fx14">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -562,8 +562,18 @@ button.btn,a.btn{min-height:40px}
   position: fixed; inset: 0; z-index: 9999;
   display: grid; place-items: center; text-align: center;
   background: radial-gradient(620px 380px at 50% -10%, #22598f, #0b2340 68%);
-  animation: mvSplashOut 1.15s var(--mv-e) both;
+  /* سقف صلب: لو الجافاسكريبت وقع، الشاشة تختفي لوحدها عند ٢ ثانية */
+  animation: mvSplashAuto 2.6s linear both;
   pointer-events: none;
+}
+#mv-splash.mv-out{ animation: mvSplashOut .42s var(--mv-e) both; }
+#mv-splash.mv-off{ display: none !important; }
+#mv-splash .mv-lw{ position: relative; width: 84px; height: 84px; margin: 0 auto; border-radius: 50%; overflow: hidden; }
+#mv-splash .mv-sh{
+  position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: linear-gradient(105deg, rgba(255,255,255,0) 38%, rgba(255,255,255,.78) 50%, rgba(255,255,255,0) 62%);
+  transform: translateX(-130%);
+  animation: mvShine 1.5s .35s var(--mv-e) both;
 }
 #mv-splash .mv-lg{
   width: 84px; height: 84px; border-radius: 50%; background: #fff; padding: 6px;
@@ -585,9 +595,11 @@ button.btn,a.btn{min-height:40px}
 #mv-splash .mv-b i{
   display: block; height: 100%; border-radius: 99px;
   background: linear-gradient(90deg, #c19a2b, #e8c766);
-  transform-origin: right center; animation: mvBar 1s .05s linear both;
+  transform-origin: right center; animation: mvBar 1.9s .05s linear both;
 }
-@keyframes mvSplashOut{ 0%, 72%{ opacity: 1; } 100%{ opacity: 0; visibility: hidden; } }
+@keyframes mvSplashAuto{ 0%, 96%{ opacity: 1; visibility: visible; } 100%{ opacity: 0; visibility: hidden; } }
+@keyframes mvSplashOut{ to{ opacity: 0; visibility: hidden; } }
+@keyframes mvShine{ from{ transform: translateX(-130%); } to{ transform: translateX(130%); } }
 @keyframes mvLogo{ from{ opacity: 0; transform: scale(.92); } to{ opacity: 1; transform: none; } }
 @keyframes mvUp{ from{ opacity: 0; transform: translateY(6px); } to{ opacity: 1; transform: none; } }
 @keyframes mvBar{ from{ transform: scaleX(0); } to{ transform: scaleX(1); } }
@@ -595,7 +607,7 @@ button.btn,a.btn{min-height:40px}
 
 @media (prefers-reduced-motion: reduce){
   #mv-splash{ display: none !important; }
-  #mv-splash .mv-lg, #mv-splash .mv-n, #mv-splash .mv-s, #mv-splash .mv-b i{ animation: none !important; }
+  #mv-splash .mv-lg, #mv-splash .mv-n, #mv-splash .mv-s, #mv-splash .mv-b i, #mv-splash .mv-sh{ animation: none !important; }
 }
 </style>
 <style id="fx2">
@@ -671,7 +683,25 @@ textarea:focus-visible, [tabindex]:focus-visible{ outline: 2px solid #c19a2b; ou
 
 </head>
 <body>
-<div id="mv-splash" aria-hidden="true"><div><img loading="lazy" decoding="async" class="mv-lg" alt=""><div class="mv-n">مدارس الأحد</div><div class="mv-s">كنيسة العذراء مريم برك الخيام</div><div class="mv-b"><i></i></div></div></div>
+<div id="mv-splash" aria-hidden="true"><div><div class="mv-lw"><img decoding="async" class="mv-lg" src="logo-128.webp" alt=""><i class="mv-sh"></i></div><div class="mv-n">مدارس الأحد</div><div class="mv-s">كنيسة العذراء مريم برك الخيام</div><div class="mv-b"><i></i></div></div></div>
+<script>/* شاشة الفتح: مرة واحدة عند الفتح، وبتختفي أول ما الصفحة تجهز — مش قبل ١.٤ ثانية ومش بعد ٢ ثانية */
+(function(){try{
+ var el=document.getElementById("mv-splash"); if(!el) return;
+ var K="ss.splash.v1", now=Date.now(), t0=(window.performance&&performance.now)?performance.now():0, done=false, iv=0;
+ try{ var last=parseInt(sessionStorage.getItem(K)||"0",10)||0; if(last && now-last < 600000){ el.className+=" mv-off"; return; } }catch(e){}
+ try{ sessionStorage.setItem(K,String(now)); }catch(e){}
+ var MIN=2000, MAX=2500;
+ function el2(){ return document.getElementById("app"); }
+ function ready(){ var a=el2(); return !!(a && a.firstElementChild); }
+ function hide(){ if(done) return; done=true; if(iv){ try{ clearInterval(iv); }catch(e){} }
+   el.className+=" mv-out";
+   setTimeout(function(){ try{ if(el && el.parentNode) el.parentNode.removeChild(el); }catch(e){} }, 620); }
+ function tick(){ var t=(window.performance&&performance.now)?performance.now():0;
+   if(!done && t-t0>=MIN && (ready() || document.readyState==="complete")) hide(); }
+ iv=setInterval(tick,100);
+ window.addEventListener("load",function(){ setTimeout(tick,60); });
+ setTimeout(hide, MAX);
+}catch(e){}})();</script>
 <header class="site">
   <div class="wrap in">
     <div class="brand">
@@ -1116,7 +1146,10 @@ img.onload = function(){
 try{
 var max = 400, w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
 if(!w || !h){ URL.revokeObjectURL(url); cb(null); return; }
-if(w > max){ h = Math.round(h * max / w); w = max; }
+/* السقف على أطول ضلع، مش على العرض بس: صورة طويلة رفيعة (٣٠٠×٢٠٠٠) كانت بتفضل زي ما هي
+   وتتحفظ كبيرة أوي على السيرفر. */
+var _sc = Math.min(1, max / Math.max(w, h));
+if(_sc < 1){ w = Math.max(1, Math.round(w * _sc)); h = Math.max(1, Math.round(h * _sc)); }
 var c = document.createElement('canvas');
 c.width = w; c.height = h;
 var ctx = c.getContext('2d');
@@ -1226,11 +1259,17 @@ return d;
 function phoneOk(v){ var d = normPhone(v); return !d || /^01[0-9]{9}$/.test(d); }
 function fmtDate(v){
 if(!v) return '';
+/* تاريخ يوم بس (YYYY-MM-DD) بيتقرا UTC في جافاسكريبت — غرب جرينتش بيرجع يوم قبل.
+   فبنرجّعه زي ما هو بدل ما نعيد تفسيره. */
+var _s = String(v).slice(0,10);
+if(/^\d{4}-\d{2}-\d{2}$/.test(_s)) return _s;
 var d = new Date(v); if(isNaN(d)) return String(v);
 return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
 }
 function arDate(v){
 if(!v) return '';
+var _m = String(v).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+if(_m) return ar(+_m[3]) + ' ' + (MONTH_AR[+_m[2]-1] || '') + ' ' + ar(+_m[1]);
 var d = new Date(v); if(isNaN(d)) return String(v);
 return ar(d.getDate()) + ' ' + (MONTH_AR[d.getMonth()] || '') + ' ' + ar(d.getFullYear());
 }
@@ -1539,7 +1578,7 @@ function errMsg(err){
 if(!err) return 'ماحصلش — جرّب تاني';
 if(err.noToken) return 'السيرفر مأكدش الباسورد — العملية اتلغت وماحصلش أي تغيير. اقفل الصفحة وافتحها واكتب الباسورد تاني، ولو المشكلة فضلت كلم الأدمن';
 if(err.network || !err.status) return 'مش قادر أوصل للسيرفر — اتأكد من النت وجرّب تاني';
-if(err.status === 401 || err.status === 403) return 'التصريح انتهى أو مش صالح (' + err.status + ') — ادخل باسورد الأدمن تاني';
+if(err.status === 401 || err.status === 403) return 'التصريح انتهى أو مش صالح (' + err.status + ') — ادخل بالباسورد اللي كنت شغال بيه تاني (باسورد التعديل بتاع الفصل، أو باسورد الأدمن)';
 if(err.status === 404) return 'الوظيفة «' + (err.fn || '') + '» مش موجودة على السيرفر — كلم الأدمن';
 if(err.status >= 500) return 'السيرفر فيه مشكلة دلوقتي (' + err.status + ') — جرّب بعد شوية';
 return 'السيرفر رفض الطلب (' + err.status + ')';
@@ -3901,7 +3940,7 @@ box.innerHTML =
 '<th scope="col" style="' + nmS + 'background:#f8f4e9;z-index:5">الاسم</th>' +
 '<th scope="col" style="' + sbS + '">قداس</th><th scope="col" style="' + sbS + '">تونية / إيشارب</th><th scope="col" style="' + sbS + '">خدمة</th>' +
 '</tr></thead><tbody>' + rowsHtml +
-'<tr style="background:#fdfbf5"><td style="' + nmR + 'background:#fdfbf5">إجمالي الفصل</td>' + oneT(tot.m) + oneT(tot.t) + oneT(tot.s) + '</tr>' +
+'<tr style="background:#fdfbf5"><td style="' + nmR + 'background:#fdfbf5">' + (MEM.wkQ ? ('إجمالي المعروض (' + ar(shownW.length) + ')') : 'إجمالي الفصل') + '</td>' + oneT(tot.m) + oneT(tot.t) + oneT(tot.s) + '</tr>' +
 '</tbody></table></div>';
 }
 rows(); report();
@@ -10606,7 +10645,10 @@ window.frReviewRun = function(){
       var by = {};
       (d.fridays || []).forEach(function(f){ if(f && f.date) by[f.date] = f; });
       var full = 0, noSyn = 0, empty = 0, none = 0, rows = [];
-      var cur = '2026-12-25', end = '2027-12-31', guard = 0;
+      var _ds = (d.fridays || []).map(function(f){ return f && f.date; }).filter(Boolean).sort();
+      var _last = _ds.length ? _ds[_ds.length - 1] : '';
+      var cur = frNextFriday(todayISO()), end = _last, guard = 0;
+      if(!_last || cur > _last){ box.innerHTML = '<div class="muted">مفيش جمع قادمة في جدول القراءات.</div>'; return; }
       while(cur <= end && guard++ < 80){
         var f = by[cur], st, col;
         if(f){
