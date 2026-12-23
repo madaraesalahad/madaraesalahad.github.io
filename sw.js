@@ -12,7 +12,7 @@ var MS_READ_ASSET = 'friday-readings.v1.js';
 /* محرك السنة القبطية بقى مقسّم: ملف لكل شهر قبطي (e01..e13) + ملف للصوم (el) + ملف للخمسين (ep).
    كل جزء بيتكاش لوحده أول ما الصفحة تطلبه، وبيتجاب من الشبكة الأول عشان أي تحديث يوصل. */
 var MS_ENG_CACHE = 'ms-engine-v2';
-var MS_ENG_RE = /\/(e\d\d|el|ep|fx[\w-]+)\.v1\.js$/;
+var MS_ENG_RE = /\/(e\d\d|el|ep|fx[\w-]+|fr-synax)\.v1\.js$/;
 var MS_IMG_CACHE = 'ms-img-v1';
 var MS_IMGS = ['logo-128.webp', 'hero-logo.webp', 'favicon-16.png', 'favicon-32.png', 'favicon-48.png'];
 
