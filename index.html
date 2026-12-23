@@ -1,12 +1,12 @@
 <!doctype html>
-<!-- build 2026-12-23T20:15 fx14 -->
+<!-- build 2026-12-24T00:30 fx14 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
-<meta name="build" content="2026-12-23T20:15 fx14">
+<meta name="build" content="2026-12-24T00:30 fx14">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -2706,10 +2706,23 @@ if(code.length !== 6){ $('#f-code').classList.add('err'); toast('الكود لا
 var btn = e.target.querySelector('button'); btn.disabled = true; btn.textContent = 'بيدخل…';
 rpc('servant_login', { p_code:code }).then(function(res){
 btn.disabled = false; btn.textContent = 'دخول';
+/* تشخيص: الرد الخام بيتسجّل مرة واحدة في الكونسول لما الدخول يفشل،
+   عشان نعرف سبب الرفض الحقيقي بدل التخمين. مفيش أي بيانات سرية في الرد (كود ونوع الرفض). */
+if(!res || !res.ok){
+try{ console.warn('[servant-login] raw: ' + (function(){ try{ return JSON.stringify(res); }catch(e){ return String(res); } })()); }catch(e){}
+}
 if(!res || !res.ok){
 if(res && res.blocked){ modal('<h2>حسابك موقوف</h2><p class="lead">الحساب اتحظر. كلم المسؤول.</p><button class="btn primary" onclick="closeModal()">تمام</button>'); return; }
 $('#f-code').classList.add('err');
-if(res && res.error){ var em = $('#f-code .errmsg'); if(em) em.textContent = res.error; }
+var em = document.querySelector('#f-code .errmsg');
+var why = (res && typeof res === 'object') ? String(res.error || res.message || '').replace(/\s+/g, ' ').trim() : '';
+/* السيرفر رد بشكل مفهوم وقال لأ → الكود غلط فعلاً (أو السبب اللي بعته) */
+var shaped = !!(res && typeof res === 'object' && res.ok === false);
+if(why){ if(em) em.textContent = why; return; }
+if(shaped){ if(em) em.textContent = 'الكود غلط'; return; }
+/* رد مش مفهوم (مفيش ok خالص، أو مش كائن): مش ذنب الكود — نقول الحقيقة */
+if(em) em.textContent = 'مش قادر أدخّلك دلوقتي — جرّب تاني بعد لحظة';
+toast('مش قادر أدخّلك دلوقتي — جرّب تاني بعد لحظة');
 return;
 }
 setServant(res.servant); afterLoginGo();
