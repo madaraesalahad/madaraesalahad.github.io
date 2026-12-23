@@ -1,12 +1,12 @@
 <!doctype html>
-<!-- build 2026-12-23T16:35 fx14 -->
+<!-- build 2026-12-23T16:50 fx14 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
-<meta name="build" content="2026-12-23T16:35 fx14">
+<meta name="build" content="2026-12-23T16:50 fx14">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -7946,6 +7946,24 @@ function renderReadingsPage(){
   var app = $('#app');
   var _r = route();
   var _want = frValidISO(_r[1]) ? _r[1] : frNextFriday(frCairoToday());
+  /* تاريخ صحيح بس مش جمعة: مانسميهوش «الجمعة» ولا نعرض قراءات يوم تاني باسمه */
+  if(frValidISO(_r[1]) && !isFridayISO(_r[1])){
+    var _wd = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+    var _dd = _r[1], _nx = frNextFriday(_dd), _pv = frAdd(_nx, -7);
+    var _dayName = _wd[frDay(_dd).getUTCDay()] || '';
+    app.innerHTML = '<div class="fr-crumb"><a href="#/">الرئيسية</a> › قراءات الجمعة</div>' +
+      '<section class="fr-head"><div class="fr-head-main">' +
+        '<div class="fr-kicker">قراءات الجمعة</div>' +
+        '<h1>اليوم ده مش جمعة</h1>' +
+        '<div class="fr-sub">التاريخ اللي في اللينك ' + esc(frDateLabel(_dd)) + (_dayName ? ' — ' + esc(_dayName) : '') +
+        '، والقراءات بتتقرأ يوم الجمعة. اختار الجمعة اللي تقصدها:</div>' +
+      '</div></section>' +
+      '<div class="row" style="margin-top:14px;gap:10px;flex-wrap:wrap">' +
+        '<a class="btn primary" href="#/readings/' + esc(_pv) + '">الجمعة اللي فاتت — ' + esc(frDateLabel(_pv)) + '</a>' +
+        '<a class="btn" href="#/readings/' + esc(_nx) + '">الجمعة الجاية — ' + esc(frDateLabel(_nx)) + '</a>' +
+      '</div>';
+    return;
+  }
   /* بنستنى ملف البيانات الأول: السجل المكتوب بيتعرف منه، ولو اليوم ليه سجل مش بنحمّل جزء المحرك خالص */
   if(frData() && !frWritten(_want) && !frEngLoaded(frEngNeed(_want)) && !FR_ENG_FAILED){ frLoadEngine(_want, function(){ renderReadingsPage(); }); }
   if(frData() && frExpKey(_want) && !frExpFor(_want)){ frLoadExp(_want, function(){ renderReadingsPage(); }); }
