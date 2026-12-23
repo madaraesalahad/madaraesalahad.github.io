@@ -1,12 +1,12 @@
 <!doctype html>
-<!-- build 2026-12-23T07:30 fx14 -->
+<!-- build 2026-12-23T08:15 fx14 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
-<meta name="build" content="2026-12-23T07:30 fx14">
+<meta name="build" content="2026-12-23T08:15 fx14">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -84,7 +84,7 @@ header.site{
 }
 header.site .in{display:flex;align-items:center;gap:14px;padding:11px 0;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:11px;min-width:0}
-.brand img{width:44px;height:44px;border-radius:50%;object-fit:contain;box-shadow:0 2px 8px rgba(0,0,0,.16)}
+.brand img{width:44px;height:44px;border-radius:50%;object-fit:contain;background:#fefefc;padding:2px;box-sizing:border-box;box-shadow:0 2px 8px rgba(0,0,0,.16)}
 .brand b{display:block;font-size:16px;line-height:1.35;color:#fff;font-weight:800}
 .brand span{display:block;font-size:11.5px;color:#dbead7;line-height:1.45}
 .nav{margin-inline-start:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:100%}
@@ -467,7 +467,7 @@ button.btn,a.btn{min-height:40px}
     top:50%;bottom:auto;inset-inline-start:auto;inset-inline-end:40px;
     transform:translateY(-50%);
     width:100px;height:100px;border-radius:50%;border:0;
-    background:#fff url("hero-logo.webp") center/84% no-repeat;
+    background:#fefefc url("hero-logo.webp") center/84% no-repeat;
     box-shadow:0 18px 34px -18px rgba(0,0,0,.65),0 0 0 1px rgba(255,255,255,.22);
   }
 }
@@ -5874,16 +5874,20 @@ if(Array.isArray(l)) dump.archive = l; else arFail = 1;
 }).catch(function(){ arFail = 1; }));
 
 return Promise.all(jx).then(function(){
-download('نسخة-مدارس-الأحد-' + (ADM_STAGE === 'prep' ? 'إعدادي' : 'ابتدائي') + '-' + todayISO() + '.json', JSON.stringify(dump, null, 2), 'application/json');
-done();
-/* الملف لازم يقول بنفسه إيه اللي مش جواه — عشان محدش يفتكره نسخة كاملة */
+/* الملف لازم يقول بنفسه إيه اللي مش جواه — عشان محدش يفتكره نسخة كاملة.
+   (قبل كده كان بيتكتب بعد ما الملف اتنزّل، فكان بيطلع من غير القسم ده خالص) */
 dump.not_included = [];
 if(!amP) dump.not_included.push('اجتماعات الخدام — محتاجة باسورد أمناء الخدمة في نفس الجلسة');
+if(arFail) dump.not_included.push('الأرشيف — النداء فشل وقت التصدير');
+if(msFail) dump.not_included.push('اجتماعات الخدام — فشل في ' + ar(msFail) + ' من ' + ar(msMonths) + ' شهر');
+var _real0 = (rows || []).filter(function(r){ return r && !isDemoClass(r.cls); });
+var _miss0 = _real0.filter(function(r){ return r.failed; }).length;
+if(_miss0) dump.not_included.push('فصول مش اتقرأت: ' + ar(_miss0) + ' من ' + ar(_real0.length));
+download('نسخة-مدارس-الأحد-' + (ADM_STAGE === 'prep' ? 'إعدادي' : 'ابتدائي') + '-' + todayISO() + '.json', JSON.stringify(dump, null, 2), 'application/json');
+done();
 var msTxt = !amP
 ? 'اجتماعات الخدام: مش اتقرأت (محتاج باسورد أمناء الخدمة — افتح صفحة «أمناء الخدمة» مرة في نفس الجلسة وجرّب تاني)'
 : (msFail ? ('اجتماعات الخدام: فشل في ' + ar(msFail) + ' من ' + ar(msMonths) + ' شهر') : ('اجتماعات الخدام: ' + ar((dump.sv_meet || []).length) + ' علامة'));
-if(arFail) dump.not_included.push('الأرشيف — النداء فشل وقت التصدير');
-if(msFail) dump.not_included.push('اجتماعات الخدام — فشل في ' + ar(msFail) + ' من ' + ar(msMonths) + ' شهر');
 var arTxt = arFail ? 'الأرشيف: فشل' : ('الأرشيف: ' + ar((dump.archive || []).length) + ' عنصر');
 var ex = ' · ' + msTxt + ' · ' + arTxt;
 if(!adm) toast(read ? ('نسخة مرحلة ' + admStageName() + ' اتنزّلت — ' + ar(read) + ' فصل' + ex + '، بس من غير الخدام والسجل (التصريح انتهى — ادخل الأدمن تاني)') : ('نسخة مرحلة ' + admStageName() + ' ما نزلتش — مقدرتش أقرا الفصول، جرّب تاني'));
