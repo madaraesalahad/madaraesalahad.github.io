@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- build 2026-12-23T03:42 apk-1.19 vc20 -->
+<!-- build 2026-12-23T03:50 apk-1.19 vc20 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -3496,6 +3496,7 @@ days.map(function(d){ return '<th scope="col" style="' + hdS + '">' + '<span dir
 p.innerHTML =
 (MEM.folErr ? '<div class="banner wine" id="fol-err"><span>⚠️</span><div><b>مش قادر أجيب متابعة الشهر من السيرفر.</b> الجدول والتقرير اللي تحت ناقصين — متعتمدهمش. جرّب تحديث الصفحة أو شوف النت.</div></div>' : '') +
 '<div class="banner blue"><span>☎️</span><div>علّم الافتقاد لكل جمعة: اختار تليفوني أو منزلي، وبعدها النتيجة — وتنبيهات الأسبوع تحت لو فيه.</div></div>' +
+'<div id="fol-need"></div>' +
 '<div class="row" style="margin-bottom:10px;align-items:center;gap:8px">' +
 '<label class="muted">الشهر</label>' +
 '<button class="btn small ghost" id="fol-prev">›</button>' +
@@ -3579,7 +3580,7 @@ box.innerHTML =
 '<td style="text-align:center;padding:9px 2px"><b>' + ar(th) + '</b></td></tr>' +
 '</tbody></table></div>';
 }
-function render(){ rows(); report(); }
+function render(){ rows(); report(); try{ if(window.folNeedPanel) folNeedPanel(); }catch(e){} }
 render();
 var _fq = document.querySelector('#fol-q'), _fg = document.querySelector('#fol-go');
 if(_fq){ _fq.oninput = function(){ MEM.folQ = this.value; rows(); }; }
@@ -10237,7 +10238,7 @@ try{
    كل حاجة هنا زيادة على اللي موجود: مفيش تغيير في منطق الحفظ ولا في الصلاحيات ولا في قاعدة البيانات. */
 (function(){
 'use strict';
-var BUILD = '2026-12-23T03:42';
+var BUILD = '2026-12-23T03:50';
 var K_ERR = 'ss.lasterr.v1';
 var SHOWN_AT = 0;
 
@@ -10470,6 +10471,136 @@ try{
     ADM_QT = setTimeout(function(){ admSearch(v); }, 280);
   });
 }catch(e){}
+})();
+</script>
+
+<script id="fx9">
+/* ================= fx9: لوحة الافتقاد الذكية + ورقة افتقاد للطباعة =================
+   زيادة على الموجود: مفيش تغيير في منطق الحفظ ولا في الصلاحيات ولا في قاعدة البيانات. */
+(function(){
+'use strict';
+function ph(st){
+  var p = (st && (st.phone || st.phone_father || st.phone_mother)) || '';
+  return String(p).replace(/[^0-9+]/g, '');
+}
+function phTxt(st){
+  var p = (st && (st.phone || st.phone_father || st.phone_mother)) || '';
+  return String(p || '—');
+}
+function recFridays(){
+  /* الجمعات اللي اتسجل فيها علامة فعلًا، من أول الشهر لآخره */
+  var ym = (typeof MEM !== 'undefined' && MEM.folMonth) ? MEM.folMonth : todayISO().slice(0,7);
+  var days = monthFridays(ym, true);
+  var cs = classStart(MEM.cls);
+  if(cs) days = days.filter(function(x){ return x >= cs; });
+  var mm = weeklyMap(), out = [];
+  days.forEach(function(d){
+    var any = false;
+    (MEM.data.students || []).forEach(function(st){
+      var w = (mm[st.id] || {})[d] || {};
+      if(w.m || w.t || w.s) any = true;
+    });
+    if(any) out.push(d);
+  });
+  return out;
+}
+function absentTwo(){
+  var f = recFridays();
+  if(f.length < 2) return [];
+  var a = f[f.length - 1], b = f[f.length - 2];
+  var mm = weeklyMap(), out = [];
+  (MEM.data.students || []).forEach(function(st){
+    var w1 = (mm[st.id] || {})[a] || {}, w2 = (mm[st.id] || {})[b] || {};
+    var gone1 = !(w1.m || w1.t || w1.s), gone2 = !(w2.m || w2.t || w2.s);
+    if(gone1 && gone2) out.push({ st:st, a:a, b:b });
+  });
+  return out;
+}
+function missingData(){
+  var noPhone = [], noBirth = [];
+  (MEM.data.students || []).forEach(function(st){
+    if(!ph(st)) noPhone.push(st);
+    if(!String(st.birth || '').trim()) noBirth.push(st);
+  });
+  return { noPhone:noPhone, noBirth:noBirth };
+}
+function nmList(arr, n){
+  var names = arr.slice(0, n).map(function(x){ return esc((x.st || x).name || ''); });
+  var rest = arr.length - names.length;
+  return names.join(' · ') + (rest > 0 ? (' — وغيرهم ' + ar(rest)) : '');
+}
+window.folNeedPanel = function(){
+  var box = document.getElementById('fol-need');
+  if(!box || !MEM || !MEM.data) return;
+  var two = absentTwo(), miss = missingData(), f = recFridays();
+  var bits = [];
+  bits.push('<div class="card" style="margin-bottom:10px;border:1px solid var(--line)">' +
+    '<div class="row between" style="gap:8px;flex-wrap:wrap;align-items:center">' +
+    '<b style="font-size:14px">لوحة الافتقاد</b>' +
+    '<button class="btn small" type="button" id="fol-sheet">اطبع ورقة الافتقاد</button></div>' +
+    '<div class="kv" style="margin-top:8px">' +
+    '<div><span>غايب جمعتين ورا بعض</span><b>' + ar(two.length) + '</b></div>' +
+    '<div><span>من غير موبايل</span><b>' + ar(miss.noPhone.length) + '</b></div>' +
+    '<div><span>من غير تاريخ ميلاد</span><b>' + ar(miss.noBirth.length) + '</b></div>' +
+    '</div>');
+  if(two.length){
+    bits.push('<div class="muted" style="font-size:12px;margin-top:8px;line-height:1.8">' +
+      'غايبين ' + esc(f[f.length-2].slice(8,10) + '/' + f[f.length-2].slice(5,7)) + ' و' +
+      esc(f[f.length-1].slice(8,10) + '/' + f[f.length-1].slice(5,7)) + ': ' + nmList(two, 10) + '</div>');
+  } else {
+    bits.push('<div class="muted" style="font-size:12px;margin-top:8px">مفيش حد غايب جمعتين ورا بعض' +
+      (f.length < 2 ? ' (لسه محتاج جمعتين مسجلين على الأقل)' : '') + '.</div>');
+  }
+  if(miss.noPhone.length){
+    bits.push('<div class="muted" style="font-size:12px;margin-top:4px;line-height:1.8">ناقصهم موبايل: ' + nmList(miss.noPhone, 10) + '</div>');
+  }
+  if(miss.noBirth.length){
+    bits.push('<div class="muted" style="font-size:12px;margin-top:4px;line-height:1.8">ناقصهم تاريخ ميلاد: ' + nmList(miss.noBirth, 10) + '</div>');
+  }
+  bits.push('</div>');
+  box.innerHTML = bits.join('');
+  var b = document.getElementById('fol-sheet');
+  if(b) b.onclick = function(){ folPrintSheet(); };
+};
+
+window.folPrintSheet = function(){
+  try{
+    var s = servant() || {}, ci = classInfo(MEM.cls) || {};
+    var two = absentTwo(), f = recFridays(), mm = weeklyMap();
+    var last = f.length ? f[f.length - 1] : '';
+    var rows = [], n = 0;
+    (MEM.data.students || []).forEach(function(st){
+      var w = last ? ((mm[st.id] || {})[last] || {}) : {};
+      var absent = last ? !(w.m || w.t || w.s) : false;
+      if(!absent) return;
+      n++;
+      rows.push('<tr><td>' + ar(n) + '</td><td>' + esc(st.name || '') + '</td>' +
+        '<td dir="ltr">' + esc(phTxt(st)) + '</td>' +
+        '<td>' + (two.some(function(x){ return x.st.id === st.id; }) ? '✔' : '') + '</td>' +
+        '<td style="width:22%"></td></tr>');
+    });
+    if(!rows.length){ toast('مفيش حد غايب على آخر جمعة مسجّلة'); return; }
+    var html = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">' +
+      '<title>ورقة افتقاد — ' + esc(ci.name || '') + '</title><style>' +
+      'body{font-family:Cairo,Tahoma,sans-serif;padding:18px;color:#241f18}' +
+      'h1{font-size:19px;margin:0 0 4px}.sub{color:#736a5a;font-size:12px;margin-bottom:14px}' +
+      'table{width:100%;border-collapse:collapse;font-size:13px}' +
+      'th,td{border:1px solid #d8cfbc;padding:7px 8px;text-align:right}' +
+      'th{background:#f5efe2;font-weight:800}tr:nth-child(even) td{background:#fcfaf4}' +
+      '</style></head><body>' +
+      '<h1>ورقة افتقاد — ' + esc(ci.name || '') + (MEM.section ? (' — ' + esc(secLabel(MEM.section) || '')) : '') + '</h1>' +
+      '<div class="sub">الجمعة ' + esc(last ? (last.slice(8,10) + '/' + last.slice(5,7) + '/' + last.slice(0,4)) : '—') +
+      ' · الخادم: ' + esc(s.name || '') + ' · عدد الغايبين: ' + ar(n) + '</div>' +
+      '<table><thead><tr><th>م</th><th>الاسم</th><th>الموبايل</th><th>غايب جمعتين</th><th>ملاحظات الافتقاد</th></tr></thead>' +
+      '<tbody>' + rows.join('') + '</tbody></table>' +
+      '<div class="sub" style="margin-top:12px">العمود الأخير للكتابة باليد بعد المكالمة.</div>' +
+      '</body></html>';
+    var w = window.open('', '_blank');
+    if(!w){ toast('المتصفح منع فتح صفحة الطباعة — اسمح بالنوافذ المنبثقة'); return; }
+    w.document.open(); w.document.write(html); w.document.close();
+    setTimeout(function(){ try{ w.focus(); w.print(); }catch(e){} }, 500);
+  }catch(e){ toast('مش قادر أجهّز ورقة الافتقاد'); }
+};
 })();
 </script>
 
