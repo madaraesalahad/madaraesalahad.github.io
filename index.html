@@ -1,12 +1,12 @@
 <!doctype html>
-<!-- build 2026-12-23T16:05 fx14 -->
+<!-- build 2026-12-23T16:35 fx14 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
-<meta name="build" content="2026-12-23T16:05 fx14">
+<meta name="build" content="2026-12-23T16:35 fx14">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -7508,6 +7508,15 @@ function frCairoToday(){
   return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
 }
 function frDay(iso){ var p = iso.split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])); }
+/* تاريخ حقيقي ولا لأ — «2026-13-45» بيعدّي regex الأرقام بس مش تاريخ */
+function frValidISO(x){
+  var t = String(x || '');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(t)) return false;
+  var p = t.split('-'), y = +p[0], m = +p[1], d = +p[2];
+  if(m < 1 || m > 12 || d < 1) return false;
+  var dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
 function frAdd(iso, n){ var d = new Date(frDay(iso).getTime() + n * 86400000); return d.toISOString().slice(0, 10); }
 function frDateLabel(iso){ var p = iso.split('-'); return (+p[2]) + ' ' + FR_MONTHS[+p[1] - 1] + ' ' + p[0]; }
 function frShortLabel(iso){ var p = iso.split('-'); return (+p[2]) + ' ' + FR_MONTHS[+p[1] - 1]; }
@@ -7845,7 +7854,7 @@ function frLookup(date){
 function frActive(iso){
   var data = frData(); if(!data) return null;
   var today = frCairoToday();
-  var want = (iso && /^\d{4}-\d{2}-\d{2}$/.test(String(iso))) ? iso : '';
+  var want = frValidISO(iso) ? iso : '';
   var date = want || frNextFriday(today);
   var rec = frLookup(date);
   return { today:today, date:date, rec:rec, opens:frAdd(date, -6), data:data, isNext:(date === frNextFriday(today)) };
@@ -7936,7 +7945,7 @@ function frItemHTML(n, name, ref, summary, focus, syn, verse, full){
 function renderReadingsPage(){
   var app = $('#app');
   var _r = route();
-  var _want = (_r[1] && /^\d{4}-\d{2}-\d{2}$/.test(String(_r[1]))) ? _r[1] : frNextFriday(frCairoToday());
+  var _want = frValidISO(_r[1]) ? _r[1] : frNextFriday(frCairoToday());
   /* بنستنى ملف البيانات الأول: السجل المكتوب بيتعرف منه، ولو اليوم ليه سجل مش بنحمّل جزء المحرك خالص */
   if(frData() && !frWritten(_want) && !frEngLoaded(frEngNeed(_want)) && !FR_ENG_FAILED){ frLoadEngine(_want, function(){ renderReadingsPage(); }); }
   if(frData() && frExpKey(_want) && !frExpFor(_want)){ frLoadExp(_want, function(){ renderReadingsPage(); }); }
