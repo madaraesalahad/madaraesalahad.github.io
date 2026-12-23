@@ -1,12 +1,12 @@
 <!doctype html>
-<!-- build 2026-12-23T15:05 fx14 -->
+<!-- build 2026-12-23T15:25 fx14 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
-<meta name="build" content="2026-12-23T15:05 fx14">
+<meta name="build" content="2026-12-23T15:25 fx14">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -10757,6 +10757,9 @@ function absentTwo(){
   var a = f[f.length - 1], b = f[f.length - 2];
   var mm = weeklyMap(), out = [];
   (MEM.data.students || []).forEach(function(st){
+    /* مخدوم اتسجل بعد أول جمعة من الاتنين: مش غايب — كان لسه ما دخلش الخدمة */
+    var made = String(st.created_at || '').slice(0, 10);
+    if(made && made > b) return;
     var w1 = (mm[st.id] || {})[a] || {}, w2 = (mm[st.id] || {})[b] || {};
     var gone1 = !(w1.m || w1.t || w1.s), gone2 = !(w2.m || w2.t || w2.s);
     if(gone1 && gone2) out.push({ st:st, a:a, b:b });
