@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- build 2026-12-23T19:10 · demo-refork fx14 -->
+<!-- build 2026-12-23T19:35 · demo-refork fx14 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
-<meta name="build" content="2026-12-23T19:10 fx14">
+<meta name="build" content="2026-12-23T19:35 fx14">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -7935,6 +7935,10 @@ function frHolyWeek(iso, r){
   }catch(e){}
   return false;
 }
+/* الزراير في شاشة أسبوع الآلام: اللينك ممكن يكون أي يوم في الأسبوع (مش جمعة)،
+   فبنقفش على أقرب جمعة حقيقية — مش ±٧ أيام أعمى (اللي كان بيودّي على أيام مش جمع). */
+function frHolyWeekNext(iso){ return isFridayISO(iso) ? frAdd(iso, 7) : frNextFriday(iso); }
+function frHolyWeekPrev(iso){ return frAdd(frHolyWeekNext(iso), isFridayISO(iso) ? -14 : -7); }
 function frSubLine(r){
   if(!r) return '—';
   if(r.rite) return esc(r.rite) + ' · طقس الساعات';
@@ -8032,8 +8036,8 @@ function renderReadingsPage(){
         '<p class="lead" style="margin:0;font-size:18px;font-weight:700">أسبوع الآلام — كل سنة وانتم طيبين</p>' +
       '</div>' +
       '<div class="fr-nav">' +
-        '<a class="btn" href="#/readings/' + esc(frAdd(_want, -7)) + '">← الجمعة اللي فاتت</a>' +
-        '<a class="btn" href="#/readings/' + esc(frAdd(_want, 7)) + '">الجمعة اللي جاية →</a>' +
+        '<a class="btn" href="#/readings/' + esc(frHolyWeekPrev(_want)) + '">← الجمعة اللي فاتت</a>' +
+        '<a class="btn" href="#/readings/' + esc(frHolyWeekNext(_want)) + '">الجمعة اللي جاية →</a>' +
       '</div>';
     return;
   }
