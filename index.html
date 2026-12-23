@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- build 2026-12-23T04:11 apk-1.19 vc20 -->
+<!-- build 2026-12-23T04:20 apk-1.19 vc20 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -6705,8 +6705,8 @@ function mbClassBand(cl){
 }
 function mbKpis(cl){
   return '<div class="mb-kpis">' +
-    mbKpi('حضور القداس', mbPctTxt(cl.roll.pctM), mbAr(cl.roll.sumM) + ' من ' + mbAr(cl.roll.denAtt) + ' · متوسط الأيام ' + mbPctTxt(cl.roll.avgM)) +
-    mbKpi('حضور الخدمة', mbPctTxt(cl.roll.pctS), mbAr(cl.roll.sumS) + ' من ' + mbAr(cl.roll.denAtt) + ' · متوسط الأيام ' + mbPctTxt(cl.roll.avgS)) +
+    mbKpi('حضور القداس', mbPctTxt(cl.roll.pctM), mbAr(cl.roll.sumM) + ' من ' + mbAr(cl.roll.denAtt) + ' · متوسط الجمعات ' + mbPctTxt(cl.roll.avgM)) +
+    mbKpi('حضور الخدمة', mbPctTxt(cl.roll.pctS), mbAr(cl.roll.sumS) + ' من ' + mbAr(cl.roll.denAtt) + ' · متوسط الجمعات ' + mbPctTxt(cl.roll.avgS)) +
     mbKpi('افتقاد تليفوني · متوسط التغطية الأسبوعية', mbPctTxt(cl.roll.pctP), 'اتصلنا بـ ' + mbAr(cl.phoneKids) + ' من ' + mbAr(cl.students) + ' مرة على الأقل', mbAr(cl.noPhone) + ' لسه من غير متابعة مسجّلة') +
     mbKpi('افتقاد منزلي', mbAr(cl.homeKids), mbKidWord(cl.homeKids) + ' في الشهر') +
     '</div>';
@@ -6811,7 +6811,7 @@ function monthlyUnits(rep, meta){
   units.push({ t: 'block', html:
     '<div class="mb-note"><b>إزاي الأرقام بتتحسب:</b><br>' +
     '• نسبة كل جمعة = الحاضرين من المسجلين في الفصل يوم الجمعة دي (اللي اتسجل بعد الجمعة مش بيتحسب فيها).<br>' +
-    '• نسبة الشهر = متوسط نسب الجمعات المسجّلة، مش مجموع ولا تقدير.<br>' +
+    '• الرقم الكبير (نسبة الشهر) = مجموع الحضور ÷ مجموع المسجلين في الجمعات المسجّلة — يعني بيدّي وزن أكبر للجمعة اللي فيها مسجلين أكتر.<br>' +'• «متوسط الجمعات» = متوسط نسب كل جمعة لوحدها. ممكن يختلف بنقطة أو اتنين عن الرقم الكبير لو عدد المسجلين اتغير بين الجمعات — الاتنين صح، والفرق في طريقة الحساب بس.<br>' +
     '• «—» يعني الجمعة دي مفيهاش أي تسجيل للفصل، فمش داخلة في الحساب ومش محسوبة صفر.<br>' +
     '• في جدول الجمعات صفّين تحت: «إجمالي الشهر» بيجمع أعداد الجمعات، و«متوسط الشهر» بيحط متوسط النسب — المجموع والنسبة مش في نفس الصف.<br>' +
     '• نسبة الفصل أو المرحلة في أي جمعة = الحاضرين من المسجلين في الأقسام اللي اتسجلت في الجمعة دي بس. القسم اللي مفيهوش تسجيل مش بيدخل في المقام.<br>' +
@@ -7123,6 +7123,18 @@ function mbScreenCss(){
 function monthlyScreenHtml(rep, meta){
   meta = meta || {};
   var us = monthlyUnits(rep, meta), out = [];
+  /* تحذير قبل الطباعة: فصل مالوش أي تسجيل حضور في الشهر هيطلع «—» في التقرير */
+  try{
+    var noRec = (rep.classes || []).filter(function(c){
+      return !((c.days || []).some(function(x){ return x.attRec; }));
+    });
+    if(noRec.length){
+      out.push('<div class="banner wine" style="margin:10px 0"><span>⚠️</span><div><b>قبل ما تطبع:</b> ' +
+        noRec.map(function(c){ return esc(mbClassName(c.code)); }).join(' · ') +
+        ' مفيهوش أي تسجيل حضور في الشهر ده — هيطلع «—» في التقرير. لو المفروض يتسجل، سجّله الأول وافتح الصفحة تاني.</div></div>');
+    }
+  }catch(e){}
+
   us.forEach(function(u){
     if(u.t === 'break') return;
     if(u.t === 'table'){
@@ -10240,7 +10252,7 @@ try{
    كل حاجة هنا زيادة على اللي موجود: مفيش تغيير في منطق الحفظ ولا في الصلاحيات ولا في قاعدة البيانات. */
 (function(){
 'use strict';
-var BUILD = '2026-12-23T04:11';
+var BUILD = '2026-12-23T04:20';
 var K_ERR = 'ss.lasterr.v1';
 var SHOWN_AT = 0;
 
