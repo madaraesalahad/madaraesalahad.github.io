@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- build 2026-12-23T04:04 apk-1.19 vc20 -->
+<!-- build 2026-12-23T04:11 apk-1.19 vc20 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -3598,7 +3598,7 @@ box.innerHTML =
 function render(){ rows(); report(); try{ if(window.folNeedPanel) folNeedPanel(); }catch(e){} }
 render();
 var _fq = document.querySelector('#fol-q'), _fg = document.querySelector('#fol-go');
-if(_fq){ _fq.oninput = function(){ MEM.folQ = this.value; rows(); }; }
+if(_fq){ _fq.oninput = function(){ MEM.folQ = this.value; rows(); report(); }; }
 if(_fg){ _fg.onclick = function(){ if(window.folJumpUnmarked) folJumpUnmarked(); }; }
 if(FOL_SKIP){ FOL_SKIP = 0; } else folLoad(ym, render);
 var ms = document.querySelector('#fol-m'), ys = document.querySelector('#fol-y');
@@ -3815,7 +3815,8 @@ if(!Nr){ box.innerHTML = '<div class="muted" style="margin-top:10px">لسه مف
 var tot = { m:0, t:0, s:0 };
 var nmR = 'position:sticky;inset-inline-start:0;background:#fff;z-index:3;text-align:right;padding:9px 8px;font-weight:700;font-size:12px;white-space:normal;word-break:break-word';
 var sumN = 0;
-var rowsHtml = list.map(function(st){
+var shownW = (window.stFilter ? stFilter(list, MEM.wkQ) : list);
+var rowsHtml = shownW.map(function(st){
 /* نفس قاعدة لوحة الشرف: المقام من تاريخ تسجيل المخدوم */
 var since = String(st.created_at || '').slice(0, 10);
 var recS = since ? recD.filter(function(d){ return d >= since; }) : recD;
@@ -3854,7 +3855,7 @@ box.innerHTML =
 }
 rows(); report();
 var _wq = document.querySelector('#wk-q'), _wg = document.querySelector('#wk-go');
-if(_wq){ _wq.oninput = function(){ MEM.wkQ = this.value; rows(); }; }
+if(_wq){ _wq.oninput = function(){ MEM.wkQ = this.value; rows(); report(); }; }
 if(_wg){ _wg.onclick = function(){ if(window.wkJumpUnmarked) wkJumpUnmarked(); }; }
 var ms = document.querySelector('#wk-m'), ys = document.querySelector('#wk-y');
 function setYM(){ var m3 = ms ? ms.value : ym.slice(5,7), y3 = ys ? ys.value : ym.slice(0,4); MEM.weekMonth = y3 + '-' + m3; paintWeekly(p); renderClassSub(); }
@@ -10239,7 +10240,7 @@ try{
    كل حاجة هنا زيادة على اللي موجود: مفيش تغيير في منطق الحفظ ولا في الصلاحيات ولا في قاعدة البيانات. */
 (function(){
 'use strict';
-var BUILD = '2026-12-23T04:04';
+var BUILD = '2026-12-23T04:11';
 var K_ERR = 'ss.lasterr.v1';
 var SHOWN_AT = 0;
 
