@@ -1,12 +1,12 @@
 <!doctype html>
-<!-- build 2026-12-23T14:50 fx14 -->
+<!-- build 2026-12-23T15:05 fx14 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
-<meta name="build" content="2026-12-23T14:50 fx14">
+<meta name="build" content="2026-12-23T15:05 fx14">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -2322,6 +2322,11 @@ for(var i = 0; i <= 7; i++){
 var d = isoAdd(from, i);
 if(d > to) break;
 if(d.slice(5) === md) return d;
+/* مولود ٢٩ فبراير: السنة اللي مش كبيسة كان عيده بيختفي خالص — بنحتفل بيه ٢٨ فبراير */
+if(md === '02-29' && d.slice(5) === '02-28'){
+var y = +d.slice(0,4);
+if(!(y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0))) return d;
+}
 }
 return '';
 }
