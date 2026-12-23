@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- build 2026-12-23T20:35 · demo-refork fx14 -->
+<!-- build 2026-12-23T21:00 · demo-refork fx14 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
-<meta name="build" content="2026-12-23T20:35 fx14">
+<meta name="build" content="2026-12-23T21:00 fx14">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -2097,7 +2097,7 @@ if(left < 1000) left = 1000;
 ADMIN_TTL_T = setTimeout(function(){
 ADMIN_TTL_T = null;
 if(!ADMIN_TOK) return;
-ADMIN_TOKS = { primary:null, prep:null }; ADMIN_TOK = null; MEM.admin = null; admCacheClear();
+ADMIN_TOKS = { primary:null, prep:null }; ADMIN_TOK = null; ADMIN_TOK_AT = 0; MEM.admin = null; admCacheClear();
 try{ localStorage.removeItem(K_ADM2); sessionStorage.removeItem(K_ADM2); }catch(e){}
 toast('التصريح خلص بعد ساعتين — اكتب باسورد الأدمن تاني');
 try{ if((location.hash || '').indexOf('#/admin') === 0) render(); }catch(e){}
@@ -5402,6 +5402,9 @@ return;
 }
 pwFailClear('صفحة الأدمن', '');
 admLockClear();
+/* عدّاد الساعتين بيبدأ من هنا. قبل كده لو التصريح القديم كان خلص، ADMIN_TOK_AT بيفضل
+   بالقيمة القديمة، فالحساب يطلع «الوقت خلص من زمان» ويحوّله لثانية واحدة — ويتقفل تاني. */
+ADMIN_TOK_AT = Date.now();
 ADMIN_TOKS[ADM_STAGE] = res.token; ADMIN_TOK = res.token; adminTokStart(); admSave(); render();
 }).catch(function(err){ btn.disabled = false; btn.textContent = 'دخول'; toast(errMsg(err)); });
 };
