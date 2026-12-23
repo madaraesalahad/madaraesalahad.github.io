@@ -1,12 +1,12 @@
 <!doctype html>
-<!-- build 2026-12-23T12:05 fx14 -->
+<!-- build 2026-12-23T12:20 fx14 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
-<meta name="build" content="2026-12-23T12:05 fx14">
+<meta name="build" content="2026-12-23T12:20 fx14">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -557,7 +557,7 @@ button.btn,a.btn{min-height:40px}
   .btn, .classcard, .tabs button, .pill, .acch, .nav a, .nav button{ transition: none !important; }
 }
 </style>
-<style id="mv-splash">/* ---------- ٥) شاشة الفتح ---------- */
+<style id="mv-splash-css">/* ---------- ٥) شاشة الفتح ---------- */
 #mv-splash{
   position: fixed; inset: 0; z-index: 9999;
   display: grid; place-items: center; text-align: center;
@@ -686,7 +686,7 @@ textarea:focus-visible, [tabindex]:focus-visible{ outline: 2px solid #c19a2b; ou
 <div id="mv-splash" aria-hidden="true"><div><div class="mv-lw"><img decoding="async" class="mv-lg" src="logo-128.webp" alt=""><i class="mv-sh"></i></div><div class="mv-n">مدارس الأحد</div><div class="mv-s">كنيسة العذراء مريم برك الخيام</div><div class="mv-b"><i></i></div></div></div>
 <script>/* شاشة الفتح: مرة واحدة عند الفتح، وبتختفي أول ما الصفحة تجهز — مش قبل ٢ ثانية ومش بعد ٢.٥ */
 (function(){
- var el=document.getElementById("mv-splash"); if(!el) return;
+ var el=document.getElementById("mv-splash"); if(!el || el.tagName!=="DIV") return;
  function now(){ return (window.performance&&performance.now)?performance.now():Date.now(); }
  var t0=now(), done=false;
  function hide(){ if(done) return; done=true;
