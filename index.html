@@ -1,12 +1,12 @@
 <!doctype html>
-<!-- build 2026-12-23T21:00 fx14 -->
+<!-- build 2026-12-23T21:40 fx14 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
-<meta name="build" content="2026-12-23T21:00 fx14">
+<meta name="build" content="2026-12-23T21:40 fx14">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -7530,6 +7530,20 @@ var FR_ORDER = [
   { k:'gospel', name:'الإنجيل' }
 ];
 function frData(){ var d = window.__FRIDAY_READINGS_V1; return (d && d.fridays && d.fridays.length) ? d : null; }
+/* كارت الرئيسية مش محتاج ملف القراءات الكامل (٤١٢ كيلو): محتاج بس يعرف أي جمعات ليها سجل.
+   fr-card.v1.js ملف صغير (حوالي كيلو) بيتولّد من نفس المصدر وقت البناء. */
+function frCardData(){ return window.__FR_CARD_V1 || null; }
+var FR_CARD_TRIED = false;
+function frCardLoad(cb){
+  if(window.__FR_CARD_V1){ if(cb) cb(); return; }
+  if(FR_CARD_TRIED) return;
+  FR_CARD_TRIED = true;
+  var sc = document.createElement('script');
+  sc.src = 'fr-card.v1.js';
+  sc.onload = function(){ try{ if(cb) cb(); }catch(e){} };
+  sc.onerror = function(){ try{ if(cb) cb(); }catch(e){} };
+  document.head.appendChild(sc);
+}
 var FR_DATA_BUSY = false, FR_DATA_TRIES = 0, FR_DATA_FAILED = false, FR_DATA_CB = [];
 function frDataFlush(){
   var q = FR_DATA_CB; FR_DATA_CB = [];
@@ -7983,8 +7997,17 @@ function frNavHTML(a){
 }
 function frHomeCardHTML(){
   var a = frActive();
+  if(!a){
+    /* مفيش ملف كامل محمّل — بنستخدم ملف الكارت الصغير بدل ما ننزّل ٤١٢ كيلو للكارت.
+       اللي الكارت بيعرضه (التاريخ + سطر أسبوع الآلام + البنود) مش محتاج سجل القراءات نفسه. */
+    var cd = frCardData();
+    if(!cd){ frCardLoad(function(){ try{ render(); }catch(e){} }); return ''; }
+    var _today = frCairoToday(), _date = frNextFriday(_today);
+    var _hasRec = (cd.dates || []).indexOf(_date) >= 0;
+    if(!_hasRec && !frHolyWeek(_date)) return '';
+    a = { today:_today, date:_date, rec:{}, opens:frAdd(_date, -6), data:null, isNext:true };
+  }
   if(frBadgeNew(a)) frBadgeMark(a);
-  if(!a){ frLoadData(function(){ render(); }); return ''; }
   /* أسبوع الآلام مالوش سجل قراءات، فلازم الفحص ده قبل «مفيش سجل» — وإلا الكارت يختفي خالص */
   if(frHolyWeek(a.date)){
     return '<section class="fr-card">' +

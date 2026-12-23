@@ -3,6 +3,8 @@
 var MS_VER = 'ms-xlsx-v2';
 var MS_ASSETS = ['xlsx.full.min.js'];
 var MS_PAGES = 'ms-pages-v2';
+var MS_CARD_CACHE = 'ms-frcard-v1';
+var MS_CARD_ASSET = 'fr-card.v1.js';   /* كارت الرئيسية الصغير — من غيره الصفحة تنزّل ملف القراءات كله */
 var MS_VERSE_CACHE = 'ms-verse-v1';
 var MS_VERSE_ASSET = 'daily-verse.v1.js';
 /* ملف قراءات الجمعة: بيتكاش كمان عشان الصفحة تفتح لو النت ضعيف،
@@ -21,6 +23,7 @@ self.addEventListener('install', function(e){
     Promise.all([
       caches.open(MS_VER).then(function(c){ return c.addAll(MS_ASSETS); }),
       caches.open(MS_VERSE_CACHE).then(function(c){ return c.add(MS_VERSE_ASSET); }).catch(function(){}),
+      caches.open(MS_CARD_CACHE).then(function(c){ return c.add(MS_CARD_ASSET); }).catch(function(){}),
 
       caches.open(MS_IMG_CACHE).then(function(c){ return c.addAll(MS_IMGS); }).catch(function(){})
     ])
@@ -32,7 +35,7 @@ self.addEventListener('install', function(e){
 self.addEventListener('activate', function(e){
   e.waitUntil(
     caches.keys().then(function(keys){
-      return Promise.all(keys.filter(function(k){ return k !== MS_VER && k !== MS_PAGES && k !== MS_VERSE_CACHE && k !== MS_READ_CACHE && k !== MS_ENG_CACHE && k !== MS_IMG_CACHE && k !== MS_TEXT_CACHE; })
+      return Promise.all(keys.filter(function(k){ return k !== MS_VER && k !== MS_PAGES && k !== MS_VERSE_CACHE && k !== MS_READ_CACHE && k !== MS_ENG_CACHE && k !== MS_IMG_CACHE && k !== MS_TEXT_CACHE && k !== MS_CARD_CACHE; })
         .map(function(k){ return caches.delete(k); }));
     }).then(function(){ return self.clients.claim(); }).catch(function(){})
   );
