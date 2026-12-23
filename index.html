@@ -1,12 +1,12 @@
 <!doctype html>
-<!-- build 2026-12-23T16:50 fx14 -->
+<!-- build 2026-12-23T17:05 fx14 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
-<meta name="build" content="2026-12-23T16:50 fx14">
+<meta name="build" content="2026-12-23T17:05 fx14">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -6697,7 +6697,7 @@ function monthlyData(rows, ym, asOf, stageKey){
   var mStart = ym + '-01', mEnd = ym + '-' + mbP2(lastD);
   var allFri = mbFridays(ym), fri = [], fut = [];
   allFri.forEach(function(d){ if(d <= asOf) fri.push(d); else fut.push(d); });
-  if(stageKey === 'prep'){ fri = fri.filter(function(d){ return d >= '2026-12-18'; }); }
+  if(stageKey === 'prep'){ var _csPrep = classStart('prep'); fri = fri.filter(function(d){ return d >= _csPrep; }); }
   var rep = { ym: ym, y: y, mo: mo, asOf: asOf, allFri: allFri, fri: fri, future: fut, classes: [], missing: [], students: 0,
     stage: (stageKey === 'prep' ? 'prep' : 'primary'), stageName: (stageKey === 'prep' ? 'خدمة إعدادي' : 'خدمات كنيسة العذراء مريم برك الخيام') };
   var acc = {}, order = [];
