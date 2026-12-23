@@ -1,12 +1,12 @@
 <!doctype html>
-<!-- build 2026-12-23T11:40 fx14 -->
+<!-- build 2026-12-23T12:05 fx14 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
-<meta name="build" content="2026-12-23T11:40 fx14">
+<meta name="build" content="2026-12-23T12:05 fx14">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -684,24 +684,29 @@ textarea:focus-visible, [tabindex]:focus-visible{ outline: 2px solid #c19a2b; ou
 </head>
 <body>
 <div id="mv-splash" aria-hidden="true"><div><div class="mv-lw"><img decoding="async" class="mv-lg" src="logo-128.webp" alt=""><i class="mv-sh"></i></div><div class="mv-n">مدارس الأحد</div><div class="mv-s">كنيسة العذراء مريم برك الخيام</div><div class="mv-b"><i></i></div></div></div>
-<script>/* شاشة الفتح: مرة واحدة عند الفتح، وبتختفي أول ما الصفحة تجهز — مش قبل ١.٤ ثانية ومش بعد ٢ ثانية */
-(function(){try{
+<script>/* شاشة الفتح: مرة واحدة عند الفتح، وبتختفي أول ما الصفحة تجهز — مش قبل ٢ ثانية ومش بعد ٢.٥ */
+(function(){
  var el=document.getElementById("mv-splash"); if(!el) return;
- var K="ss.splash.v1", now=Date.now(), t0=(window.performance&&performance.now)?performance.now():0, done=false, iv=0;
- try{ var last=parseInt(sessionStorage.getItem(K)||"0",10)||0; if(last && now-last < 600000){ el.className+=" mv-off"; return; } }catch(e){}
- try{ sessionStorage.setItem(K,String(now)); }catch(e){}
- var MIN=2000, MAX=2500;
- function el2(){ return document.getElementById("app"); }
- function ready(){ var a=el2(); return !!(a && a.firstElementChild); }
- function hide(){ if(done) return; done=true; if(iv){ try{ clearInterval(iv); }catch(e){} }
-   el.className+=" mv-out";
+ function now(){ return (window.performance&&performance.now)?performance.now():Date.now(); }
+ var t0=now(), done=false;
+ function hide(){ if(done) return; done=true;
+   try{ el.className=el.className+" mv-out"; }catch(e){}
    setTimeout(function(){ try{ if(el && el.parentNode) el.parentNode.removeChild(el); }catch(e){} }, 620); }
- function tick(){ var t=(window.performance&&performance.now)?performance.now():0;
-   if(!done && t-t0>=MIN && (ready() || document.readyState==="complete")) hide(); }
- iv=setInterval(tick,100);
- window.addEventListener("load",function(){ setTimeout(tick,60); });
- setTimeout(hide, MAX);
-}catch(e){}})();</script>
+ /* السقف بيتسجّل الأول قبل أي حاجة ممكن ترمي — عشان الشاشة متفضلش عالقة أبدًا */
+ setTimeout(hide, 2500);
+ var skip=false;
+ try{ var last=parseInt(sessionStorage.getItem("ss.splash.v1")||"0",10)||0; if(last && (Date.now()-last)<600000) skip=true; }catch(e){ skip=false; }
+ if(skip){ try{ el.className=el.className+" mv-off"; }catch(e){} return; }
+ try{ sessionStorage.setItem("ss.splash.v1", String(Date.now())); }catch(e){}
+ var iv=setInterval(function(){
+   try{
+     if(done){ clearInterval(iv); return; }
+     var a=document.getElementById("app");
+     if(now()-t0>=2000 && ((a && a.firstElementChild) || document.readyState==="complete")) hide();
+   }catch(e){}
+ },100);
+ window.addEventListener("load",function(){ setTimeout(function(){ try{ var a=document.getElementById("app"); if(!done && now()-t0>=2000 && ((a&&a.firstElementChild)||document.readyState==="complete")) hide(); }catch(e){} },60); });
+})();</script>
 <header class="site">
   <div class="wrap in">
     <div class="brand">
