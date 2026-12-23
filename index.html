@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- build 2026-12-23T04:20 apk-1.19 vc20 -->
+<!-- build 2026-12-23T04:26 apk-1.19 vc20 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -3764,7 +3764,8 @@ try{
     var openD0 = null;
     days.forEach(function(d){ if(folState(d) === 'open') openD0 = d; });
     var leftN = 0;
-    if(openD0) shown.forEach(function(st){ var w0 = (mm[st.id] || {})[openD0] || {}; if(!(w0.m || w0.t || w0.s)) leftN++; });
+    /* «فاضل» رقم شغل ثابت للفصل كله — مش بيتأثر بالبحث (زي الافتقاد) */
+    if(openD0) list.forEach(function(st){ var w0 = (mm[st.id] || {})[openD0] || {}; if(!(w0.m || w0.t || w0.s)) leftN++; });
     var bits = [];
     if(MEM.wkQ) bits.push('معروض ' + ar(shown.length) + ' من ' + ar(list.length));
     if(openD0) bits.push('فاضل ' + ar(leftN) + ' على ' + openD0.slice(8,10) + '/' + openD0.slice(5,7));
@@ -10252,7 +10253,7 @@ try{
    كل حاجة هنا زيادة على اللي موجود: مفيش تغيير في منطق الحفظ ولا في الصلاحيات ولا في قاعدة البيانات. */
 (function(){
 'use strict';
-var BUILD = '2026-12-23T04:20';
+var BUILD = '2026-12-23T04:26';
 var K_ERR = 'ss.lasterr.v1';
 var SHOWN_AT = 0;
 
