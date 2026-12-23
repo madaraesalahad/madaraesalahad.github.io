@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- build 2026-12-23T04:26 apk-1.19 vc20 -->
+<!-- build 2026-12-23T04:40 apk-1.19 vc20 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -5414,6 +5414,11 @@ admSeg() +
 '<div class="field" style="margin:0"><input id="adm-q" type="search" placeholder="اسم المخدوم أو موبايله…" autocomplete="off"></div>' +
 '<div class="muted" id="adm-qhint" style="font-size:12px;margin-top:6px">بيدوّر في كل فصول ' + admStageName() + ' مرة واحدة، وبيقولك الفصل والقسم.</div>' +
 '<div id="adm-qres" style="margin-top:10px"></div></div>' +
+'<h2 style="margin:20px 0 8px">مراجعة قراءات الجمعة</h2>' +
+'<div class="card" style="max-width:760px">' +
+'<div class="muted" style="font-size:12px;margin-bottom:8px">بيفحص كل جمعة من 25/12/2026 لآخر 2027: فيه سجل كامل، ولا سجل ناقص، ولا مفيش سجل خالص.</div>' +
+'<button class="btn small" type="button" id="fr-rev-btn">اعرض المراجعة</button>' +
+'<div id="fr-rev" style="margin-top:10px"></div></div>' +
 '<h2 style="margin:20px 0 8px">أدوات</h2>' +
 '<div class="row adm-tools"><button class="btn" id="adm-backup">نسخة مرحلة ' + admStageName() + ' (ملف)</button>' +
 '<button class="btn primary" id="adm-month">ملخص الشهر</button>' +
@@ -10253,7 +10258,7 @@ try{
    كل حاجة هنا زيادة على اللي موجود: مفيش تغيير في منطق الحفظ ولا في الصلاحيات ولا في قاعدة البيانات. */
 (function(){
 'use strict';
-var BUILD = '2026-12-23T04:26';
+var BUILD = '2026-12-23T04:40';
 var K_ERR = 'ss.lasterr.v1';
 var SHOWN_AT = 0;
 
@@ -10478,6 +10483,47 @@ function admSearch(q){
     admRender(out, q, false);
   });
 }
+/* ---------- مراجعة تغطية قراءات الجمعة ---------- */
+window.frReviewRun = function(){
+  var box = document.getElementById('fr-rev');
+  if(!box) return;
+  box.innerHTML = '<div class="muted">بيحمّل جدول القراءات…</div>';
+  function build(){
+    try{
+      var d = window.__FRIDAY_READINGS_V1;
+      if(!d){ box.innerHTML = '<div class="muted">مش قادر أحمّل جدول القراءات دلوقتي.</div>'; return; }
+      var by = {};
+      (d.fridays || []).forEach(function(f){ if(f && f.date) by[f.date] = f; });
+      var full = 0, part = 0, none = 0, rows = [];
+      var cur = '2026-12-25', end = '2027-12-31', guard = 0;
+      while(cur <= end && guard++ < 80){
+        var f = by[cur], st, col;
+        if(f){
+          var rd = f.readings || {};
+          var ok = !!(rd.paul && rd.catholic && rd.acts && rd.gospel && f.synaxarion && f.thread);
+          st = ok ? 'كامل' : 'سجل ناقص';
+          col = ok ? '#1f6b3b' : '#a33a3a';
+          if(ok) full++; else part++;
+        } else { st = 'مفيش سجل'; col = '#8a6a1e'; none++; }
+        rows.push('<tr><td dir="ltr" style="text-align:right">' + cur + '</td>' +
+          '<td style="color:' + col + ';font-weight:800">' + st + '</td>' +
+          '<td>' + (f && f.coptic ? esc(f.coptic) : '—') + '</td></tr>');
+        cur = frAdd(cur, 7);
+      }
+      box.innerHTML = '<div class="muted" style="font-size:12px;margin-bottom:8px">' +
+        'كامل: <b style="color:#1f6b3b">' + ar(full) + '</b> · ناقص: <b style="color:#a33a3a">' + ar(part) + '</b> · مفيش سجل: <b style="color:#8a6a1e">' + ar(none) + '</b>' +
+        ' · إصدار الجدول: ' + esc(String(d.version || '') + ' — ' + String(d.updated_at || '')) + '</div>' +
+        '<div class="tw sw" style="max-height:420px;overflow:auto"><table class="t" style="width:100%"><thead><tr><th scope="col">الجمعة</th><th scope="col">الحالة</th><th scope="col">القبطي</th></tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';
+    }catch(e){ box.innerHTML = '<div class="muted">حصل خطأ في قراءة الجدول.</div>'; }
+  }
+  try{ if(window.__FRIDAY_READINGS_V1) build(); else if(typeof frLoadData === 'function') frLoadData(build); else build(); }
+  catch(e){ build(); }
+};
+try{
+  document.addEventListener('click', function(e){
+    if(e.target && e.target.id === 'fr-rev-btn'){ frReviewRun(); }
+  });
+}catch(e){}
 try{
   document.addEventListener('input', function(e){
     if(!e.target || e.target.id !== 'adm-q') return;
