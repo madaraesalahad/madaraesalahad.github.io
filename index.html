@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
+<meta name="build" content="2026-12-23T05:35 fx14">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -7826,6 +7827,17 @@ function renderReadingsPage(){
   }
   var r = a.rec, data = a.data;
   if(r) r = frApplyExp(r, frExpFor(a.date));
+  /* السنكسار: ملف منفصل بيتحمّل مرة واحدة، ومصدره katameros.app — مش نص مكتوب عندنا */
+  if(r && !(r.synaxarion && r.synaxarion.summary) && !r.pending){
+    if(window.__SYNAX_V1){ if(window.__SYNAX_V1[a.date]) r.synaxarion = window.__SYNAX_V1[a.date]; }
+    else if(!window.__SYNAX_TRIED){
+      window.__SYNAX_TRIED = 1;
+      var _sc = document.createElement('script');
+      _sc.src = 'fr-synax.v1.js';
+      _sc.onload = function(){ try{ renderReadingsPage(); }catch(e){} };
+      document.head.appendChild(_sc);
+    }
+  }
   var _hw = frHolyWeek(a.date, r);
 
   if(r && r.generated){
@@ -10263,7 +10275,7 @@ try{
    كل حاجة هنا زيادة على اللي موجود: مفيش تغيير في منطق الحفظ ولا في الصلاحيات ولا في قاعدة البيانات. */
 (function(){
 'use strict';
-var BUILD = '2026-12-23T04:40';
+var BUILD = (function(){ try{ var m=document.querySelector('meta[name="build"]'); return (m && m.content) ? m.content : '2026-12-23T05:35'; }catch(e){ return '2026-12-23T05:35'; } })();
 var K_ERR = 'ss.lasterr.v1';
 var SHOWN_AT = 0;
 
@@ -10499,16 +10511,17 @@ window.frReviewRun = function(){
       if(!d){ box.innerHTML = '<div class="muted">مش قادر أحمّل جدول القراءات دلوقتي.</div>'; return; }
       var by = {};
       (d.fridays || []).forEach(function(f){ if(f && f.date) by[f.date] = f; });
-      var full = 0, part = 0, none = 0, rows = [];
+      var full = 0, noSyn = 0, empty = 0, none = 0, rows = [];
       var cur = '2026-12-25', end = '2027-12-31', guard = 0;
       while(cur <= end && guard++ < 80){
         var f = by[cur], st, col;
         if(f){
           var rd = f.readings || {};
-          var ok = !!(rd.paul && rd.catholic && rd.acts && rd.gospel && f.synaxarion && f.thread);
-          st = ok ? 'كامل' : 'سجل ناقص';
-          col = ok ? '#1f6b3b' : '#a33a3a';
-          if(ok) full++; else part++;
+          var core = !!(rd.paul && rd.catholic && rd.acts && rd.gospel && f.thread);
+          var hasSyn = !!(f.synaxarion && f.synaxarion.summary);
+          if(!core){ st = 'فاضي'; col = '#a33a3a'; empty++; }
+          else if(!hasSyn){ st = 'ناقص السنكسار'; col = '#8a6a1e'; noSyn++; }
+          else { st = 'كامل'; col = '#1f6b3b'; full++; }
         } else { st = 'مفيش سجل'; col = '#8a6a1e'; none++; }
         rows.push('<tr><td dir="ltr" style="text-align:right">' + cur + '</td>' +
           '<td style="color:' + col + ';font-weight:800">' + st + '</td>' +
@@ -10516,7 +10529,7 @@ window.frReviewRun = function(){
         cur = frAdd(cur, 7);
       }
       box.innerHTML = '<div class="muted" style="font-size:12px;margin-bottom:8px">' +
-        'كامل: <b style="color:#1f6b3b">' + ar(full) + '</b> · ناقص: <b style="color:#a33a3a">' + ar(part) + '</b> · مفيش سجل: <b style="color:#8a6a1e">' + ar(none) + '</b>' +
+        'كامل: <b style="color:#1f6b3b">' + ar(full) + '</b> · ناقص السنكسار: <b style="color:#8a6a1e">' + ar(noSyn) + '</b> · فاضي: <b style="color:#a33a3a">' + ar(empty) + '</b> · مفيش سجل: <b style="color:#6b6b6b">' + ar(none) + '</b>' +
         ' · إصدار الجدول: ' + esc(String(d.version || '') + ' — ' + String(d.updated_at || '')) + '</div>' +
         '<div class="tw sw" style="max-height:420px;overflow:auto"><table class="t" style="width:100%"><thead><tr><th scope="col">الجمعة</th><th scope="col">الحالة</th><th scope="col">القبطي</th></tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';
     }catch(e){ box.innerHTML = '<div class="muted">حصل خطأ في قراءة الجدول.</div>'; }
