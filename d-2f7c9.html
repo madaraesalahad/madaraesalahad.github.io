@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- build 2026-12-23T19:35 · demo-refork fx14 -->
+<!-- build 2026-12-23T20:35 · demo-refork fx14 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
-<meta name="build" content="2026-12-23T19:35 fx14">
+<meta name="build" content="2026-12-23T20:35 fx14">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -5392,8 +5392,11 @@ pwFail('صفحة الأدمن', '', (servant() || {}).name, v);
 var _bk = admLockBump();
 if(_bk.locked){ renderAdmin(); toast('محاولات كتير غلط — البوابة مقفولة ' + ar(ADM_LOCK_MIN) + ' دقيقة، وترجع الساعة ' + admLockTime(_bk.until)); return; }
 var _left = ADM_LOCK_N - _bk.n;
+/* رسالة واحدة ثابتة مهما كان سبب الرفض من السيرفر: مفيش تفريق بين «باسورد غلط»
+   و«مفيش باسورد» و«الباسورد قديم» — والسبب الخام بيتسجل في الكونسول بس. */
+try{ if(res && (res.error || res.message)) console.warn('[adm-gate-reject] ' + String(res.error || res.message)); }catch(e){}
 var emAd = document.querySelector('#a-pass .errmsg');
-if(emAd) emAd.textContent = gateErr(res, 'الباسورد غلط') + (_left > 0 && _left <= 2 ? ' — فاضل ' + ar(_left) + ' محاولة' : '');
+if(emAd) emAd.textContent = 'الباسورد غلط' + (_left > 0 && _left <= 2 ? ' — فاضل ' + ar(_left) + ' محاولة' : '');
 $('#a-pass').classList.add('err');
 return;
 }
@@ -7919,12 +7922,12 @@ function frChipsHTML(){
 /* أسبوع الآلام: مفيش قراءات خالص (قرار كيرلس ٢١/١٢/٢٠٢٦) — بيتعرض سطرين بس */
 function frHolyWeek(iso, r){
   try{
-    /* المدى اللي مالوش قراءات: من سبت لعازر (عيد القيامة − ٨) لاتنين شم النسيم (عيد القيامة + ١).
+    /* المدى اللي مالوش قراءات: من سبت لعازر (عيد القيامة − ٨) للتلات بعد شم النسيم (عيد القيامة + ٢).
        الحساب من محرك الموقع نفسه (frEasterGreg) — مش من تواريخ مكتوبة في الكود. */
     if(/^\d{4}-\d{2}-\d{2}$/.test(String(iso||''))){
       var _d = frDay(iso), _e = frDay(frEasterGreg(+String(iso).slice(0,4)));
       var _df = Math.round((_d.getTime() - _e.getTime()) / 86400000);
-      if(_df >= -8 && _df <= 1) return true;
+      if(_df >= -8 && _df <= 2) return true;   /* سبت لعازر (−٨) ← التلات بعد شم النسيم (+٢) */
     }
     var k = frExpKey(iso) || '';
     if(/^lW8-/.test(k)) return true;
