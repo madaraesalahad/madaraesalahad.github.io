@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- build 2026-12-23T18:35 · demo-refork fx14 -->
+<!-- build 2026-12-23T19:10 · demo-refork fx14 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
-<meta name="build" content="2026-12-23T18:35 fx14">
+<meta name="build" content="2026-12-23T19:10 fx14">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -5305,6 +5305,31 @@ function admCacheGet(){ try{ var v = JSON.parse(localStorage.getItem(ADM_CACHE_K
 /* كم من الوقت عدّى على الأرقام المحفوظة — بتتعرض جنب تحذير «أرقام قديمة» */
 function admAgo(t){ try{ var m = Math.round((Date.now() - t) / 60000); if(!(m >= 0)) return ''; if(m < 1) return ' (من أقل من دقيقة)'; if(m < 60) return ' (من ' + ar(m) + ' دقيقة)'; var h = Math.round(m / 60); if(h < 24) return ' (من ' + ar(h) + ' ساعة)'; return ' (من ' + ar(Math.round(h / 24)) + ' يوم)'; }catch(e){ return ''; } }
 function admCacheSet(d){ try{ localStorage.setItem(ADM_CACHE_K + '.' + ADM_STAGE, JSON.stringify({ t: Date.now(), d: d })); }catch(e){} }
+/* ---------- حدّ محاولات بوابة الأدمن ----------
+   البوابة بقت باسورد بس على لينك عام، فمحتاجة حدّ: ٥ محاولات غلط من نفس الجهاز
+   → قفل مؤقت ١٥ دقيقة. القفل محفوظ على الجهاز، بينتهي لوحده بالوقت (مش دائم)،
+   وبيتصفّر أول ما الدخول ينجح — يعني الأدمن الحقيقي مبيتقفلش بره للأبد. */
+var K_ADMLOCK = 'ss.demo.admlock.v1';
+var ADM_LOCK_N = 5, ADM_LOCK_MIN = 15;
+function admLockRaw(){ try{ return JSON.parse(localStorage.getItem(K_ADMLOCK) || 'null'); }catch(e){ return null; } }
+function admLockActive(){ var v = admLockRaw(); return (v && v.until && v.until > Date.now()) ? v : null; }
+function admLockBump(){
+var v = admLockRaw() || {}, n = (v.n || 0) + 1, until = v.until || 0;
+if(n >= ADM_LOCK_N) until = Date.now() + ADM_LOCK_MIN * 60000;
+try{ localStorage.setItem(K_ADMLOCK, JSON.stringify({ n:n, until:until, at:Date.now() })); }catch(e){}
+return { n:n, until:until, locked: until > Date.now() };
+}
+function admLockClear(){ try{ localStorage.removeItem(K_ADMLOCK); }catch(e){} }
+function admLockTime(ts){ try{ var d = new Date(ts); return p2(d.getHours()) + ':' + p2(d.getMinutes()); }catch(e){ return ''; } }
+function admLockHtml(v){
+return '<h1>صفحة الأدمن</h1>' +
+'<div class="card" style="max-width:560px">' +
+'<div class="banner wine"><span>🔒</span><div><b>البوابة مقفولة مؤقتًا.</b> دخلت باسورد غلط ' + ar(ADM_LOCK_N) + ' مرات من الجهاز ده، فقفلنا المحاولة ' + ar(ADM_LOCK_MIN) + ' دقيقة.' +
+(v && v.until ? '<div style="margin-top:6px">هترجع تفتح لوحدها الساعة <b>' + esc(admLockTime(v.until)) + '</b>.</div>' : '') +
+'<div style="margin-top:6px">مفيش أي حاجة اتغيرت في بيانات الموقع، والباسورد الصح هيفتح عادي بعد ما القفل يخلص.</div>' +
+'</div></div>' +
+'<a class="btn primary" href="#/">رجوع للرئيسية</a></div>';
+}
 function renderAdmin(sub){
 /* بوابة الأدمن بقت باسورد بس: لو فيه باسورد أدمن متعيّن (admin_ready === true)، خانة الباسورد
    بتظهر لأي حد — لأن الأدمن ممكن يبقى على جهاز مش مسجّل عليه كخادم. الرسالة المقفولة بتفضل
@@ -5329,6 +5354,8 @@ app.innerHTML = '<h1>صفحة الأدمن</h1>' +
 '<a class="btn primary" href="#/">رجوع للرئيسية</a></div>';
 return;
 }
+var _lk = admLockActive();
+if(_lk){ app.innerHTML = admLockHtml(_lk); return; }
 app.innerHTML = '<h1>صفحة الأدمن</h1>' +
 (window.__ADM_EXPIRED ? '<div class="banner wine" style="margin:10px 0"><span>🔒</span><div><b>التصريح بتاعك انتهى أو اتلغى.</b> اكتب باسورد الأدمن تاني عشان تدخل.</div></div>' : '') +
 admSeg() +
@@ -5341,6 +5368,8 @@ admSeg() +
 '</form></div>';
 $('#f-adm').onsubmit = function(e){
 e.preventDefault();
+var _lk2 = admLockActive();
+if(_lk2){ toast('البوابة مقفولة مؤقتًا لحد الساعة ' + admLockTime(_lk2.until)); renderAdmin(); return; }
 var v = ($('#ad-pass').value || '').trim();
 /* نفس اللي بوابة الفصل وأمناء الخدمة بيعملوه: مفيش طلب فاضي للسيرفر */
 if(!String(v||'').trim()){
@@ -5358,8 +5387,18 @@ if(ok !== true) return null;
 return rpc('admin_unlock', { p_pass:v, p_device:devId(), p_scope:(ADM_STAGE === 'prep' ? 'prep' : 'admin') });
 }).then(function(res){
 btn.disabled = false; btn.textContent = ready ? 'دخول' : 'تعيين وحفظ';
-if(!res || !res.ok || !res.token){ pwFail('صفحة الأدمن', '', (servant() || {}).name, v); var emAd = document.querySelector('#a-pass .errmsg'); if(emAd) emAd.textContent = gateErr(res, 'الباسورد غلط'); $('#a-pass').classList.add('err'); return; }
+if(!res || !res.ok || !res.token){
+pwFail('صفحة الأدمن', '', (servant() || {}).name, v);
+var _bk = admLockBump();
+if(_bk.locked){ renderAdmin(); toast('محاولات كتير غلط — البوابة مقفولة ' + ar(ADM_LOCK_MIN) + ' دقيقة، وترجع الساعة ' + admLockTime(_bk.until)); return; }
+var _left = ADM_LOCK_N - _bk.n;
+var emAd = document.querySelector('#a-pass .errmsg');
+if(emAd) emAd.textContent = gateErr(res, 'الباسورد غلط') + (_left > 0 && _left <= 2 ? ' — فاضل ' + ar(_left) + ' محاولة' : '');
+$('#a-pass').classList.add('err');
+return;
+}
 pwFailClear('صفحة الأدمن', '');
+admLockClear();
 ADMIN_TOKS[ADM_STAGE] = res.token; ADMIN_TOK = res.token; adminTokStart(); admSave(); render();
 }).catch(function(err){ btn.disabled = false; btn.textContent = 'دخول'; toast(errMsg(err)); });
 };
@@ -7938,7 +7977,7 @@ function frHomeCardHTML(){
   var a = frActive();
   if(frBadgeNew(a)) frBadgeMark(a);
   if(!a){ frLoadData(function(){ render(); }); return ''; }
-  if(!a.rec) return '';
+  /* أسبوع الآلام مالوش سجل قراءات، فلازم الفحص ده قبل «مفيش سجل» — وإلا الكارت يختفي خالص */
   if(frHolyWeek(a.date)){
     return '<section class="fr-card">' +
       '<div class="fr-card-hd">' +
@@ -7951,6 +7990,7 @@ function frHomeCardHTML(){
       '</div>' +
     '</section>';
   }
+  if(!a.rec) return '';
   return '<section class="fr-card">' +
     '<div class="fr-card-hd">' +
       '<div class="fr-card-title">' + (frBadgeNew(a) ? '<span class="chip gold">جديد</span>' : '') + '<b>قراءات الجمعة</b></div>' +
@@ -7990,6 +8030,10 @@ function renderReadingsPage(){
       '</div></section>' +
       '<div class="card" style="margin-top:14px;text-align:center">' +
         '<p class="lead" style="margin:0;font-size:18px;font-weight:700">أسبوع الآلام — كل سنة وانتم طيبين</p>' +
+      '</div>' +
+      '<div class="fr-nav">' +
+        '<a class="btn" href="#/readings/' + esc(frAdd(_want, -7)) + '">← الجمعة اللي فاتت</a>' +
+        '<a class="btn" href="#/readings/' + esc(frAdd(_want, 7)) + '">الجمعة اللي جاية →</a>' +
       '</div>';
     return;
   }
@@ -11013,7 +11057,6 @@ try{
 }catch(e){}
 })();
 </script>
-
 
 <script>
 /* ====== النسخة التجريبية: كل البيانات وكل الحفظ محلي في المتصفح ====== */
