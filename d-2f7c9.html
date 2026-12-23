@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- build 2026-12-23T22:40 · demo-refork fx14 -->
+<!-- build 2026-12-23T23:10 · demo-refork fx14 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
-<meta name="build" content="2026-12-23T22:40 fx14">
+<meta name="build" content="2026-12-23T23:10 fx14">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -6500,47 +6500,95 @@ return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">' +
 }
 /* ---------- تقسيم المحتوى على صفحات A4 ---------- */
 function rptPaginate(units){
-var PH = 297, PADT = 14, PADB = 22, PADX = 13;
+/* تقسيم التقرير على صفحات A4.
+   قياس ارتفاع الصفحة المتاح بيتم من قالب الصفحة نفسه (مش رقم محسوب)،
+   وكل عنوان بيتحرك مع اللي بعده — فمفيش صفحة بتطلع فيها سطرين وباقيها فاضي،
+   ومفيش عنوان بيتقعد آخر صفحة لوحده. */
 var mm = 3.7795275591;
-var W = (210 - PADX * 2) * mm;
-var H = (PH - PADT - PADB) * mm - 26;
+var probe = document.createElement('section');
+probe.className = 'rpg';
+probe.style.cssText = 'position:absolute;left:-99999px;top:0;visibility:hidden';
+document.body.appendChild(probe);
+var pcs = getComputedStyle(probe);
+var H = probe.clientHeight - (parseFloat(pcs.paddingTop) || 0) - (parseFloat(pcs.paddingBottom) || 0) - 6;
+document.body.removeChild(probe);
+if(!(H > 200)) H = (297 - 14 - 22) * mm - 26;
+
 var box = document.createElement('div');
-box.style.cssText = 'position:absolute;left:-99999px;top:0;visibility:hidden;width:' + W + 'px;font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif;font-size:16px;';
+box.style.cssText = 'position:absolute;left:-99999px;top:0;visibility:hidden;width:' + ((210 - 13 * 2) * mm) + 'px;font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif;font-size:16px;';
 document.body.appendChild(box);
 var pages = [], cur = document.createElement('div');
 cur.style.overflow = 'hidden';
 box.appendChild(cur);
 function pageH(){ return cur.getBoundingClientRect().height; }
 function next(){ pages.push(cur.innerHTML); cur = document.createElement('div'); cur.style.overflow = 'hidden'; box.appendChild(cur); }
-function addBlock(html){
-if(html.indexOf('<h2') === 0 && pageH() > H - 30 * mm){ next(); }
-var d = document.createElement('div');
-d.innerHTML = html;
-cur.appendChild(d);
-if(pageH() > H && cur.childNodes.length > 1){ cur.removeChild(d); next(); cur.appendChild(d); }
+function put(el){
+cur.appendChild(el);
+if(pageH() > H && cur.childNodes.length > 1){ cur.removeChild(el); next(); cur.appendChild(el); return true; }
+return false;
 }
-function addTable(head, rows){
-var i = 0;
+
+/* جدول: بيتقسم على صفوف، والعنوان (لو موجود) بيتحط في نفس بلوك أول جزء منه */
+function addTable(head, rows, leadHtml){
+var i = 0, first = true;
+rows = rows || [];
+if(!rows.length){
+if(leadHtml){ var d0 = document.createElement('div'); d0.innerHTML = leadHtml; put(d0); }
+return;
+}
 while(i < rows.length){
-var t = document.createElement('table');
-t.className = 'rt';
+var wrapEl = document.createElement('div');
+wrapEl.className = 'rtwrap';
+if(first && leadHtml){ var hd = document.createElement('div'); hd.className = 'rhd'; hd.innerHTML = leadHtml; wrapEl.appendChild(hd); }
+var t = document.createElement('table'); t.className = 'rt';
 var th = document.createElement('thead'); th.innerHTML = head; t.appendChild(th);
 var tb = document.createElement('tbody'); t.appendChild(tb);
-cur.appendChild(t);
+wrapEl.appendChild(t);
+cur.appendChild(wrapEl);
 var placed = 0;
 while(i < rows.length){
 var tr = document.createElement('tr'); tr.innerHTML = rows[i]; tb.appendChild(tr);
 if(pageH() > H){
 tb.removeChild(tr);
+/* لو العنوان لوحده على الصفحة وأول صف مش داخل، البلوك كله ينتقل لصفحة جديدة */
+if(placed === 0 && first && leadHtml && cur.childNodes.length > 1){ cur.removeChild(wrapEl); next(); i = i; break; }
 if(placed === 0){ tb.appendChild(tr); i++; placed++; }
 break;
 }
 i++; placed++;
 }
-if(i < rows.length){ next(); }
+first = false;
+if(i < rows.length) next();
 }
 }
-units.forEach(function(u){ if(u.t === 'table') addTable(u.head, u.rows || []); else addBlock(u.html); });
+
+/* عنوان + بلوك نصي = بلوك واحد بيتحرك مع بعضه */
+function addBlock(html, leadHtml){
+var d = document.createElement('div');
+d.className = leadHtml ? 'rgrp' : '';
+d.innerHTML = (leadHtml || '') + html;
+put(d);
+}
+
+/* تجميع: أي عنوان <h2> بيتجمع مع الوحدة اللي بعده */
+var groups = [];
+for(var i = 0; i < units.length; i++){
+var u = units[i];
+if(u.t !== 'table' && /^<h2/i.test(String(u.html || '').trim()) && i + 1 < units.length){
+var nx = units[i + 1];
+if(nx.t === 'table'){ groups.push({ t: 'h2table', lead: u.html, head: nx.head, rows: nx.rows || [] }); i++; continue; }
+groups.push({ t: 'h2block', lead: u.html, html: nx.html }); i++; continue;
+}
+groups.push(u);
+}
+
+groups.forEach(function(g){
+if(g.t === 'table') addTable(g.head, g.rows || [], null);
+else if(g.t === 'h2table') addTable(g.head, g.rows || [], g.lead);
+else if(g.t === 'h2block') addBlock(g.html, g.lead);
+else addBlock(g.html, null);
+});
+
 pages.push(cur.innerHTML);
 document.body.removeChild(box);
 return pages.length ? pages : [''];
