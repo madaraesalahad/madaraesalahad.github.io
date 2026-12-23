@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- build 2026-12-23T03:05 apk-1.19 vc20 -->
+<!-- build 2026-12-23T03:20 apk-1.19 vc20 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -2810,6 +2810,7 @@ cvClass(secArg({ p_code:s.code, p_class:MEM.cls, p_pass:MEM.entry, p_section:MEM
 if(!classPayloadOk(d)){ toast('مش قادر أفتح الفصل — جرّب تدخل تاني'); MEM.entry = null; renderClass(MEM.cls); return; }
 classPayloadNorm(d);
 MEM.data = d;
+MEM.wkQ = ''; MEM.folQ = '';   /* بحث الفصل القديم مايتسرّبش على فصل/قسم تاني */
 revSyncClass(d);
 if(s && s.code && !s.class_code){
 /* الباسورد اللي الخادم كتبه أصلاً لفتح الفصل هو نفسه اللي بيتبعت هنا */
@@ -3076,11 +3077,11 @@ p.innerHTML = '<div class="field" style="margin-bottom:8px"><input id="q" placeh
 '<div class="tw sw"><table class="t stu"><thead><tr><th scope="col">الاسم</th><th scope="col">السنة</th><th scope="col">الميلاد</th><th scope="col">موبايل</th><th scope="col"></th></tr></thead><tbody id="tb"></tbody></table></div>';
 function paint(q){
 q = (q||'').trim();
-var rows = list.filter(function(st){
+var rows = (window.stFilter ? stFilter(list, q) : list.filter(function(st){
 if(!q) return true;
 var hay = nrm((st.name||'')+' '+(st.phone||'')+' '+(st.phone_father||'')+' '+(st.phone_mother||''));
 return hay.indexOf(nrm(q)) !== -1;
-});
+}));
 $('#tb').innerHTML = rows.map(function(st){
 return '<tr data-id="' + st.id + '"><td><div class="nmrow">' + avaHTML(st) + '<div class="nmtx"><b>' + esc(st.name) + '</b>' +
 (st.notes ? '<div class="muted">' + esc(String(st.notes).slice(0,40)) + '</div>' : '') + '</div></div></td>' +
@@ -10232,7 +10233,7 @@ try{
    كل حاجة هنا زيادة على اللي موجود: مفيش تغيير في منطق الحفظ ولا في الصلاحيات ولا في قاعدة البيانات. */
 (function(){
 'use strict';
-var BUILD = '2026-12-23T03:05';
+var BUILD = '2026-12-23T03:20';
 var K_ERR = 'ss.lasterr.v1';
 var SHOWN_AT = 0;
 
@@ -10293,6 +10294,7 @@ window.addEventListener('unhandledrejection', function(e){
     var r = e && e.reason;
     if(!r) return;
     if(r.status || r.network) return;              /* أخطاء الشبكة بتتعرض في مكانها */
+    if(r.name === 'AbortError' || r.name === 'NetworkError') return;
     var m = r.message ? String(r.message) : String(r);
     if(!m || /^Script error/i.test(m)) return;
     errSave(m, 'promise', 0);
@@ -10306,7 +10308,8 @@ window.stFilter = function(list, q){
   if(!q) return list || [];
   return (list || []).filter(function(st){
     if(!st) return false;
-    var hay = nrm((st.name || '') + ' ' + (st.phone || '') + ' ' + (st.phone_father || '') + ' ' + (st.phone_mother || ''));
+    var hay = nrm((st.name || '') + ' ' + (st.phone || '') + ' ' + (st.phone_father || '') + ' ' + (st.phone_mother || '') +
+                  ' ' + (st.school_year || '') + ' ' + (st.birth || ''));
     return hay.indexOf(q) !== -1;
   });
 };
