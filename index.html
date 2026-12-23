@@ -1,12 +1,12 @@
 <!doctype html>
-<!-- build 2026-12-23T09:50 fx14 -->
+<!-- build 2026-12-23T10:15 fx14 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
-<meta name="build" content="2026-12-23T09:50 fx14">
+<meta name="build" content="2026-12-23T10:15 fx14">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -7052,8 +7052,11 @@ function monthlyDocHtml(rep, meta){
     '<span>صفحة \'+(i+1)+\' من \'+pages.length+\'</span></div></section>\';}).join("");}' +
     'function ratio(){var ns=root.querySelectorAll(".mbbody"),r=1;' +
     'for(var i=0;i<ns.length;i++){ if(ns[i].clientHeight>0){ var q=ns[i].scrollHeight/ns[i].clientHeight; if(q>r) r=q; } } return r;}' +
-    'function done(){' + (meta.noAutoPrint ? '' : 'try{if(!window.AndroidHost)window.print()}catch(e){}') +
-    'try{if(ratio()>1.004){var _w=document.createElement("div");_w.setAttribute("style","position:fixed;top:0;left:0;right:0;z-index:99999;background:#a13a3a;color:#fff;padding:8px 12px;font:700 13px Cairo,Tahoma,sans-serif;text-align:center");_w.textContent="فيه محتوى زيادة عن الصفحة — التقرير مطبوع ناقص. قلّل عدد المخدومين أو اطبع على جزئين.";document.body.appendChild(_w);}}catch(e){}' + '}' +
+    'function done(){' +
+    'var over=false; try{ over = ratio()>1.004; }catch(e){ over=false; }' +
+    'if(over){ try{var _w=document.createElement("div");_w.className="mb-overflow";_w.setAttribute("style","position:fixed;top:0;left:0;right:0;z-index:99999;background:#a13a3a;color:#fff;padding:8px 12px;font:700 13px Cairo,Tahoma,sans-serif;text-align:center");_w.textContent="فيه محتوى زيادة عن الصفحة — التقرير مطبوع ناقص. قلّل عدد المخدومين أو اطبع على جزئين.";document.body.appendChild(_w);}catch(e){} }' +
+    (meta.noAutoPrint ? '' : 'try{if(!window.AndroidHost)setTimeout(function(){window.print()},80)}catch(e){}') +
+    '}' +
     'function step(n){ paint(); setTimeout(function(){ var r=ratio();' +
     'if(r>1.004 && n<4){ F=F*Math.min(1.5,r+0.01); step(n+1); } else { done(); } }, 320); }' +
     'function ready(){' +
@@ -7063,7 +7066,7 @@ function monthlyDocHtml(rep, meta){
     'if(document.readyState === "complete"){ ready(); } else { window.addEventListener("load", ready); }' +
     '})();';
   var css = ''
-    + '@page{size:A4;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0}'
+    + '@page{size:A4;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0}@media print{.mb-overflow{display:none!important}}'
     + 'body{background:#e9edf2;color:#1f1b16;font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif;direction:rtl}'
     + '.mbwrap{padding:8mm 0}'
     + '.mbpg{position:relative;width:210mm;height:297mm;padding:13mm 12mm 19mm;background:#fff;margin:0 auto 8mm;box-shadow:0 2px 12px rgba(0,0,0,.14);overflow:hidden}'
@@ -9661,19 +9664,22 @@ else build();
   if(copy&&copy.parentNode===el.parentNode){ el.parentNode.insertBefore(el,copy); }
   var H=window.AndroidHost;
   if(!H) return;
-  var v='';
+  var v='', VC=0;
   try{
     if(typeof H.getAppVersion==='function'){
       var raw=String(H.getAppVersion()||'').replace(/^\s+|\s+$/g,'');
       if(raw){
-        try{ var o=JSON.parse(raw); if(o&&o.versionName){ v=String(o.versionName); } }catch(e){}
+        try{ var o=JSON.parse(raw); if(o&&typeof o==='object'){
+          if(o.versionName){ v=String(o.versionName); }
+          var _vc=parseInt(o.versionCode,10)||0; if(_vc>0){ VC=_vc; }
+        } }catch(e){}
         if(!v && /^"?[0-9]+(\.[0-9]+)*"?$/.test(raw)){ v=raw.replace(/"/g,''); }
       }
     }
   }catch(e){ v=''; }
   v=String(v).replace(/[^0-9.]/g,'');
   if(v){
-    el.innerHTML='<span class="av-b"><span class="av-dot" aria-hidden="true"></span>نسخة الأندرويد المثبتة على الموبايل: '+v+'</span>'+
+    el.innerHTML='<span class="av-b"><span class="av-dot" aria-hidden="true"></span>نسخة الأندرويد المثبتة على الموبايل: '+v+(VC?' (build '+VC+')':'')+'</span>'+
       '<span class="av-n">دي النسخة اللي شغالة دلوقتي. لو نزلت نسخة أحدث، شريط التحديث بيظهر فوق الصفحة.</span>';
   }else{
     el.className='appver av-unknown';
@@ -10792,7 +10798,6 @@ window.folPrintSheet = function(){
 /* ===== fx14: الأدوار والصلاحيات + دليل الاستخدام + تصدير سجل النشاط + فحص نسخة الأبلكيشن ===== */
 (function(){
 var APP_VER = '1.19';
-var APP_VC = 22; /* رقم البناء الحالي — لازم يتحدّث مع كل APK جديد */
 function mk(html){ var d=document.createElement('div'); d.innerHTML=html.trim(); return d.firstChild; }
 var GUIDE =
 '<h2>دليل الاستخدام</h2>' +
@@ -10854,11 +10859,31 @@ function verBar(txt,url){
   document.body.appendChild(b);
   var btn=b.querySelector('button'); if(btn) btn.onclick=function(){ b.remove(); };
 }
+function installedVer(){
+  try{
+    var H=window.AndroidHost;
+    if(!H || typeof H.getAppVersion!=='function') return null;
+    var raw=String(H.getAppVersion()||'').replace(/^\s+|\s+$/g,'');
+    if(!raw) return null;
+    var o=null; try{ o=JSON.parse(raw); }catch(e){ o=null; }
+    var code=0, name='';
+    if(o && typeof o==='object'){ code=parseInt(o.versionCode,10)||0; name=String(o.versionName||'').replace(/[^0-9.]/g,''); }
+    else { name=raw.replace(/"/g,'').replace(/[^0-9.]/g,''); }
+    if(!code && !name) return null;
+    return { code:code, name:name };
+  }catch(e){ return null; }
+}
 try{
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(v){
     if(!v || !v.apkUrl) return;
+    /* المقارنة دايمًا بالنسخة المثبّتة فعلًا اللي التطبيق بيقولها — مفيش رقم مكتوب في الصفحة.
+       التطبيق بيرجّع {"versionName":"1.19","versionCode":22} من AndroidHost.getAppVersion. */
+    var inst = installedVer();
+    if(!inst) return;
     var svc = parseInt(v.versionCode,10)||0;
-    var newer = svc ? (svc > APP_VC) : (String(v.versionName) !== APP_VER);
+    var newer = false;
+    if(inst.code > 0 && svc > 0) newer = (svc > inst.code);
+    else if(inst.name && v.versionName) newer = (String(v.versionName) !== String(inst.name));
     if(newer) verBar('فيه نسخة أحدث من الأبلكيشن ('+(v.versionName||v.versionCode)+')', v.apkUrl);
   }).catch(function(){});
 }catch(e){}
