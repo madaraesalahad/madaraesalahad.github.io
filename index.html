@@ -1,12 +1,12 @@
 <!doctype html>
-<!-- build 2026-12-23T18:05 fx14 -->
+<!-- build 2026-12-23T18:35 fx14 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
-<meta name="build" content="2026-12-23T18:05 fx14">
+<meta name="build" content="2026-12-23T18:35 fx14">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -5304,15 +5304,10 @@ function admCacheGet(){ try{ var v = JSON.parse(localStorage.getItem(ADM_CACHE_K
 function admAgo(t){ try{ var m = Math.round((Date.now() - t) / 60000); if(!(m >= 0)) return ''; if(m < 1) return ' (من أقل من دقيقة)'; if(m < 60) return ' (من ' + ar(m) + ' دقيقة)'; var h = Math.round(m / 60); if(h < 24) return ' (من ' + ar(h) + ' ساعة)'; return ' (من ' + ar(Math.round(h / 24)) + ' يوم)'; }catch(e){ return ''; } }
 function admCacheSet(d){ try{ localStorage.setItem(ADM_CACHE_K + '.' + ADM_STAGE, JSON.stringify({ t: Date.now(), d: d })); }catch(e){} }
 function renderAdmin(sub){
-var app = $('#app');
-var sv = servant();
-if(!sv){
-app.innerHTML = '<h1>صفحة الأدمن</h1>' +
-'<div class="card" style="max-width:560px">' +
-'<div class="banner wine"><span>🔒</span><div><b>الصفحة مش متاحة.</b> صفحة الأدمن بتتفتح من حساب الأدمن بس، ولازم تكون داخل الأول.</div></div>' +
-'<a class="btn primary" href="#/">رجوع للرئيسية</a></div>';
-return;
-}
+/* بوابة الأدمن بقت باسورد بس: لو فيه باسورد أدمن متعيّن (admin_ready === true)، خانة الباسورد
+   بتظهر لأي حد — لأن الأدمن ممكن يبقى على جهاز مش مسجّل عليه كخادم. الرسالة المقفولة بتفضل
+   للحالة الوحيدة اللي مينفعش فيها: أول مرة ولسه مفيش باسورد (محدش يبقى «أول أدمن» بالصدفة).
+   ومفيش أي بيانات بتظهر قبل توكن سليم — الرسم بالبيانات لسه مربوط بـadminPass(). */
 if(sub === 'month'){ if(!adminPass()){ renderAdminInner(); return; } return renderMonthPage(); }
 renderAdminInner();
 }
@@ -5324,6 +5319,14 @@ var _admRt = window.__RT || 0;
 rpc(ADM_STAGE === 'prep' ? 'admin_ready_prep' : 'admin_ready').then(function(ready){
 /* لو المستخدم ساب صفحة الأدمن قبل ما الرد يوصل: نرمي الرد بدل ما نرسم فوق صفحته */
 if((window.__RT || 0) !== _admRt) return;
+if(!ready && !servant()){
+/* أول مرة ولسه مفيش باسورد أدمن: مفيش حد يبقى «أول أدمن» من غير ما يكون داخل بحسابه */
+app.innerHTML = '<h1>صفحة الأدمن</h1>' +
+'<div class="card" style="max-width:560px">' +
+'<div class="banner wine"><span>🔒</span><div><b>الصفحة مش متاحة لسه.</b> مفيش باسورد أدمن متعيّن لحد دلوقتي، وأول باسورد بيتحط من حساب خادم داخل. سجّل دخولك الأول وبعدها افتح صفحة الأدمن.</div></div>' +
+'<a class="btn primary" href="#/">رجوع للرئيسية</a></div>';
+return;
+}
 app.innerHTML = '<h1>صفحة الأدمن</h1>' +
 (window.__ADM_EXPIRED ? '<div class="banner wine" style="margin:10px 0"><span>🔒</span><div><b>التصريح بتاعك انتهى أو اتلغى.</b> اكتب باسورد الأدمن تاني عشان تدخل.</div></div>' : '') +
 admSeg() +
@@ -7875,6 +7878,13 @@ function frChipsHTML(){
 /* أسبوع الآلام: مفيش قراءات خالص (قرار كيرلس ٢١/١٢/٢٠٢٦) — بيتعرض سطرين بس */
 function frHolyWeek(iso, r){
   try{
+    /* المدى اللي مالوش قراءات: من سبت لعازر (عيد القيامة − ٨) لاتنين شم النسيم (عيد القيامة + ١).
+       الحساب من محرك الموقع نفسه (frEasterGreg) — مش من تواريخ مكتوبة في الكود. */
+    if(/^\d{4}-\d{2}-\d{2}$/.test(String(iso||''))){
+      var _d = frDay(iso), _e = frDay(frEasterGreg(+String(iso).slice(0,4)));
+      var _df = Math.round((_d.getTime() - _e.getTime()) / 86400000);
+      if(_df >= -8 && _df <= 1) return true;
+    }
     var k = frExpKey(iso) || '';
     if(/^lW8-/.test(k)) return true;
     var g = frEngineDay(iso);
@@ -7927,6 +7937,18 @@ function frHomeCardHTML(){
   if(frBadgeNew(a)) frBadgeMark(a);
   if(!a){ frLoadData(function(){ render(); }); return ''; }
   if(!a.rec) return '';
+  if(frHolyWeek(a.date)){
+    return '<section class="fr-card">' +
+      '<div class="fr-card-hd">' +
+        '<div class="fr-card-title"><b>قراءات الجمعة</b></div>' +
+        '<div class="fr-card-date">' + esc(frDateLabel(a.date)) + '</div>' +
+      '</div>' +
+      '<div class="fr-card-bd">' +
+        '<p>أسبوع الآلام — كل سنة وانتم طيبين</p>' +
+        '<div class="fr-card-go"><a class="btn primary" href="#/readings">افتح قراءات الجمعة ←</a></div>' +
+      '</div>' +
+    '</section>';
+  }
   return '<section class="fr-card">' +
     '<div class="fr-card-hd">' +
       '<div class="fr-card-title">' + (frBadgeNew(a) ? '<span class="chip gold">جديد</span>' : '') + '<b>قراءات الجمعة</b></div>' +
@@ -7955,6 +7977,20 @@ function renderReadingsPage(){
   var app = $('#app');
   var _r = route();
   var _want = frValidISO(_r[1]) ? _r[1] : frNextFriday(frCairoToday());
+  /* أسبوع الآلام: من سبت لعازر لاتنين شم النسيم — سطر واحد بس، مفيش قراءات ولا سنكسار.
+     بيتشاف قبل فحص «مش جمعة» عشان السبت والحد والاتنين دول يطلعوا نفس الشاشة. */
+  if(frHolyWeek(_want)){
+    app.innerHTML = '<div class="fr-crumb"><a href="#/">الرئيسية</a> › قراءات الجمعة</div>' +
+      '<section class="fr-head"><div class="fr-head-main">' +
+        '<div class="fr-kicker">قراءات الجمعة</div>' +
+        '<h1>أسبوع الآلام</h1>' +
+        '<div class="fr-sub">كل سنة وانتم طيبين</div>' +
+      '</div></section>' +
+      '<div class="card" style="margin-top:14px;text-align:center">' +
+        '<p class="lead" style="margin:0;font-size:18px;font-weight:700">أسبوع الآلام — كل سنة وانتم طيبين</p>' +
+      '</div>';
+    return;
+  }
   /* تاريخ صحيح بس مش جمعة: مانسميهوش «الجمعة» ولا نعرض قراءات يوم تاني باسمه */
   if(frValidISO(_r[1]) && !isFridayISO(_r[1])){
     var _wd = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
@@ -8052,28 +8088,10 @@ function renderReadingsPage(){
       esc(r.dispute || r.note || 'في فرق بين المصادر على القراءات، فبنراجعها قبل ما تتنشر. اللي تحت هو اللي عندنا لحد دلوقتي وممكن يتغيّر.') +
       '</div></div>';
   }
+  /* قرار كيرلس (٢١/١٢/٢٠٢٦): قراءات ساعات البصخة متتعرضش خالص — أسبوع الآلام مالوش قراءات.
+     لو وصلنا هنا ولسه فيه rite، بنعرض سطر أسبوع الآلام وبس. */
   if(r.rite){
-    h += '<div class="fr-draft" style="background:#fdf3e7;border-color:#e6c88a;color:#7a5a1e">' +
-      '<b>طقس ' + esc(r.rite) + '</b> — النهاردة مش قداس عادي: الكنيسة بتصلي ساعات، وكل ساعة ليها مزمورها وإنجيلها.</div>';
-    if(r.summary) h += '<section class="fr-thread" style="margin-top:10px"><b>✚ اليوم ده إيه؟</b><p>' + esc(r.summary) + '</p></section>';
-    h += '<div class="fr-list">';
-    var hrs = r.hours || [];
-    for(var i = 0; i < hrs.length; i++){
-      var o = hrs[i] || {};
-      h += '<article class="fr-item">' +
-        '<div class="top"><span class="fr-num">' + (i + 1) + '</span><h3>' + esc(o.name || '') + '</h3></div>' +
-        (o.psalm ? '<div class="fr-hline">المزمور: ' + esc(frPsRef(o.psalm)) + '</div>' : '') +
-        (o.epistle ? '<div class="fr-hline">البولس: ' + esc(o.epistle) + '</div>' : '') +
-        ((o.gospels || []).length ? '<div class="fr-txt" style="margin:0 0 6px">' + o.gospels.map(function(g){ return esc(g); }).join(' · ') + '</div>' : '') +
-        (o.focus ? '<div class="fr-focus"><b>نركز على إيه؟</b> ' + esc(o.focus) + '</div>' : '') +
-      '</article>';
-    }
-    h += '</div>';
-    h += frPsFootnote(r);
-    if(r.thread) h += '<section class="fr-thread"><b>✚ الخيط اللي رابطهم</b><p>' + esc(r.thread) + '</p></section>';
-    if(r.note) h += '<div class="fr-focus" style="margin-top:10px"><b>نركز على إيه؟</b> ' + esc(String(r.note).replace(/^\s*نركز على إيه؟\s*/, '')) + '</div>';
-    h += '<div class="fr-note">القراءات بتتزل من السبت اللي قبل الجمعة وتفضل لحد آخر يوم الجمعة، وبعدها بتتغيّر لوحدها لقراءات الجمعة اللي بعدها.' +
-      (data.source && data.source.name ? ' المصدر الأساسي: ' + esc(data.source.name) + '.' : '') + '</div>';
+    h += '<div class="card" style="margin-top:14px;text-align:center"><p class="lead" style="margin:0;font-size:18px;font-weight:700">أسبوع الآلام — كل سنة وانتم طيبين</p></div>';
     app.innerHTML = h;
     return;
   }
