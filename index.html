@@ -1,12 +1,12 @@
 <!doctype html>
-<!-- build 2026-12-23T08:55 fx14 -->
+<!-- build 2026-12-23T09:15 fx14 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
-<meta name="build" content="2026-12-23T08:55 fx14">
+<meta name="build" content="2026-12-23T09:15 fx14">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -10771,6 +10771,7 @@ window.folPrintSheet = function(){
 /* ===== fx14: الأدوار والصلاحيات + دليل الاستخدام + تصدير سجل النشاط + فحص نسخة الأبلكيشن ===== */
 (function(){
 var APP_VER = '1.19';
+var APP_VC = 22; /* رقم البناء الحالي — لازم يتحدّث مع كل APK جديد */
 function mk(html){ var d=document.createElement('div'); d.innerHTML=html.trim(); return d.firstChild; }
 var GUIDE =
 '<h2>دليل الاستخدام</h2>' +
@@ -10834,8 +10835,10 @@ function verBar(txt,url){
 }
 try{
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(v){
-    if(!v || !v.versionName || !v.apkUrl) return;
-    if(String(v.versionName) !== APP_VER) verBar('فيه نسخة أحدث من الأبلكيشن ('+v.versionName+')', v.apkUrl);
+    if(!v || !v.apkUrl) return;
+    var svc = parseInt(v.versionCode,10)||0;
+    var newer = svc ? (svc > APP_VC) : (String(v.versionName) !== APP_VER);
+    if(newer) verBar('فيه نسخة أحدث من الأبلكيشن ('+(v.versionName||v.versionCode)+')', v.apkUrl);
   }).catch(function(){});
 }catch(e){}
 })();

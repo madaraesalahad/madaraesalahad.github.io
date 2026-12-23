@@ -32,7 +32,7 @@ self.addEventListener('install', function(e){
 self.addEventListener('activate', function(e){
   e.waitUntil(
     caches.keys().then(function(keys){
-      return Promise.all(keys.filter(function(k){ return k !== MS_VER && k !== MS_PAGES && k !== MS_VERSE_CACHE && k !== MS_READ_CACHE && k !== MS_ENG_CACHE && k !== MS_IMG_CACHE; })
+      return Promise.all(keys.filter(function(k){ return k !== MS_VER && k !== MS_PAGES && k !== MS_VERSE_CACHE && k !== MS_READ_CACHE && k !== MS_ENG_CACHE && k !== MS_IMG_CACHE && k !== MS_TEXT_CACHE; })
         .map(function(k){ return caches.delete(k); }));
     }).then(function(){ return self.clients.claim(); }).catch(function(){})
   );
