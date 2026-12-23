@@ -1,12 +1,12 @@
 <!doctype html>
-<!-- build 2026-12-23T09:30 fx14 -->
+<!-- build 2026-12-23T09:50 fx14 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
-<meta name="build" content="2026-12-23T09:30 fx14">
+<meta name="build" content="2026-12-23T09:50 fx14">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -5435,6 +5435,16 @@ return;
 }
 var n = 0;
 rows.forEach(function(r){ n += ((r.data && r.data.followups) || []).length; });
+/* لو مجموع الصفوف صفر وفي مخدومين مسجّلين، ده مش «صفر افتقاد» — ده قراءة فاضية.
+   بنكتب شرطة بدل ما نعرض رقم غلط يخلي الأدمن يفتكر السجلات اتمسحت. */
+if(n === 0){
+var stuEl = document.getElementById('st-stu');
+var stuN = stuEl ? (parseInt(stuEl.getAttribute('data-n') || '0', 10) || 0) : 0;
+if(stuN > 0){
+if(e2){ e2.textContent = '—'; e2.title = 'في ' + ar(stuN) + ' مخدوم مسجّل، بس الفصول رجعت من غير صفوف افتقاد — جرّب تحديث الصفحة'; }
+return;
+}
+}
 if(e2){ e2.textContent = ar(n); e2.title = 'عدد صفوف الافتقاد المسجّلة'; }
 }, ADM_STAGE === 'prep' ? 'prep' : 'primary');
 }catch(e){}
@@ -5471,7 +5481,7 @@ app.innerHTML =
 admSeg() +
 '<div class="grid stats" style="margin-top:12px">' +
 '<div class="stat"><b>' + ar(c.servants||0) + '</b><span>خادم مسجّل</span></div>' +
-'<div class="stat"><b>' + ar(c.students||0) + '</b><span>مخدوم</span></div>' +
+'<div class="stat"><b id="st-stu" data-n="' + (c.students||0) + '">' + ar(c.students||0) + '</b><span>مخدوم</span></div>' +
 '<div class="stat"><b>' + ar(c.service_month||0) + '</b><span>خدمة الشهر</span></div>' +
 '<div class="stat"><b id="st-fu" title="بيتحسب من صفوف الفصول">…</b><span>افتقاد (من التأسيس)</span></div>' +
 '</div>' +
