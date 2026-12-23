@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- build 2026-12-23T23:30 fx14 -->
+<!-- build 2026-12-23T19:15 fx14 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -6570,8 +6570,11 @@ break;
 }
 i++; placed++;
 }
+/* الترتيب مهم: لو الصف الأول ما لقاش مكان واتنقل لصفحة جديدة، لازم المحاولة
+   الجديدة ترجّع العنوان (leadHtml) مع الجدول — قبل كده كان first=false بيتنفذ
+   الأول فالعنوان كان بيضيع خالص والجدول يطلع من غير اسم. */
+if(moved){ first = true; continue; }
 first = false;
-if(moved){ continue; }
 if(i < rows.length) next();
 }
 }
@@ -11123,7 +11126,9 @@ function verBar(txt,url){
    '<span>'+txt+'</span><a href="'+url+'" style="color:#ffd76a;font-weight:700">حمّل التحديث</a>' +
    '<button type="button" style="background:transparent;border:0;color:#fff;font-size:18px;cursor:pointer" aria-label="إغلاق">×</button></div>');
   document.body.appendChild(b);
-  var btn=b.querySelector('button'); if(btn) btn.onclick=function(){ b.remove(); };
+  /* الشريط ثابت فوق آخر الصفحة، فبيدّي مساحة تحته عشان ما يغطيش الفوتر ولا آخر كارت */
+  try{ document.body.style.paddingBottom = '64px'; }catch(e){}
+  var btn=b.querySelector('button'); if(btn) btn.onclick=function(){ b.remove(); try{ document.body.style.paddingBottom = ''; }catch(e){} };
 }
 function verNum(x){ return String(x == null ? '' : x).split('.').map(function(p){ return parseInt(p, 10) || 0; }); }
 function verCmp(a, b){
