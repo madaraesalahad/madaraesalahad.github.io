@@ -10518,7 +10518,8 @@ window.frReviewRun = function(){
         if(f){
           var rd = f.readings || {};
           var core = !!(rd.paul && rd.catholic && rd.acts && rd.gospel && f.thread);
-          var hasSyn = !!(f.synaxarion && f.synaxarion.summary);
+          var hasSyn = !!(f.synaxarion && f.synaxarion.summary) ||
+            !!(window.__SYNAX_V1 && window.__SYNAX_V1[cur] && window.__SYNAX_V1[cur].summary);
           if(!core){ st = 'فاضي'; col = '#a33a3a'; empty++; }
           else if(!hasSyn){ st = 'ناقص السنكسار'; col = '#8a6a1e'; noSyn++; }
           else { st = 'كامل'; col = '#1f6b3b'; full++; }
@@ -10534,7 +10535,20 @@ window.frReviewRun = function(){
         '<div class="tw sw" style="max-height:420px;overflow:auto"><table class="t" style="width:100%"><thead><tr><th scope="col">الجمعة</th><th scope="col">الحالة</th><th scope="col">القبطي</th></tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';
     }catch(e){ box.innerHTML = '<div class="muted">حصل خطأ في قراءة الجدول.</div>'; }
   }
-  try{ if(window.__FRIDAY_READINGS_V1) build(); else if(typeof frLoadData === 'function') frLoadData(build); else build(); }
+  function afterData(){
+    /* السنكسار جاي من ملف منفصل — بنحمّله قبل ما نحسب «ناقص السنكسار» */
+    if(!window.__SYNAX_V1 && !window.__SYNAX_TRIED){
+      window.__SYNAX_TRIED = 1;
+      var sc = document.createElement('script');
+      sc.src = 'fr-synax.v1.js';
+      sc.onload = function(){ try{ build(); }catch(e){} };
+      sc.onerror = function(){ try{ build(); }catch(e){} };
+      document.head.appendChild(sc);
+      return;
+    }
+    build();
+  }
+  try{ if(window.__FRIDAY_READINGS_V1) afterData(); else if(typeof frLoadData === 'function') frLoadData(afterData); else afterData(); }
   catch(e){ build(); }
 };
 try{
