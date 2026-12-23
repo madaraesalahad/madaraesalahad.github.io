@@ -1,12 +1,12 @@
 <!doctype html>
-<!-- build 2026-12-23T17:20 fx14 -->
+<!-- build 2026-12-23T18:05 fx14 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
-<meta name="build" content="2026-12-23T17:20 fx14">
+<meta name="build" content="2026-12-23T18:05 fx14">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -4962,7 +4962,13 @@ if(!s) return '';
 /* الملفات الحقيقية بيكتبوا «قسم الأولاد» أو «الأولاد» أو «ذكور» — بنشيل «قسم/فصل» و«ال» قبل المطابقة */
 s = s.replace(/^(قسم|فصل)\s+/, '').replace(/^(قسم|فصل)/, '').replace(/^ال/, '').trim();
 if(!s) return '';
-if(s === 'boys' || s === 'boy' || s === 'm' || s === 'male' || s === 'ذكر' || s === 'ذكور' || s.indexOf('اولاد') === 0 || s.indexOf('ولد') === 0) return 'boys';
+/* القسمين مع بعض في نفس الخانة («أولاد وبنات» / «الأولاد والبنات» / «اولاد/بنات»)
+   مش قسم — لازم ترجع فاضي عشان التحذير يظهر والقسم اللي الخادم اختاره هو اللي يتطبق.
+   (قبل كده كانت بتتقرا «أولاد» وتتغلّب على اختيار الخادم في صمت.) */
+var _b = (s === 'boys' || s === 'boy' || s === 'm' || s === 'male' || s.indexOf('ذكر') >= 0 || s.indexOf('اولاد') >= 0 || s.indexOf('ولد') >= 0 || s.indexOf('بنين') >= 0);
+var _g = (s === 'girls' || s === 'girl' || s === 'f' || s === 'female' || s.indexOf('اناث') >= 0 || s.indexOf('انثي') >= 0 || s.indexOf('بنات') >= 0 || s.indexOf('بنت') >= 0);
+if(_b && _g) return '';
+if(s === 'boys' || s === 'boy' || s === 'm' || s === 'male' || s === 'ذكر' || s === 'ذكور' || s.indexOf('اولاد') === 0 || s.indexOf('ولد') === 0 || s.indexOf('بنين') === 0) return 'boys';
 if(s === 'girls' || s === 'girl' || s === 'f' || s === 'female' || s === 'انثي' || s === 'اناث' || s === 'انثى' || s.indexOf('بنات') === 0 || s.indexOf('بنت') === 0) return 'girls';
 return '';
 }
