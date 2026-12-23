@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- build 2026-12-23T03:50 apk-1.19 vc20 -->
+<!-- build 2026-12-23T03:56 apk-1.19 vc20 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -10238,7 +10238,7 @@ try{
    كل حاجة هنا زيادة على اللي موجود: مفيش تغيير في منطق الحفظ ولا في الصلاحيات ولا في قاعدة البيانات. */
 (function(){
 'use strict';
-var BUILD = '2026-12-23T03:50';
+var BUILD = '2026-12-23T03:56';
 var K_ERR = 'ss.lasterr.v1';
 var SHOWN_AT = 0;
 
@@ -10489,8 +10489,9 @@ function phTxt(st){
 }
 function recFridays(){
   /* الجمعات اللي اتسجل فيها علامة فعلًا، من أول الشهر لآخره */
-  var ym = (typeof MEM !== 'undefined' && MEM.folMonth) ? MEM.folMonth : todayISO().slice(0,7);
-  var days = monthFridays(ym, true);
+  /* مصدر الغياب هو المتابعة الأسبوعية (فيها 11/12 كمان) — مش الافتقاد */
+  var ym = (typeof MEM !== 'undefined' && MEM.weekMonth) ? MEM.weekMonth : todayISO().slice(0,7);
+  var days = monthFridays(ym);
   var cs = classStart(MEM.cls);
   if(cs) days = days.filter(function(x){ return x >= cs; });
   var mm = weeklyMap(), out = [];
