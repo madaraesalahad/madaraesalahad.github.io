@@ -1108,7 +1108,7 @@ if($('#g-save')) return;
 modal('<h2>آخر خطوة</h2><p class="lead">جوجل أكد إنك ' + esc(email) + '. اكتب بياناتك عشان الخدمة تعرفك.</p>' +
 '<div class="kv">' +
 '<div><span>الاسم</span><input id="g-name" autocomplete="name"></div>' +
-'<div><span>رقم الموبايل</span><input id="g-phone" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx"></div>' +
+'<div><span>رقم الموبايل</span><input id="g-phone" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx" maxlength="11"></div>' +
 '<div><span>الفصل اللي بتخدم فيه</span><select id="g-class"><option value="">اختار…</option>' +
 CFG.classes.map(function(c){ return '<option value="'+c.code+'">'+esc(c.name)+'</option>'; }).join('') +
 '</select></div>' +
@@ -1324,8 +1324,7 @@ return '<div class="sa-stat"><b>' + esc(String(val == null ? '—' : val)) + '</
 }
 function saLoginScreen(app){
 app.innerHTML = '<div class="sa-wrap"><div class="card sa-login">' +
-'<h2 class="sec" style="margin-top:0">الإدارة</h2>' +
-'<div class="muted" style="margin-bottom:14px">مسجل كـ: كيرلس عاطف — مشرف عام</div>' +
+'<h1 class="sec" style="margin-top:0">الإدارة</h1>' +
 '<div id="sa-body">جاري التحقق…</div></div></div>';
 rpc('sa_ready', {}).then(function(ready){
 var b = document.getElementById('sa-body'); if(!b) return;
@@ -2117,7 +2116,7 @@ frHomeCardHTML() +
 '<p class="lead">اكتب بياناتك وهتاخد كودك على طول.</p>' +
 '<form id="f-reg" novalidate>' +
 '<div class="field" id="f-name"><label for="r-name">الاسم</label><input id="r-name" autocomplete="name" maxlength="60" aria-describedby="r-name-count"><div class="muted" id="r-name-count" style="font-size:12px;margin-top:4px">0 / 60</div><div class="errmsg">اكتب اسمك</div></div>' +
-'<div class="field" id="f-phone"><label for="r-phone">رقم الموبايل</label><input id="r-phone" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx"><div class="errmsg">رقم الموبايل مش صح</div></div>' +
+'<div class="field" id="f-phone"><label for="r-phone">رقم الموبايل</label><input id="r-phone" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx" maxlength="11"><div class="errmsg">رقم الموبايل مش صح</div></div>' +
 '<div class="field" id="f-class"><label for="r-class">الفصل اللي بتخدم فيه</label><select id="r-class">' +
 '<option value="">اختار…</option>' + CFG.classes.map(function(c){ return '<option value="'+c.code+'">'+esc(c.name)+'</option>'; }).join('') +
 '</select><div class="errmsg">اختار الفصل</div></div>' +
@@ -3158,7 +3157,7 @@ wkYearOpts(ym) +
 '<span class="muted" id="fol-sum"></span>' +
 '</div>' +
 (N ? ('<div class="row" style="margin:0 0 8px;gap:8px;align-items:center">' +
- '<div class="field" style="flex:1;margin:0"><input id="fol-q" type="search" value="' + esc(MEM.folQ||'') + '" placeholder="دوّر على مخدوم بالاسم أو الموبايل…" autocomplete="off"></div>' +
+ '<div class="field" style="flex:1;margin:0"><input id="fol-q" type="search" maxlength="60" value="' + esc(MEM.folQ||'') + '" placeholder="دوّر على مخدوم بالاسم أو الموبايل…" autocomplete="off"></div>' +
  '<button class="btn small ghost" id="fol-go" type="button" title="ينط على أول مخدوم لسه من غير افتقاد">كمّل من هنا</button></div>' +
  '<div class="muted" id="fol-left" style="font-size:12px;margin:-4px 0 8px"></div>') : '') +
 (N ? grid : '<div class="card empty"><div class="i">📅</div>مفيش جمعات في الشهر ده</div>') +
@@ -3450,7 +3449,7 @@ wkYearOpts(ym) +
 '<span class="muted" id="wk-sum"></span>' +
 '</div>' +
 (N ? ('<div class="row" style="margin:0 0 8px;gap:8px;align-items:center">' +
- '<div class="field" style="flex:1;margin:0"><input id="wk-q" type="search" value="' + esc(MEM.wkQ||'') + '" placeholder="دوّر على مخدوم بالاسم أو الموبايل…" autocomplete="off"></div>' +
+ '<div class="field" style="flex:1;margin:0"><input id="wk-q" type="search" maxlength="60" value="' + esc(MEM.wkQ||'') + '" placeholder="دوّر على مخدوم بالاسم أو الموبايل…" autocomplete="off"></div>' +
  '<button class="btn small ghost" id="wk-go" type="button" title="ينط على أول مخدوم لسه معلّمش عليه">كمّل من هنا</button>' +
  '<button class="btn small primary" id="wk-all" type="button" title="يعلّم القداس لكل مخدومين الفصل على الجمعة المفتوحة، وبعدين تشيل الغياب">الكل حاضر</button></div>' +
  '<div class="muted" id="wk-left" style="font-size:12px;margin:-4px 0 8px"></div>') : '') +
@@ -5402,7 +5401,7 @@ admSeg() +
 '<div class="muted" id="adm-health" style="margin-top:10px;font-size:12px;line-height:1.9">' + (window.healthLine ? healthLine() : '') + '</div>' +
 '<h2 style="margin:20px 0 8px">دوّر على مخدوم في كل الفصول</h2>' +
 '<div class="card" style="max-width:680px">' +
-'<div class="field" style="margin:0"><input id="adm-q" type="search" placeholder="اسم المخدوم أو موبايله…" autocomplete="off"></div>' +
+'<div class="field" style="margin:0"><input id="adm-q" type="search" maxlength="60" placeholder="اسم المخدوم أو موبايله…" autocomplete="off"></div>' +
 '<div class="muted" id="adm-qhint" style="font-size:12px;margin-top:6px">بيدوّر في فصول المرحلتين مرة واحدة، وبيقولك الفصل والقسم والمرحلة — وفيه زرار «افتح» بيوصلك للمخدوم على طول.</div>' +
 '<div id="adm-qres" style="margin-top:10px"></div></div>' +
 '<h2 style="margin:20px 0 8px">كشف المكرر</h2>' +
