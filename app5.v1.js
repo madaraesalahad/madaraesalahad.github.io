@@ -4981,8 +4981,10 @@ bkCardHTML() +
 '<h2 style="margin:20px 0 8px">الأرشيف — سلة المهملات (30 يوم)</h2>' +
 '<div class="card">' +
 '<div class="banner wine" style="margin-bottom:10px"><span>🗑️</span><div><b>الأرشيف ده سلة المهملات.</b> أي حذف — مخدوم، خادم، أو علامة متابعة — بيروح هنا لمدة 30 يوم. <b>«رجّعه» بيرجّعه زي ما كان.</b> وبعد الـ30 يوم بيتشال نهائي لوحده ومش بيرجع.</div></div>' +
-'<div class="muted" style="margin-bottom:10px">الصفحة دي للاسترجاع بس — مفيش فيها زرار حذف نهائي.</div>' +
-(ADM_STAGE === 'prep' ? '' : '<h2 style="margin:20px 0 8px">باسورد الأدمن</h2>' +
+'<div id="arch-box"><div class="muted">بيحمّل…</div></div>' +
+'</div>' +
+(ADM_STAGE === 'prep' ? '' :
+'<h2 style="margin:20px 0 8px">باسورد الأدمن</h2>' +
 '<div class="card" style="max-width:520px">' +
 '<div class="field"><label>الباسورد الحالي</label><input id="ap-old" type="password" autocomplete="current-password"></div>' +
 '<div class="field"><label>الباسورد الجديد</label><input id="ap-new" type="password" autocomplete="new-password"></div>' +
@@ -4990,6 +4992,12 @@ bkCardHTML() +
 '<button class="btn primary" id="ap-save">غيّر باسورد الأدمن</button>' +
 '<div class="muted" style="margin-top:8px">الباسورد بيتحفظ مشفّر ومش بيتعرض. لازم تكتب الحالي عشان تغيّره.</div>' +
 '</div>') +
+'<div class="card" id="arch-purge-card" style="display:none;margin-top:20px;border:2px solid #9b1c1c;background:#fff6f6">' +
+'<h2 style="margin:0 0 8px;color:#9b1c1c">تفريغ الأرشيف نهائيًا</h2>' +
+'<div id="arch-purge-info" class="muted">بيحسب الأعداد…</div>' +
+'<div class="muted" style="margin:8px 0 0">ده بيمسح كل حاجة في الأرشيف خلاص — مش بترجع تاني، ومفيش تراجع.</div>' +
+'<button class="btn" id="arch-purge-btn" style="margin-top:12px;background:#9b1c1c;border-color:#9b1c1c;color:#fff">فضّي الأرشيف نهائيًا</button>' +
+'</div>' +
 '<h2 style="margin:20px 0 8px">باسورد الجوكر</h2>' +
 '<div class="card" style="max-width:520px">' +
 '<div class="muted" style="margin-bottom:10px">باسورد واحد بيفتح أي فصل (دخول وإضافة) وبيفتح صفحة الأدمن كمان، وكل فصل بباسورده زي ما هو.</div>' +
@@ -5425,6 +5433,7 @@ try{
 if($('#adm-backup2')) $('#adm-backup2').onclick = function(){ var b1 = $('#adm-backup'); if(b1 && b1.onclick) b1.onclick(); };
 if($('#adm-month')) $('#adm-month').onclick = function(){ location.hash = '#/admin/month'; };
 archLoad();
+archPurgeInit();
 recountFollowups();
 }
 /* ---------- الأرشيف: كل حذف بيتحفظ ٣٠ يوم ---------- */
@@ -5472,6 +5481,86 @@ toast(srvErr(r, 'ماحصلش — جرّب تاني'));
 var box3 = document.getElementById('arch-box');
 if(box3) box3.innerHTML = '<div class="banner wine">' + esc(errMsg(err)) + '</div>';
 });
+}
+
+/* ---------- تفريغ الأرشيف نهائيًا: تحقق على السيرفر + معاينة أعداد + تأكيد صريح ---------- */
+var ARCH_PURGE_WORD = 'امسح نهائي';
+function archPurgeInit(){
+  var card = document.getElementById('arch-purge-card');
+  if(!card) return;
+  /* مش أدمن (أو مرحلة إعدادي) = الكارت مش بيبان أصلًا */
+  if(ADM_STAGE === 'prep' || !adminPass()){ card.style.display = 'none'; return; }
+  card.style.display = '';
+  var info = document.getElementById('arch-purge-info');
+  var btn = document.getElementById('arch-purge-btn');
+  if(info) info.textContent = 'بيحسب الأعداد…';
+  if(btn) btn.disabled = true;
+  rpc('admin_archive_purge', { p_admin: adminPass(), p_mode: 'info' }).then(function(r){
+    if(!r || r.ok !== true){
+      if(info) info.textContent = 'مش قادر أجيب أعداد الأرشيف — ' + (srvErr(r, 'جرّب تحديث الصفحة'));
+      return;
+    }
+    var c = r.counts || {};
+    var total = Number(r.total || 0);
+    if(info){
+      info.innerHTML = total
+        ? '<b>هيتمسح نهائيًا ' + ar(total) + ' عنصر</b> — ' + archBreak(c)
+        : 'الأرشيف فاضي — مفيش حاجة تتفضّي.';
+    }
+    if(btn){
+      btn.disabled = !total;
+      btn.onclick = function(){ archPurgeAsk(c, total); };
+    }
+  }).catch(function(err){
+    if(info) info.textContent = 'مش قادر أجيب أعداد الأرشيف — ' + errMsg(err);
+  });
+}
+/* تفصيل الأعداد بكلام واضح — كل نوع موجود في الأرشيف بيتكتب باسمه */
+var ARCH_PURGE_LABEL = { student:'مخدوم', servant:'خادم', weekly:'علامة متابعة', followup:'افتقاد', attendance:'حضور', other:'أخرى' };
+function archBreak(c){
+  var parts = [];
+  Object.keys(c || {}).forEach(function(k){
+    var n = Number(c[k] || 0); if(!n) return;
+    parts.push(ar(n) + ' ' + (ARCH_PURGE_LABEL[k] || k));
+  });
+  return parts.length ? parts.join(' / ') : '—';
+}
+function archPurgeAsk(c, tot){
+  var total = Number(tot || 0);
+  if(!total){ toast('الأرشيف فاضي'); return; }
+  modal('<h2 style="color:#9b1c1c;margin:0 0 10px">تفريغ الأرشيف نهائيًا</h2>' +
+    '<p class="lead" style="margin:0 0 10px">هيتمسح <b>' + ar(total) + ' عنصر</b> نهائي: ' +
+    archBreak(c) + '. ' +
+    '<b>مش هيرجع تاني.</b></p>' +
+    '<div class="field"><label>اكتب «' + ARCH_PURGE_WORD + '» عشان تأكّد</label>' +
+    '<input id="apg-word" autocomplete="off" placeholder="' + ARCH_PURGE_WORD + '"></div>' +
+    '<div class="row" style="margin-top:12px">' +
+    '<button class="btn" id="apg-go" disabled style="background:#9b1c1c;border-color:#9b1c1c;color:#fff">امسح نهائيًا</button>' +
+    '<button class="btn ghost" onclick="closeModal()">إلغاء</button></div>' +
+    '<div class="muted" id="apg-msg" style="margin-top:8px"></div>');
+  var w = document.getElementById('apg-word');
+  var go = document.getElementById('apg-go');
+  var msg = document.getElementById('apg-msg');
+  if(w && go){
+    w.oninput = function(){ go.disabled = (w.value.trim() !== ARCH_PURGE_WORD); };
+    w.focus();
+  }
+  if(go) go.onclick = function(){
+    go.disabled = true; go.textContent = 'بيمسح…';
+    rpc('admin_archive_purge', { p_admin: adminPass(), p_mode: 'purge', p_confirm: ARCH_PURGE_WORD }).then(function(r){
+      if(r && r.ok === true){
+        closeModal();
+        toast('اتفضّى نهائي — ' + ar(Number(r.total||0)) + ' عنصر اتمسحوا خلاص');
+        renderAdmin();
+        return;
+      }
+      go.disabled = false; go.textContent = 'امسح نهائيًا';
+      if(msg) msg.textContent = srvErr(r, 'ماحصلش المسح — جرّب تاني');
+    }).catch(function(err){
+      go.disabled = false; go.textContent = 'امسح نهائيًا';
+      if(msg) msg.textContent = errMsg(err);
+    });
+  };
 }
 function askRange(cb){
 var t = todayISO();
@@ -7513,6 +7602,8 @@ function renderReadingsPage(){
     if(!frTextFor(a.date)){ frLoadTexts(a.date, function(){ renderReadingsPage(); }); }
     else { r = frApplyTexts(r, frTextFor(a.date)); }
   }
+  /* الميعاد الرسمي للفتح لسه مجاش، بس القراءات ظاهرة فعلًا — النص لازم يقول الحقيقة */
+  var _openEarly = !!(a.opens && todayISO() && a.opens > todayISO());
   var h = '<div class="fr-crumb"><a href="#/">الرئيسية</a> › قراءات الجمعة</div>';
   if(r && r.verified === false && !r.pending) h += '<div class="fr-draft">بيانات تجريبية — المحتوى النهائي للسجل ده لسه مش متحط. الشكل والمنطق بس اللي بيتشاف هنا.</div>';
   h += '<section class="fr-head">' +
@@ -7522,9 +7613,13 @@ function renderReadingsPage(){
       '<div class="fr-sub">' + (_hw ? 'أسبوع الآلام' : frSubLine(r)) + '</div>' +
     '</div>' +
     '<div class="fr-window">' +
-      '<div class="t">متاحة من</div>' +
-      '<div class="d">السبت ' + esc(frShortLabel(a.opens)) + '</div>' +
-      '<div class="t">لحد آخر يوم الجمعة</div>' +
+      (_openEarly
+        ? '<div class="t">متاحة دلوقتي</div>' +
+          '<div class="d">الجمعة ' + esc(frShortLabel(a.date)) + '</div>' +
+          '<div class="t">القراءات جاهزة قبل ميعادها</div>'
+        : '<div class="t">متاحة من</div>' +
+          '<div class="d">السبت ' + esc(frShortLabel(a.opens)) + '</div>' +
+          '<div class="t">لحد آخر يوم الجمعة</div>') +
     '</div>' +
   '</section>' +
   frNavHTML(a);
