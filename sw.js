@@ -1,23 +1,27 @@
 /* كاش لمكتبة الإكسل بس، عشان التصدير والاستيراد يشتغلوا من غير نت بعد أول زيارة.
    الصفحات نفسها مش بتتكاش هنا — بتتحدّث من الشبكة عادي. */
-var MS_VER = 'ms-xlsx-v2';
+/* نسخة البناء: build.sh بيكتبها مع كل نشر، فملف السو بيختلف في كل مرة
+   → المتصفح يعتبره نسخة جديدة، يثبّتها، ياخد السيطرة فورًا، ويمسح كاشات النسخة القديمة. */
+var MS_BUILD = '2026-12-24T04:37';
+function _cv(base){ return base + '@' + MS_BUILD; }
+var MS_VER = _cv('ms-xlsx-v2');
 var MS_ASSETS = ['xlsx.full.min.js'];
-var MS_PAGES = 'ms-pages-v2';
-var MS_CARD_CACHE = 'ms-frcard-v1';
+var MS_PAGES = _cv('ms-pages-v2');
+var MS_CARD_CACHE = _cv('ms-frcard-v1');
 var MS_CARD_ASSET = 'fr-card.v1.js';   /* كارت الرئيسية الصغير — من غيره الصفحة تنزّل ملف القراءات كله */
-var MS_VERSE_CACHE = 'ms-verse-v1';
+var MS_VERSE_CACHE = _cv('ms-verse-v1');
 var MS_VERSE_ASSET = 'daily-verse.v1.js';
 /* ملف قراءات الجمعة: بيتكاش كمان عشان الصفحة تفتح لو النت ضعيف،
    وبنجيبه من الشبكة الأول (مش من الكاش) عشان أي جمعة جديدة توصل على طول. */
-var MS_READ_CACHE = 'ms-readings-v1';
+var MS_READ_CACHE = _cv('ms-readings-v1');
 var MS_READ_ASSET = 'friday-readings.v1.js';
 /* محرك السنة القبطية بقى مقسّم: ملف لكل شهر قبطي (e01..e13) + ملف للصوم (el) + ملف للخمسين (ep).
    كل جزء بيتكاش لوحده أول ما الصفحة تطلبه، وبيتجاب من الشبكة الأول عشان أي تحديث يوصل. */
-var MS_ENG_CACHE = 'ms-engine-v2';
+var MS_ENG_CACHE = _cv('ms-engine-v2');
 var MS_ENG_RE = /\/(e\d\d|el|ep|fx[\w-]+|fr-synax)\.v1\.js$/;
-var MS_IMG_CACHE = 'ms-img-v5';
+var MS_IMG_CACHE = _cv('ms-img-v5');
 /* ملفات النسخة المقسمة (app5/app6/styles) — بتتكاش عشان الصفحة تفتح أوفلاين زي الأول */
-var MS_APP_CACHE = 'ms-app-v1';
+var MS_APP_CACHE = _cv('ms-app-v1');
 var MS_IMGS = ['logo-44.webp', 'logo-88.webp', 'logo-132.webp', 'logo-128.webp', 'logo-256.webp', 'logo-384.webp', 'hero-logo.webp', 'favicon-16.png', 'favicon-32.png', 'favicon-48.png'];
 
 self.addEventListener('install', function(e){
