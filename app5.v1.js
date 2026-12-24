@@ -1286,7 +1286,7 @@ if(r[0]==='privacy') return renderPrivacy();
 if(r[0] !== ''){ return renderNotFound(); }
 return renderHome();
 }
-window.addEventListener('hashchange', function(){ MEM.cls=null; MEM.entry=null; MEM.section=null; MEM.data=null; MEM.tab='students'; render(); if(authTok() && !servant()) setTimeout(googleResolve, 150); });
+window.addEventListener('hashchange', function(){ try{ var _sp=document.getElementById('ssbot'); if(_sp && _sp.classList.contains('open')){ _sp.classList.remove('open'); document.body.classList.remove('ss-chat-open'); _sp.style.bottom=''; _sp.style.maxHeight=''; } }catch(e){} MEM.cls=null; MEM.entry=null; MEM.section=null; MEM.data=null; MEM.tab='students'; render(); if(authTok() && !servant()) setTimeout(googleResolve, 150); });
 /* الخروج من الموقع أو إغلاق التاب يقفل الأدمن وأمناء الخدمة فورًا، وعلى السيرفر كمان */
 window.addEventListener('pagehide', function(){ amanahLockNow(); });
 window.addEventListener('beforeunload', function(){ amanahLockNow(); });

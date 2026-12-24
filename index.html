@@ -1,12 +1,12 @@
 <!doctype html>
-<!-- build 2026-12-24T14:00 fx18 -->
+<!-- build 2026-12-24T14:30 fx20 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
-<meta name="build" content="2026-12-24T14:00 fx18">
+<meta name="build" content="2026-12-24T14:30 fx20">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -56,7 +56,7 @@
    try{ el.className=el.className+" mv-out"; }catch(e){}
    setTimeout(function(){ try{ if(el && el.parentNode) el.parentNode.removeChild(el); }catch(e){} }, 620); }
  /* السقف بيتسجّل الأول قبل أي حاجة ممكن ترمي — عشان الشاشة متفضلش عالقة أبدًا */
- setTimeout(hide, 2500);
+ setTimeout(hide, 1200);
  var skip=false;
  try{ var last=parseInt(sessionStorage.getItem("ss.splash.v1")||"0",10)||0; if(last && (Date.now()-last)<600000) skip=true; }catch(e){ skip=false; }
  if(skip){ try{ el.className=el.className+" mv-off"; }catch(e){} return; }
@@ -65,10 +65,10 @@
    try{
      if(done){ clearInterval(iv); return; }
      var a=document.getElementById("app");
-     if(now()-t0>=2000 && ((a && a.firstElementChild) || document.readyState==="complete")) hide();
+     if(now()-t0>=520 && ((a && a.firstElementChild) || document.readyState==="complete")) hide();
    }catch(e){}
  },100);
- window.addEventListener("load",function(){ setTimeout(function(){ try{ var a=document.getElementById("app"); if(!done && now()-t0>=2000 && ((a&&a.firstElementChild)||document.readyState==="complete")) hide(); }catch(e){} },60); });
+ window.addEventListener("load",function(){ setTimeout(function(){ try{ var a=document.getElementById("app"); if(!done && now()-t0>=520 && ((a&&a.firstElementChild)||document.readyState==="complete")) hide(); }catch(e){} },60); });
 })();</script>
 <header class="site">
   <div class="wrap in">

@@ -507,7 +507,7 @@ function build(){
   panel.id = 'ssbot';
   panel.innerHTML =
     '<div class="hd"><span class="botava" id="ssbot-bot" aria-hidden="true"></span><div><b>مساعد مدارس الأحد</b><small>اسألني عن أي حاجة في الموقع</small></div>' +
-    '<button type="button" id="ssbot-x" aria-label="اقفل">✕</button></div>' +
+    '<button type="button" id="ssbot-x" aria-label="اقفل">×</button></div>' +
     '<div class="msgs" id="ssbot-msgs"></div>' +
     '<div class="sg" id="ssbot-sg"></div>' +
     '<div class="fine" id="ssbot-fine">سؤالك بيتبعت لخدمة ذكاء اصطناعي خارجية عشان ترد عليك، من غير اسمك ولا بيانات أي مخدوم. لو مش عايز، استخدم «كلّم كيرلس».</div>' +
