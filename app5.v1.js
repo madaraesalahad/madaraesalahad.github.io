@@ -1482,10 +1482,109 @@ render();
 }).catch(function(e){ var box = document.getElementById('sa-v'); if(box) box.textContent = errMsg(e); });
 }
 
+function saReportsScreen(app){
+var ym = (new Date()).toISOString().slice(0,7);
+app.innerHTML = '<div class="sa-wrap">' + saHero('التقارير') + saNav('r') +
+'<div class="card" style="margin-bottom:12px"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:end">' +
+'<div class="field" style="flex:1;min-width:130px"><label>الشهر</label><input type="month" id="sa-ym" value="' + ym + '"></div>' +
+'<div class="field" style="flex:1;min-width:130px"><label>المرحلة</label><select id="sa-st">' +
+STAGES.map(function(s){ return '<option value="' + s.code + '">' + esc(s.name) + '</option>'; }).join('') + '</select></div>' +
+'<button class="btn primary" id="sa-show">اعرض</button></div></div>' +
+'<div id="sa-rep"></div></div>';
+saWire(app);
+document.getElementById('sa-show').onclick = function(){
+var m = document.getElementById('sa-ym').value || ym, st = document.getElementById('sa-st').value;
+var box = document.getElementById('sa-rep');
+box.innerHTML = '<div class="muted" style="padding:14px 4px">جاري التحميل…</div>';
+rpc('sa_report', { p_auth: SA_TOK, p_stage: st, p_month: m }).then(function(d){
+if(!d || !d.ok){ box.textContent = (d && d.error) || 'ماحصلش'; return; }
+var maxN = 1; (d.attendance||[]).forEach(function(x){ if(x.present > maxN) maxN = x.present; });
+var bars = (d.attendance||[]).map(function(x){
+var w = Math.round((x.present * 100) / maxN);
+return '<div class="sa-bar"><span>' + esc(x.day) + '</span><div class="sa-bar-t"><i style="width:' + w + '%"></i></div><b>' + ar(x.present) + '</b></div>';
+}).join('');
+box.innerHTML = '<div class="grid g2 sa-stats" style="margin-bottom:12px">' +
+saStatCard('مخدومين', d.students) + saStatCard('خدام', d.servants) +
+saStatCard('افتقاد الشهر', d.followups) + saStatCard('متابعة أسبوعية', d.weekly) + '</div>' +
+'<div class="card"><h2 class="sec" style="margin-top:0">الحضور في ' + esc(m) + '</h2>' +
+(bars || '<div class="muted">مفيش حضور مسجل الشهر ده</div>') + '</div>' +
+'<button class="btn" id="sa-print" style="width:100%;margin-top:12px">اطبع / PDF</button>';
+var pb = document.getElementById('sa-print'); if(pb) pb.onclick = function(){ window.print(); };
+}).catch(function(e){ box.textContent = errMsg(e); });
+};
+document.getElementById('sa-show').click();
+}
+function saLogScreen(app){
+app.innerHTML = '<div class="sa-wrap">' + saHero('السجل والأرشيف') + saNav('l') +
+'<div class="banner blue" style="margin-bottom:10px"><span>🔒</span><div>سجل النشاط مقفول — مينفعش يتمسح ولا يتعدّل، حتى من المشرف العام.</div></div>' +
+'<div id="sa-log"><div class="muted" style="padding:14px 4px">جاري التحميل…</div></div>' +
+'<h2 class="sec">سلة المحذوفات</h2><div id="sa-arc"><div class="muted" style="padding:14px 4px">جاري التحميل…</div></div></div>';
+saWire(app);
+rpc('sa_activity', { p_auth: SA_TOK, p_limit: 200 }).then(function(d){
+var box = document.getElementById('sa-log'); if(!box) return;
+if(!d || !d.ok){ box.textContent = (d && d.error) || 'ماحصلش'; return; }
+var rows = (d.rows||[]).map(function(x){
+return '<tr><td class="muted" style="font-size:11.5px;white-space:nowrap">' + esc(fmtDT(x.at)) + '</td><td>' + esc(x.actor||'') + '</td><td>' + esc(x.action||'') + '</td><td class="muted">' + esc(x.detail||'') + '</td></tr>';
+}).join('');
+box.innerHTML = '<div class="muted" style="margin-bottom:8px">' + ar(d.count||0) + ' حركة (أحدث ٢٠٠)</div>' +
+'<div class="card" style="padding:0;overflow:auto;max-height:420px"><table class="tbl"><thead><tr><th>الوقت</th><th>مين</th><th>عمل إيه</th><th>تفاصيل</th></tr></thead><tbody>' + (rows||'<tr><td colspan="4" class="muted">فاضي</td></tr>') + '</tbody></table></div>';
+}).catch(function(e){ var b=document.getElementById('sa-log'); if(b) b.textContent = errMsg(e); });
+rpc('sa_archive_list', { p_auth: SA_TOK }).then(function(d){
+var box = document.getElementById('sa-arc'); if(!box) return;
+if(!d || !d.ok){ box.textContent = (d && d.error) || 'ماحصلش'; return; }
+var rows = (d.rows||[]).map(function(x){
+return '<tr><td>' + esc(x.label||'') + '</td><td>' + esc(x.kind||'') + '</td><td class="muted" style="font-size:11.5px">' + esc(x.deleted_by||'') + '</td>' +
+'<td class="muted" style="font-size:11.5px;white-space:nowrap">' + esc(x.deleted_at ? fmtDT(x.deleted_at) : '') + '</td>' +
+'<td><button class="btn small" data-sa-res="' + x.id + '">استرجاع</button></td></tr>';
+}).join('');
+box.innerHTML = '<div class="muted" style="margin-bottom:8px">' + ar(d.count||0) + ' عنصر في الأرشيف</div>' +
+'<div class="card" style="padding:0;overflow:auto"><table class="tbl"><thead><tr><th>الاسم</th><th>النوع</th><th>اتحذف بواسطة</th><th>الوقت</th><th></th></tr></thead><tbody>' + (rows||'<tr><td colspan="5" class="muted">الأرشيف فاضي</td></tr>') + '</tbody></table></div>';
+box.querySelectorAll('[data-sa-res]').forEach(function(b){
+b.onclick = function(){
+var id = b.getAttribute('data-sa-res');
+askConfirm('استرجاع', 'هيرجع العنصر ده زي ما كان. متأكد؟', 'استرجع', function(){
+rpc('sa_archive_restore', { p_auth: SA_TOK, p_id: Number(id) }).then(function(r){
+if(r && r.ok) toast('اترجع'); else toast((r && r.error) || 'ماحصلش');
+render();
+}).catch(function(e){ toast(errMsg(e)); });
+});
+};
+});
+}).catch(function(e){ var b=document.getElementById('sa-arc'); if(b) b.textContent = errMsg(e); });
+}
+function saSettingsScreen(app){
+app.innerHTML = '<div class="sa-wrap">' + saHero('الإعدادات') + saNav('g') +
+'<div class="card" style="margin-bottom:12px"><h2 class="sec" style="margin-top:0">رسالة أبونا</h2>' +
+'<div id="sa-fa"><div class="muted">جاري التحميل…</div></div></div>' +
+'<div class="card"><h2 class="sec" style="margin-top:0">إعدادات الموقع</h2><div id="sa-set"><div class="muted">جاري التحميل…</div></div></div></div>';
+saWire(app);
+rpc('sa_father_get', { p_auth: SA_TOK }).then(function(d){
+var box = document.getElementById('sa-fa'); if(!box) return;
+box.innerHTML = '<textarea id="sa-fbody" rows="4" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:12px;font-family:inherit">' + esc((d && d.body) || '') + '</textarea>' +
+'<button class="btn primary" id="sa-fsave" style="width:100%;margin-top:8px">حفظ الرسالة</button>';
+document.getElementById('sa-fsave').onclick = function(){
+var v = document.getElementById('sa-fbody').value || '';
+if(!v.trim()){ toast('اكتب الرسالة'); return; }
+rpc('sa_father_set', { p_auth: SA_TOK, p_body: v }).then(function(ok){ toast(okTrue(ok) ? 'اتحفظت' : 'ماحصلش'); }).catch(function(e){ toast(errMsg(e)); });
+};
+}).catch(function(e){ var b=document.getElementById('sa-fa'); if(b) b.textContent = errMsg(e); });
+rpc('sa_settings_get', { p_auth: SA_TOK }).then(function(d){
+var box = document.getElementById('sa-set'); if(!box) return;
+var rows = ((d && d.rows) || []).map(function(x){
+return '<tr><td dir="ltr" style="text-align:right">' + esc(x.key) + '</td><td class="muted" style="font-size:11.5px;word-break:break-all">' + esc(String(x.val||'').slice(0,80)) + '</td></tr>';
+}).join('');
+box.innerHTML = '<div class="card" style="padding:0;overflow:auto"><table class="tbl"><thead><tr><th>المفتاح</th><th>القيمة</th></tr></thead><tbody>' + (rows||'<tr><td colspan="2" class="muted">فاضي</td></tr>') + '</tbody></table></div>' +
+'<div class="muted" style="margin-top:10px;font-size:12px">أسماء المراحل وأيقوناتها وفتح/قفل التسجيل ووضع الصيانة محتاجين تعديل في صفحات الموقع نفسها — هنعملهم خطوة لوحدها بعد خدمة بكرة.</div>';
+}).catch(function(e){ var b=document.getElementById('sa-set'); if(b) b.textContent = errMsg(e); });
+}
+
 function renderSA(sub, arg){
 var app = document.getElementById('app');
 if(!SA_TOK){ return saLoginScreen(app); }
 if(sub === 'v'){ return saServantsScreen(app); }
+if(sub === 'r'){ return saReportsScreen(app); }
+if(sub === 'l'){ return saLogScreen(app); }
+if(sub === 'g'){ return saSettingsScreen(app); }
 if(sub === 'c' && arg){ return saClassScreen(app, arg); }
 if(sub === 's' && arg){ return saStageScreen(app, arg); }
 return saOverviewScreen(app);
