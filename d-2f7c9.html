@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- build 2026-12-24T05:55 · demo-refork fx18 -->
+<!-- build 2026-12-24T15:50 · demo-refork fx27 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -7,7 +7,7 @@
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
 <meta name="robots" content="noindex,nofollow">
-<meta name="build" content="2026-12-24T05:55 fx17">
+<meta name="build" content="2026-12-24T15:50 fx27">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -103,7 +103,7 @@
    try{ el.className=el.className+" mv-out"; }catch(e){}
    setTimeout(function(){ try{ if(el && el.parentNode) el.parentNode.removeChild(el); }catch(e){} }, 620); }
  /* السقف بيتسجّل الأول قبل أي حاجة ممكن ترمي — عشان الشاشة متفضلش عالقة أبدًا */
- setTimeout(hide, 2500);
+ setTimeout(hide, 900);
  var skip=false;
  try{ var last=parseInt(sessionStorage.getItem("ss.demo.splash.v1")||"0",10)||0; if(last && (Date.now()-last)<600000) skip=true; }catch(e){ skip=false; }
  if(skip){ try{ el.className=el.className+" mv-off"; }catch(e){} return; }
@@ -112,10 +112,10 @@
    try{
      if(done){ clearInterval(iv); return; }
      var a=document.getElementById("app");
-     if(now()-t0>=2000 && ((a && a.firstElementChild) || document.readyState==="complete")) hide();
+     if(now()-t0>=380 && ((a && a.firstElementChild) || document.readyState==="complete")) hide();
    }catch(e){}
  },100);
- window.addEventListener("load",function(){ setTimeout(function(){ try{ var a=document.getElementById("app"); if(!done && now()-t0>=2000 && ((a&&a.firstElementChild)||document.readyState==="complete")) hide(); }catch(e){} },60); });
+ window.addEventListener("load",function(){ setTimeout(function(){ try{ var a=document.getElementById("app"); if(!done && now()-t0>=380 && ((a&&a.firstElementChild)||document.readyState==="complete")) hide(); }catch(e){} },60); });
 })();</script>
 <header class="site">
   <div class="wrap in">
@@ -146,7 +146,7 @@ document.addEventListener('DOMContentLoaded',function(){
   <div class="wrap">
     <div class="frow">
       <div><b>مدارس الأحد</b><span>كنيسة العذراء مريم برك الخيام</span></div>
-      <div class="flinks"><a href="#/guide">دليل الاستخدام</a><a href="#/privacy">سياسة الخصوصية</a></div>
+      <div class="flinks"><a href="#/privacy">سياسة الخصوصية</a></div>
     </div>
     <div class="memo" role="note"><span class="mk">✦ تأسيس الموقع ✦</span><span class="md">فجر السبت 5 ديسمبر 2026</span><span class="mc">26 هاتور 1743</span></div>
     <div class="copy">اتعملت بحب لخدمات كنيسة العذراء مريم برك الخيام — 2026</div>
