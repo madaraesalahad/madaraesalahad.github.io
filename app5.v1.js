@@ -2504,9 +2504,11 @@ if(fp2){ FOL_SKIP = 1; paintFollow(fp2); }
 }
 /* الاسم + سطر السنة الدراسية تحته لو متسجلة (زي تقرير الشهر) */
 function friCountPast(days){
-if(classStage(MEM.cls) !== 'prep') return days.length;
+/* الجمعة الاستثنائية بتفضل في الجدول بعلامة، بس مش بتتحسب في عدد الجمعات */
+var real = days.filter(function(d){ return !isExceptional(d); });
+if(classStage(MEM.cls) !== 'prep') return real.length;
 var t = todayISO();
-return days.filter(function(d){ return d <= t; }).length;
+return real.filter(function(d){ return d <= t; }).length;
 }
 /* عدد الجمعات في الشهر بصياغة واضحة: لإعدادي بنقول «عدّت في الشهر» لأن الجمعة اللي لسه مجتش مش محسوبة */
 function friMonthTxt(days){
@@ -2837,7 +2839,62 @@ var SKIP_DAYS = {'2026-12-04': 1};
 /* 11/12: كيرلس طلب شيلها من الافتقاد بس (17/12) - المتابعة الأسبوعية بتعدّها عادي،
    فبقت في قائمة لوحدها. 4/12 لسه متشالة من كل حاجة. */
 var FOL_SKIP_DAYS = {'2026-12-11': 1};
-function isSkippedDay(x){ return !!SKIP_DAYS[String(x).slice(0,10)]; }
+/* ---------- جمعة استثنائية: رحلة/عيد/إلغاء — بيخرج من النسب ومن الغياب المتكرر ----------
+   التخزين على السيرفر (app_settings.exceptional_fridays) عن طريق دالة ss_setting،
+   عشان كل الأجهزة تشوف نفس العلامات. القراءة عامة، والكتابة محمية بباسورد الأدمن. */
+var EXC_KEY_NAME = 'exceptional_fridays';
+var EXC_MEM = null;
+function excParse(v){
+  try{ var a = JSON.parse(v || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; }
+}
+function excLoad(cb){
+  try{
+    rpc('ss_setting', { p_key: EXC_KEY_NAME }).then(function(v){
+      EXC_MEM = excParse(v);
+      if(cb) cb(true);
+    }).catch(function(){ if(EXC_MEM === null) EXC_MEM = []; if(cb) cb(false); });
+  }catch(e){ if(EXC_MEM === null) EXC_MEM = []; if(cb) cb(false); }
+}
+function excList(){ return EXC_MEM || []; }
+function excMap(){
+  var m = {};
+  excList().forEach(function(x){ if(x && x.d) m[String(x.d).slice(0,10)] = x; });
+  return m;
+}
+function isExceptional(x){ return !!excMap()[String(x).slice(0,10)]; }
+function excReason(x){ var e = excMap()[String(x).slice(0,10)]; return e ? String(e.r || '') : ''; }
+function excInMonth(ym){
+  var out = [], y = +ym.slice(0,4), mo = +ym.slice(5,7), last = new Date(y, mo, 0).getDate();
+  for(var dd = 1; dd <= last; dd++){
+    var d = new Date(y, mo - 1, dd);
+    if(d.getDay() !== 5) continue;
+    var k = y + '-' + p2(mo) + '-' + p2(dd);
+    if(excMap()[k]) out.push(k);
+  }
+  return out;
+}
+/* كتابة: بترجع Promise بنتيجة 'ok' | 'denied' | 'invalid' */
+function excSet(d, reason){
+  var k = String(d).slice(0, 10);
+  var list = excList().filter(function(x){ return x && String(x.d).slice(0,10) !== k; });
+  if(reason) list.push({ d: k, r: String(reason), at: new Date().toISOString() });
+  var payload = JSON.stringify(list);
+  return rpc('ss_setting', { p_key: EXC_KEY_NAME, p_val: payload, p_admin: adminPass() }).then(function(res){
+    if(res === 'ok'){ EXC_MEM = list; return 'ok'; }
+    return (res === 'invalid') ? 'invalid' : 'denied';
+  }).catch(function(){ return 'denied'; });
+}
+/* تحميل الأيام الاستثنائية مرة واحدة عند فتح الموقع، وبعدها نعيد رسم اللي مفتوح */
+try{
+  setTimeout(function(){
+    excLoad(function(ok){
+      if(!ok) return;
+      try{ excRepaint(); }catch(e){}
+      try{ if(typeof renderClassSub === 'function' && MEM.cls) renderClassSub(); }catch(e){}
+    });
+  }, 250);
+}catch(e){}
+function isSkippedDay(x){ var k = String(x).slice(0,10); return !!SKIP_DAYS[k] || !!excMap()[k]; }
 function isFolSkippedDay(x){ return isSkippedDay(x) || !!FOL_SKIP_DAYS[String(x).slice(0,10)]; }
 /* الجمعات المتشالة من الشهر (SKIP_DAYS): لازم تبان للمستخدم — قبل كده العمود كان
    بيختفي والعدد بيقل من غير أي تفسير، وأي علامة عليها كانت بتختفي من النسب في صمت */
@@ -2898,6 +2955,12 @@ MEM.weekMonth = ym;
 var days = monthFridays(ym);
 var __cstW = classStart(MEM.cls);
 if(__cstW) days = days.filter(function(x){ return x >= __cstW; });
+/* الجمعة الاستثنائية بتتشال من monthFridays (عشان متتحسبش)، بس لازم تفضل ظاهرة في الجدول */
+excInMonth(ym).forEach(function(d){
+  if(__cstW && d < __cstW) return;
+  if(days.indexOf(d) < 0) days.push(d);
+});
+days.sort();
 var N = days.length;
 var nmS = 'position:sticky;inset-inline-start:0;background:#fff;z-index:3;text-align:right;padding:6px 4px;font-weight:800;font-size:11.5px;line-height:1.25;white-space:normal;word-break:break-word';
 var hdS = 'background:#f8f4e9;padding:6px 2px;font-size:10.5px;font-weight:800;color:#5f5748;text-align:center;white-space:normal;line-height:1.2';
@@ -2908,7 +2971,10 @@ var grid =
 '<colgroup><col style="width:60px">' + days.map(function(){ return '<col style="width:33px"><col style="width:33px"><col style="width:33px">'; }).join('') + '</colgroup>' +
 '<thead><tr>' +
 '<th scope="col" rowspan="2" style="' + nmS + 'background:#f8f4e9;z-index:5">الاسم</th>' +
-days.map(function(d){ return '<th scope="col" colspan="3" style="' + hdS + '"><span dir="ltr">' + d.slice(8,10) + '/' + d.slice(5,7) + '</span></th>'; }).join('') +
+days.map(function(d){
+var ex = isExceptional(d);
+return '<th scope="col" colspan="3" style="' + hdS + (ex ? ';background:#fdf1e3;color:#8a5a1c' : '') + '"><span dir="ltr">' + d.slice(8,10) + '/' + d.slice(5,7) + '</span>' +
+(ex ? '<div style="font-size:8.5px;font-weight:800;line-height:1.1;margin-top:1px">استثنائي<div style="font-weight:600">مش محسوبة</div></div>' : '') + '</th>'; }).join('') +
 '</tr><tr>' +
 days.map(function(){
 return '<th scope="col" style="' + sbS + '">قداس</th><th scope="col" style="' + sbS + 'font-size:8.5px;line-height:1.05">تونية / إيشارب</th><th scope="col" style="' + sbS + '">خدمة</th>';
@@ -2936,6 +3002,10 @@ wkYearOpts(ym) +
 '<div id="wk-miss" style="margin-top:14px"></div>' +
 '<div id="wk-rep" style="margin-top:16px"></div>';
 function cellHTML(id, d, f, on){
+if(isExceptional(d)){
+  return '<td style="padding:2px 1px;text-align:center;border-top:1px solid var(--line2);background:#fdf7ee">' +
+    '<span title="جمعة استثنائية — مش محسوبة في النسب" style="display:block;color:#b98a4a;font-weight:800">—</span></td>';
+}
 var wst = folState(d), fut = (wst !== 'open');
 var wt = wst === 'soon' ? 'العمود يفتح السبت اللي قبل الجمعة' : (wst === 'closed' ? 'الجمعة دي اتقفلت — كلّم أمين الخدمة' : '');
 return '<td style="padding:2px 1px;text-align:center;border-top:1px solid var(--line2)">' +
@@ -3004,7 +3074,7 @@ try{
 }catch(e){}
 var sum = document.querySelector('#wk-sum');
 if(sum){
-var recN0 = recordedFridays(days, weeklyMap(), list).length;
+var recN0 = recordedFridays(days.filter(function(d){ return !isExceptional(d); }), weeklyMap(), list).length;
 var _skM = MEM.weekMonth || todayISO().slice(0,7), _skD = skippedInMonth(_skM), _skN = 0;
 _skD.forEach(function(d){ list.forEach(function(st){ var w0 = (weeklyMap()[st.id] || {})[d]; if(w0 && (w0.m || w0.t || w0.s)) _skN++; }); });
 sum.textContent = friMonthTxt(days) + ' — منها ' + ar(recN0) + ' مسجّلة' + skipNote(_skM) +
@@ -3110,7 +3180,8 @@ if(!box) return;
 if(!N){ box.innerHTML = ''; return; }
 var mm = weeklyMap();
 /* النسب على الجمعات اللي اتسجلت فعلًا (زي التقرير المطبوع) — مش على كل جمعات الشهر */
-var recD = recordedFridays(days, mm, list), Nr = recD.length;
+var repDays = days.filter(function(d){ return !isExceptional(d); });
+var recD = recordedFridays(repDays, mm, list), Nr = recD.length;
 if(!Nr){ box.innerHTML = '<div class="muted" style="margin-top:10px">لسه مفيش جمعات متسجلة في الشهر ده — النسب هتبدأ تظهر أول ما تتعلّم أول جمعة.</div>'; return; }
 var tot = { m:0, t:0, s:0 };
 var nmR = 'position:sticky;inset-inline-start:0;background:#fff;z-index:3;text-align:right;padding:9px 8px;font-weight:700;font-size:12px;white-space:normal;word-break:break-word';
@@ -4544,6 +4615,43 @@ if(sub === 'month'){ if(!adminPass()){ renderAdminInner(); return; } return rend
 renderAdminInner();
 }
 /* ---------- كارت النسخة الاحتياطية: آخر نسخة اتعملت من الجهاز ده ---------- */
+/* ---------- كارت «جمعة استثنائية» في الأدمن ---------- */
+var EXC_REASONS = ['رحلة', 'عيد', 'إلغاء', 'أخرى'];
+function excFridays(){
+  var now = new Date(), out = [];
+  [0, 1].forEach(function(k){
+    var y = now.getFullYear(), m = now.getMonth() + k;
+    var last = new Date(y, m + 1, 0).getDate();
+    for(var i = 1; i <= last; i++){
+      var dd = new Date(y, m, i);
+      if(dd.getDay() === 5) out.push(dd.getFullYear() + '-' + p2(dd.getMonth() + 1) + '-' + p2(dd.getDate()));
+    }
+  });
+  return out;
+}
+function excAdminCardHTML(){
+  var fs = excFridays();
+  var n = fs.filter(isExceptional).length;
+  var rows = fs.map(function(d){
+    var ex = isExceptional(d);
+    var sel = '<select data-excr="' + d + '" style="padding:6px 8px;border:1px solid var(--line);border-radius:9px;font-family:inherit;font-size:12px;background:#fff"' + (ex ? ' disabled' : '') + '>' +
+      EXC_REASONS.map(function(r){ return '<option value="' + r + '"' + (ex && excReason(d) === r ? ' selected' : '') + '>' + r + '</option>'; }).join('') + '</select>';
+    return '<div class="missrow" style="gap:8px">' +
+      '<span class="mn"><span dir="ltr">' + d.slice(8,10) + '/' + d.slice(5,7) + '</span>' + (ex ? (' <span class="chip gold">' + esc(excReason(d) || 'استثنائي') + '</span>') : '') + '</span>' +
+      '<span style="display:flex;gap:6px;align-items:center">' + sel +
+      '<button class="btn small ' + (ex ? 'ghost' : 'primary') + '" type="button" data-exc="' + d + '" style="white-space:nowrap">' + (ex ? 'شيل العلامة' : 'استثنائي') + '</button>' +
+      '</span></div>';
+  }).join('');
+  return '<div class="card" style="margin-top:12px;padding:14px 16px;border:1px solid ' + (n ? '#e9c86a' : 'var(--line)') + '">' +
+    '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span aria-hidden="true">📌</span><b style="font-size:14px">جمعة استثنائية</b>' +
+    (n ? ('<span class="chip gold">' + ar(n) + ' معلّمة</span>') : '') + '</div>' +
+    '<div class="muted" style="font-size:11.5px;margin:6px 0 10px">الجمعة المعلّمة استثنائي (رحلة/عيد/إلغاء) بتخرج من حساب النسب ومن «الغياب المتكرر»، وبتفضل ظاهرة في الجدول بعلامة. العلامة قابلة للشيل والنسب بترجع زي ما كانت.</div>' +
+    '<div style="border:1px solid var(--line2);border-radius:12px;background:#fff;overflow:hidden">' + rows + '</div></div>';
+}
+function excRepaint(){
+  var box = document.querySelector('#adm-exc');
+  if(box) box.innerHTML = excAdminCardHTML();
+}
 function bkLast(){
   try{ var r = JSON.parse(localStorage.getItem('ss.lastBackup') || 'null'); return (r && r.at) ? r : null; }catch(e){ return null; }
 }
@@ -4848,6 +4956,8 @@ admSeg() +
 '<button class="btn" id="adm-report">تقرير الشهر للطباعة</button>' +
 '<a class="btn" href="d-2f7c9.html" target="_blank" rel="noopener" id="adm-demo" title="بيانات وهمية للتدريب — مش بيانات الخدمة">نسخة تجريبية للتدريب</a></div>' +
 bkCardHTML() +
+'<h2 style="margin:20px 0 8px">جمعة استثنائية</h2>' +
+'<div id="adm-exc">' + excAdminCardHTML() + '</div>' +
 '<h2 style="margin:20px 0 8px">الخدام</h2>' +
 '<div class="tw sw sc svw"><table class="t sv"><thead><tr><th scope="col">الاسم</th><th scope="col">الكود</th><th scope="col">الفصل</th><th scope="col">الموبايل</th><th scope="col">آخر دخول</th><th scope="col"></th></tr></thead><tbody id="svb"></tbody></table></div>' +
 '<h2 style="margin:20px 0 8px">باسوردات الفصول</h2>' +
@@ -5292,6 +5402,26 @@ if(r && r.id){ if(inp) inp.value = ''; toast('اتضاف التنبيه'); faAdm
 else toast('مش قادر أضيف التنبيه — جرّب تاني');
 }).catch(function(){ ab.disabled = false; toast('مش قادر أضيف التنبيه — جرّب تاني'); });
 };
+try{
+  if(!window.__excHook){ window.__excHook = 1;
+  document.addEventListener('click', function(e){
+    var b = (e.target && e.target.closest) ? e.target.closest('[data-exc]') : null;
+    if(!b) return;
+    var d = b.getAttribute('data-exc');
+    b.disabled = true;
+    var wasEx = isExceptional(d);
+    var sel = document.querySelector('[data-excr="' + d + '"]');
+    var r = sel ? sel.value : 'استثنائي';
+    excSet(d, wasEx ? null : r).then(function(res){
+      b.disabled = false;
+      if(res === 'ok'){ toast(wasEx ? 'اتشالت العلامة — النسب رجعت' : ('اتعلّمت استثنائي (' + r + ') — مش هتتحسب في النسب')); }
+      else { toast('ماحصلش — لازم باسورد الأدمن أو النت فصل'); }
+      excRepaint();
+      try{ renderClassSub(); }catch(e){}
+    });
+  });
+  }
+}catch(e){}
 if($('#adm-backup2')) $('#adm-backup2').onclick = function(){ var b1 = $('#adm-backup'); if(b1 && b1.onclick) b1.onclick(); };
 if($('#adm-month')) $('#adm-month').onclick = function(){ location.hash = '#/admin/month'; };
 archLoad();
