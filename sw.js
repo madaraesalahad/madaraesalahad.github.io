@@ -2,7 +2,7 @@
    الصفحات نفسها مش بتتكاش هنا — بتتحدّث من الشبكة عادي. */
 /* نسخة البناء: build.sh بيكتبها مع كل نشر، فملف السو بيختلف في كل مرة
    → المتصفح يعتبره نسخة جديدة، يثبّتها، ياخد السيطرة فورًا، ويمسح كاشات النسخة القديمة. */
-var MS_BUILD = '2026-12-24T23:05';
+var MS_BUILD = '2026-12-24T23:45';
 function _cv(base){ return base + '@' + MS_BUILD; }
 var MS_VER = _cv('ms-xlsx-v2');
 var MS_ASSETS = ['xlsx.full.min.js'];
@@ -21,7 +21,7 @@ var MS_ENG_CACHE = _cv('ms-engine-v2');
 var MS_ENG_RE = /\/(e\d\d|el|ep|fx[\w-]+|fr-synax)\.v1\.js$/;
 var MS_IMG_CACHE = _cv('ms-img-v5');
 /* ملفات النسخة المقسمة (app5/app6/styles) — بتتكاش عشان الصفحة تفتح أوفلاين زي الأول */
-var MS_APP_CACHE = _cv('ms-app-v1');
+var MS_APP_CACHE = _cv('ms-app-v2');
 var MS_IMGS = ['logo-44.webp', 'logo-88.webp', 'logo-132.webp', 'logo-128.webp', 'logo-256.webp', 'logo-384.webp', 'hero-logo.webp', 'favicon-16.png', 'favicon-32.png', 'favicon-48.png'];
 
 self.addEventListener('install', function(e){
@@ -74,7 +74,7 @@ self.addEventListener('fetch', function(e){
   var u;
   try{ u = new URL(e.request.url); }catch(err){ return; }
   if(u.origin !== self.location.origin) return;
-  if(!/\/(app\d+\.v1\.js|styles\.v1\.css)$/.test(u.pathname)) return;
+  if(!/\/(app\d+\.v1\.js|sa\.v1\.js|styles\.v1\.css)$/.test(u.pathname)) return;
   e.respondWith(
     fetch(e.request, { cache: 'no-store' }).then(function(res){
       if(res && res.ok && res.type === 'basic'){
