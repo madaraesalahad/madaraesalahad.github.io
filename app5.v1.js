@@ -7650,7 +7650,8 @@ function renderReadingsPage(){
     else { r = frApplyTexts(r, frTextFor(a.date)); }
   }
   /* الميعاد الرسمي للفتح لسه مجاش، بس القراءات ظاهرة فعلًا — النص لازم يقول الحقيقة */
-  var _openEarly = !!(a.opens && todayISO() && a.opens > todayISO());
+  var _frToday = todayISO();
+  var _frState = (!_frToday || !a.date) ? 'current' : (a.date < _frToday ? 'archive' : (a.date > _frToday ? 'preview' : 'current'));
   var h = '<div class="fr-crumb"><a href="#/">الرئيسية</a> › قراءات الجمعة</div>';
   if(r && r.verified === false && !r.pending) h += '<div class="fr-draft">بيانات تجريبية — المحتوى النهائي للسجل ده لسه مش متحط. الشكل والمنطق بس اللي بيتشاف هنا.</div>';
   h += '<section class="fr-head">' +
@@ -7660,13 +7661,17 @@ function renderReadingsPage(){
       '<div class="fr-sub">' + (_hw ? 'أسبوع الآلام' : frSubLine(r)) + '</div>' +
     '</div>' +
     '<div class="fr-window">' +
-      (_openEarly
-        ? '<div class="t">' + (a.date < todayISO() ? 'أرشيف' : 'معاينة مبكرة') + '</div>' +
+      (_frState === 'archive'
+        ? '<div class="t">أرشيف</div>' +
           '<div class="d">الجمعة ' + esc(frShortLabel(a.date)) + '</div>' +
-          '<div class="t">' + (a.date < todayISO() ? 'قراءات جمع قديمة — للمراجعة' : 'القراءات الرسمية من السبت ' + esc(frShortLabel(a.opens))) + '</div>'
-        : '<div class="t">متاحة من</div>' +
-          '<div class="d">السبت ' + esc(frShortLabel(a.opens)) + '</div>' +
-          '<div class="t">لحد آخر يوم الجمعة</div>') +
+          '<div class="t">قراءات جمع قديمة — للمراجعة</div>'
+        : (_frState === 'preview'
+          ? '<div class="t">معاينة مبكرة</div>' +
+            '<div class="d">الجمعة ' + esc(frShortLabel(a.date)) + '</div>' +
+            '<div class="t">القراءات الرسمية من السبت ' + esc(frShortLabel(a.opens)) + '</div>'
+          : '<div class="t">متاحة من</div>' +
+            '<div class="d">السبت ' + esc(frShortLabel(a.opens)) + '</div>' +
+            '<div class="t">لحد آخر يوم الجمعة</div>')) +
     '</div>' +
   '</section>' +
   frNavHTML(a);
