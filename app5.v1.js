@@ -490,8 +490,6 @@ function hdr(){
 var s = servant();
 var n = $('#nav');
 n.innerHTML = '<a href="#/" class="'+(route()[0]===''?'on':'')+'">الرئيسية</a>' +
-'<a href="#/readings" class="'+(route()[0]==='readings'?'on':'')+'">قراءات الجمعة</a>' +
-'<a href="#/guide" class="'+(route()[0]==='guide'?'on':'')+'">دليل الاستخدام</a>' +
 (s ? '<a href="#/me" class="'+(route()[0]==='me'?'on':'')+'">صفحتي</a>' : '') +
 (s ? '<a href="#/amanah" class="'+(route()[0]==='amanah'?'on':'')+'">أمناء الخدمة</a>' : '') +
 (s ? '<a href="#/admin" class="'+(route()[0]==='admin'?'on':'')+'">الأدمن</a>' : '') + '<button type="button" id="ssbot-launch" aria-label="مساعدة">مساعدة</button>' + '<span id="qbadge" class="chip" style="display:none;background:#8a5a00;color:#fff;white-space:nowrap"></span>';
