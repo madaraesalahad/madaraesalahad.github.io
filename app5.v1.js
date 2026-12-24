@@ -7473,9 +7473,9 @@ function frBadgeNew(a){
 }
 function frBadgeMark(a){ try{ localStorage.setItem('fr.badge.v1', a.date); }catch(e){} }
 function frChipsHTML(rec){
-  var h = '<span class="chip blue">البولس</span><span class="chip blue">الكاثوليكون</span>' +
-    '<span class="chip blue">الإبركسيس</span><span class="chip blue">المزمور</span><span class="chip blue">الإنجيل</span>';
-  return h + '<span class="chip blue">السنكسار</span>';
+  var h = '<span class="fr-tag">البولس</span><span class="fr-tag">الكاثوليكون</span>' +
+    '<span class="fr-tag">الإبركسيس</span><span class="fr-tag">المزمور</span><span class="fr-tag">الإنجيل</span>';
+  return h + '<span class="fr-tag">السنكسار</span>';
 }
 function frPsFootnote(r){
   if(!r) return '';
