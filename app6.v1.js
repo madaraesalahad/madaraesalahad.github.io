@@ -691,19 +691,27 @@ if(st) st.classList.add('open');
 setTimeout(function(){
 var st = document.querySelector('#fm-stage');
 if(st) st.classList.add('gone');
+}, 1150);
+/* النافذة بتظهر لما المحتوى يبقى جاهز — مش قبل كده، عشان ما تبانش بيضاء فاضية لحظة */
+var _fmShown = false;
+function fmReveal(){
+if(_fmShown) return; _fmShown = true;
 var ms = document.querySelector('#fm-msg');
 if(ms) ms.classList.add('on');
-}, 1150);
+}
+setTimeout(fmReveal, 4000);
 rpc('father_msg_get', {}).then(function(d){
 var b = document.querySelector('#fm-msg-b');
 if(!b) return;
 var body = (d && d.body) ? String(d.body) : '';
-if(!body){ b.innerHTML = '<div class="fm-empty">مفيش رسالة الأسبوع ده</div>'; return; }
+if(!body){ b.innerHTML = '<div class="fm-empty">مفيش رسالة الأسبوع ده</div>'; fmReveal(); return; }
 b.innerHTML = '<div class="fm-text">' + esc(body).replace(/\n/g, '<br>') + '</div>' +
 (d.at ? ('<div class="fm-date">' + esc(fmDate(d.at)) + '</div>') : '');
+fmReveal();
 }).catch(function(){
 var b = document.querySelector('#fm-msg-b');
 if(b) b.innerHTML = '<div class="fm-empty">مش قادر أجيب الرسالة دلوقتي — اتأكد من النت وجرّب تاني</div>';
+fmReveal();
 });
 }
 window.fmOpen = fmOpen;
