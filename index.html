@@ -1,12 +1,12 @@
 <!doctype html>
-<!-- build 2026-12-24T16:45 fx31 -->
+<!-- build 2026-12-24T17:00 fx32 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
-<meta name="build" content="2026-12-24T16:45 fx31">
+<meta name="build" content="2026-12-24T17:00 fx32">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -78,6 +78,7 @@
     </div>
     <nav class="nav" id="nav"></nav>
   </div>
+  <div class="vbar" role="note"><div class="wrap in"><span class="vtxt" id="ss-vtxt">آية اليوم</span><cite class="vref" id="ss-vref" hidden></cite></div></div>
 </header>
 
 
@@ -85,13 +86,9 @@
 <script defer src="daily-verse.v1.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded',function(){
-  var head=document.querySelector('header.site');
-  if(!head || head.querySelector('.vbar')) return;
-  var bar=document.createElement('div'), box=document.createElement('div'), text=document.createElement('span');
-  bar.className='vbar'; bar.setAttribute('role','note');
-  box.className='wrap in'; text.className='vtxt';
-  text.textContent='آية اليوم مش متاحة دلوقتي';
-  box.appendChild(text); bar.appendChild(box); head.appendChild(bar);
+  var vt=document.getElementById('ss-vtxt');
+  if(!vt) return;
+  if(!vt.textContent || vt.textContent.trim()==='آية اليوم'){ vt.textContent='آية اليوم مش متاحة دلوقتي'; }
 },{once:true});
 </script>
 <main class="wrap" id="app"></main>

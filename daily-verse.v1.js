@@ -24,16 +24,23 @@ window.__V365 = {"01-01":["وَتُفْرِزُ ٱللَّاوِيِّينَ م�
     var key = mdKey(), vv = verseOf(key);
     if(!vv || !vv.t) return;
     var txt = vv.t;
-    var bar = document.createElement('div');
-    bar.className = 'vbar';
-    bar.setAttribute('role','note');
-    var box = document.createElement('div'); box.className = 'wrap in';
-    var sp = document.createElement('span'); sp.className = 'vtxt'; sp.textContent = txt;
-    box.appendChild(sp);
-    var ci = null;
-    if(vv.r){ ci = document.createElement('cite'); ci.className = 'vref'; ci.textContent = vv.r; box.appendChild(ci); }
-    bar.appendChild(box);
-    head.appendChild(bar);
+    /* الشريط موجود في الهيدر من أول رسمة (index.html) — بنملا الأية فيه بدل ما نعمل واحد تاني */
+    var bar = head.querySelector('.vbar');
+    if(!bar){
+      bar = document.createElement('div');
+      bar.className = 'vbar';
+      bar.setAttribute('role','note');
+      var box0 = document.createElement('div'); box0.className = 'wrap in';
+      var sp0 = document.createElement('span'); sp0.className = 'vtxt';
+      box0.appendChild(sp0); bar.appendChild(box0);
+      head.appendChild(bar);
+    }
+    var sp = bar.querySelector('.vtxt');
+    if(!sp){ sp = document.createElement('span'); sp.className='vtxt'; (bar.querySelector('.in')||bar).appendChild(sp); }
+    sp.textContent = txt;
+    var ci = bar.querySelector('.vref');
+    if(!ci){ ci = document.createElement('cite'); ci.className = 'vref'; (bar.querySelector('.in')||bar).appendChild(ci); }
+    if(vv.r){ ci.textContent = vv.r; ci.hidden = false; } else { ci.textContent=''; ci.hidden = true; }
     setInterval(function(){
       try{
         var k2 = mdKey(), v2 = verseOf(k2);
