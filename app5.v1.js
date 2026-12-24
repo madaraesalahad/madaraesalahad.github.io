@@ -1232,7 +1232,7 @@ adminPurgeOld();
 admLoad();
 /* ================= التوجيه ================= */
 function route(){
-var h = (location.hash||'#/').replace(/^#\/?/,'');
+var h = (location.hash||'#/').replace(/^#\/?/,'').split('?')[0];
 return h.split('/');
 }
 function goHome(){
@@ -1283,7 +1283,7 @@ if(r[0]==='me') return renderMePage();
 if(r[0]==='amanah') return renderAmanahPage();
 if(r[0]==='guide') return renderGuide();
 if(r[0]==='privacy') return renderPrivacy();
-if(r[0] !== ''){ goHome(); return; }
+if(r[0] !== ''){ return renderNotFound(); }
 return renderHome();
 }
 window.addEventListener('hashchange', function(){ MEM.cls=null; MEM.entry=null; MEM.section=null; MEM.data=null; MEM.tab='students'; render(); if(authTok() && !servant()) setTimeout(googleResolve, 150); });
@@ -4597,8 +4597,8 @@ app.innerHTML =
 '<p><b>الصور:</b> الموقع بيخزّن صور المخدومين وصور الخدام اللي بتترفع اختياري، وبتظهر لأمين الفصل والأدمن بس.</p>' +
 '<p><b>ليه:</b> البيانات دي بتستخدم لإدارة الخدمة فقط: حضور وغياب، افتقاد، متابعة أسبوعية، ولوحة شرف.</p>' +
 '<p><b>مين بيشوفها:</b> خدام الفصل المسؤول والأدمن فقط. مفيش إعلانات ولا تتبع، ومفيش بيع أو مشاركة للبيانات مع أي جهة. وخطوط الموقع محفوظة جوه الموقع نفسه — مفيش أي اتصال بجوجل عشان الخط. أما مكتبة قراءة إكسل فبتتحمّل من نفس الموقع مش من سيرفر خارجي.</p>' +
-'<p><b>مساعد الموقع (الشات):</b> لما تكتب سؤال في شات الموقع، السؤال بيتبعت لخدمة ذكاء اصطناعي خارجية (Pollinations) عشان تجهّز الرد، ومعاه جزء من نص دليل الموقع وآخر رسايل المحادثة. الشات مبياخدش منك اسم ولا رقم ولا كود، ومبيتبعتش مع السؤال أي بيانات مخدومين ولا أي حاجة من صفحات الفصول. لو مش عايز سؤالك يخرج لخدمة خارجية، استخدم «كلّم كيرلس» على واتساب.</p>' +
-'<p><b>التخزين:</b> البيانات محفوظة على قاعدة بيانات مؤمّنة (Supabase). الباسوردات (باسورد الفصل والأدمن والجوكر) مش بنخزنها زي ما هي: بنخزن «بصمة» منها بس، يعني حتى إحنا مش نقدر نقراها ولا نرجّعها. ولو حد نسي باسورده بنعمله واحد جديد.</p>' +
+'<p><b>مساعد الموقع (الشات):</b> لما تكتب سؤال في شات الموقع، السؤال بيتبعت لخدمة ذكاء اصطناعي خارجية عشان تجهّز الرد، ومعاه جزء من نص دليل الموقع وآخر رسايل المحادثة. الشات مبياخدش منك اسم ولا رقم ولا كود، ومبيتبعتش مع السؤال أي بيانات مخدومين ولا أي حاجة من صفحات الفصول. لو مش عايز سؤالك يخرج لخدمة خارجية، استخدم «كلّم كيرلس» على واتساب.</p>' +
+'<p><b>التخزين:</b> البيانات محفوظة على قاعدة بيانات مؤمّنة على سيرفر مستضيف. الباسوردات مش بنخزنها زي ما هي: بنخزن «بصمة» منها بس، يعني حتى إحنا مش نقدر نقراها ولا نرجّعها. ولو حد نسي باسورده بنعمله واحد جديد.</p>' +
 '<p><b>حذف البيانات:</b> لو عايز بياناتك أو بيانات مخدوم تتشال، كلم الأدمن على واتساب <a dir="ltr" href="https://wa.me/201206720833" target="_blank" rel="noopener" style="color:#0a5;font-weight:700;text-decoration:underline">201206720833</a>.</p>' +
 '<p><b>التواصل:</b> نفس الرقم على واتساب لأي سؤال عن الخصوصية — <a dir="ltr" href="https://wa.me/201206720833" target="_blank" rel="noopener" style="color:#0a5;font-weight:700;text-decoration:underline">201206720833</a>.</p>' +
 '</div>' +
@@ -7473,6 +7473,16 @@ function frBadgeNew(a){
   return seen !== a.date;
 }
 function frBadgeMark(a){ try{ localStorage.setItem('fr.badge.v1', a.date); }catch(e){} }
+function frRefHTML(ref){
+  var t = String(ref || '');
+  var m = t.match(/^(.*?)([0-9][0-9\s:؛\-–,]*)$/);
+  if(!m) return esc(t);
+  var name = m[1].trim(), nums = m[2].trim();
+  return esc(name) + (name ? ' ' : '') + '<bdi dir="ltr">' + esc(nums) + '</bdi>';
+}
+function latIso(str){
+  return esc(str).replace(/([A-Za-z][A-Za-z0-9._\-]*\.[A-Za-z]{2,})/g, '<bdi dir="ltr">$1</bdi>');
+}
 function frChipsHTML(rec){
   var h = '<span class="fr-tag">البولس</span><span class="fr-tag">الكاثوليكون</span>' +
     '<span class="fr-tag">الإبركسيس</span><span class="fr-tag">المزمور</span><span class="fr-tag">الإنجيل</span>';
@@ -7555,7 +7565,7 @@ function frHomeCardHTML(){
 function frItemHTML(n, name, ref, summary, focus, syn, verse, full){
   return '<article class="fr-item' + (syn ? ' syn' : '') + '">' +
     '<div class="top"><span class="fr-num">' + n + '</span><h3>' + esc(name) + '</h3>' +
-    (ref ? '<span class="fr-ref">' + esc(frPsRef(ref)) + '</span>' : '') + '</div>' +
+    (ref ? '<span class="fr-ref">' + frRefHTML(frPsRef(ref)) + '</span>' : '') + '</div>' +
     (full ? '<p class="fr-full">' + esc(full) + '</p>' : '') +
     (verse && verse.text ? '<blockquote class="fr-verse">' + esc(verse.text) +
       (verse.ref ? '<cite>' + esc(frPsRef(verse.ref)) + '</cite>' : '') + '</blockquote>' : '') +
@@ -7732,10 +7742,22 @@ function renderReadingsPage(){
   h += frPsFootnote(r);
   if(r.thread) h += '<section class="fr-thread"><b>✚ الخيط اللي رابطهم</b><p>' + esc(r.thread) + '</p></section>';
   h += '<div class="fr-note">القراءات بتتنزل من السبت اللي قبل الجمعة وتفضل لحد آخر يوم الجمعة، وبعدها بتتغيّر لوحدها لقراءات الجمعة اللي بعدها — مفيش أي تعديل يدوي أسبوعي.' +
-    (data.source && data.source.name ? ' المصدر الأساسي: ' + esc(data.source.name) + '.' : '') + '</div>';
+    (data.source && data.source.name ? ' المصدر الأساسي: ' + latIso(data.source.name) + '.' : '') + '</div>';
   app.innerHTML = h;
 }
 /* ================= دليل الاستخدام ================= */
+function renderNotFound(){
+  try{ document.title = 'الصفحة مش موجودة — مدارس الأحد'; }catch(e){}
+  $('#app').innerHTML = '<div class="card" style="max-width:520px;margin:28px auto;text-align:center;padding:26px 20px">' +
+    '<div style="font-size:30px;line-height:1;margin-bottom:8px" aria-hidden="true">\uD83E\uDDED</div>' +
+    '<h1 style="margin:0 0 8px;font-size:20px">الصفحة مش موجودة</h1>' +
+    '<p class="muted" style="margin:0 0 16px;line-height:1.8">الرابط اللي فتحته مش تابع للموقع أو اتغيّر. اختار من اللي تحت.</p>' +
+    '<div class="row" style="justify-content:center;gap:8px;flex-wrap:wrap">' +
+      '<a class="btn primary" href="#/">الرئيسية</a>' +
+      '<a class="btn" href="#/readings">قراءات الجمعة</a>' +
+      '<a class="btn" href="#/guide">دليل الاستخدام</a>' +
+    '</div></div>';
+}
 function renderGuide(){
 $('#app').innerHTML =
 '<h1>دليل الاستخدام</h1>' +
