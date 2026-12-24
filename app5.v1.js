@@ -1232,7 +1232,7 @@ adminPurgeOld();
 admLoad();
 /* ================= التوجيه ================= */
 function route(){
-var h = (location.hash||'#/').replace(/^#\/?/,'').split('?')[0];
+var h = (location.hash||'#/').replace(/^#\/?/,'').split('?')[0].toLowerCase();
 return h.split('/');
 }
 function goHome(){
