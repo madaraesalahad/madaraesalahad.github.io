@@ -230,7 +230,9 @@ footer.site .memo .mc{display:block;font-size:12.5px;color:#d5e2f4;margin-top:2p
 .filebox:hover{border-color:var(--blue);background:#eef3ff}
 .filebox.has{border-style:solid;border-color:var(--blue);background:#eef3ff}
 .filebox .fb-ic{font-size:18px;line-height:1}
-.filehide{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;display:none}
+.filehide{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0;padding:0;margin:-1px}
+/* الكيبورد لازم يوصل لاختيار الصورة: علامة تركيز واضحة على الزرار اللي جنبه */
+.ph-b:has(input.filehide:focus-visible) label[for]{outline:3px solid #1a5fb4;outline-offset:2px}
 @media(max-width:640px){
   html,body{max-width:100%;overflow-x:hidden}
   main,#app,.wrap{min-width:0;max-width:100%}

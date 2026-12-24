@@ -539,7 +539,7 @@ function build(){
     b.onclick = function(){ ask(t); };
     sg.appendChild(b);
   });
-  panel.querySelector('#ssbot-x').onclick = function(){ panel.classList.remove('open'); document.body.classList.remove('ss-chat-open'); panel.style.bottom = ''; panel.style.maxHeight = ''; stickBottom = true; hideChip(); };
+  panel.querySelector('#ssbot-x').onclick = function(){ panel.classList.remove('open'); document.body.classList.remove('ss-chat-open'); panel.style.bottom = ''; panel.style.maxHeight = ''; stickBottom = true; hideChip(); restoreScroll(); };
   var sendBtn = panel.querySelector('#ssbot-f button[type="submit"]');
   function syncSend(){ if(sendBtn) sendBtn.disabled = !String(input.value || '').trim(); }
   input.addEventListener('input', syncSend);
@@ -549,10 +549,15 @@ function build(){
   document.addEventListener('keydown', function(e){
     if((e.key || '') !== 'Escape') return;
     if(!panel.classList.contains('open')) return;
-    panel.classList.remove('open'); document.body.classList.remove('ss-chat-open'); panel.style.bottom = ''; panel.style.maxHeight = ''; stickBottom = true; hideChip();
+    panel.classList.remove('open'); document.body.classList.remove('ss-chat-open'); panel.style.bottom = ''; panel.style.maxHeight = ''; stickBottom = true; hideChip(); restoreScroll();
   });
+  var _savedScroll = null;
+  function rememberScroll(){ try{ if(_savedScroll === null){ _savedScroll = (window.scrollY || window.pageYOffset || 0); } }catch(e){} }
+  function restoreScroll(){ try{ if(_savedScroll !== null){ var y = _savedScroll; _savedScroll = null; window.scrollTo(0, y); } }catch(e){} }
   window.ssbotOpen = function(){
+    rememberScroll();
     panel.classList.add('open'); document.body.classList.add('ss-chat-open'); stickBottom = true;
+    setTimeout(function(){ try{ window.scrollTo(0, _savedScroll === null ? (window.scrollY||0) : _savedScroll); }catch(e){} }, 0);
     setTimeout(function(){ scrollBottom(false); }, 30);
     setTimeout(function(){ scrollBottom(false); }, 280);
     setTimeout(function(){ try{ var sv = botava && botava.querySelector('svg'); if(botava && (!sv || !sv.getBoundingClientRect().width)){ botava.innerHTML = '<span style="font-size:20px;line-height:1">🤖</span>'; } }catch(e){} }, 140);
@@ -560,12 +565,12 @@ function build(){
       started = true;
       addBot('أهلاً 👋 أنا مساعد موقع مدارس الأحد.\nاسألني عن أي حاجة في الموقع: الباسوردات معناها إيه، الكود، إضافة مخدوم، الافتقاد، الأرشيف…\n\nمتكتبش هنا باسورد ولا كود — الشات مش محتاجهم ومش بيشوفهم.', false);
     }
-    setTimeout(function(){ try{ input.focus(); }catch(e){} }, 80);
+    setTimeout(function(){ try{ input.focus({ preventScroll: true }); }catch(e){ try{ input.focus(); }catch(e2){} } }, 80);
   };
   var _ssbotT = 0;
   window.ssbotToggle = function(){
     var _now = Date.now(); if(_now - _ssbotT < 350) return; _ssbotT = _now;
-    if(panel.classList.contains('open')){ panel.classList.remove('open'); document.body.classList.remove('ss-chat-open'); panel.style.bottom = ''; panel.style.maxHeight = ''; stickBottom = true; hideChip(); }
+    if(panel.classList.contains('open')){ panel.classList.remove('open'); document.body.classList.remove('ss-chat-open'); panel.style.bottom = ''; panel.style.maxHeight = ''; stickBottom = true; hideChip(); restoreScroll(); }
     else window.ssbotOpen();
   };
 }
