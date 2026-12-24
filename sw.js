@@ -16,6 +16,8 @@ var MS_READ_ASSET = 'friday-readings.v1.js';
 var MS_ENG_CACHE = 'ms-engine-v2';
 var MS_ENG_RE = /\/(e\d\d|el|ep|fx[\w-]+|fr-synax)\.v1\.js$/;
 var MS_IMG_CACHE = 'ms-img-v5';
+/* ملفات النسخة المقسمة (app5/app6/styles) — بتتكاش عشان الصفحة تفتح أوفلاين زي الأول */
+var MS_APP_CACHE = 'ms-app-v1';
 var MS_IMGS = ['logo-44.webp', 'logo-88.webp', 'logo-132.webp', 'logo-128.webp', 'logo-256.webp', 'logo-384.webp', 'hero-logo.webp', 'favicon-16.png', 'favicon-32.png', 'favicon-48.png'];
 
 self.addEventListener('install', function(e){
@@ -35,7 +37,7 @@ self.addEventListener('install', function(e){
 self.addEventListener('activate', function(e){
   e.waitUntil(
     caches.keys().then(function(keys){
-      return Promise.all(keys.filter(function(k){ return k !== MS_VER && k !== MS_PAGES && k !== MS_VERSE_CACHE && k !== MS_READ_CACHE && k !== MS_ENG_CACHE && k !== MS_IMG_CACHE && k !== MS_TEXT_CACHE && k !== MS_CARD_CACHE; })
+      return Promise.all(keys.filter(function(k){ return k !== MS_VER && k !== MS_PAGES && k !== MS_VERSE_CACHE && k !== MS_READ_CACHE && k !== MS_ENG_CACHE && k !== MS_IMG_CACHE && k !== MS_TEXT_CACHE && k !== MS_CARD_CACHE && k !== MS_APP_CACHE; })
         .map(function(k){ return caches.delete(k); }));
     }).then(function(){ return self.clients.claim(); }).catch(function(){})
   );
@@ -57,6 +59,27 @@ self.addEventListener('fetch', function(e){
         }
         return res;
       });
+    })
+  );
+});
+
+
+/* ملفات النسخة المقسمة: شبكة الأول (عشان أي تعديل يوصل)، ولو النت وقع من الكاش. */
+self.addEventListener('fetch', function(e){
+  if(e.request.method !== 'GET') return;
+  var u;
+  try{ u = new URL(e.request.url); }catch(err){ return; }
+  if(u.origin !== self.location.origin) return;
+  if(!/\/(app\d+\.v1\.js|styles\.v1\.css)$/.test(u.pathname)) return;
+  e.respondWith(
+    fetch(e.request, { cache: 'no-store' }).then(function(res){
+      if(res && res.ok && res.type === 'basic'){
+        var cl = res.clone();
+        caches.open(MS_APP_CACHE).then(function(c){ c.put(e.request, cl); }).catch(function(){});
+      }
+      return res;
+    }).catch(function(){
+      return caches.match(e.request, { ignoreSearch:true });
     })
   );
 });
