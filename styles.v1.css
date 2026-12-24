@@ -515,7 +515,7 @@ button.btn,a.btn{min-height:40px}
   display: grid; place-items: center; text-align: center;
   background: radial-gradient(620px 380px at 50% -10%, #fbf8f1, #f2ecdd 72%);
   /* سقف صلب: لو الجافاسكريبت وقع، الشاشة تختفي لوحدها عند ٢ ثانية */
-  animation: mvSplashAuto 1.15s linear both;
+  animation: mvSplashAuto .95s linear both;
   pointer-events: none;
 }
 #mv-splash.mv-out{ animation: mvSplashOut .42s var(--mv-e) both; }
