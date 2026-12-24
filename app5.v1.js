@@ -1319,6 +1319,7 @@ window.__ss = {
   rpc: rpc, esc: esc, toast: toast, ar: ar, stageName: stageName, classInfo: classInfo,
   STAGES: STAGES, CFG: CFG, fmtDT: fmtDT, errMsg: errMsg, okTrue: okTrue, modal: modal,
   askConfirm: askConfirm, $$: $$, setPageTitle: setPageTitle,
+  authTok: authTok, setAuthTok: setAuthTok, rpcAuth: rpcAuth, googleUrl: googleUrl, servant: servant,
   render: function(){ return render(); }
 };
 }catch(e){}
@@ -1330,7 +1331,7 @@ function renderSA(sub, arg){
   if(window.__saLoading) return;
   window.__saLoading = true;
   var sc = document.createElement('script');
-  sc.src = 'sa.v1.js?v=1';
+  sc.src = 'sa.v1.js?v=2';
   sc.onload = function(){ window.__saLoading = false; if(window.__saRender) window.__saRender(sub, arg); };
   sc.onerror = function(){ window.__saLoading = false; app.innerHTML = '<div class="sa-wrap"><div class="muted" style="padding:30px 12px;text-align:center">مش قادر أحمّل الصفحة — جرّب تاني بعد شوية.</div></div>'; };
   document.head.appendChild(sc);
@@ -7943,6 +7944,8 @@ try{ var _sv = servant(); if(_sv && _sv.class_code === 'demo'){ setServant(null)
 }
 if('serviceWorker' in navigator && location.protocol === 'https:'){ try{ navigator.serviceWorker.register('sw.js?v=2026-12-23-cardoff').catch(function(){}); }catch(e){} }
 var OAUTH = grabOAuth();
+/* رجوع من جوجل لصفحة «الإدارة»: لو الدخول بدأ من هناك، نرجّعه لنفس الصفحة */
+try{ if(OAUTH && OAUTH.ok && localStorage.getItem('ss.sa.back.v1')){ localStorage.removeItem('ss.sa.back.v1'); if((location.hash||'').indexOf('/sa') < 0) location.hash = '#/sa'; } }catch(e){}
 render();
 /* طابور الحفظ: يظهر العدد اللي لسه مش مرفوع، ويتحاول يرفعه أول ما الصفحة تفتح */
 try{ qBadge(); if(qRead().length && navigator.onLine !== false){ qFlush().then(function(n){ qRefreshAfterFlush(n); if(n > 0) toast('اترفع ' + ar(n) + ' حفظ كان مستني النت'); }); } }catch(e){}
