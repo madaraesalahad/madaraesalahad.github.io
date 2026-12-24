@@ -8,9 +8,9 @@ classes: [
 { code:'g12',  name:'أولى وتانية',  icon:'📗', hint:'ابتدائي — أولاد وبنات', split:true, stage:'primary' },
 { code:'g34',  name:'تالتة ورابعة', icon:'📘', hint:'ابتدائي — أولاد وبنات', split:true, stage:'primary' },
 { code:'g56',  name:'خامسة وسادسة', icon:'📙', hint:'ابتدائي — أولاد وبنات', split:true, stage:'primary' },
-{ code:'prep', name:'إعدادي',       icon:'🎓', hint:'إعدادي — أولاد وبنات',  split:true, stage:'prep', start:'2026-12-18' },
+{ code:'prep', name:'إعدادي',       icon:'🎒', hint:'إعدادي — أولاد وبنات',  split:true, stage:'prep', start:'2026-12-18' },
 { code:'sec',  name:'ثانوي',        icon:'📚', hint:'ثانوي — أولاد وبنات',   split:true, stage:'sec' },
-{ code:'uni',  name:'جامعة وخريجين', icon:'🎒', hint:'جامعة / خريجين — أولاد وبنات', split:true, mixReports:true, stage:'uni' }
+{ code:'uni',  name:'جامعة وخريجين', icon:'🎓', hint:'جامعة / خريجين — أولاد وبنات', split:true, mixReports:true, stage:'uni' }
 ]
 };
 var SECTIONS = [
@@ -1667,13 +1667,7 @@ return '<div>' +
 h += '<h2 class="sec">الفصول</h2><div class="grid g4" id="classes"></div>';
 }
 h += '<div id="bday">' + bdayHTML(window.__bd) + '</div>' +
-'<div class="banner blue" style="margin-top:16px"><span>ℹ️</span><div>باسوردات الفصول بيحطها الأدمن. لو الفصل لسه مقفول، كلم المسؤول.</div></div>' +
-'<h2 class="sec">3 خطوات وتبدأ</h2>' +
-'<div class="grid g3">' +
-'<div class="tip"><div class="n">1</div><b>افتح فصلك</b><div class="muted">اختار الفصل واكتب الباسورد اللي خدته من أمين الفصل.</div></div>' +
-'<div class="tip"><div class="n">2</div><b>اختار القسم</b><div class="muted">أولاد ولا بنات لو الفصل متقسّم. حضانة بتدخل على طول.</div></div>' +
-'<div class="tip"><div class="n">3</div><b>علّم واحفظ</b><div class="muted">علّم الخانة وهتتحفظ لوحدها، والنسب بتتحسب أوتوماتيك.</div></div>' +
-'</div>';
+'<div class="banner blue" style="margin-top:16px"><span>ℹ️</span><div>باسوردات الفصول بيحطها الأدمن. لو الفصل لسه مقفول، كلم المسؤول.</div></div>';
 app.innerHTML = h;
 
 if(!hasCls){
