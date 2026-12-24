@@ -447,7 +447,7 @@ return secInfo(MEM.section).name || '—';
 function hdr(){
 var s = servant();
 var n = $('#nav');
-n.innerHTML = '<button type="button" id="ssbot-launch" aria-label="محتاج مساعدة">مساعدة</button>' +
+n.innerHTML = '<button type="button" id="ssbot-launch" aria-label="مساعدة">مساعدة</button>' +
 '<a href="#/" class="'+(route()[0]===''?'on':'')+'">الرئيسية</a>' +
 '<a href="#/readings" class="'+(route()[0]==='readings'?'on':'')+'">قراءات الجمعة</a>' +
 '<a href="#/guide" class="'+(route()[0]==='guide'?'on':'')+'">دليل الاستخدام</a>' +
@@ -7500,7 +7500,8 @@ function frNavHTML(a){
   var pd = frAdd(a.date, -7), nd = frAdd(a.date, 7);
   var h = '<div class="fr-nav">' +
     '<a class="btn" href="#/readings/' + pd + '">→ الجمعة اللي فاتت</a>';
-  if(!a.isNext) h += '<a class="btn" href="#/readings">الجمعة الحالية</a>';
+  var _act = null; try{ var _a0 = frActive(); _act = _a0 && _a0.date; }catch(e){}
+  if(!a.isNext && _act && a.date !== _act) h += '<a class="btn" href="#/readings">الجمعة الحالية</a>';
   h += '<a class="btn" href="#/readings/' + nd + '">الجمعة اللي جاية ←</a>' +
   '</div>';
   return h;
@@ -7712,7 +7713,9 @@ function renderReadingsPage(){
   }
   var nx = FR_ORDER.length;
   var sx = r.synaxarion || {};
-  h += frItemHTML(nx + 1, 'السنكسار', sx.title || '', sx.summary || '', sx.focus || '', true, null);
+  var _sxSum = sx.summary || '';
+    try{ if(a.date !== frCairoToday()) _sxSum = _sxSum.replace(/الكنيسة بتفتكر النهاردة/g, 'الكنيسة بتفتكر في اليوم ده'); }catch(e){}
+    h += frItemHTML(nx + 1, 'السنكسار', sx.title || '', _sxSum, sx.focus || '', true, null);
   h += '</div>';
   h += frPsFootnote(r);
   if(r.thread) h += '<section class="fr-thread"><b>✚ الخيط اللي رابطهم</b><p>' + esc(r.thread) + '</p></section>';
