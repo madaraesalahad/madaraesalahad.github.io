@@ -3,12 +3,14 @@
 var S = window.__ss || {};
 var rpc = S.rpc, esc = S.esc, toast = S.toast, ar = S.ar, stageName = S.stageName, classInfo = S.classInfo,
     STAGES = S.STAGES, CFG = S.CFG, fmtDT = S.fmtDT, errMsg = S.errMsg, okTrue = S.okTrue, modal = S.modal,
-    askConfirm = S.askConfirm, $$ = S.$$, setPageTitle = S.setPageTitle, render = S.render;
+    askConfirm = S.askConfirm, $$ = S.$$, setPageTitle = S.setPageTitle, render = S.render,
+    authTok = S.authTok, setAuthTok = S.setAuthTok, rpcAuth = S.rpcAuth, googleUrl = S.googleUrl;
+function saCall(fn, args){ return (rpcAuth ? rpcAuth(fn, args) : rpc(fn, args)); }
 /* ===== صفحة «الإدارة» — مشرف عام. صفحة جديدة لوحدها، مفيش لينك ليها في أي صفحة. ===== */
 var SA_KEY = 'ss.satok.v1';
 var SA_TOK = null;
 try{ SA_TOK = localStorage.getItem(SA_KEY) || null; }catch(e){ SA_TOK = null; }
-function saTokSet(t){ SA_TOK = t || null; try{ if(t) localStorage.setItem(SA_KEY, t); else localStorage.removeItem(SA_KEY); }catch(e){} }
+function saTokSet(t){ SA_TOK = t || null; try{ if(t){ localStorage.setItem(SA_KEY, t); localStorage.setItem('ss.saflag.v1','1'); } else { localStorage.removeItem(SA_KEY); localStorage.removeItem('ss.saflag.v1'); } }catch(e){} }
 function saDev(){
 try{ var d = localStorage.getItem('ss.dev.v1'); if(!d){ d = 'd' + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('ss.dev.v1', d); } return d; }catch(e){ return 'd0'; }
 }
@@ -21,15 +23,40 @@ app.innerHTML = '<div class="sa-wrap"><div class="card sa-login">' +
 '<div id="sa-body">جاري التحقق…</div></div></div>';
 rpc('sa_ready', {}).then(function(ready){
 var b = document.getElementById('sa-body'); if(!b) return;
-if(okTrue(ready)){
-b.innerHTML = '<div class="field"><label>باسورد المشرف العام</label><input id="sa-pw" type="password" autocomplete="current-password"></div>' +
-'<button class="btn primary" id="sa-go" style="width:100%">دخول</button>';
-var go = function(){ var p = (document.getElementById('sa-pw')||{}).value || ''; if(!p){ toast('اكتب الباسورد'); return; } saUnlock(p); };
-document.getElementById('sa-go').onclick = go;
-var inp = document.getElementById('sa-pw');
-if(inp){ inp.onkeydown = function(e){ if(e.key === 'Enter') go(); }; inp.focus(); }
-} else {
-b.innerHTML = '<div class="banner blue" style="margin-bottom:12px"><span>🔐</span><div>أول مرة: اختار باسورد المشرف العام (٨ حروف على الأقل).</div></div>' +
+saEmailGate(okTrue(ready));
+}).catch(function(e){
+var b = document.getElementById('sa-body'); if(!b) return;
+b.innerHTML = '<div class="banner blue" style="margin-bottom:10px"><span>⚠️</span><div>مش قادر أوصل للسيرفر دلوقتي. اتأكد من النت وجرّب تاني.</div></div>' +
+'<button class="btn primary" id="sa-retry" style="width:100%">جرّب تاني</button>';
+var rb = document.getElementById('sa-retry');
+if(rb) rb.onclick = function(){ try{ render(); }catch(_e){} };
+});
+}
+/* الدخول: جيميل واحد مسموح (من السيرفر) + باسورد المشرف العام */
+function saEmailGate(ready){
+var body = document.getElementById('sa-body'); if(!body) return;
+var tok = null;
+try{ tok = authTok ? authTok() : null; }catch(e){ tok = null; }
+if(!tok || !tok.access_token){
+body.innerHTML = '<div class="muted" style="margin-bottom:12px;font-size:13px">الدخول بحساب جوجل المسموح، وبعدها باسورد المشرف العام.</div>' +
+'<button class="btn primary" id="sa-g" style="width:100%">الدخول بحساب جوجل</button>';
+var g = document.getElementById('sa-g');
+if(g) g.onclick = function(){ try{ localStorage.setItem('ss.sa.back.v1','1'); }catch(e){} location.href = (googleUrl ? googleUrl() : location.href); };
+return;
+}
+saCall('sa_whoami', {}).then(function(w){
+var b2 = document.getElementById('sa-body'); if(!b2) return;
+var em = (w && w.email) || '';
+if(!w || !w.allowed){
+b2.innerHTML = '<div class="banner blue" style="margin-bottom:12px"><span>⚠️</span><div>الحساب ده مش مسموح' + (em ? ' — <span dir="ltr">' + esc(em) + '</span>' : '') + '.</div></div>' +
+'<button class="btn primary" id="sa-switch" style="width:100%">الدخول بجيميل تاني</button>';
+var sw = document.getElementById('sa-switch');
+if(sw) sw.onclick = function(){ try{ setAuthTok(null); }catch(e){} saEmailGate(ready); };
+return;
+}
+if(!ready){
+b2.innerHTML = '<div class="banner blue" style="margin-bottom:12px"><span>🔐</span><div>أول مرة: اختار باسورد المشرف العام (٨ حروف على الأقل).</div></div>' +
+'<div class="muted" style="margin-bottom:10px" dir="ltr">' + esc(em) + '</div>' +
 '<div class="field"><label>الباسورد الجديد</label><input id="sa-pw1" type="password" autocomplete="new-password"></div>' +
 '<div class="field"><label>تأكيد الباسورد</label><input id="sa-pw2" type="password" autocomplete="new-password"></div>' +
 '<button class="btn primary" id="sa-set" style="width:100%">حفظ الباسورد والدخول</button>';
@@ -43,17 +70,28 @@ if(okTrue(ok)){ saUnlock(a); }
 else { btn.disabled = false; btn.textContent = 'حفظ الباسورد والدخول'; toast('ماحصلش — جرّب تاني'); }
 }).catch(function(e){ btn.disabled = false; btn.textContent = 'حفظ الباسورد والدخول'; toast(errMsg(e)); });
 };
+return;
 }
+b2.innerHTML = '<div class="muted" style="margin-bottom:10px;font-size:12.5px" dir="ltr">' + esc(em) + '</div>' +
+'<div class="field"><label>باسورد المشرف العام</label><input id="sa-pw" type="password" autocomplete="current-password"></div>' +
+'<button class="btn primary" id="sa-go" style="width:100%">دخول</button>' +
+'<button class="btn small ghost" id="sa-outg" style="width:100%;margin-top:8px">مش حسابي — اطلع</button>';
+var go = function(){ var p = (document.getElementById('sa-pw')||{}).value || ''; if(!p){ toast('اكتب الباسورد'); return; } saUnlock(p); };
+document.getElementById('sa-go').onclick = go;
+var inp = document.getElementById('sa-pw');
+if(inp){ inp.onkeydown = function(e){ if(e.key === 'Enter') go(); }; inp.focus(); }
+var og = document.getElementById('sa-outg');
+if(og) og.onclick = function(){ try{ setAuthTok(null); }catch(e){} saEmailGate(ready); };
 }).catch(function(e){
-var b = document.getElementById('sa-body'); if(!b) return;
-b.innerHTML = '<div class="banner blue" style="margin-bottom:10px"><span>⚠️</span><div>مش قادر أوصل للسيرفر دلوقتي. اتأكد من النت وجرّب تاني.</div></div>' +
-'<button class="btn primary" id="sa-retry" style="width:100%">جرّب تاني</button>';
-var rb = document.getElementById('sa-retry');
-if(rb) rb.onclick = function(){ try{ render(); }catch(_e){} };
+var b3 = document.getElementById('sa-body'); if(!b3) return;
+b3.innerHTML = '<div class="banner blue" style="margin-bottom:10px"><span>⚠️</span><div>مش قادر أتحقق من حساب جوجل دلوقتي.</div></div>' +
+'<button class="btn primary" id="sa-retry2" style="width:100%">جرّب تاني</button>';
+var rb2 = document.getElementById('sa-retry2');
+if(rb2) rb2.onclick = function(){ try{ render(); }catch(_e){} };
 });
 }
 function saUnlock(pw){
-rpc('sa_unlock', { p_pass: pw, p_device: saDev(), p_ttl_hours: 8 }).then(function(r){
+saCall('sa_unlock3', { p_pass: pw, p_device: saDev(), p_ttl_hours: 8 }).then(function(r){
 if(r && r.ok && r.token){ saTokSet(r.token); render(); }
 else toast((r && r.error) || 'الباسورد غلط');
 }).catch(function(e){ toast(errMsg(e)); });
@@ -253,8 +291,23 @@ function saSettingsScreen(app){
 app.innerHTML = '<div class="sa-wrap">' + saHero('الإعدادات') + saNav('g') +
 '<div class="card" style="margin-bottom:12px"><h2 class="sec" style="margin-top:0">رسالة أبونا</h2>' +
 '<div id="sa-fa"><div class="muted">جاري التحميل…</div></div></div>' +
+'<div class="card" style="margin-bottom:12px"><h2 class="sec" style="margin-top:0">جيميل الإدارة</h2>' +
+'<div class="muted" style="font-size:12px;margin-bottom:8px">الجيميل الوحيد اللي يقدر يفتح صفحة «الإدارة» (مع الباسورد). التغيير بيسري على طول من غير نشر.</div>' +
+'<div class="field"><input id="sa-em" dir="ltr" type="email" placeholder="name@gmail.com" autocomplete="off"></div>' +
+'<button class="btn primary" id="sa-em-save" style="width:100%">حفظ الجيميل</button></div>' +
 '<div class="card"><h2 class="sec" style="margin-top:0">إعدادات الموقع</h2><div id="sa-set"><div class="muted">جاري التحميل…</div></div></div></div>';
 saWire(app);
+rpc('sa_allowed_email', { p_auth: SA_TOK }).then(function(em){
+var i = document.getElementById('sa-em'); if(i) i.value = em || '';
+}).catch(function(){});
+document.getElementById('sa-em-save').onclick = function(){
+var i = document.getElementById('sa-em'); var v = ((i && i.value) || '').trim();
+if(v.indexOf('@') < 1 || v.indexOf('.') < 3){ toast('اكتب جيميل صح'); return; }
+var b = this; b.disabled = true; b.textContent = 'بيحفظ…';
+rpc('sa_set_allowed_email', { p_auth: SA_TOK, p_email: v }).then(function(ok){
+b.disabled = false; b.textContent = 'حفظ الجيميل'; toast(okTrue(ok) ? 'اتحفظ — الجيميل الجديد هو اللي بيفتح الإدارة' : 'ماحصلش');
+}).catch(function(e){ b.disabled = false; b.textContent = 'حفظ الجيميل'; toast(errMsg(e)); });
+};
 rpc('sa_father_get', { p_auth: SA_TOK }).then(function(d){
 var box = document.getElementById('sa-fa'); if(!box) return;
 box.innerHTML = '<textarea id="sa-fbody" rows="4" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:12px;font-family:inherit">' + esc((d && d.body) || '') + '</textarea>' +
