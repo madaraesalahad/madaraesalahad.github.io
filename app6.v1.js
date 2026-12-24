@@ -511,7 +511,7 @@ function build(){
     '<div class="msgs" id="ssbot-msgs"></div>' +
     '<div class="sg" id="ssbot-sg"></div>' +
     '<div class="fine" id="ssbot-fine">سؤالك بيتبعت لخدمة ذكاء اصطناعي خارجية عشان ترد عليك، من غير اسمك ولا بيانات أي مخدوم. لو مش عايز، استخدم «كلّم كيرلس».</div>' +
-    '<form id="ssbot-f"><input id="ssbot-i" type="text" aria-label="اكتب سؤالك" placeholder="اكتب سؤالك هنا…" autocomplete="off"><button type="submit" aria-label="إرسال السؤال">إرسال</button></form>';
+    '<form id="ssbot-f"><input id="ssbot-i" type="text" aria-label="اكتب سؤالك" placeholder="اكتب سؤالك هنا…" autocomplete="off" maxlength="500"><button type="submit" aria-label="إرسال السؤال">إرسال</button></form>';
   document.body.appendChild(panel);
   var botava = panel.querySelector('#ssbot-bot');
   if(botava){
