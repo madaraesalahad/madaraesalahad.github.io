@@ -4832,6 +4832,11 @@ admSeg() +
 '<div class="field" style="margin:0"><input id="adm-q" type="search" placeholder="اسم المخدوم أو موبايله…" autocomplete="off"></div>' +
 '<div class="muted" id="adm-qhint" style="font-size:12px;margin-top:6px">بيدوّر في فصول المرحلتين مرة واحدة، وبيقولك الفصل والقسم والمرحلة — وفيه زرار «افتح» بيوصلك للمخدوم على طول.</div>' +
 '<div id="adm-qres" style="margin-top:10px"></div></div>' +
+'<h2 style="margin:20px 0 8px">كشف المكرر</h2>' +
+'<div class="card" style="max-width:760px">' +
+'<div class="muted" style="font-size:12px;margin-bottom:8px">بيدوّر على نفس المخدوم متسجل مرتين: اسم متشابه بعد التطبيع + نفس الموبايل أو نفس تاريخ الميلاد. <b>عرض بس — مفيش دمج ولا حذف من هنا.</b></div>' +
+'<button class="btn small" type="button" id="adm-dup">اعرض الاشتباه</button>' +
+'<div id="adm-dupres" style="margin-top:10px"></div></div>' +
 '<h2 style="margin:20px 0 8px">مراجعة قراءات الجمعة</h2>' +
 '<div class="card" style="max-width:760px">' +
 '<div class="muted" style="font-size:12px;margin-bottom:8px">بيفحص كل جمعة من 25/12/2026 لآخر 2027: فيه سجل كامل، ولا سجل ناقص، ولا مفيش سجل خالص.</div>' +

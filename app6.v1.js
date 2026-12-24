@@ -1420,6 +1420,81 @@ function admLoadAll(cb){
   if(typeof allClassData !== 'function'){ cb(null); return; }
   allClassData(function(rows){ ADM_ALL[st] = { at: Date.now(), rows: rows || [] }; cb(rows || []); }, st);
 }
+/* ---------- كشف المكرر: عرض بس — مفيش دمج ولا حذف ---------- */
+function admNormName(x){
+  return String(x || '')
+    .replace(/[\u064B-\u0652\u0640]/g, '')
+    .replace(/[\u0623\u0625\u0622]/g, '\u0627')
+    .replace(/\u0649/g, '\u064A')
+    .replace(/\u0629/g, '\u0647')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+function admPhone9(p){
+  var d = String(p || '').replace(/\D/g, '');
+  if(!d) return '';
+  d = d.replace(/^0020/, '').replace(/^20/, '');
+  return d.length >= 9 ? d.slice(-9) : '';
+}
+function admEdit(a, b){
+  if(a === b) return 0;
+  var m = a.length, n = b.length;
+  if(!m) return n; if(!n) return m;
+  var prev = [], cur = [], i, j;
+  for(j = 0; j <= n; j++) prev[j] = j;
+  for(i = 1; i <= m; i++){
+    cur = [i];
+    for(j = 1; j <= n; j++){
+      cur[j] = Math.min(prev[j] + 1, cur[j-1] + 1, prev[j-1] + (a.charAt(i-1) === b.charAt(j-1) ? 0 : 1));
+    }
+    prev = cur;
+  }
+  return prev[n];
+}
+function admNameSim(a, b){
+  if(!a || !b) return 0;
+  if(a === b) return 3;                      /* متطابق بعد التطبيع */
+  if(a.indexOf(b) !== -1 || b.indexOf(a) !== -1) return 2;  /* واحد جوه التاني */
+  var d = admEdit(a, b);
+  if(d <= 2) return 1;                        /* فرق حرفين أو أقل */
+  return 0;
+}
+function admDupFind(rows){
+  var flat = [];
+  (rows || []).forEach(function(r){
+    if(!r || !r.data || !r.data.students) return;
+    r.data.students.forEach(function(st){
+      if(!st || !st.id) return;
+      flat.push({ st: st, cls: r.cls, sec: r.sec, stage: r.stage,
+        nn: admNormName(st.name),
+        ph: [admPhone9(st.phone), admPhone9(st.phone_father), admPhone9(st.phone_mother)].filter(Boolean),
+        bd: String(st.birth || '').slice(0, 10) });
+    });
+  });
+  var pairs = [], seen = {};
+  for(var i = 0; i < flat.length; i++){
+    for(var j = i + 1; j < flat.length; j++){
+      var A = flat[i], B = flat[j];
+      if(A.cls === B.cls && A.sec === B.sec && A.st.id === B.st.id) continue;
+      var sim = admNameSim(A.nn, B.nn);
+      if(!sim) continue;
+      var phSame = false, k;
+      for(k = 0; k < A.ph.length; k++){ if(B.ph.indexOf(A.ph[k]) !== -1) phSame = true; }
+      var bdSame = !!(A.bd && B.bd && A.bd === B.bd);
+      if(!phSame && !bdSame) continue;
+      var why = [];
+      why.push(sim === 3 ? 'الاسم متطابق بعد التطبيع' : (sim === 2 ? 'الاسم جزء من التاني' : 'فرق حرفين في الاسم'));
+      if(phSame) why.push('نفس رقم الموبايل');
+      if(bdSame) why.push('نفس تاريخ الميلاد');
+      var key = [A.cls, A.sec, A.st.id, B.cls, B.sec, B.st.id].join('|');
+      if(seen[key]) continue;
+      seen[key] = 1;
+      pairs.push({ a: A, b: B, score: sim * 2 + (phSame ? 2 : 0) + (bdSame ? 2 : 0), why: why.join(' + ') });
+    }
+  }
+  pairs.sort(function(x, y){ return y.score - x.score; });
+  return { pairs: pairs, total: flat.length };
+}
 function admStageLabel(stg){ return stg === 'prep' ? 'إعدادي' : 'ابتدائي'; }
 function admLoadBoth(cb){
   var c = ADM_ALL.both;
@@ -1544,6 +1619,41 @@ window.frReviewRun = function(){
 try{
   document.addEventListener('click', function(e){
     if(e.target && e.target.id === 'fr-rev-btn'){ frReviewRun(); }
+  });
+}catch(e){}
+function admDupRender(res){
+  var box = document.getElementById('adm-dupres');
+  if(!box) return;
+  if(!res || !res.pairs){ box.innerHTML = '<div class="muted">مش قادر أقرأ الفصول دلوقتي — جرّب تاني.</div>'; return; }
+  if(!res.pairs.length){
+    box.innerHTML = '<div class="card" style="padding:12px 14px;border:1px solid #bfe3ca;background:#f4fbf6"><b style="font-size:13.5px">مفيش اشتباه في تكرار</b><div class="muted" style="font-size:11.5px;margin-top:2px">اتفحص ' + ar(res.total) + ' مخدوم.</div></div>';
+    return;
+  }
+  var rows = res.pairs.slice(0, 80).map(function(x){
+    function who(z){
+      return '<b>' + esc(z.st.name || '') + '</b>' +
+        '<div class="muted" style="font-size:11px">' + esc(admClsName(z.cls)) + (z.sec ? (' — ' + esc(admSecName(z.sec))) : '') + ' · ' + esc(admStageLabel(z.stage)) + '</div>';
+    }
+    return '<tr><td>' + who(x.a) + '</td><td>' + who(x.b) + '</td>' +
+      '<td style="font-size:12px">' + esc(x.why) + '</td></tr>';
+  }).join('');
+  box.innerHTML = '<div class="muted" style="font-size:12px;margin-bottom:6px">فيه ' + ar(res.pairs.length) + ' اشتباه من ' + ar(res.total) + ' مخدوم — <b>عرض بس، مفيش أي تغيير في البيانات.</b></div>' +
+    '<div class="tw sw"><table class="t" style="width:100%"><thead><tr><th scope="col">الأول</th><th scope="col">التاني</th><th scope="col">سبب الاشتباه</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+    (res.pairs.length > 80 ? '<div class="muted" style="font-size:12px;margin-top:6px">فيه أكتر من ٨٠ — بيتعرض أول ٨٠.</div>' : '');
+}
+try{
+  document.addEventListener('click', function(e){
+    var d = (e.target && e.target.id === 'adm-dup') ? e.target : null;
+    if(!d) return;
+    var box = document.getElementById('adm-dupres');
+    if(box) box.innerHTML = '<div class="muted" style="font-size:12px">بيدوّر… (بيقرأ فصول المرحلتين)</div>';
+    d.disabled = true;
+    admLoadBoth(function(res){
+      d.disabled = false;
+      if(res === null){ admDupRender(null); return; }
+      try{ admDupRender(admDupFind(res.rows)); }
+      catch(err){ if(box) box.innerHTML = '<div class="muted">حصل خطأ في الحساب — جرّب تاني.</div>'; }
+    });
   });
 }catch(e){}
 try{
