@@ -1306,10 +1306,125 @@ function setPageTitle(pg, arg){
   else if(pg === 'me'){ t = 'صفحتي — ' + B; }
   else if(pg === 'amanah'){ t = 'أمناء الخدمة — ' + B; }
   else if(pg === 'admin'){ t = 'الأدمن — ' + B; }
+  else if(pg === 'sa'){ t = 'الإدارة — ' + B; }
   else if(pg === 'class' && arg){ try{ t = classInfo(arg).name + ' — ' + B; }catch(e){ t = B; } }
   else { t = B; }
   try{ if(document.title !== t) document.title = t; }catch(e){}
 }
+/* ===== صفحة «الإدارة» — مشرف عام. صفحة جديدة لوحدها، مفيش لينك ليها في أي صفحة. ===== */
+var SA_KEY = 'ss.satok.v1';
+var SA_TOK = null;
+try{ SA_TOK = localStorage.getItem(SA_KEY) || null; }catch(e){ SA_TOK = null; }
+function saTokSet(t){ SA_TOK = t || null; try{ if(t) localStorage.setItem(SA_KEY, t); else localStorage.removeItem(SA_KEY); }catch(e){} }
+function saDev(){
+try{ var d = localStorage.getItem('ss.dev.v1'); if(!d){ d = 'd' + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('ss.dev.v1', d); } return d; }catch(e){ return 'd0'; }
+}
+function saStatCard(lbl, val, sub){
+return '<div class="sa-stat"><b>' + esc(String(val == null ? '—' : val)) + '</b><span>' + esc(lbl) + '</span>' + (sub ? '<i>' + esc(sub) + '</i>' : '') + '</div>';
+}
+function saLoginScreen(app){
+app.innerHTML = '<div class="sa-wrap"><div class="card sa-login">' +
+'<h2 class="sec" style="margin-top:0">الإدارة</h2>' +
+'<div class="muted" style="margin-bottom:14px">مسجل كـ: كيرلس عاطف — مشرف عام</div>' +
+'<div id="sa-body">جاري التحقق…</div></div></div>';
+rpc('sa_ready', {}).then(function(ready){
+var b = document.getElementById('sa-body'); if(!b) return;
+if(okTrue(ready)){
+b.innerHTML = '<div class="field"><label>باسورد المشرف العام</label><input id="sa-pw" type="password" autocomplete="current-password"></div>' +
+'<button class="btn primary" id="sa-go" style="width:100%">دخول</button>';
+var go = function(){ var p = (document.getElementById('sa-pw')||{}).value || ''; if(!p){ toast('اكتب الباسورد'); return; } saUnlock(p); };
+document.getElementById('sa-go').onclick = go;
+var inp = document.getElementById('sa-pw');
+if(inp){ inp.onkeydown = function(e){ if(e.key === 'Enter') go(); }; inp.focus(); }
+} else {
+b.innerHTML = '<div class="banner blue" style="margin-bottom:12px"><span>🔐</span><div>أول مرة: اختار باسورد المشرف العام (٨ حروف على الأقل).</div></div>' +
+'<div class="field"><label>الباسورد الجديد</label><input id="sa-pw1" type="password" autocomplete="new-password"></div>' +
+'<div class="field"><label>تأكيد الباسورد</label><input id="sa-pw2" type="password" autocomplete="new-password"></div>' +
+'<button class="btn primary" id="sa-set" style="width:100%">حفظ الباسورد والدخول</button>';
+document.getElementById('sa-set').onclick = function(){
+var a = (document.getElementById('sa-pw1')||{}).value || '', c = (document.getElementById('sa-pw2')||{}).value || '';
+if(a.length < 8){ toast('٨ حروف على الأقل'); return; }
+if(a !== c){ toast('التأكيد مش مطابق'); return; }
+var btn = this; btn.disabled = true; btn.textContent = 'بيحفظ…';
+rpc('sa_set_password', { p_old:'', p_new:a }).then(function(ok){
+if(okTrue(ok)){ saUnlock(a); }
+else { btn.disabled = false; btn.textContent = 'حفظ الباسورد والدخول'; toast('ماحصلش — جرّب تاني'); }
+}).catch(function(e){ btn.disabled = false; btn.textContent = 'حفظ الباسورد والدخول'; toast(errMsg(e)); });
+};
+}
+}).catch(function(e){ var b = document.getElementById('sa-body'); if(b) b.textContent = errMsg(e); });
+}
+function saUnlock(pw){
+rpc('sa_unlock', { p_pass: pw, p_device: saDev(), p_ttl_hours: 8 }).then(function(r){
+if(r && r.ok && r.token){ saTokSet(r.token); render(); }
+else toast((r && r.error) || 'الباسورد غلط');
+}).catch(function(e){ toast(errMsg(e)); });
+}
+function saOverviewScreen(app){
+app.innerHTML = '<div class="sa-wrap">' +
+'<div class="card sa-hero"><div><b>أهلاً يا كيرلس</b><div class="muted">مسجل كـ: كيرلس عاطف — مشرف عام</div></div>' +
+'<button class="btn small ghost" id="sa-out">خروج</button></div>' +
+'<div id="sa-ov"><div class="muted" style="padding:18px 4px">جاري التحميل…</div></div></div>';
+document.getElementById('sa-out').onclick = function(){ saTokSet(null); render(); };
+rpc('sa_overview', { p_auth: SA_TOK }).then(function(d){
+if(!d || !d.ok){ saTokSet(null); render(); return; }
+var box = document.getElementById('sa-ov'); if(!box) return;
+var st = {}; (d.stages||[]).forEach(function(x){ st[x.stage] = x; });
+var h = '<div class="grid g2 sa-stats">' +
+saStatCard('مخدوم مسجل', d.total_students) +
+saStatCard('حضور آخر جمعة', d.present_last, d.last_friday || '') +
+saStatCard('خدام في الخدمة', d.total_servants) +
+saStatCard('مراحل شغالة', (d.stages||[]).filter(function(x){ return (x.students||0) > 0; }).length + ' من ٤') +
+'</div>';
+h += '<h2 class="sec">نظرة سريعة على المراحل</h2><div class="grid g2">';
+STAGES.forEach(function(s){
+var x = st[s.code] || { students:0, servants:0, present:0 };
+var live = (x.students||0) > 0;
+h += '<div class="sa-stage' + (live ? '' : ' off') + '">' +
+'<div class="sa-stage-h"><b>' + esc(s.name) + '</b><span class="sa-chip' + (live ? ' on' : '') + '">' + (live ? 'شغال' : 'بيتجهز') + '</span></div>' +
+'<div class="sa-nums"><div><b>' + ar(x.students||0) + '</b><span>مخدوم</span></div>' +
+'<div><b>' + ar(x.present||0) + '</b><span>حضور</span></div>' +
+'<div><b>' + ar(x.servants||0) + '</b><span>خادم</span></div></div>' +
+'<button class="btn small" data-sa-stage="' + s.code + '">افتح المرحلة ←</button></div>';
+});
+h += '</div>';
+box.innerHTML = h;
+$$('[data-sa-stage]').forEach(function(b){ b.onclick = function(){ location.hash = '#/sa/s/' + b.getAttribute('data-sa-stage'); }; });
+}).catch(function(e){ var box = document.getElementById('sa-ov'); if(box) box.textContent = errMsg(e); });
+}
+function saStageScreen(app, stage){
+var list = CFG.classes.filter(function(c){ return (c.stage || 'primary') === stage; });
+app.innerHTML = '<div class="sa-wrap"><div class="card sa-hero"><div><b>' + esc(stageName(stage)) + '</b><div class="muted">مسجل كـ: كيرلس عاطف — مشرف عام</div></div>' +
+'<button class="btn small ghost" id="sa-back">← رجوع</button></div><div class="grid g2">' +
+list.map(function(c){
+return '<button class="sa-cls" data-sa-cls="' + c.code + '"><span class="ico">' + (c.icon || '📁') + '</span><b>' + esc(c.name) + '</b><small>' + esc(c.hint || '') + '</small></button>';
+}).join('') + '</div></div>';
+document.getElementById('sa-back').onclick = function(){ location.hash = '#/sa'; };
+$$('[data-sa-cls]').forEach(function(b){ b.onclick = function(){ location.hash = '#/sa/c/' + b.getAttribute('data-sa-cls'); }; });
+}
+function saClassScreen(app, code){
+app.innerHTML = '<div class="sa-wrap"><div class="card sa-hero"><div><b>' + esc(classInfo(code).name) + '</b><div class="muted">مسجل كـ: كيرلس عاطف — مشرف عام</div></div>' +
+'<button class="btn small ghost" id="sa-back">← رجوع</button></div><div id="sa-cls"><div class="muted" style="padding:18px 4px">جاري التحميل…</div></div></div>';
+document.getElementById('sa-back').onclick = function(){ var st = classInfo(code).stage || 'primary'; location.hash = '#/sa/s/' + st; };
+rpc('sa_class_data', { p_auth: SA_TOK, p_class: code }).then(function(d){
+var box = document.getElementById('sa-cls'); if(!box) return;
+if(!d || !d.ok){ box.textContent = (d && d.error) || 'ماحصلش'; return; }
+var rows = (d.students || []).map(function(s){
+return '<tr><td>' + esc(s.name || '') + '</td><td class="muted" dir="ltr" style="text-align:right">' + esc(s.phone || '—') + '</td><td>' + (s.present ? '✓' : '—') + '</td></tr>';
+}).join('');
+box.innerHTML = '<div class="muted" style="margin-bottom:10px">' + ar(d.count || 0) + ' مخدوم · آخر جمعة ' + esc(d.last_friday || '—') + '</div>' +
+'<div class="card" style="padding:0;overflow:auto"><table class="tbl"><thead><tr><th>الاسم</th><th>الموبايل</th><th>حضور</th></tr></thead><tbody>' +
+(rows || '<tr><td colspan="3" class="muted">مفيش مخدومين في الفصل ده</td></tr>') + '</tbody></table></div>';
+}).catch(function(e){ var box = document.getElementById('sa-cls'); if(box) box.textContent = errMsg(e); });
+}
+function renderSA(sub, arg){
+var app = document.getElementById('app');
+if(!SA_TOK){ return saLoginScreen(app); }
+if(sub === 'c' && arg){ return saClassScreen(app, arg); }
+if(sub === 's' && arg){ return saStageScreen(app, arg); }
+return saOverviewScreen(app);
+}
+
 function render(){
 /* أي رد سيرفر متأخر كان بيكتب فوق الصفحة اللي المستخدم فتحها بعد كده.
    بنستبدل عنصر #app بنسخة جديدة كل رسمة: الردود القديمة بتكتب في عنصر مقطوع
@@ -1341,6 +1456,7 @@ if(r[0]==='class' && r[1]){
 }
 if(r[0]==='readings') return renderReadingsPage();
 if(r[0]==='admin') return renderAdmin(r[1] || '');
+if(r[0]==='sa') return renderSA(r[1] || '', r[2] || '');
 if(r[0]==='me') return renderMePage();
 if(r[0]==='amanah') return renderAmanahPage();
 if(r[0]==='guide') return renderGuide();
