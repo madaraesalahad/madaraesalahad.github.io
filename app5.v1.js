@@ -9,8 +9,8 @@ classes: [
 { code:'g34',  name:'تالتة ورابعة', icon:'📘', hint:'ابتدائي — أولاد وبنات', split:true, stage:'primary' },
 { code:'g56',  name:'خامسة وسادسة', icon:'📙', hint:'ابتدائي — أولاد وبنات', split:true, stage:'primary' },
 { code:'prep', name:'إعدادي',       icon:'🎒', hint:'إعدادي — أولاد وبنات',  split:true, stage:'prep', start:'2026-12-18' },
-{ code:'sec',  name:'ثانوي',        icon:'📚', hint:'ثانوي — أولاد وبنات',   split:true, stage:'sec' },
-{ code:'uni',  name:'جامعة وخريجين', icon:'🎓', hint:'جامعة / خريجين — أولاد وبنات', split:true, mixReports:true, stage:'uni' }
+{ code:'sec',  name:'ثانوي',        icon:'📚', hint:'ثانوي — أولاد وبنات',   split:true, stage:'sec', start:'2026-12-25' },
+{ code:'uni',  name:'جامعة وخريجين', icon:'🎓', hint:'جامعة / خريجين — أولاد وبنات', split:true, mixReports:true, stage:'uni', start:'2026-12-25' }
 ]
 };
 var SECTIONS = [
@@ -1163,7 +1163,7 @@ function amSwitch(st){ AM_STAGE = stageKnown(st) ? st : 'primary'; MEM.amPass = 
 function meetLbl2(){ return 'اجتماع خدمة ' + stageName(AM_STAGE); }
 function admSeg(){
   var any = anyAdminTok();
-  var html = '<div class="row" style="gap:8px;margin:10px 0;flex-wrap:wrap">';
+  var html = '<div class="admseg">';
   for(var i=0;i<STAGES.length;i++){
     var st = STAGES[i].code;
     var on = (ADM_STAGE === st) ? ' primary' : '';
@@ -3485,7 +3485,7 @@ function meetTotals(list, ym){
 }
 function svSummary(d, ym){
 var days = monthFridays(ym);
-if(AM_STAGE === 'prep'){ var __cstS = classStart('prep'); days = days.filter(function(x){ return x >= __cstS; }); }
+var __cstS = classStart(AM_STAGE); if(__cstS && __cstS !== LAUNCH_DATE){ days = days.filter(function(x){ return x >= __cstS; }); }
 var N = days.length;
 var map = {};
 (d.rows || []).forEach(function(r){ var dd = String(r.day).slice(0,10); if(days.indexOf(dd) < 0) return; map[r.sid] = map[r.sid] || {}; map[r.sid][dd] = r; });
@@ -3651,6 +3651,7 @@ w.document.open(); w.document.write(html); w.document.close();
    وجوّه كل فصل بالاسم A → Z. الاختيار بيتحفظ في localStorage على الجهاز. */
 var AM_SORT_KEY = 'ss.amsort.v1';
 var AM_CLASS_ORDER = ['nurs', 'g12', 'g34', 'g56'];
+function amClassOrder(){ try{ if(CFG && CFG.classes && CFG.classes.length) return CFG.classes.map(function(c){ return c.code; }); }catch(e){} return AM_CLASS_ORDER; }
 var AM_SORTS = [['cls', 'الفصل'], ['az', 'الاسم A → Z'], ['za', 'الاسم Z → A'], ['ar', 'الاسم أ → ي'], ['ra', 'الاسم ي → أ']];
 function amSortGet(){
 try{ var v = localStorage.getItem(AM_SORT_KEY); for(var i = 0; i < AM_SORTS.length; i++){ if(AM_SORTS[i][0] === v) return v; } }catch(e){}
@@ -3666,7 +3667,8 @@ var col = amColl();
 var cmpN = function(a, b){ return col ? col.compare(a, b) : (a < b ? -1 : (a > b ? 1 : 0)); };
 if(mode === 'cls'){
 out.sort(function(x, y){
-var ix = AM_CLASS_ORDER.indexOf(String(x.class_code || '')), iy = AM_CLASS_ORDER.indexOf(String(y.class_code || ''));
+var _ord = amClassOrder();
+var ix = _ord.indexOf(String(x.class_code || '')), iy = _ord.indexOf(String(y.class_code || ''));
 ix = ix < 0 ? 99 : ix; iy = iy < 0 ? 99 : iy;
 if(ix !== iy) return ix - iy;
 return cmpN(String(x.name || ''), String(y.name || ''));
@@ -6312,7 +6314,7 @@ function monthlyData(rows, ym, asOf, stageKey){
   var mStart = ym + '-01', mEnd = ym + '-' + mbP2(lastD);
   var allFri = mbFridays(ym), fri = [], fut = [];
   allFri.forEach(function(d){ if(d <= asOf) fri.push(d); else fut.push(d); });
-  if(stageKey === 'prep'){ var _csPrep = classStart('prep'); fri = fri.filter(function(d){ return d >= _csPrep; }); }
+  var _csStage = classStart(stageKey); if(_csStage && _csStage !== LAUNCH_DATE){ fri = fri.filter(function(d){ return d >= _csStage; }); }
   var rep = { ym: ym, y: y, mo: mo, asOf: asOf, allFri: allFri, fri: fri, future: fut, classes: [], missing: [], students: 0,
     stage: stageKey, stageName: ('خدمة ' + stageName(stageKey)), stageNameOld: (stageKey === 'prep' ? 'خدمة إعدادي' : 'خدمات كنيسة العذراء مريم برك الخيام') };
   var acc = {}, order = [];
