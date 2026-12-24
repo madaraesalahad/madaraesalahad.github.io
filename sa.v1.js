@@ -33,30 +33,11 @@ if(rb) rb.onclick = function(){ try{ render(); }catch(_e){} };
 });
 }
 /* الدخول: جيميل واحد مسموح (من السيرفر) + باسورد المشرف العام */
+/* الدخول: بريد إلكتروني + باسورد — من غير جوجل (قرار كيرلس ٢٥/١٢) */
 function saEmailGate(ready){
 var body = document.getElementById('sa-body'); if(!body) return;
-var tok = null;
-try{ tok = authTok ? authTok() : null; }catch(e){ tok = null; }
-if(!tok || !tok.access_token){
-body.innerHTML = '<div class="muted" style="margin-bottom:12px;font-size:13px">الدخول بحساب جوجل المسموح، وبعدها باسورد المشرف العام.</div>' +
-'<button class="btn primary" id="sa-g" style="width:100%">الدخول بحساب جوجل</button>';
-var g = document.getElementById('sa-g');
-if(g) g.onclick = function(){ try{ localStorage.setItem('ss.sa.back.v1','1'); }catch(e){} location.href = (googleUrl ? googleUrl() : location.href); };
-return;
-}
-saCall('sa_whoami', {}).then(function(w){
-var b2 = document.getElementById('sa-body'); if(!b2) return;
-var em = (w && w.email) || '';
-if(!w || !w.allowed){
-b2.innerHTML = '<div class="banner blue" style="margin-bottom:12px"><span>⚠️</span><div>الحساب ده مش مسموح' + (em ? ' — <span dir="ltr">' + esc(em) + '</span>' : '') + '.</div></div>' +
-'<button class="btn primary" id="sa-switch" style="width:100%">الدخول بجيميل تاني</button>';
-var sw = document.getElementById('sa-switch');
-if(sw) sw.onclick = function(){ try{ setAuthTok(null); }catch(e){} saEmailGate(ready); };
-return;
-}
 if(!ready){
-b2.innerHTML = '<div class="banner blue" style="margin-bottom:12px"><span>🔐</span><div>أول مرة: اختار باسورد المشرف العام (٨ حروف على الأقل).</div></div>' +
-'<div class="muted" style="margin-bottom:10px" dir="ltr">' + esc(em) + '</div>' +
+body.innerHTML = '<div class="banner blue" style="margin-bottom:12px"><span>🔐</span><div>أول مرة: اختار باسورد المشرف العام (٨ حروف على الأقل).</div></div>' +
 '<div class="field"><label>الباسورد الجديد</label><input id="sa-pw1" type="password" autocomplete="new-password"></div>' +
 '<div class="field"><label>تأكيد الباسورد</label><input id="sa-pw2" type="password" autocomplete="new-password"></div>' +
 '<button class="btn primary" id="sa-set" style="width:100%">حفظ الباسورد والدخول</button>';
@@ -66,35 +47,45 @@ if(a.length < 8){ toast('٨ حروف على الأقل'); return; }
 if(a !== c){ toast('التأكيد مش مطابق'); return; }
 var btn = this; btn.disabled = true; btn.textContent = 'بيحفظ…';
 rpc('sa_set_password', { p_old:'', p_new:a }).then(function(ok){
-if(okTrue(ok)){ saUnlock(a); }
+if(okTrue(ok)){ saLogin(saLastEmail(), a); }
 else { btn.disabled = false; btn.textContent = 'حفظ الباسورد والدخول'; toast('ماحصلش — جرّب تاني'); }
 }).catch(function(e){ btn.disabled = false; btn.textContent = 'حفظ الباسورد والدخول'; toast(errMsg(e)); });
 };
 return;
 }
-b2.innerHTML = '<div class="muted" style="margin-bottom:10px;font-size:12.5px" dir="ltr">' + esc(em) + '</div>' +
-'<div class="field"><label>باسورد المشرف العام</label><input id="sa-pw" type="password" autocomplete="current-password"></div>' +
-'<button class="btn primary" id="sa-go" style="width:100%">دخول</button>' +
-'<button class="btn small ghost" id="sa-outg" style="width:100%;margin-top:8px">مش حسابي — اطلع</button>';
-var go = function(){ var p = (document.getElementById('sa-pw')||{}).value || ''; if(!p){ toast('اكتب الباسورد'); return; } saUnlock(p); };
+body.innerHTML = '<div class="field"><label>البريد الإلكتروني</label><input id="sa-em" type="email" dir="ltr" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false"></div>' +
+'<div class="field"><label>الباسورد</label><input id="sa-pw" type="password" autocomplete="current-password"></div>' +
+'<button class="btn primary" id="sa-go" style="width:100%">دخول</button>';
+var go = function(){
+var em = ((document.getElementById('sa-em')||{}).value || '').trim();
+var pw = (document.getElementById('sa-pw')||{}).value || '';
+if(!em || em.indexOf('@') < 1){ toast('اكتب البريد الإلكتروني'); return; }
+if(!pw){ toast('اكتب الباسورد'); return; }
+saLogin(em, pw);
+};
 document.getElementById('sa-go').onclick = go;
-var inp = document.getElementById('sa-pw');
-if(inp){ inp.onkeydown = function(e){ if(e.key === 'Enter') go(); }; inp.focus(); }
-var og = document.getElementById('sa-outg');
-if(og) og.onclick = function(){ try{ setAuthTok(null); }catch(e){} saEmailGate(ready); };
-}).catch(function(e){
-var b3 = document.getElementById('sa-body'); if(!b3) return;
-b3.innerHTML = '<div class="banner blue" style="margin-bottom:10px"><span>⚠️</span><div>مش قادر أتحقق من حساب جوجل دلوقتي.</div></div>' +
-'<button class="btn primary" id="sa-retry2" style="width:100%">جرّب تاني</button>';
-var rb2 = document.getElementById('sa-retry2');
-if(rb2) rb2.onclick = function(){ try{ render(); }catch(_e){} };
-});
+var e1 = document.getElementById('sa-em'), p1 = document.getElementById('sa-pw');
+if(e1){ e1.value = saLastEmail(); }
+if(e1) e1.onkeydown = function(ev){ if(ev.key === 'Enter' && p1) p1.focus(); };
+if(p1) p1.onkeydown = function(ev){ if(ev.key === 'Enter') go(); };
+try{ (e1 && e1.value ? p1 : e1).focus(); }catch(_e){}
 }
-function saUnlock(pw){
-saCall('sa_unlock3', { p_pass: pw, p_device: saDev(), p_ttl_hours: 8 }).then(function(r){
-if(r && r.ok && r.token){ saTokSet(r.token); render(); }
-else toast((r && r.error) || 'الباسورد غلط');
-}).catch(function(e){ toast(errMsg(e)); });
+function saLastEmail(){ try{ return localStorage.getItem('ss.saemail.v1') || ''; }catch(e){ return ''; } }
+function saLogin(em, pw){
+var b = document.getElementById('sa-go');
+if(b){ b.disabled = true; b.textContent = 'بيدخل…'; }
+rpc('sa_login', { p_email: em, p_pass: pw, p_device: saDev(), p_ttl_hours: 8 }).then(function(r){
+if(b){ b.disabled = false; b.textContent = 'دخول'; }
+if(r && r.ok && r.token){
+try{ localStorage.setItem('ss.saemail.v1', String(em || '').trim()); }catch(e){}
+saTokSet(r.token); render();
+return;
+}
+toast((r && r.error) || 'البريد أو الباسورد غلط');
+}).catch(function(e){
+if(b){ b.disabled = false; b.textContent = 'دخول'; }
+toast(errMsg(e));
+});
 }
 function saOverviewScreen(app){
 app.innerHTML = '<div class="sa-wrap">' +
