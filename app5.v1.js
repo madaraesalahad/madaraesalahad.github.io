@@ -7480,11 +7480,27 @@ function frPsFootnote(r){
   var any = refs.some(function(x){ return frPsSpecial(x); });
   return any ? '<div class="fr-note" style="margin-top:6px">* المزمور ده من المزامير اللي انقسمت في السبتواجنتي (١١٦ = ١١٤+١١٥، و١٤٧ = ١٤٦+١٤٧)، فترقيم الآية جوّاه محتاج تأكيد — رقم الإصحاح نفسه صح.</div>' : '';
 }
+/* ضغطة مزدوجة على أزرار التنقل بين الجُمَع كانت بتعدّي جمعتين — قفل قصير */
+try{
+  if(!window.__frNavBound){
+    window.__frNavBound = 1;
+    document.addEventListener('click', function(e){
+      var el = e.target;
+      while(el && el !== document && !(el.classList && el.classList.contains('fr-nav'))) el = el.parentNode;
+      if(!el || el === document || !el.querySelector) return;
+      var a = e.target && e.target.closest ? e.target.closest('.fr-nav a') : null;
+      if(!a) return;
+      var now = Date.now();
+      if(window.__frNavT && now - window.__frNavT < 600){ e.preventDefault(); return; }
+      window.__frNavT = now;
+    }, true);
+  }
+}catch(e){}
 function frNavHTML(a){
   var pd = frAdd(a.date, -7), nd = frAdd(a.date, 7);
   var h = '<div class="fr-nav">' +
     '<a class="btn" href="#/readings/' + pd + '">→ الجمعة اللي فاتت</a>';
-  if(!a.isNext) h += '<a class="btn" href="#/readings">الجمعة الجاية</a>';
+  if(!a.isNext) h += '<a class="btn" href="#/readings">الجمعة الحالية</a>';
   h += '<a class="btn" href="#/readings/' + nd + '">الجمعة اللي جاية ←</a>' +
   '</div>';
   return h;

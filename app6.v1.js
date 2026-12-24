@@ -562,7 +562,9 @@ function build(){
     }
     setTimeout(function(){ try{ input.focus(); }catch(e){} }, 80);
   };
+  var _ssbotT = 0;
   window.ssbotToggle = function(){
+    var _now = Date.now(); if(_now - _ssbotT < 350) return; _ssbotT = _now;
     if(panel.classList.contains('open')){ panel.classList.remove('open'); document.body.classList.remove('ss-chat-open'); panel.style.bottom = ''; panel.style.maxHeight = ''; stickBottom = true; hideChip(); }
     else window.ssbotOpen();
   };
