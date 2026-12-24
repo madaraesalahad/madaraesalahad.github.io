@@ -7313,7 +7313,7 @@ function frActive(iso){
 }
 function frChipsHTML(){
   return '<span class="chip blue">البولس</span><span class="chip blue">الكاثوليكون</span>' +
-    '<span class="chip blue">الإبركسيس</span><span class="chip blue">الإنجيل</span><span class="chip blue">السنكسار</span>';
+    '<span class="chip blue">الإبركسيس</span><span class="chip blue">المزمور</span><span class="chip blue">الإنجيل</span><span class="chip blue">السنكسار</span>';
 }
 /* أسبوع الآلام: مفيش قراءات خالص (قرار كيرلس ٢١/١٢/٢٠٢٦) — بيتعرض سطرين بس */
 function frHolyWeek(iso, r){
@@ -7355,7 +7355,7 @@ function frBadgeNew(a){
 function frBadgeMark(a){ try{ localStorage.setItem('fr.badge.v1', a.date); }catch(e){} }
 function frChipsHTML(rec){
   var h = '<span class="chip blue">البولس</span><span class="chip blue">الكاثوليكون</span>' +
-    '<span class="chip blue">الإبركسيس</span><span class="chip blue">الإنجيل</span>';
+    '<span class="chip blue">الإبركسيس</span><span class="chip blue">المزمور</span><span class="chip blue">الإنجيل</span>';
   return h + '<span class="chip blue">السنكسار</span>';
 }
 function frPsFootnote(r){
@@ -7370,9 +7370,9 @@ function frPsFootnote(r){
 function frNavHTML(a){
   var pd = frAdd(a.date, -7), nd = frAdd(a.date, 7);
   var h = '<div class="fr-nav">' +
-    '<a class="btn" href="#/readings/' + pd + '">← الجمعة اللي فاتت</a>';
+    '<a class="btn" href="#/readings/' + pd + '">→ الجمعة اللي فاتت</a>';
   if(!a.isNext) h += '<a class="btn" href="#/readings">الجمعة الجاية</a>';
-  h += '<a class="btn" href="#/readings/' + nd + '">الجمعة اللي جاية →</a>' +
+  h += '<a class="btn" href="#/readings/' + nd + '">الجمعة اللي جاية ←</a>' +
   '</div>';
   return h;
 }
@@ -7444,8 +7444,8 @@ function renderReadingsPage(){
         '<p class="lead" style="margin:0;font-size:18px;font-weight:700">أسبوع الآلام — كل سنة وانتم طيبين</p>' +
       '</div>' +
       '<div class="fr-nav">' +
-        '<a class="btn" href="#/readings/' + esc(frHolyWeekPrev(_want)) + '">← الجمعة اللي فاتت</a>' +
-        '<a class="btn" href="#/readings/' + esc(frHolyWeekNext(_want)) + '">الجمعة اللي جاية →</a>' +
+        '<a class="btn" href="#/readings/' + esc(frHolyWeekPrev(_want)) + '">→ الجمعة اللي فاتت</a>' +
+        '<a class="btn" href="#/readings/' + esc(frHolyWeekNext(_want)) + '">الجمعة اللي جاية ←</a>' +
       '</div>';
     return;
   }
@@ -7570,7 +7570,7 @@ function renderReadingsPage(){
   h += '</div>';
   h += frPsFootnote(r);
   if(r.thread) h += '<section class="fr-thread"><b>✚ الخيط اللي رابطهم</b><p>' + esc(r.thread) + '</p></section>';
-  h += '<div class="fr-note">القراءات بتتزل من السبت اللي قبل الجمعة وتفضل لحد آخر يوم الجمعة، وبعدها بتتغيّر لوحدها لقراءات الجمعة اللي بعدها — مفيش أي تعديل يدوي أسبوعي.' +
+  h += '<div class="fr-note">القراءات بتتنزّل من السبت اللي قبل الجمعة وتفضل لحد آخر يوم الجمعة، وبعدها بتتغيّر لوحدها لقراءات الجمعة اللي بعدها — مفيش أي تعديل يدوي أسبوعي.' +
     (data.source && data.source.name ? ' المصدر الأساسي: ' + esc(data.source.name) + '.' : '') + '</div>';
   app.innerHTML = h;
 }
