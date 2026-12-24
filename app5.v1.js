@@ -15,6 +15,15 @@ var SECTIONS = [
 { code:'boys',  name:'أولاد', icon:'👦', hint:'قسم الأولاد' },
 { code:'girls', name:'بنات', icon:'👧', hint:'قسم البنات' }
 ];
+/* حزام أمان: لو كود الديمو اتحقن في الموقع الحقيقي من غير طبقة العزل،
+   امسح أي مفاتيح ss.* قبل ما الموقع يقراها — عشان بيانات الديمو ما تختلطش بالحقيقي */
+try{
+  if(window.__DEMO && !window.__DEMO_ISOLATED){
+    var _ks = [];
+    for(var _i = 0; _i < localStorage.length; _i++){ var _k = localStorage.key(_i); if(_k && _k.indexOf('ss.') === 0) _ks.push(_k); }
+    for(var _j = 0; _j < _ks.length; _j++) localStorage.removeItem(_ks[_j]);
+  }
+}catch(e){}
 var K_SERVANT = 'ss.servant.v1';
 var K_ADMIN = 'ss.admin.v1';
 var MEM = { cls:null, entry:null, edit:null, data:null, tab:'students', section:null, mbStage:'primary' };

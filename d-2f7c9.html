@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- build 2026-12-24T04:16 · demo-refork fx15 -->
+<!-- build 2026-12-24T04:19 · demo-refork fx15 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
-<meta name="build" content="2026-12-24T04:16 fx15">
+<meta name="build" content="2026-12-24T04:19 fx15">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -46,7 +46,23 @@
 
 
 </head>
-<body>
+<body><script>
+(function(){
+  window.__DEMO = true; window.__DEMO_ISOLATED = true;
+  function wrap(store){
+    try{
+      var g=store.getItem.bind(store), s=store.setItem.bind(store), r=store.removeItem.bind(store), kf=store.key.bind(store);
+      function p(k){ k=String(k); return (k.indexOf('ss.')===0 && k.indexOf('ss.demo.')!==0) ? 'ss.demo.'+k.slice(3) : k; }
+      Object.defineProperty(store,'getItem',{value:function(k){ return g(p(k)); }});
+      Object.defineProperty(store,'setItem',{value:function(k,v){ return s(p(k),v); }});
+      Object.defineProperty(store,'removeItem',{value:function(k){ return r(p(k)); }});
+      Object.defineProperty(store,'key',{value:function(i){ return kf(i); }});
+    }catch(e){}
+  }
+  wrap(window.localStorage); wrap(window.sessionStorage);
+})();
+</script>
+
 <script>window.__DEMO_HASH0 = location.hash || '';</script>
 <div id="mv-splash" aria-hidden="true"><div><div class="mv-lw"><img decoding="async" class="mv-lg" src="logo-128.webp" srcset="logo-128.webp 1x, logo-256.webp 2x" width="84" height="84" alt=""><i class="mv-sh"></i></div><div class="mv-n">مدارس الأحد</div><div class="mv-s">كنيسة العذراء مريم برك الخيام</div><div class="mv-b"><i></i></div></div></div>
 <script>/* شاشة الفتح: مرة واحدة عند الفتح، وبتختفي أول ما الصفحة تجهز — مش قبل ٢ ثانية ومش بعد ٢.٥ */
