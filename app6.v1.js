@@ -727,6 +727,15 @@ try{ b.classList.toggle('fm-dark', !!(es[0] && es[0].isIntersecting)); }catch(e2
 }, { rootMargin: '0px 0px -40px 0px' }).observe(_ft);
 }
 }catch(e3){}
+/* مفيش رسالة = الزرار يبان بهتان ومكتوب عليه إن مفيش رسالة (مش يوحي برسالة موجودة) */
+rpc('father_msg_get', {}).then(function(d){
+var has = !!(d && d.body);
+if(has) return;
+b.classList.add('fm-none');
+b.setAttribute('aria-disabled', 'true');
+b.setAttribute('aria-label', 'مفيش رسالة من أبونا دلوقتي');
+b.setAttribute('title', 'مفيش رسالة من أبونا دلوقتي');
+}).catch(function(){});
 b.onclick = function(e){
 if(e && e.preventDefault) e.preventDefault();
 try{ b.classList.add('fm-pop'); setTimeout(function(){ b.classList.remove('fm-pop'); }, 620); }catch(err){}
