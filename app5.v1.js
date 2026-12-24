@@ -1114,7 +1114,7 @@ modal('<h2>آخر خطوة</h2><p class="lead">جوجل أكد إنك ' + esc(em
 '<div><span>الفصل اللي بتخدم فيه</span><select id="g-class"><option value="">اختار…</option>' +
 CFG.classes.map(function(c){ return '<option value="'+c.code+'">'+esc(c.name)+'</option>'; }).join('') +
 '</select></div>' +
-'<div id="g-cpass-w" style="display:none"><span>باسورد الفصل</span><input id="g-cpass" type="password" autocomplete="off" maxlength="6">' +
+'<div id="g-cpass-w" style="display:none"><span>باسورد الفصل</span><input id="g-cpass" type="password" autocomplete="off" maxlength="64">' +
 '<div class="muted" style="margin-top:6px;font-size:11.5px">ده الباسورد اللي أمين الفصل اداهولك — باسورد الفصل اللي بتخدم فيه، مش باسورد حسابك.</div></div>' +
 '</div>' +
 '<div class="row" style="margin-top:14px"><button class="btn primary" id="g-save">حفظ ودخول</button>' +
@@ -1331,7 +1331,7 @@ function renderSA(sub, arg){
   if(window.__saLoading) return;
   window.__saLoading = true;
   var sc = document.createElement('script');
-  sc.src = 'sa.v1.js?v=52';
+  sc.src = 'sa.v1.js?v=53';
   sc.onload = function(){ window.__saLoading = false; if(window.__saRender) window.__saRender(sub, arg); };
   sc.onerror = function(){ window.__saLoading = false; app.innerHTML = '<div class="sa-wrap"><div class="muted" style="padding:30px 12px;text-align:center">مش قادر أحمّل الصفحة — جرّب تاني بعد شوية.</div></div>'; };
   document.head.appendChild(sc);
@@ -1774,7 +1774,7 @@ frHomeCardHTML() +
 '<div class="field" id="f-class"><label for="r-class">الفصل اللي بتخدم فيه</label><select id="r-class">' +
 '<option value="">اختار…</option>' + CFG.classes.map(function(c){ return '<option value="'+c.code+'">'+esc(c.name)+'</option>'; }).join('') +
 '</select><div class="errmsg">اختار الفصل</div></div>' +
-'<div class="field" id="f-cpass" style="display:none"><label for="r-cpass">باسورد الفصل</label><input id="r-cpass" type="password" autocomplete="off" maxlength="6"><div class="errmsg">اكتب باسورد الفصل</div>' +
+'<div class="field" id="f-cpass" style="display:none"><label for="r-cpass">باسورد الفصل</label><input id="r-cpass" type="password" autocomplete="off" maxlength="64"><div class="errmsg">اكتب باسورد الفصل</div>' +
 '<div class="muted" style="margin-top:6px;font-size:11.5px">ده الباسورد اللي أمين الفصل اداهولك — باسورد الفصل اللي بتخدم فيه، مش باسورد حسابك.</div></div>' +
 '<div class="ph"><span class="ava lg" id="r-ava"></span><div class="ph-b"><label class="btn small ghost" for="r-photo">📷 صورة الخادم</label><input type="file" id="r-photo" aria-label="صورة الخادم" accept="image/*" class="filehide"><button class="btn small ghost" type="button" id="r-photo-del">شيل الصورة</button></div></div>' +
 '<div class="muted" id="r-photo-note" style="margin:6px 0 10px">اختياري — لو مفيش صورة هيظهر أول حرف من اسمك.</div>' +
