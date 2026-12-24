@@ -1361,7 +1361,7 @@ else toast((r && r.error) || 'الباسورد غلط');
 }
 function saOverviewScreen(app){
 app.innerHTML = '<div class="sa-wrap">' +
-'<div class="card sa-hero"><div><b>أهلاً يا كيرلس</b><div class="muted">مسجل كـ: كيرلس عاطف — مشرف عام</div></div>' +
+'<div class="card sa-hero"><div><h1 style="margin:0;font-size:18px">أهلاً يا كيرلس</h1><div class="muted">مسجل كـ: كيرلس عاطف — مشرف عام</div></div>' +
 '<button class="btn small ghost" id="sa-out">خروج</button></div>' +
 saNav('') + '<div id="sa-ov"><div class="muted" style="padding:18px 4px">جاري التحميل…</div></div></div>';
 saWire(app);
@@ -1415,7 +1415,7 @@ box.innerHTML = '<div class="muted" style="margin-bottom:10px">' + ar(d.count ||
 }).catch(function(e){ var box = document.getElementById('sa-cls'); if(box) box.textContent = errMsg(e); });
 }
 function saHero(title, backHash){
-return '<div class="card sa-hero"><div><b>' + esc(title) + '</b><div class="muted">مسجل كـ: كيرلس عاطف — مشرف عام</div></div>' +
+return '<div class="card sa-hero"><div><h1 style="margin:0;font-size:18px">' + esc(title) + '</h1><div class="muted">مسجل كـ: كيرلس عاطف — مشرف عام</div></div>' +
 '<div style="display:flex;gap:8px">' +
 (backHash ? '<button class="btn small ghost" data-sa-go="' + backHash + '">← رجوع</button>' : '') +
 '<button class="btn small ghost" id="sa-out">خروج</button></div></div>';
@@ -1446,18 +1446,18 @@ if(r && r.ok){ toast('اتضاف — الكود: ' + r.code); render(); } else t
 rpc('sa_servants', { p_auth: SA_TOK }).then(function(d){
 var box = document.getElementById('sa-v'); if(!box) return;
 if(!d || !d.ok){ saTokSet(null); render(); return; }
-var rows = (d.servants || []).map(function(s){
-return '<tr><td>' + esc(s.name || '') + '</td>' +
-'<td dir="ltr" style="text-align:right"><code>' + esc(s.code || '—') + '</code></td>' +
-'<td>' + esc(classInfo(s.class_code || '').name || '—') + '</td>' +
-'<td>' + (s.is_admin ? 'أدمن' : 'خادم') + (s.blocked ? ' · محظور' : '') + '</td>' +
-'<td class="muted" style="font-size:11.5px">' + esc(s.last_login ? fmtDT(s.last_login) : '—') + '</td>' +
-'<td style="white-space:nowrap"><button class="btn small" data-sa-blk="' + s.id + '" data-sa-bv="' + (s.blocked ? '0' : '1') + '">' + (s.blocked ? 'فك الحظر' : 'حظر') + '</button> ' +
-'<button class="btn small ghost" data-sa-new="' + s.id + '">كود جديد</button></td></tr>';
+var cnt = (typeof d.count === 'number') ? d.count : (d.servants || []).length;
+var cards = (d.servants || []).map(function(s){
+return '<div class="sa-srv">' +
+'<div class="sa-srv-h"><b>' + esc(s.name || '') + '</b><code dir="ltr">' + esc(s.code || '—') + '</code></div>' +
+'<div class="sa-srv-m">' + esc(classInfo(s.class_code || '').name || '—') + ' · ' + (s.is_admin ? 'أدمن' : 'خادم') + (s.blocked ? ' · محظور' : '') +
+' · آخر دخول ' + esc(s.last_login ? fmtDT(s.last_login) : '—') + '</div>' +
+'<div class="sa-srv-a"><button class="btn small" data-sa-blk="' + s.id + '" data-sa-bv="' + (s.blocked ? '0' : '1') + '">' + (s.blocked ? 'فك الحظر' : 'حظر') + '</button>' +
+'<button class="btn small ghost" data-sa-new="' + s.id + '">كود جديد</button></div></div>';
 }).join('');
-box.innerHTML = '<div class="muted" style="margin-bottom:8px">' + ar(d.count || 0) + ' خادم</div>' +
-'<div class="card" style="padding:0;overflow:auto"><table class="tbl"><thead><tr><th>الاسم</th><th>الكود</th><th>الفصل</th><th>الدور</th><th>آخر دخول</th><th></th></tr></thead><tbody>' +
-(rows || '<tr><td colspan="6" class="muted">مفيش خدامين</td></tr>') + '</tbody></table></div>';
+box.innerHTML = '<div class="muted" style="margin-bottom:8px">' + ar(cnt) + ' خادم</div>' +
+'<div class="sa-srvlist">' + (cards || '<div class="muted">مفيش خدامين</div>') + '</div>';
+
 box.querySelectorAll('[data-sa-blk]').forEach(function(b){
 b.onclick = function(){
 var id = b.getAttribute('data-sa-blk'), v = b.getAttribute('data-sa-bv') === '1';
