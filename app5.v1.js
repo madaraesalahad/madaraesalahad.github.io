@@ -491,7 +491,7 @@ var s = servant();
 var n = $('#nav');
 n.innerHTML = '<a href="#/" class="'+(route()[0]===''?'on':'')+'">الرئيسية</a>' +
 (s ? '<a href="#/me" class="'+(route()[0]==='me'?'on':'')+'">صفحتي</a>' : '') +
-(s ? '<a href="#/amanah" class="'+(route()[0]==='amanah'?'on':'')+'">أمناء الخدمة</a>' : '') +
+'<a href="#/amanah" class="'+(route()[0]==='amanah'?'on':'')+'">أمناء الخدمة</a>' +
 (s ? '<a href="#/admin" class="'+(route()[0]==='admin'?'on':'')+'">الأدمن</a>' : '') +
 '<button type="button" id="ssbot-launch" aria-label="مساعدة">مساعدة</button>' +
 '<a href="#/sa" class="'+(route()[0]==='sa'?'on':'')+'">الإدارة</a>' + '<span id="qbadge" class="chip" style="display:none;background:#8a5a00;color:#fff;white-space:nowrap"></span>';
@@ -1114,7 +1114,7 @@ modal('<h2>آخر خطوة</h2><p class="lead">جوجل أكد إنك ' + esc(em
 '<div><span>الفصل اللي بتخدم فيه</span><select id="g-class"><option value="">اختار…</option>' +
 CFG.classes.map(function(c){ return '<option value="'+c.code+'">'+esc(c.name)+'</option>'; }).join('') +
 '</select></div>' +
-'<div id="g-cpass-w" style="display:none"><span>باسورد الفصل</span><input id="g-cpass" type="password" autocomplete="off">' +
+'<div id="g-cpass-w" style="display:none"><span>باسورد الفصل</span><input id="g-cpass" type="password" autocomplete="off" maxlength="6">' +
 '<div class="muted" style="margin-top:6px;font-size:11.5px">ده الباسورد اللي أمين الفصل اداهولك — باسورد الفصل اللي بتخدم فيه، مش باسورد حسابك.</div></div>' +
 '</div>' +
 '<div class="row" style="margin-top:14px"><button class="btn primary" id="g-save">حفظ ودخول</button>' +
@@ -1331,7 +1331,7 @@ function renderSA(sub, arg){
   if(window.__saLoading) return;
   window.__saLoading = true;
   var sc = document.createElement('script');
-  sc.src = 'sa.v1.js?v=2';
+  sc.src = 'sa.v1.js?v=52';
   sc.onload = function(){ window.__saLoading = false; if(window.__saRender) window.__saRender(sub, arg); };
   sc.onerror = function(){ window.__saLoading = false; app.innerHTML = '<div class="sa-wrap"><div class="muted" style="padding:30px 12px;text-align:center">مش قادر أحمّل الصفحة — جرّب تاني بعد شوية.</div></div>'; };
   document.head.appendChild(sc);
@@ -1774,7 +1774,7 @@ frHomeCardHTML() +
 '<div class="field" id="f-class"><label for="r-class">الفصل اللي بتخدم فيه</label><select id="r-class">' +
 '<option value="">اختار…</option>' + CFG.classes.map(function(c){ return '<option value="'+c.code+'">'+esc(c.name)+'</option>'; }).join('') +
 '</select><div class="errmsg">اختار الفصل</div></div>' +
-'<div class="field" id="f-cpass" style="display:none"><label for="r-cpass">باسورد الفصل</label><input id="r-cpass" type="password" autocomplete="off"><div class="errmsg">اكتب باسورد الفصل</div>' +
+'<div class="field" id="f-cpass" style="display:none"><label for="r-cpass">باسورد الفصل</label><input id="r-cpass" type="password" autocomplete="off" maxlength="6"><div class="errmsg">اكتب باسورد الفصل</div>' +
 '<div class="muted" style="margin-top:6px;font-size:11.5px">ده الباسورد اللي أمين الفصل اداهولك — باسورد الفصل اللي بتخدم فيه، مش باسورد حسابك.</div></div>' +
 '<div class="ph"><span class="ava lg" id="r-ava"></span><div class="ph-b"><label class="btn small ghost" for="r-photo">📷 صورة الخادم</label><input type="file" id="r-photo" aria-label="صورة الخادم" accept="image/*" class="filehide"><button class="btn small ghost" type="button" id="r-photo-del">شيل الصورة</button></div></div>' +
 '<div class="muted" id="r-photo-note" style="margin:6px 0 10px">اختياري — لو مفيش صورة هيظهر أول حرف من اسمك.</div>' +
@@ -2362,7 +2362,7 @@ if(!list.length){
 p.innerHTML = '<div class="card empty"><div class="i">🧒</div><b>لسه مفيش مخدومين</b><div>ضيف أول مخدوم من زرار «+ ضيف مخدوم».</div></div>';
 return;
 }
-p.innerHTML = '<div class="field" style="margin-bottom:8px"><input id="q" placeholder="دوّر بالاسم أو الموبايل…"></div>' +
+p.innerHTML = '<div class="field" style="margin-bottom:8px"><input id="q" maxlength="40" placeholder="دوّر بالاسم أو الموبايل…"></div>' +
 '<div class="tw sw"><table class="t stu"><thead><tr><th scope="col">الاسم</th><th scope="col">السنة</th><th scope="col">الميلاد</th><th scope="col">موبايل</th><th scope="col"></th></tr></thead><tbody id="tb"></tbody></table></div>';
 function paint(q){
 q = (q||'').trim();
