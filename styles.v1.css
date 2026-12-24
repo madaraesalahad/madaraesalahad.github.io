@@ -463,11 +463,8 @@ button.btn,a.btn{min-height:40px}
 :root{ --mv-e: cubic-bezier(.2,.7,.2,1); }
 
 /* ---------- ١) المحتوى بيدخل لما الصفحة تتغيّر ---------- */
-#app > *{ animation: mvIn .26s var(--mv-e) both; }
-#app > *:nth-child(2){ animation-delay: .04s; }
-#app > *:nth-child(3){ animation-delay: .08s; }
-#app > *:nth-child(4){ animation-delay: .12s; }
-#app > *:nth-child(5){ animation-delay: .16s; }
+/* المحتوى بيظهر على طول من غير تأثير شفافية (طلب كيرلس) */
+#app > *{ animation: none !important; opacity: 1 !important; }
 #pane > *{ animation: mvIn .22s var(--mv-e) both; }
 #pane > *:nth-child(2){ animation-delay: .03s; }
 #pane > *:nth-child(3){ animation-delay: .06s; }
