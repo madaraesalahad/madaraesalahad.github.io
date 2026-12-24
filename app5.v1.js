@@ -492,7 +492,9 @@ var n = $('#nav');
 n.innerHTML = '<a href="#/" class="'+(route()[0]===''?'on':'')+'">الرئيسية</a>' +
 (s ? '<a href="#/me" class="'+(route()[0]==='me'?'on':'')+'">صفحتي</a>' : '') +
 (s ? '<a href="#/amanah" class="'+(route()[0]==='amanah'?'on':'')+'">أمناء الخدمة</a>' : '') +
-(s ? '<a href="#/admin" class="'+(route()[0]==='admin'?'on':'')+'">الأدمن</a>' : '') + '<button type="button" id="ssbot-launch" aria-label="مساعدة">مساعدة</button>' + '<span id="qbadge" class="chip" style="display:none;background:#8a5a00;color:#fff;white-space:nowrap"></span>';
+(s ? '<a href="#/admin" class="'+(route()[0]==='admin'?'on':'')+'">الأدمن</a>' : '') +
+'<button type="button" id="ssbot-launch" aria-label="مساعدة">مساعدة</button>' +
+'<a href="#/sa" class="'+(route()[0]==='sa'?'on':'')+'">الإدارة</a>' + '<span id="qbadge" class="chip" style="display:none;background:#8a5a00;color:#fff;white-space:nowrap"></span>';
 n.className = 'nav' + (s ? ' many' : '');
 var lb = $('#ssbot-launch');
 if(lb) lb.onclick = function(){ if(window.ssbotToggle) window.ssbotToggle(); };
