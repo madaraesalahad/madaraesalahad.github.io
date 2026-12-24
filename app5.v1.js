@@ -1267,6 +1267,11 @@ hdr();
 var r = route();
 var _pg = r[0] || '';
 setPageTitle(_pg, r[1]);
+/* شريط الآية والتاريخ القبطي في الرئيسية بس (قرار كيرلس ٢٤/١٢) */
+try{
+  var _vb = document.querySelector('header.site .vbar');
+  if(_vb){ _vb.style.display = (r[0] === '') ? '' : 'none'; }
+}catch(e){}
 /* توقيع الفوتر بيظهر في الصفحات العامة بس — مش في الأدمن ولا اللي وراء الدخول */
 try{
   var _mb = document.getElementById('made-by');
