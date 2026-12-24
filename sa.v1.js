@@ -44,7 +44,13 @@ else { btn.disabled = false; btn.textContent = 'حفظ الباسورد والد
 }).catch(function(e){ btn.disabled = false; btn.textContent = 'حفظ الباسورد والدخول'; toast(errMsg(e)); });
 };
 }
-}).catch(function(e){ var b = document.getElementById('sa-body'); if(b) b.textContent = errMsg(e); });
+}).catch(function(e){
+var b = document.getElementById('sa-body'); if(!b) return;
+b.innerHTML = '<div class="banner blue" style="margin-bottom:10px"><span>⚠️</span><div>مش قادر أوصل للسيرفر دلوقتي. اتأكد من النت وجرّب تاني.</div></div>' +
+'<button class="btn primary" id="sa-retry" style="width:100%">جرّب تاني</button>';
+var rb = document.getElementById('sa-retry');
+if(rb) rb.onclick = function(){ try{ render(); }catch(_e){} };
+});
 }
 function saUnlock(pw){
 rpc('sa_unlock', { p_pass: pw, p_device: saDev(), p_ttl_hours: 8 }).then(function(r){
