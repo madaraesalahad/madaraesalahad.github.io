@@ -987,7 +987,7 @@ header.site .vbar .cd{color:#efd9a3;font-size:11.5px;font-weight:800;white-space
 
 /* ---------- fx6: ترتيب المحتاجين للافتقاد + البادج ---------- */
 #pane table.t tr.fol-need td{background:#fffdf4}
-#pane table.t tr.fol-need td:first-child{box-shadow:inset 3px 0 0 #c9a227}
+/* gold bar on name cell removed */
 .fol-badge{display:inline-block;margin-top:3px;padding:1px 6px;border-radius:999px;font-size:9px;font-weight:800;line-height:1.6;white-space:nowrap}
 .fol-badge.need{background:#fbf0d2;color:#8a5a00;border:1px solid #e6d29a}
 .fol-badge.miss{background:#fbf0f1;color:#8f2f3a;border:1px solid #f0d3d6}
