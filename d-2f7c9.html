@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- build 2026-12-24T05:55 · demo-refork fx17 -->
+<!-- build 2026-12-24T05:55 · demo-refork fx18 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -60,6 +60,35 @@
     }catch(e){}
   }
   wrap(window.localStorage); wrap(window.sessionStorage);
+  /* الديمو ميعملش أي طلب للسيرفر الحقيقي — لا قراءة ولا كتابة.
+     أي نداء لـ Supabase بيتحوّل للبيانات الوهمية جوه الصفحة. */
+  try{
+    var REAL_FETCH = window.fetch ? window.fetch.bind(window) : null;
+    var DEMO_HOST = 'mpmtnnxhotiuornzlhnz.supabase.co';
+    window.__demoBlocked = [];
+    window.fetch = function(input, init){
+      var url = (typeof input === 'string') ? input : ((input && input.url) || '');
+      if(url.indexOf(DEMO_HOST) < 0) return REAL_FETCH ? REAL_FETCH(input, init) : Promise.reject(new Error('no fetch'));
+      var fn = '', m = url.match(/\/rest\/v1\/rpc\/([A-Za-z0-9_]+)/);
+      if(m) fn = m[1];
+      var args = {};
+      try{ args = JSON.parse((init && init.body) || '{}') || {}; }catch(e){}
+      window.__demoBlocked.push(fn || url);
+      return new Promise(function(resolve){
+        var tries = 0;
+        (function wait(){
+          if(typeof window.__demoRpc === 'function'){
+            try{ resolve(window.__demoRpc(fn, args)); }catch(e){ resolve(null); }
+            return;
+          }
+          if(++tries > 80) return resolve(null);
+          setTimeout(wait, 50);
+        })();
+      }).then(function(v){
+        return new Response(JSON.stringify(v === undefined ? null : v), { status:200, headers:{ 'Content-Type':'application/json' } });
+      });
+    };
+  }catch(e){}
 })();
 </script>
 
@@ -1381,7 +1410,7 @@ rpcAuth = rpc;
 /* ---------- محاكاة النت واقف (في الديمو بس) ----------
    بتخلّي نداءات الحفظ تفشل زي ما النت بيقطع بالظبط: خطأ شبكة من غير status،
    فالطابور بيمسك العملية ويعيد لوحده لما النت يرجع. القراءة مش بتتأثر عشان الديمو يفضل شغال. */
-var __demoRpcStub = rpc;
+var __demoRpcStub = rpc; try{ window.__demoRpc = __demoRpcStub; }catch(e){}
 var __DEMO_WRITE_RE = /^(weekly_set|followup_set|sv_set|sv_meet_set|student_save|alert_add|alert_del|father_msg_set)(_safe)?$/;
 window.__DEMO_FAULT = false;
 rpc = function(fn, args){
