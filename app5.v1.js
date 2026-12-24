@@ -7121,7 +7121,7 @@ function frCoptic(iso){
 /* الترقيم: البيانات محفوظة بترقيم المصدر (katameros = العبري، ونفس أرقام فان دايك)،
    والعرض بترقيم سبتواجنتي: ناقص ١ لمز ١٠–١٤٧، ومز ١–٩ و١٤٨–١٥٠ زي ما هم.
    مز ٩/١٠، ١١٤/١١٥، ١٤٦/١٤٧ ليهم نجمة لأن الترقيم السبتواجنتي فيهم محتاج تأكيد. */
-var FR_PSALM_LXX = true;
+var FR_PSALM_LXX = false;
 function frEng(){ return window.__READINGS_ENGINE_V1 || null; }
 function frEasterGreg(y){
   var a = y % 4, b = y % 7, c = y % 19;
@@ -7189,6 +7189,7 @@ function frPsRef(ref){
   }).join('؛ ');
 }
 function frPsSpecial(ref){
+  if(!FR_PSALM_LXX) return false;
   var hit = false;
   String(ref || '').split('؛').forEach(function(part){
     var p = part.trim();
@@ -7651,7 +7652,7 @@ function renderReadingsPage(){
   }
   /* الميعاد الرسمي للفتح لسه مجاش، بس القراءات ظاهرة فعلًا — النص لازم يقول الحقيقة */
   var _frToday = todayISO();
-  var _frState = (!_frToday || !a.date) ? 'current' : (a.date < _frToday ? 'archive' : (a.date > _frToday ? 'preview' : 'current'));
+  var _frState = (!_frToday || !a.date) ? 'current' : (a.date < _frToday ? 'archive' : ((a.opens && _frToday >= a.opens) ? 'current' : 'preview'));
   var h = '<div class="fr-crumb"><a href="#/">الرئيسية</a> › قراءات الجمعة</div>';
   if(r && r.verified === false && !r.pending) h += '<div class="fr-draft">بيانات تجريبية — المحتوى النهائي للسجل ده لسه مش متحط. الشكل والمنطق بس اللي بيتشاف هنا.</div>';
   h += '<section class="fr-head">' +
@@ -7730,7 +7731,7 @@ function renderReadingsPage(){
   h += '</div>';
   h += frPsFootnote(r);
   if(r.thread) h += '<section class="fr-thread"><b>✚ الخيط اللي رابطهم</b><p>' + esc(r.thread) + '</p></section>';
-  h += '<div class="fr-note">القراءات بتتنزّل من السبت اللي قبل الجمعة وتفضل لحد آخر يوم الجمعة، وبعدها بتتغيّر لوحدها لقراءات الجمعة اللي بعدها — مفيش أي تعديل يدوي أسبوعي.' +
+  h += '<div class="fr-note">القراءات بتتنزل من السبت اللي قبل الجمعة وتفضل لحد آخر يوم الجمعة، وبعدها بتتغيّر لوحدها لقراءات الجمعة اللي بعدها — مفيش أي تعديل يدوي أسبوعي.' +
     (data.source && data.source.name ? ' المصدر الأساسي: ' + esc(data.source.name) + '.' : '') + '</div>';
   app.innerHTML = h;
 }
