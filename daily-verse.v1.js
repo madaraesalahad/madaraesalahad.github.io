@@ -15,20 +15,32 @@ window.__V365 = {"01-01":["وَتُفْرِزُ ٱللَّاوِيِّينَ م�
     }
     var head = document.querySelector('header.site');
     if(!head) return;
-    function verseOf(k){ var v = V[k]; if(!v && k === '02-29') v = V['02-28']; return v ? (typeof v === 'string' ? v : v[0]) : null; }
-    var key = mdKey(), txt = verseOf(key);
-    if(!txt) return;
+    function verseOf(k){
+      var v = V[k]; if(!v && k === '02-29') v = V['02-28'];
+      if(!v) return null;
+      if(typeof v === 'string') return { t: v, r: '' };
+      return { t: v[0] || '', r: v[1] || '' };
+    }
+    var key = mdKey(), vv = verseOf(key);
+    if(!vv || !vv.t) return;
+    var txt = vv.t;
     var bar = document.createElement('div');
     bar.className = 'vbar';
     bar.setAttribute('role','note');
     var box = document.createElement('div'); box.className = 'wrap in';
     var sp = document.createElement('span'); sp.className = 'vtxt'; sp.textContent = txt;
-    box.appendChild(sp); bar.appendChild(box);
+    box.appendChild(sp);
+    var ci = null;
+    if(vv.r){ ci = document.createElement('cite'); ci.className = 'vref'; ci.textContent = vv.r; box.appendChild(ci); }
+    bar.appendChild(box);
     head.appendChild(bar);
     setInterval(function(){
       try{
-        var k2 = mdKey(), t2 = verseOf(k2);
-        if(k2 !== key && t2){ key = k2; sp.textContent = t2; }
+        var k2 = mdKey(), v2 = verseOf(k2);
+        if(k2 !== key && v2 && v2.t){
+          key = k2; sp.textContent = v2.t;
+          if(ci){ if(v2.r){ ci.textContent = v2.r; if(!ci.parentNode) box.appendChild(ci); } else if(ci.parentNode){ ci.parentNode.removeChild(ci); } }
+        }
       }catch(e){}
     }, 60000);
   }catch(e){}

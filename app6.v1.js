@@ -799,7 +799,7 @@ function onScroll(){
   }catch(e){}
 }
 
-function kick(){ if(raf) return; raf = true;
+function kick(){ if(raf) return; raf = true; setTimeout(function(){ try{ revealAbove(); }catch(e){} }, 260);
   (window.requestAnimationFrame || function(f){ return setTimeout(f, 16); })(onScroll);
 }
 
@@ -820,10 +820,28 @@ function scan(){
 var t = null;
 function scanSoon(){ if(t) clearTimeout(t); t = setTimeout(scan, 220); }
 
+function revealAbove(){
+  if(!app) return;
+  try{
+    var els = app.querySelectorAll('.fx-rev:not(.fx-on)');
+    var vh = window.innerHeight || 800;
+    for(var i=0;i<els.length;i++){
+      var r = els[i].getBoundingClientRect();
+      if(r.top < vh){ els[i].classList.add('fx-on'); }
+    }
+  }catch(e){}
+}
+var _popNav = false;
+try{
+  window.addEventListener('popstate', function(){
+    _popNav = true; setTimeout(function(){ _popNav = false; }, 500);
+    setTimeout(function(){ scanSoon(); revealAbove(); }, 120);
+  }, { passive: true });
+}catch(e){}
 try{
   window.addEventListener('hashchange', function(){
-    try{ window.scrollTo(0, 0); lastY = -1; }catch(e){}
-    kick(); scanSoon();
+    if(!_popNav){ try{ window.scrollTo(0, 0); lastY = -1; }catch(e){} }
+    kick(); scanSoon(); setTimeout(revealAbove, 300);
   }, { passive: true });
   window.addEventListener('scroll', kick, { passive: true });
   window.addEventListener('resize', function(){ kick(); scanSoon(); }, { passive: true });

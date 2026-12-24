@@ -447,13 +447,12 @@ return secInfo(MEM.section).name || '—';
 function hdr(){
 var s = servant();
 var n = $('#nav');
-n.innerHTML = '<button type="button" id="ssbot-launch" aria-label="مساعدة">مساعدة</button>' +
-'<a href="#/" class="'+(route()[0]===''?'on':'')+'">الرئيسية</a>' +
+n.innerHTML = '<a href="#/" class="'+(route()[0]===''?'on':'')+'">الرئيسية</a>' +
 '<a href="#/readings" class="'+(route()[0]==='readings'?'on':'')+'">قراءات الجمعة</a>' +
 '<a href="#/guide" class="'+(route()[0]==='guide'?'on':'')+'">دليل الاستخدام</a>' +
 (s ? '<a href="#/me" class="'+(route()[0]==='me'?'on':'')+'">صفحتي</a>' : '') +
 (s ? '<a href="#/amanah" class="'+(route()[0]==='amanah'?'on':'')+'">أمناء الخدمة</a>' : '') +
-(s ? '<a href="#/admin" class="'+(route()[0]==='admin'?'on':'')+'">الأدمن</a>' : '') + '<span id="qbadge" class="chip" style="display:none;background:#8a5a00;color:#fff;white-space:nowrap"></span>';
+(s ? '<a href="#/admin" class="'+(route()[0]==='admin'?'on':'')+'">الأدمن</a>' : '') + '<button type="button" id="ssbot-launch" aria-label="مساعدة">مساعدة</button>' + '<span id="qbadge" class="chip" style="display:none;background:#8a5a00;color:#fff;white-space:nowrap"></span>';
 n.className = 'nav' + (s ? ' many' : '');
 var lb = $('#ssbot-launch');
 if(lb) lb.onclick = function(){ if(window.ssbotToggle) window.ssbotToggle(); };
@@ -1686,14 +1685,14 @@ frHomeCardHTML() +
 '<h2>أول مرة معانا</h2>' +
 '<p class="lead">اكتب بياناتك وهتاخد كودك على طول.</p>' +
 '<form id="f-reg" novalidate>' +
-'<div class="field" id="f-name"><label for="r-name">الاسم</label><input id="r-name" autocomplete="name"><div class="errmsg">اكتب اسمك</div></div>' +
+'<div class="field" id="f-name"><label for="r-name">الاسم</label><input id="r-name" autocomplete="name" maxlength="60" aria-describedby="r-name-count"><div class="muted" id="r-name-count" style="font-size:12px;margin-top:4px">0 / 60</div><div class="errmsg">اكتب اسمك</div></div>' +
 '<div class="field" id="f-phone"><label for="r-phone">رقم الموبايل</label><input id="r-phone" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx"><div class="errmsg">رقم الموبايل مش صح</div></div>' +
 '<div class="field" id="f-class"><label for="r-class">الفصل اللي بتخدم فيه</label><select id="r-class">' +
 '<option value="">اختار…</option>' + CFG.classes.map(function(c){ return '<option value="'+c.code+'">'+esc(c.name)+'</option>'; }).join('') +
 '</select><div class="errmsg">اختار الفصل</div></div>' +
 '<div class="field" id="f-cpass" style="display:none"><label for="r-cpass">باسورد الفصل</label><input id="r-cpass" type="password" autocomplete="off"><div class="errmsg">اكتب باسورد الفصل</div>' +
 '<div class="muted" style="margin-top:6px;font-size:11.5px">ده الباسورد اللي أمين الفصل اداهولك — باسورد الفصل اللي بتخدم فيه، مش باسورد حسابك.</div></div>' +
-'<div class="ph"><span class="ava lg" id="r-ava"></span><div class="ph-b"><label class="btn small ghost" for="r-photo">📷 صورة الخادم</label><input type="file" id="r-photo" accept="image/*" class="filehide"><button class="btn small ghost" type="button" id="r-photo-del">شيل الصورة</button></div></div>' +
+'<div class="ph"><span class="ava lg" id="r-ava"></span><div class="ph-b"><label class="btn small ghost" for="r-photo">📷 صورة الخادم</label><input type="file" id="r-photo" aria-label="صورة الخادم" accept="image/*" class="filehide"><button class="btn small ghost" type="button" id="r-photo-del">شيل الصورة</button></div></div>' +
 '<div class="muted" id="r-photo-note" style="margin:6px 0 10px">اختياري — لو مفيش صورة هيظهر أول حرف من اسمك.</div>' +
 '<button class="btn primary" type="submit" style="width:100%">سجّل وخد الكود</button>' +
 '</form>' +
@@ -1733,6 +1732,8 @@ paint();
 inp.onchange = function(e){ var f=e.target.files && e.target.files[0]; if(!f) return; var n=$('#r-photo-note'); if(n) n.textContent='بيصغّر الصورة…'; shrinkImage(f, function(d){ if(d==='big'){ inp.value=''; toast('الصورة كبيرة أوي — اختار صورة أقل من 8 ميجا'); paint(); return; } if(d==='type'){ inp.value=''; toast('الملف ده مش صورة — اختار صورة'); paint(); return; } if(!d){ toast('الصورة مش مقروة — جرّب صورة تانية'); return; } regPhoto=d; paint(); }); };
 var del = $('#r-photo-del'); if(del) del.onclick = function(){ regPhoto=''; inp.value=''; paint(); };
 })();
+var _rnEl = $('#r-name'), _rcEl = $('#r-name-count');
+if(_rnEl && _rcEl){ var _rnUpd = function(){ _rcEl.textContent = String(_rnEl.value.length) + ' / 60'; }; _rnEl.addEventListener('input', _rnUpd); _rnUpd(); }
 $('#f-reg').onsubmit = function(e){
 e.preventDefault();
 var name = $('#r-name').value.trim(), phone = normPhone($('#r-phone').value), cls = $('#r-class').value;
@@ -2105,7 +2106,7 @@ p.innerHTML =
 '<span class="ava lg" id="me-ava">' + (ph ? avaImg(ph, String(nm).trim().charAt(0)) : esc(String(nm).trim().charAt(0) || '؟')) + '</span>' +
 '<div class="ph-b">' +
 '<label class="btn small ghost" for="me-photo">📷 غيّر الصورة</label>' +
-'<input type="file" id="me-photo" accept="image/*" class="filehide">' +
+'<input type="file" id="me-photo" aria-label="صورتي" accept="image/*" class="filehide">' +
 (ph ? '<button class="btn small ghost" type="button" id="me-photo-del">شيل الصورة</button>' : '') +
 '</div>' +
 '</div>' +
@@ -2390,7 +2391,7 @@ modal('<h2>' + (st.id ? 'تعديل بيانات' : 'مخدوم جديد') + '</
 '<span class="ava lg" id="s-ava"></span>' +
 '<div class="ph-b">' +
 '<label class="btn small ghost" for="s-photo">📷 صورة المخدوم</label>' +
-'<input type="file" id="s-photo" accept="image/*" class="filehide">' +
+'<input type="file" id="s-photo" aria-label="صورة المخدوم" accept="image/*" class="filehide">' +
 '<button class="btn small ghost" type="button" id="s-photo-del">شيل الصورة</button>' +
 '</div>' +
 '</div>' +
@@ -3870,7 +3871,7 @@ AM_SORTS.map(function(s2){ return '<option value="' + s2[0] + '"' + (amSortGet()
 '<button class="btn small primary" id="am-add">+ ضيف خادم</button>' +
 '<button class="btn small ghost" id="am-ex">تصدير الشهر (CSV)</button>' +
 '<label class="btn small ghost" for="am-file" style="cursor:pointer;margin:0">استيراد خدام (إكسل)</label>' +
-'<input type="file" id="am-file" accept=".xlsx,.xls,.csv" class="filehide">' +
+'<input type="file" id="am-file" aria-label="ملف استيراد الخدام" accept=".xlsx,.xls,.csv" class="filehide">' +
 '</div>' +
 '<div id="am-meet" style="margin-top:18px"></div>' +
 '<div id="am-rep" style="margin-top:18px"></div>' +
@@ -4364,7 +4365,7 @@ SECTIONS.map(function(s){ return '<option value="' + s.code + '">' + s.icon + ' 
 '<p class="lead">ارفع ملف .xlsx أو .csv. البيانات بتتعرض قبل الحفظ، ومش بيتحفظ حاجة غير لما توافق.</p>' +
 '<label class="filebox' + (impSplit ? ' off' : '') + '" id="imp-box" for="imp-file"><span class="fb-ic">📄</span>' +
 '<span id="imp-name">اختار ملف من جهازك <span dir="ltr">(.xlsx / .csv)</span></span></label>' +
-'<input type="file" id="imp-file" accept=".xlsx,.xls,.csv" class="filehide"' + (impSplit ? ' disabled' : '') + '>' +
+'<input type="file" id="imp-file" aria-label="ملف المخدومين" accept=".xlsx,.xls,.csv" class="filehide"' + (impSplit ? ' disabled' : '') + '>' +
 '<div id="imp-prev" style="margin-top:12px"></div></div>' +
 '<div class="card"><h2>تصدير</h2>' +
 '<p class="lead">بيتفتح في إكسل على الموبايل أو الكمبيوتر.</p>' +
@@ -4599,8 +4600,8 @@ app.innerHTML =
 '<p><b>مين بيشوفها:</b> خدام الفصل المسؤول والأدمن فقط. مفيش إعلانات ولا تتبع، ومفيش بيع أو مشاركة للبيانات مع أي جهة. وخطوط الموقع محفوظة جوه الموقع نفسه — مفيش أي اتصال بجوجل عشان الخط. أما مكتبة قراءة إكسل فبتتحمّل من نفس الموقع مش من سيرفر خارجي.</p>' +
 '<p><b>مساعد الموقع (الشات):</b> لما تكتب سؤال في شات الموقع، السؤال بيتبعت لخدمة ذكاء اصطناعي خارجية عشان تجهّز الرد، ومعاه جزء من نص دليل الموقع وآخر رسايل المحادثة. الشات مبياخدش منك اسم ولا رقم ولا كود، ومبيتبعتش مع السؤال أي بيانات مخدومين ولا أي حاجة من صفحات الفصول. لو مش عايز سؤالك يخرج لخدمة خارجية، استخدم «كلّم كيرلس» على واتساب.</p>' +
 '<p><b>التخزين:</b> البيانات محفوظة على قاعدة بيانات مؤمّنة على سيرفر مستضيف. الباسوردات مش بنخزنها زي ما هي: بنخزن «بصمة» منها بس، يعني حتى إحنا مش نقدر نقراها ولا نرجّعها. ولو حد نسي باسورده بنعمله واحد جديد.</p>' +
-'<p><b>حذف البيانات:</b> لو عايز بياناتك أو بيانات مخدوم تتشال، كلم الأدمن على واتساب <a dir="ltr" href="https://wa.me/201206720833" target="_blank" rel="noopener" style="color:#0a5;font-weight:700;text-decoration:underline">201206720833</a>.</p>' +
-'<p><b>التواصل:</b> نفس الرقم على واتساب لأي سؤال عن الخصوصية — <a dir="ltr" href="https://wa.me/201206720833" target="_blank" rel="noopener" style="color:#0a5;font-weight:700;text-decoration:underline">201206720833</a>.</p>' +
+'<p><b>حذف البيانات:</b> لو عايز بياناتك أو بيانات مخدوم تتشال، كلم الأدمن على واتساب <a dir="ltr" href="https://wa.me/201206720833" target="_blank" rel="noopener" style="color:#0a5;font-weight:700;text-decoration:underline">201206720833</a>&#8207;.</p>' +
+'<p><b>التواصل:</b> نفس الرقم على واتساب لأي سؤال عن الخصوصية — <a dir="ltr" href="https://wa.me/201206720833" target="_blank" rel="noopener" style="color:#0a5;font-weight:700;text-decoration:underline">201206720833</a>&#8207;.</p>' +
 '</div>' +
 '<div class="row" style="margin-top:14px;gap:8px"><a class="btn ghost" href="#/">رجوع للموقع</a></div>' +
 '</div>';
@@ -7579,10 +7580,17 @@ function renderReadingsPage(){
   var _r = route();
   /* رابط فيه تاريخ مش صحيح: لازم رسالة واضحة، مش رجوع صامت للرئيسية */
   if(_r[1] && !frValidISO(_r[1])){
+    try{ document.title = 'تاريخ مش صحيح — قراءات الجمعة — مدارس الأحد'; }catch(e){}
     app.innerHTML = '<div class="fr-crumb"><a href="#/">الرئيسية</a> › قراءات الجمعة</div>' +
+      '<section class="fr-head"><div class="fr-head-main">' +
+        '<div class="fr-kicker">قراءات الجمعة</div>' +
+        '<h1>تاريخ مش صحيح</h1>' +
+        '<div class="fr-sub">الرابط اللي فتحته فيه تاريخ مش صحيح، أو الجمعة دي مش موجودة. اختار الجمعة اللي تقصدها من الصفحة.</div>' +
+      '</div>' +
+      '<div class="fr-window"><div class="t">تاريخ غير صحيح</div><div class="d">مفيش يوم بالتاريخ ده</div><div class="t">اختار جمعة من الصفحة</div></div>' +
+      '</section>' +
       '<div class="card" style="margin-top:14px;text-align:center;padding:24px 18px">' +
       '<div style="font-size:26px;margin-bottom:6px" aria-hidden="true">📅</div>' +
-      '<b style="font-size:16px">التاريخ ده مش موجود</b>' +
       '<div class="muted" style="margin-top:6px;font-size:13px;line-height:1.7">الرابط اللي فتحته فيه تاريخ مش صحيح.<br>اختار جمعة من صفحة القراءات.</div>' +
       '<div class="row" style="justify-content:center;margin-top:14px;gap:8px"><a class="btn primary" href="#/readings" style="text-decoration:none">قراءات الجمعة</a><a class="btn ghost" href="#/" style="text-decoration:none">الرئيسية</a></div>' +
       '</div>';
@@ -7620,8 +7628,8 @@ function renderReadingsPage(){
         '، والقراءات بتتقرأ يوم الجمعة. اختار الجمعة اللي تقصدها:</div>' +
       '</div></section>' +
       '<div class="row" style="margin-top:14px;gap:10px;flex-wrap:wrap">' +
-        '<a class="btn primary" href="#/readings/' + esc(_pv) + '">الجمعة اللي فاتت — ' + esc(frDateLabel(_pv)) + '</a>' +
-        '<a class="btn" href="#/readings/' + esc(_nx) + '">الجمعة الجاية — ' + esc(frDateLabel(_nx)) + '</a>' +
+        '<a class="btn primary" href="#/readings/' + esc(_pv) + '">الجمعة ' + esc(frDateLabel(_pv)) + '</a>' +
+        '<a class="btn" href="#/readings/' + esc(_nx) + '">الجمعة ' + esc(frDateLabel(_nx)) + '</a>' +
       '</div>';
     return;
   }
@@ -7702,8 +7710,12 @@ function renderReadingsPage(){
       h += '<div class="card empty" style="margin-top:14px"><div class="i">⏳</div><b>بنحمّل قراءات اليوم…</b>' +
         '<div>ثانية واحدة، بنجيب قراءات الجمعة ' + esc(frDateLabel(a.date)) + '.</div></div>';
     } else {
-      h += '<div class="card empty" style="margin-top:14px"><div class="i">📖</div><b>قراءات الجمعة دي لسه مش متاحة</b>' +
-        '<div>مفيش سجل للجمعة ' + esc(frDateLabel(a.date)) + ' في ملف القراءات لحد دلوقتي.</div></div>';
+      var _tdy = todayISO();
+      var _why = (a.opens && _tdy && _tdy < a.opens)
+        ? 'القراءات الرسمية للجمعة دي بتتاح من السبت ' + esc(frShortLabel(a.opens)) + '، والنص لسه مش منزّل.'
+        : 'مفيش سجل للجمعة ' + esc(frDateLabel(a.date)) + ' في ملف القراءات لحد دلوقتي.';
+      h += '<div class="card empty" style="margin-top:14px"><div class="i">📖</div><b>قراءات الجمعة دي لسه مش منزّلة</b>' +
+        '<div>' + _why + '</div></div>';
     }
     app.innerHTML = h;
     return;
@@ -7740,7 +7752,11 @@ function renderReadingsPage(){
     h += frItemHTML(nx + 1, 'السنكسار', sx.title || '', _sxSum, sx.focus || '', true, null);
   h += '</div>';
   h += frPsFootnote(r);
-  if(r.thread) h += '<section class="fr-thread"><b>✚ الخيط اللي رابطهم</b><p>' + esc(r.thread) + '</p></section>';
+  if(r.thread){
+    var _th = String(r.thread);
+    try{ if(a.date !== frCairoToday()) _th = _th.replace(/النهاردة/g, 'في الجمعة دي'); }catch(e){}
+    h += '<section class="fr-thread"><b>✚ الخيط اللي رابطهم</b><p>' + esc(_th) + '</p></section>';
+  }
   h += '<div class="fr-note">القراءات بتتنزل من السبت اللي قبل الجمعة وتفضل لحد آخر يوم الجمعة، وبعدها بتتغيّر لوحدها لقراءات الجمعة اللي بعدها — مفيش أي تعديل يدوي أسبوعي.' +
     (data.source && data.source.name ? ' المصدر الأساسي: ' + latIso(data.source.name) + '.' : '') + '</div>';
   app.innerHTML = h;
@@ -7799,17 +7815,17 @@ $('#app').innerHTML =
 '<p>الترتيب بالنقاط، وبعده نسبة القداس والتونية / الإيشارب والخدمة لكل مخدوم في الشهر اللي مختاره في «المتابعة الأسبوعية». مفيش زرار حساب: النسب بتتحسب لوحدها من علامات المتابعة الأسبوعية.</p>' +
 '<p>اللي بتعدله بنفسك هو النقاط، من «تعديل النقاط»، والزرار ده محتاج باسورد التعديل.</p></div>' +
 '<div class="card" style="margin-bottom:14px"><h2>8. الاستيراد والتصدير</h2>' +
-'<p>الاستيراد بياخد ملف إكسل (xlsx) أو CSV فيه شيت بأسماء المخدومين، وأعمدة زي تاريخ الميلاد والموبايلات والنقاط (لو موجودة في نفس الشيت).</p>' +
+'<p>الاستيراد بياخد ملف إكسل (<bdi dir="ltr">xlsx</bdi>) أو <bdi dir="ltr">CSV</bdi> فيه شيت بأسماء المخدومين، وأعمدة زي تاريخ الميلاد والموبايلات والنقاط (لو موجودة في نفس الشيت).</p>' +
 '<p><b>مهم:</b> أول خطوة في تاب «استيراد وتصدير» تختار القسم من خانة «القسم». الصفوف اللي في الملف وعمود «القسم» بتاعها فيه أولاد أو بنات بتروح قسمها زي ما هو مكتوب، والصفوف اللي من غير قسم بتروح القسم اللي اخترته. مفيش قسم افتراضي: لو مختارتش قسم، الموقع مش هيقبل ترفع الملف.</p>' +
 '<p>الموقع بيعرض اللي اتقرا من الملف قبل الحفظ، وبيحذّرك من التواريخ الغلط، ومش بيحفظ حاجة غير لما توافق.</p>' +
-'<p>في تاب «استيراد وتصدير»: «تصدير إكسل (xlsx)»، و«نزّل قالب استيراد» — ملف جاهز بأسماء الأعمدة الصح تملّاه وترفعه.</p>' +
+'<p>في تاب «استيراد وتصدير»: «تصدير إكسل (<bdi dir="ltr">xlsx</bdi>)»، و«نزّل قالب استيراد» — ملف جاهز بأسماء الأعمدة الصح تملّاه وترفعه.</p>' +
 '<p>ملف التصدير بياخد النسب من شهر «المتابعة الأسبوعية» اللي انت مختاره، والشهر مكتوب في اسم الملف.</p></div>' +
 '<div class="card" style="margin-bottom:14px"><h2>9. صفحة الأدمن</h2>' +
 '<p>صفحة الأدمن بتتفتح بكلمة السر اللي مع أمين الخدمة، ولازم تكون داخل الأول.</p>' +
 '<p>فيها: الخدام وكوداتهم وآخر دخول، حظر وفك حظر، سجل النشاط وزرار مسحه، نسخة احتياطية، وتقرير شهري للطباعة.</p>' +
 '<p>وفيها خانة بحث بتدوّر على مخدوم في كل فصول المرحلة مرة واحدة، وبتقولك هو في أنهي فصل وقسم.</p>' +
 '<p>وفيها سطر حالة النظام: نسخة الموقع، وعدد الحفظ اللي لسه مستني النت، وآخر خطأ حصل في المتصفح.</p>' +
-'<p>سجل النشاط بيتنزّل من زرار «نزّل المعروض من السجل (CSV)» — بينزّل المعروض بعد الفلتر، وبيفتح في إكسل والعربي فيه مظبوط.</p>' +
+'<p>سجل النشاط بيتنزّل من زرار «نزّل المعروض من السجل (<bdi dir="ltr">CSV</bdi>)» — بينزّل المعروض بعد الفلتر، وبيفتح في إكسل والعربي فيه مظبوط.</p>' +
 '<p>ولو في فصل فيه بيانات مكررة (نفس المخدوم متكرر، أو نفس الاسم في نفس القسم)، بيظهرلك بانر تنبيه أول ما تفتح الفصل، وتقدر تقفله للجلسة.</p>' +
 '<p><b>باسوردات الفصول:</b> كل فصل وله خانته، ومكتوب جنبها «محفوظ» لو فيه باسورد. تكتب الجديد وتدوس «تغيير».</p>' +
 '<p><b>باسورد الأدمن:</b> بيتغير من نفس الصفحة — الحالي، والجديد مرتين.</p>' +
@@ -7821,8 +7837,8 @@ $('#app').innerHTML =
 '<p class="muted">رقم الموبايل والكود للعرض بس. الكود هو اللي بتدخل بيه وهو ثابت — لو ضاع، كلّم الأدمن وهو يبعتهولك من صفحة الخدام. ولو محتاج تغيّر رقمك، الأدمن بيغيّره.</p></div>' +
 '<div class="card" style="margin-bottom:14px"><h2>11. أمناء الخدمة</h2>' +
 '<p>«أمناء الخدمة» شبكة شهرية للخدام: لكل جمعة في الشهر ثلاث خانات — قداس، خدمة، تحضير. بتعلّم الخانة وبتتحفظ على طول، والصفحة نفسها بتقول لك محفوظة على السيرفر (وتظهر من أي جهاز) ولا على الجهاز ده بس.</p>' +
-'<p>الصفحة بتتفتح بكلمة سر أمناء الخدمة (وهي مع أمين الخدمة)، وفيها زرار «ضيف خادم» وتصدير الشهر (CSV) واستيراد خدام من إكسل.</p>' +
-'<p>تحت الشبكة تقرير الشهر: كل خادم وعدد القداس والخدمة والتحضير، ونسبتهم من عدد جمعات الشهر (مكتوب «X من N» جنب كل رقم).</p></div>' +
+'<p>الصفحة بتتفتح بكلمة سر أمناء الخدمة (وهي مع أمين الخدمة)، وفيها زرار «ضيف خادم» وتصدير الشهر (<bdi dir="ltr">CSV</bdi>) واستيراد خدام من إكسل.</p>' +
+'<p>تحت الشبكة تقرير الشهر: كل خادم وعدد القداس والخدمة والتحضير، ونسبتهم من عدد جمعات الشهر (مكتوب «<bdi dir="ltr">X</bdi> من <bdi dir="ltr">N</bdi>» جنب كل رقم).</p></div>' +
 '<div class="card" style="margin-bottom:14px"><h2>12. لو النت قطع أو حصل خطأ</h2>' +
 '<p>الحفظ شغال من غير نت: اللي بتعدّله بيتسجّل على جهازك، وبيتحاول يروح للسيرفر أول ما النت يرجع، وعدّاد صغير بيقولك فيه كام حاجة لسه مستنية.</p>' +
 '<p>لو حد تاني عدّل نفس الخانة قبلك، السيرفر بيرفض تعديلك، وبيظهرلك شريط مستمر (مش رسالة بتختفي) بيقولك إن التعديل اترفض — عشان ترجع تراجع وتكتبه تاني.</p>' +
