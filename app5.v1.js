@@ -1578,6 +1578,97 @@ box.innerHTML = '<div class="card" style="padding:0;overflow:auto"><table class=
 }).catch(function(e){ var b=document.getElementById('sa-set'); if(b) b.textContent = errMsg(e); });
 }
 
+function saBackupScreen(app){
+app.innerHTML = '<div class="sa-wrap">' + saHero('النسخ الاحتياطي') + saNav('b') +
+'<button class="btn primary" id="sa-bmake" style="width:100%;margin-bottom:12px">اعمل نسخة احتياطية دلوقتي</button>' +
+'<div id="sa-bk"><div class="muted" style="padding:14px 4px">جاري التحميل…</div></div></div>';
+saWire(app);
+document.getElementById('sa-bmake').onclick = function(){
+var b = this; b.disabled = true; b.textContent = 'بيعمل نسخة…';
+rpc('sa_backup_make', { p_auth: SA_TOK }).then(function(r){
+b.disabled = false; b.textContent = 'اعمل نسخة احتياطية دلوقتي';
+if(r && r.ok){ toast('اتعملت نسخة #' + r.id + ' (' + Math.round((r.bytes||0)/1024) + ' ك.ب)'); render(); }
+else toast((r && r.error) || 'ماحصلش');
+}).catch(function(e){ b.disabled = false; b.textContent = 'اعمل نسخة احتياطية دلوقتي'; toast(errMsg(e)); });
+};
+rpc('sa_backup_list', { p_auth: SA_TOK }).then(function(d){
+var box = document.getElementById('sa-bk'); if(!box) return;
+if(!d || !d.ok){ box.textContent = (d && d.error) || 'ماحصلش'; return; }
+var rows = (d.rows||[]).map(function(x){
+var c = x.counts || {};
+return '<tr><td>#' + x.id + '</td><td class="muted" style="font-size:11.5px;white-space:nowrap">' + esc(fmtDT(x.at)) + '</td>' +
+'<td class="muted" style="font-size:11.5px">' + ar(c.students||0) + ' مخدوم · ' + ar(c.attendance||0) + ' حضور · ' + ar(c.servants||0) + ' خادم</td>' +
+'<td class="muted" style="font-size:11.5px">' + Math.round((x.bytes||0)/1024) + ' ك.ب</td>' +
+'<td style="white-space:nowrap"><button class="btn small" data-sa-dl="' + x.id + '">تحميل</button> ' +
+'<button class="btn small ghost" data-sa-rs="' + x.id + '">استرجاع</button></td></tr>';
+}).join('');
+box.innerHTML = '<div class="muted" style="margin-bottom:8px">' + ar(d.count||0) + ' نسخة محفوظة</div>' +
+'<div class="card" style="padding:0;overflow:auto"><table class="tbl"><thead><tr><th>#</th><th>الوقت</th><th>المحتوى</th><th>الحجم</th><th></th></tr></thead><tbody>' +
+(rows || '<tr><td colspan="5" class="muted">مفيش نسخ لسه</td></tr>') + '</tbody></table></div>' +
+'<div class="muted" style="margin-top:10px;font-size:12px">الاسترجاع بيضيف أي سطر ناقص بس — مش بيمسح أي حاجة موجودة.</div>';
+box.querySelectorAll('[data-sa-dl]').forEach(function(b){
+b.onclick = function(){
+var id = Number(b.getAttribute('data-sa-dl'));
+rpc('sa_backup_get', { p_auth: SA_TOK, p_id: id }).then(function(r){
+if(!r || !r.ok){ toast('ماحصلش'); return; }
+try{
+var blob = new Blob([JSON.stringify(r.payload)], { type: 'application/json' });
+var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+a.download = 'madaraes-backup-' + id + '.json'; document.body.appendChild(a); a.click();
+setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}catch(e){ toast('التحميل مش متاح هنا'); }
+}).catch(function(e){ toast(errMsg(e)); });
+};
+});
+box.querySelectorAll('[data-sa-rs]').forEach(function(b){
+b.onclick = function(){
+var id = Number(b.getAttribute('data-sa-rs'));
+var v = prompt('للاسترجاع اكتب كلمة: استرجاع');
+if(v === null) return;
+rpc('sa_backup_restore', { p_auth: SA_TOK, p_id: id, p_confirm: v }).then(function(r){
+if(r && r.ok){ toast('اترجع — اتضاف: ' + JSON.stringify(r.added)); }
+else toast((r && r.error) || 'ماحصلش');
+render();
+}).catch(function(e){ toast(errMsg(e)); });
+};
+});
+}).catch(function(e){ var box = document.getElementById('sa-bk'); if(box) box.textContent = errMsg(e); });
+}
+function saWhatsScreen(app){
+app.innerHTML = '<div class="sa-wrap">' + saHero('رسائل واتساب') + saNav('w') +
+'<div class="card" style="margin-bottom:12px">' +
+'<div class="row" style="gap:8px;flex-wrap:wrap;align-items:end">' +
+'<div class="field" style="flex:1;min-width:130px"><label>المجموعة</label><select id="sa-wg">' +
+'<option value="all">كل الخدامين</option><option value="amanah">أمناء الخدمة</option>' +
+'<option value="stage">خدام مرحلة</option><option value="absent">الغايبين</option></select></div>' +
+'<div class="field" style="flex:1;min-width:130px"><label>المرحلة</label><select id="sa-ws">' +
+STAGES.map(function(s){ return '<option value="' + s.code + '">' + esc(s.name) + '</option>'; }).join('') + '</select></div>' +
+'<button class="btn primary" id="sa-wgo">هات الأسماء</button></div>' +
+'<div class="field" style="margin-top:10px"><label>الرسالة</label><textarea id="sa-wm" rows="3" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:12px;font-family:inherit">السلام ونعمة. تذكير بموعد خدمة بكرة إن شاء الله.</textarea></div>' +
+'<div class="muted" style="font-size:12px">مفيش حاجة بتتبعت لوحدها — إنت اللي بتدوس إرسال لكل واحد.</div></div>' +
+'<div id="sa-wl"></div></div>';
+saWire(app);
+document.getElementById('sa-wgo').onclick = function(){
+var g = document.getElementById('sa-wg').value, st = document.getElementById('sa-ws').value;
+var msg = document.getElementById('sa-wm').value || '';
+var box = document.getElementById('sa-wl');
+box.innerHTML = '<div class="muted" style="padding:14px 4px">جاري التحميل…</div>';
+rpc('sa_whatsapp', { p_auth: SA_TOK, p_group: g, p_stage: st }).then(function(d){
+if(!d || !d.ok){ box.textContent = (d && d.error) || 'ماحصلش'; return; }
+var rows = (d.people||[]).map(function(p){
+var ph = String(p.phone||'').replace(/[^0-9]/g, '');
+if(ph.indexOf('0') === 0) ph = '20' + ph.slice(1);
+var url = 'https://wa.me/' + ph + '?text=' + encodeURIComponent('يا ' + (p.name||'') + '، ' + msg);
+return '<tr><td>' + esc(p.name||'') + '</td><td dir="ltr" class="muted" style="font-size:11.5px;text-align:right">' + esc(p.phone||'') + '</td>' +
+'<td><a class="btn small" href="' + esc(url) + '" target="_blank" rel="noopener">افتح واتساب</a></td></tr>';
+}).join('');
+box.innerHTML = '<div class="muted" style="margin-bottom:8px">' + ar(d.count||0) + ' شخص</div>' +
+'<div class="card" style="padding:0;overflow:auto"><table class="tbl"><thead><tr><th>الاسم</th><th>الموبايل</th><th></th></tr></thead><tbody>' +
+(rows || '<tr><td colspan="3" class="muted">مفيش حد في المجموعة دي</td></tr>') + '</tbody></table></div>';
+}).catch(function(e){ box.textContent = errMsg(e); });
+};
+}
+
 function renderSA(sub, arg){
 var app = document.getElementById('app');
 if(!SA_TOK){ return saLoginScreen(app); }
@@ -1585,6 +1676,8 @@ if(sub === 'v'){ return saServantsScreen(app); }
 if(sub === 'r'){ return saReportsScreen(app); }
 if(sub === 'l'){ return saLogScreen(app); }
 if(sub === 'g'){ return saSettingsScreen(app); }
+if(sub === 'b'){ return saBackupScreen(app); }
+if(sub === 'w'){ return saWhatsScreen(app); }
 if(sub === 'c' && arg){ return saClassScreen(app, arg); }
 if(sub === 's' && arg){ return saStageScreen(app, arg); }
 return saOverviewScreen(app);
