@@ -576,7 +576,7 @@ button.btn,a.btn{min-height:40px}
 #fx-bar.on{ opacity: 1; }
 
 /* ٣) الكروت اللي تحت الشاشة بتدخل وهي بتوصل — اللي فوق مش بيتلمس */
-.fx-rev{ opacity: 0; transform: translateY(14px); }
+.fx-rev{ opacity: 1; transform: none; }
 .fx-rev.fx-on{ opacity: 1; transform: none;
   transition: opacity .34s var(--fx-e), transform .34s var(--fx-e); }
 
@@ -722,12 +722,11 @@ header.site .vbar .vtxt,header.site .vbar .in{max-height:none;overflow:visible}
 
 
 /* ===== رسالة أبونا — الدايرة والنص (من غير مستطيل ولا خلفية) ===== */
-#fm-fab.fm-none{opacity:.42;filter:grayscale(.55)}
+#fm-fab.fm-none{display:none}
 #fm-fab.fm-none:hover{opacity:.6}
 #fm-fab{position:fixed;left:14px !important;right:auto !important;bottom:14px;z-index:60;
   display:inline-flex;flex-direction:row-reverse;align-items:center;gap:10px;background:none;border:0;padding:0;margin:0;
-  font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;
-  animation:fmIn .55s cubic-bezier(.2,.8,.25,1) .4s both}
+  font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 @keyframes fmIn{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
 .fm-orb{position:relative;flex:0 0 auto;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;
   color:#f0d68a;background:radial-gradient(circle at 32% 26%,#2f5c96,#1b3a67 60%,#142a4a);
