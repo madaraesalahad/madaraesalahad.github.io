@@ -1244,6 +1244,20 @@ renderHome();
 function afterLoginSet(h){ try{ if(h) localStorage.setItem('ss.after.v1', h); else localStorage.removeItem('ss.after.v1'); }catch(e){} }
 function afterLoginGet(){ try{ var t = localStorage.getItem('ss.after.v1') || ''; return /^#\/class\/[a-z0-9]+$/i.test(t) ? t : ''; }catch(e){ return ''; } }
 function afterLoginGo(){ var t = afterLoginGet(); afterLoginSet(''); if(t && t !== (location.hash||'')) location.hash = t; render(); }
+/* عنوان التبويب بيتغيّر مع الصفحة — عشان التابات واللينكات تبان باسمها */
+function setPageTitle(pg, arg){
+  var B = 'مدارس الأحد', t;
+  if(pg === ''){ t = 'مدارس الأحد — كنيسة العذراء مريم برك الخيام'; }
+  else if(pg === 'readings'){ t = 'قراءات الجمعة — ' + B; }
+  else if(pg === 'guide'){ t = 'دليل الاستخدام — ' + B; }
+  else if(pg === 'privacy'){ t = 'الخصوصية — ' + B; }
+  else if(pg === 'me'){ t = 'صفحتي — ' + B; }
+  else if(pg === 'amanah'){ t = 'أمناء الخدمة — ' + B; }
+  else if(pg === 'admin'){ t = 'الأدمن — ' + B; }
+  else if(pg === 'class' && arg){ try{ t = classInfo(arg).name + ' — ' + B; }catch(e){ t = B; } }
+  else { t = B; }
+  try{ if(document.title !== t) document.title = t; }catch(e){}
+}
 function render(){
 /* أي رد سيرفر متأخر كان بيكتب فوق الصفحة اللي المستخدم فتحها بعد كده.
    بنستبدل عنصر #app بنسخة جديدة كل رسمة: الردود القديمة بتكتب في عنصر مقطوع
@@ -1253,6 +1267,7 @@ window.__RT = (window.__RT || 0) + 1;
 hdr();
 var r = route();
 var _pg = r[0] || '';
+setPageTitle(_pg, r[1]);
 if(ADMIN_PAGE === 'amanah' && _pg !== 'amanah') amanahLockNow();
 ADMIN_PAGE = _pg;
 /* الباسورد وتصريح الإضافة في الذاكرة بس، وبيتمسحوا أول ما نسيب شاشة الفصل */

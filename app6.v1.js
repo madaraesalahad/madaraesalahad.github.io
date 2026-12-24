@@ -540,7 +540,17 @@ function build(){
     sg.appendChild(b);
   });
   panel.querySelector('#ssbot-x').onclick = function(){ panel.classList.remove('open'); document.body.classList.remove('ss-chat-open'); panel.style.bottom = ''; panel.style.maxHeight = ''; stickBottom = true; hideChip(); };
-  panel.querySelector('#ssbot-f').onsubmit = function(e){ e.preventDefault(); var v = input.value; input.value = ''; ask(v); };
+  var sendBtn = panel.querySelector('#ssbot-f button[type="submit"]');
+  function syncSend(){ if(sendBtn) sendBtn.disabled = !String(input.value || '').trim(); }
+  input.addEventListener('input', syncSend);
+  syncSend();
+  panel.querySelector('#ssbot-f').onsubmit = function(e){ e.preventDefault(); var v = String(input.value || '').trim(); if(!v){ syncSend(); return; } input.value = ''; syncSend(); ask(v); };
+  /* Escape يقفل لوحة المساعدة زي أي نافذة تانية */
+  document.addEventListener('keydown', function(e){
+    if((e.key || '') !== 'Escape') return;
+    if(!panel.classList.contains('open')) return;
+    panel.classList.remove('open'); document.body.classList.remove('ss-chat-open'); panel.style.bottom = ''; panel.style.maxHeight = ''; stickBottom = true; hideChip();
+  });
   window.ssbotOpen = function(){
     panel.classList.add('open'); document.body.classList.add('ss-chat-open'); stickBottom = true;
     setTimeout(function(){ scrollBottom(false); }, 30);
