@@ -4637,9 +4637,10 @@ function excAdminCardHTML(){
     var sel = '<select data-excr="' + d + '" style="padding:6px 8px;border:1px solid var(--line);border-radius:9px;font-family:inherit;font-size:12px;background:#fff"' + (ex ? ' disabled' : '') + '>' +
       EXC_REASONS.map(function(r){ return '<option value="' + r + '"' + (ex && excReason(d) === r ? ' selected' : '') + '>' + r + '</option>'; }).join('') + '</select>';
     return '<div class="missrow" style="gap:8px">' +
-      '<span class="mn"><span dir="ltr">' + d.slice(8,10) + '/' + d.slice(5,7) + '</span>' + (ex ? (' <span class="chip gold">' + esc(excReason(d) || 'استثنائي') + '</span>') : '') + '</span>' +
+      '<span class="mn"><span dir="ltr">' + d.slice(8,10) + '/' + d.slice(5,7) + '</span>' +
+      (ex ? (' <span class="chip gold">معلّمة: ' + esc(excReason(d) || 'استثنائي') + '</span>') : ' <span class="muted" style="font-size:11px">مش معلّمة — يوم خدمة عادي</span>') + '</span>' +
       '<span style="display:flex;gap:6px;align-items:center">' + sel +
-      '<button class="btn small ' + (ex ? 'ghost' : 'primary') + '" type="button" data-exc="' + d + '" style="white-space:nowrap">' + (ex ? 'شيل العلامة' : 'استثنائي') + '</button>' +
+      '<button class="btn small ' + (ex ? 'ghost' : 'primary') + '" type="button" data-exc="' + d + '" style="white-space:nowrap">' + (ex ? 'شيل العلامة' : 'علّمها استثنائي') + '</button>' +
       '</span></div>';
   }).join('');
   return '<div class="card" style="margin-top:12px;padding:14px 16px;border:1px solid ' + (n ? '#e9c86a' : 'var(--line)') + '">' +
