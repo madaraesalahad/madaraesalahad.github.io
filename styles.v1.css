@@ -1028,3 +1028,11 @@ header.site .vbar .cd{color:#efd9a3;font-size:11.5px;font-weight:800;white-space
 }
 /* ترقيم القوايم في RTL كان بيطلع معكوس (.1 .2) */
 ol > li::marker{ unicode-bidi: isolate; }
+
+/* شاشات صغيرة جدًا (٣٢٠px): الشريط يتصغّر بدل ما النص يتقص */
+@media (max-width:360px){
+  header.site .in{padding:8px 0;gap:8px}
+  .nav{gap:5px}
+  .nav a, .nav button{font-size:11.5px;padding:6px 9px;border-radius:9px}
+  header.site .mv-n, header.site b{font-size:14px}
+}

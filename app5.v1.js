@@ -4315,7 +4315,7 @@ return [['name','الاسم'],['section','القسم'],['birth','تاريخ ال
 function exportStudentsXLSX(){
 toast('بيتجهّز…');
 ensureXLSX(function(ok){
-if(!ok){ toast('مكتبة الإكسل مش جاهزة — استخدم «تصدير المخدومين (CSV)» أو افتح الصفحة مرة والنت شغال'); return; }
+if(!ok){ toast('مكتبة الإكسل مش جاهزة — استخدم «تصدير المخدومين (<bdi dir="ltr">CSV</bdi>)» أو افتح الصفحة مرة والنت شغال'); return; }
 var cols = xlsxCols(), aoa = [cols.map(function(c){ return c[1]; })];
 var hs = honorStats();
 (MEM.data.students||[]).forEach(function(st){
@@ -4337,7 +4337,7 @@ toast('اتنزّل');
 function downloadTemplate(){
 toast('بيتجهّز…');
 ensureXLSX(function(ok){
-if(!ok){ toast('مكتبة الإكسل مش جاهزة — استخدم «تصدير المخدومين (CSV)» أو افتح الصفحة مرة والنت شغال'); return; }
+if(!ok){ toast('مكتبة الإكسل مش جاهزة — استخدم «تصدير المخدومين (<bdi dir="ltr">CSV</bdi>)» أو افتح الصفحة مرة والنت شغال'); return; }
 var head = ['الاسم رباعي','تاريخ الميلاد','السنة الدراسية','العنوان','موبايل الولد','موبايل الأب','موبايل الأم','وظيفة الأب','وظيفة الأم','الأخوات','تواريخ ميلاد الأخوات','أب اعتراف الولد','أب اعتراف الأب','أب اعتراف الأم','ملاحظات','النقاط'];
 var ex = ['مثال: مينا سمير فؤاد','2016-05-12','أولى ابتدائي','العنوان','01000000000','01000000000','01000000000','موظف','ربة منزل','أخ وأخت','2019-01-01','أب اعتراف الولد','أب اعتراف الأب','أب اعتراف الأم','ملاحظات','20'];
 var ws = XLSX.utils.aoa_to_sheet([head, ex]), wb = XLSX.utils.book_new();
@@ -4403,7 +4403,7 @@ return;
 }
 if(typeof XLSX === 'undefined'){
 var pb0 = $('#imp-prev'); if(pb0) pb0.innerHTML = '<div class="muted">بيحمّل مكتبة الإكسل…</div>';
-ensureXLSX(function(ok){ if(ok){ handleImport(e); } else { var q0 = $('#imp-prev'); if(q0) q0.innerHTML = '<div class="banner wine">مفيش نت لتحميل مكتبة الإكسل. حوّل الملف لـ CSV وارفعه، أو جرّب تاني بعد ما النت يرجع.</div>'; } });
+ensureXLSX(function(ok){ if(ok){ handleImport(e); } else { var q0 = $('#imp-prev'); if(q0) q0.innerHTML = '<div class="banner wine">مفيش نت لتحميل مكتبة الإكسل. حوّل الملف لـ <bdi dir="ltr">CSV</bdi> وارفعه، أو جرّب تاني بعد ما النت يرجع.</div>'; } });
 return;
 }
 var nm = document.getElementById('imp-name');
