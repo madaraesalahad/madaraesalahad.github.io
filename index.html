@@ -1,12 +1,12 @@
 <!doctype html>
-<!-- build 2026-12-24T05:10 fx16 -->
+<!-- build 2026-12-24T05:55 fx17 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
-<meta name="build" content="2026-12-24T05:10 fx16">
+<meta name="build" content="2026-12-24T05:55 fx17">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -137,7 +137,72 @@ document.addEventListener('click', function(e){
 <div class="modal" id="modal"><div class="box" id="modalbox"></div></div>
 <div id="qbar" role="status" aria-live="polite"><span class="qt"><span id="qb-t"></span><span class="qs" id="qb-s"></span></span><button class="qb" id="qb-btn" type="button">ارفع دلوقتي</button></div>
 <div class="toast" id="toast"></div>
-<script src="app5.v1.js"></script><script type="application/json" id="ssbot-kb">[
+<script>
+/* حاجز التحميل: أي ملف أساسي لو فشل على نت ضعيف، الصفحة تقول للمستخدم يعمل إيه — مش شاشة فاضية. */
+(function(){
+  var CORE=[{n:'app5',src:'app5.v1.js'},{n:'app6',src:'app6.v1.js',soft:1}];
+  var MAX_TRY=2, panelShown=false;
+  function retryURL(){ return location.pathname+'?rt='+Date.now()+(location.hash||''); }
+  function showPanel(msg){
+    if(panelShown) return; panelShown=true;
+    var d=document.getElementById('ssboot');
+    if(!d){
+      d=document.createElement('div'); d.id='ssboot'; d.setAttribute('role','alert'); d.dir='rtl';
+      d.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:18px;background:#f7f3ea;font-family:Cairo,system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif';
+      d.innerHTML='<div style="max-width:420px;width:100%;background:#fff;border:1px solid #e6dfd0;border-radius:16px;padding:22px 20px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.08)">'
+        +'<div style="font-size:30px;line-height:1;margin-bottom:10px">&#128246;</div>'
+        +'<div style="font-size:18px;font-weight:800;color:#1f2a37;margin-bottom:8px">الموقع محتاج نت أحسن</div>'
+        +'<div id="ssboot-msg" style="font-size:14px;color:#5b6672;line-height:1.7;margin-bottom:16px">الملفات محتاجة تنزّل تاني. جرّب من نت أقوى، أو دوس الزرار تحت.</div>'
+        +'<button type="button" id="ssboot-retry" style="width:100%;border:0;border-radius:12px;background:#1f4f8b;color:#fff;font-family:inherit;font-size:15px;font-weight:800;padding:13px 16px;cursor:pointer">جرّب تاني</button>'
+        +'<div style="margin-top:10px"><a href="https://wa.me/201206720833" style="font-size:13px;color:#1f4f8b;text-decoration:none">لو المشكلة مستمرة — كلّم كيرلس على واتساب</a></div>'
+        +'</div>';
+      (document.body||document.documentElement).appendChild(d);
+      document.getElementById('ssboot-retry').onclick=function(){ location.replace(retryURL()); };
+    }
+    if(msg){ var m=document.getElementById('ssboot-msg'); if(m) m.textContent=msg; }
+  }
+  function hidePanel(){
+    var d=document.getElementById('ssboot');
+    if(d&&d.parentNode){ d.parentNode.removeChild(d); panelShown=false; }
+  }
+  function showBanner(){
+    if(document.getElementById('ssboot-bar')) return;
+    var b=document.createElement('div'); b.id='ssboot-bar'; b.dir='rtl';
+    b.style.cssText='position:sticky;top:0;z-index:9998;background:#fdecec;border-bottom:1px solid #f3c9c9;color:#8a1f1f;font-family:Cairo,system-ui,sans-serif;font-size:13.5px;font-weight:700;padding:9px 14px;text-align:center';
+    b.innerHTML='مساعد الموقع مش محمّل — النت ضعيف. <a href="#" id="ssboot-bar-r" style="color:#8a1f1f;text-decoration:underline">جرّب تاني</a>';
+    (document.body||document.documentElement).insertBefore(b,(document.body||document.documentElement).firstChild);
+    document.getElementById('ssboot-bar-r').onclick=function(e){ e.preventDefault(); location.replace(retryURL()); };
+  }
+  function loadCore(i){
+    var it=CORE[i], tries=0;
+    (function attempt(){
+      tries++;
+      var s=document.createElement('script');
+      s.src=it.src+(tries>1?('?rt='+tries):'');
+      s.async=false;
+      s.onload=function(){
+        hidePanel();
+        if(i+1<CORE.length) loadCore(i+1);
+      };
+      s.onerror=function(){
+        if(tries<MAX_TRY){ setTimeout(attempt,900); return; }
+        if(it.soft){ showBanner(); return; }   /* app6: الموقع شغال من غيره — بانر مش شاشة */
+        showPanel();
+      };
+      (document.body||document.documentElement).appendChild(s);
+    })();
+  }
+  /* شبكة أمان: لو الملفات نزّلت والصفحة فضلت فاضية (فشل صامت أو تحميل علّق) */
+  setTimeout(function(){
+    try{
+      var ap=document.getElementById('app');
+      if(!ap || !ap.children.length) showPanel('الموقع مش قادر يفتح على النت ده. دوس الزرار تحت وجرّب تاني.');
+    }catch(e){}
+  }, 15000);
+  loadCore(0);
+})();
+</script>
+<script type="application/json" id="ssbot-kb">[
  {
   "id": "kb-01",
   "title": "باسورد الفصل",
@@ -1030,7 +1095,7 @@ document.addEventListener('click', function(e){
   "answer": "ساعات الخدمة بتلغي جمعة معينة (مثلًا مفيش خدمة يومها)، والجمعة دي بتتشال من الشهر بقرار الخدمة.\n1. في «المتابعة الأسبوعية» و«الافتقاد» بتلاقي جنب عدّاد الشهر ملاحظة مكتوب فيها الجمعة وتاريخها وإنها مش محسوبة.\n2. الجمعة دي مش بتدخل في النسب، ولا في تقرير الشهر المطبوع، وسطر الملاحظات في التقرير بيقولها بالتاريخ.\n3. العلامات اللي عليها (لو موجودة) مش بتتحسب، ومش بتظهر في الشهور التانية.\nلو حاسس إن جمعة اتشالت بالغلط، كلّم كيرلس وهو يراجعها."
  }
 ]</script>
-<script src="app6.v1.js"></script>
+
 
 <noscript><div class="wrap" style="margin:18px auto;max-width:560px"><div class="banner wine"><span>⚠️</span><div><b>الصفحة محتاجة تشغيل الجافاسكريبت.</b> فعّله في إعدادات المتصفح وبعدها حدّث الصفحة.</div></div></div></noscript>
 
