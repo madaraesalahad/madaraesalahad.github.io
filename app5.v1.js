@@ -8,13 +8,43 @@ classes: [
 { code:'g12',  name:'أولى وتانية',  icon:'📗', hint:'ابتدائي — أولاد وبنات', split:true, stage:'primary' },
 { code:'g34',  name:'تالتة ورابعة', icon:'📘', hint:'ابتدائي — أولاد وبنات', split:true, stage:'primary' },
 { code:'g56',  name:'خامسة وسادسة', icon:'📙', hint:'ابتدائي — أولاد وبنات', split:true, stage:'primary' },
-{ code:'prep', name:'إعدادي',       icon:'🎓', hint:'إعدادي — أولاد وبنات',  split:true, stage:'prep', start:'2026-12-18' }
+{ code:'prep', name:'إعدادي',       icon:'🎓', hint:'إعدادي — أولاد وبنات',  split:true, stage:'prep', start:'2026-12-18' },
+{ code:'sec',  name:'ثانوي',        icon:'📚', hint:'ثانوي — أولاد وبنات',   split:true, stage:'sec' },
+{ code:'uni',  name:'جامعة وخريجين', icon:'🎒', hint:'جامعة / خريجين — أولاد وبنات', split:true, mixReports:true, stage:'uni' }
 ]
 };
 var SECTIONS = [
 { code:'boys',  name:'أولاد', icon:'👦', hint:'قسم الأولاد' },
 { code:'girls', name:'بنات', icon:'👧', hint:'قسم البنات' }
 ];
+/* المراحل: كل مرحلة ليها فصولها وأقسامها وباسورد أدمنها. الترتيب هو ترتيب العرض. */
+var STAGES = [
+{ code:'primary', name:'ابتدائي',        adm:'الأدمن',        amanah:'الجوكر' },
+{ code:'prep',    name:'إعدادي',         adm:'أدمن إعدادي',   amanah:'أمناء إعدادي' },
+{ code:'sec',     name:'ثانوي',          adm:'أدمن ثانوي',    amanah:'أمناء ثانوي' },
+{ code:'uni',     name:'جامعة وخريجين',  adm:'أدمن جامعة وخريجين', amanah:'أمناء جامعة وخريجين' }
+];
+function stageCodes(){ return STAGES.map(function(x){ return x.code; }); }
+function stageInfo(code){ for(var i=0;i<STAGES.length;i++) if(STAGES[i].code === code) return STAGES[i]; return STAGES[0]; }
+function stageName(code){ return stageInfo(code).name; }
+function stageAdmLabel(code){ return stageInfo(code).adm; }
+function stageKnown(code){ return stageCodes().indexOf(code) >= 0; }
+/* نداءات السيرفر: ابتدائي وإعدادي زي ما هما بالحرف، والمرحلتين الجداد على دوالهم */
+function adminReadyRpc(st){ return st === 'sec' ? 'admin_ready_sec' : (st === 'uni' ? 'admin_ready_uni' : (st === 'prep' ? 'admin_ready_prep' : 'admin_ready')); }
+function adminUnlockCall(st, pass, ttlHours){
+  if(st === 'sec' || st === 'uni'){
+    var a = { p_pass:pass, p_device:devId(), p_scope:st };
+    if(ttlHours) a.p_ttl_hours = ttlHours;
+    return rpc('admin_unlock_stage', a);
+  }
+  var b = { p_pass:pass, p_device:devId(), p_scope:(st === 'prep' ? 'prep' : 'admin') };
+  if(ttlHours) b.p_ttl_hours = ttlHours;
+  return rpc('admin_unlock', b);
+}
+function adminSetPassCall(st, oldPass, newPass){
+  if(st === 'sec' || st === 'uni') return rpc('admin_set_password_stage', { p_stage:st, p_old:oldPass || '', p_new:newPass });
+  return rpc('admin_set_password', { p_old:oldPass || '', p_new:newPass });
+}
 /* حزام أمان: لو كود الديمو اتحقن في الموقع الحقيقي من غير طبقة العزل،
    امسح أي مفاتيح ss.* قبل ما الموقع يقراها — عشان بيانات الديمو ما تختلطش بالحقيقي */
 try{
@@ -279,10 +309,10 @@ function folIsAdmin(){ try{ if(!MEM.cls) return false; return !!ADMIN_TOKS[folSt
 لو السيرفر قبله كباسورد أدمن، بنحط التصريح ونخلي الأدمن شغال في كل الموقع. */
 function admProbe(pass, stg){
 if(!pass) return Promise.resolve(false);
-var st = (stg === 'prep' || stg === 'primary') ? stg : folStage();
+var st = stageKnown(stg) ? stg : folStage();
 if(ADMIN_TOKS[st]) return Promise.resolve(true);
 try{
-return rpc('admin_unlock', { p_pass:pass, p_device:devId(), p_scope:(st === 'prep' ? 'prep' : 'admin') }).then(function(res){
+return adminUnlockCall(st, pass).then(function(res){
 if(res && res.ok && res.token){
 ADMIN_TOKS[st] = res.token; ADMIN_TOK = res.token; ADMIN_TOK_AT = Date.now();
 adminTokStart(); admSave();
@@ -299,11 +329,11 @@ return false;
    بناخد تصريح جديد لنفس المرحلة. */
 function classGateAdm(pass, code){
 var stg = 'primary';
-try{ var ci = classInfo(code); if(ci && ci.stage === 'prep') stg = 'prep'; }catch(e){}
+try{ var ci = classInfo(code); if(ci && stageKnown(ci.stage)) stg = ci.stage; }catch(e){}
 var old = ADMIN_TOKS[stg] || null;
 if(old){
 ADMIN_TOKS[stg] = null;
-var other = (stg === 'prep' ? ADMIN_TOKS.primary : ADMIN_TOKS.prep) || null;
+var other = null; for(var _i=0;_i<STAGES.length;_i++){ if(STAGES[_i].code !== stg && ADMIN_TOKS[STAGES[_i].code]) other = ADMIN_TOKS[STAGES[_i].code]; }
 ADMIN_TOK = other;
 if(!other){ ADMIN_TOK_AT = 0; adminTokStop(); }
 admSave(); admCacheClear(); tokLock(old);
@@ -439,9 +469,21 @@ function secInfo(code){
 for(var i=0;i<SECTIONS.length;i++) if(SECTIONS[i].code===code) return SECTIONS[i];
 return { code:code||'', name:'', icon:'' };
 }
+/* سنوات الدراسة حسب المرحلة — ابتدائي وإعدادي زي ما هم بالحرف */
+var YEAR_OPTS = {
+  primary: ['حضانة','أولى ابتدائي','تانية ابتدائي','تالتة ابتدائي','رابعة ابتدائي','خامسة ابتدائي','سادسة ابتدائي'],
+  prep:    ['أولى إعدادي','تانية إعدادي','تالتة إعدادي'],
+  sec:     ['أولى ثانوي','تانية ثانوي','تالتة ثانوي'],
+  uni:     ['جامعة','خريجين']
+};
+function yearOptionsFor(stage){
+  var a = YEAR_OPTS[stage];
+  if(!a){ a = YEAR_OPTS.primary.concat(YEAR_OPTS.prep); }
+  return a;
+}
 function secLabel(){
 var ci = classInfo(MEM.cls);
-if(!ci.split) return 'الفصل كله';
+if(!ci.split || ci.mixReports) return 'الفصل كله';
 return secInfo(MEM.section).name || '—';
 }
 function hdr(){
@@ -1106,23 +1148,32 @@ toast(srvErr(res, 'ماحصلش — جرّب تاني'));
 والقفل من تاب بيقفل التابات التانية المفتوحة كمان. التصريح للجهاز ده لوحده،
 وأي جهاز تاني فاتح صفحة الأدمن بيفضل فاتح لحد ما تصريحه يخلص. */
 var ADMIN_TOK = null;
-var ADMIN_TOKS = { primary:null, prep:null };
+var ADMIN_TOKS = { primary:null, prep:null, sec:null, uni:null };
 var ADM_STAGE = 'primary';
 var AM_STAGE = 'primary';
+function anyAdminTok(){ for(var i=0;i<STAGES.length;i++){ if(ADMIN_TOKS[STAGES[i].code]) return true; } return false; }
 function admSwitch(st){
-st = (st === 'prep' ? 'prep' : 'primary');
-var any = !!(ADMIN_TOKS.primary || ADMIN_TOKS.prep);
-if(any && !ADMIN_TOKS[st]){ toast('التصريح اللي معاك بيفتح ' + (ADMIN_TOKS.prep ? 'إعدادي' : 'ابتدائي') + ' بس'); return; }
+if(!stageKnown(st)) st = 'primary';
+var any = anyAdminTok();
+if(any && !ADMIN_TOKS[st]){
+  var have = ''; for(var i=0;i<STAGES.length;i++){ if(ADMIN_TOKS[STAGES[i].code]) have = STAGES[i].name; }
+  toast('التصريح اللي معاك بيفتح ' + have + ' بس'); return;
+}
 ADM_STAGE = st; MEM.admin = null; MEM.mbStage = ADM_STAGE; MEM.mbRows = null; admCacheClear(); renderAdmin();
 }
-function amSwitch(st){ AM_STAGE = (st === 'prep' ? 'prep' : 'primary'); MEM.amPass = null; AM_TOK_AT = 0; render(); }
-function meetLbl2(){ return AM_STAGE === 'prep' ? 'اجتماع خدمة إعدادي' : 'اجتماع خدمة ابتدائي'; }
-function admSeg(){ var a = (ADM_STAGE === 'prep' ? '' : ' primary'), b = (ADM_STAGE === 'prep' ? ' primary' : '');
-  var any = !!(ADMIN_TOKS.primary || ADMIN_TOKS.prep);
-  var dp = (any && !ADMIN_TOKS.primary) ? ' disabled aria-disabled="true" title="التصريح ده لإعدادي بس"' : '';
-  var dq = (any && !ADMIN_TOKS.prep) ? ' disabled aria-disabled="true" title="التصريح ده لابتدائي بس"' : '';
-  return '<div class="row" style="gap:8px;margin:10px 0"><button class="btn small' + a + '" type="button"' + dp + ' onclick="admSwitch(\'primary\')">ابتدائي</button>' +
-         '<button class="btn small' + b + '" type="button"' + dq + ' onclick="admSwitch(\'prep\')">إعدادي</button></div>'; }
+function amSwitch(st){ AM_STAGE = stageKnown(st) ? st : 'primary'; MEM.amPass = null; AM_TOK_AT = 0; render(); }
+function meetLbl2(){ return 'اجتماع خدمة ' + stageName(AM_STAGE); }
+function admSeg(){
+  var any = anyAdminTok();
+  var html = '<div class="row" style="gap:8px;margin:10px 0;flex-wrap:wrap">';
+  for(var i=0;i<STAGES.length;i++){
+    var st = STAGES[i].code;
+    var on = (ADM_STAGE === st) ? ' primary' : '';
+    var dis = (any && !ADMIN_TOKS[st]) ? ' disabled aria-disabled="true" title="التصريح اللي معاك مش بيغطي المرحلة دي"' : '';
+    html += '<button class="btn small' + on + '" type="button"' + dis + ' onclick="admSwitch(\'' + st + '\')">' + esc(STAGES[i].name) + '</button>';
+  }
+  return html + '</div>';
+}
 var ADMIN_TOK_AT = 0, ADMIN_TTL_MS = 2 * 60 * 60 * 1000, ADMIN_TTL_T = null;
 /* تصريح أمناء الخدمة ٨ ساعات (قرار كيرلس ١٧/١٢) — تصريح الأدمن يفضل ساعتين */
 var AM_TTL_MS = 8 * 60 * 60 * 1000;
@@ -1133,19 +1184,23 @@ function adminTokStop(){ if(ADMIN_TTL_T){ try{ clearTimeout(ADMIN_TTL_T); }catch
 var K_ADM2 = 'ss.adm2.v1';
 function admSave(){
 try{
-if(!ADMIN_TOK && !ADMIN_TOKS.primary && !ADMIN_TOKS.prep){ localStorage.removeItem(K_ADM2); sessionStorage.removeItem(K_ADM2); return; }
-localStorage.setItem(K_ADM2, JSON.stringify({ p:ADMIN_TOKS.primary || null, q:ADMIN_TOKS.prep || null, at:ADMIN_TOK_AT || Date.now() }));
+if(!ADMIN_TOK && !anyAdminTok()){ localStorage.removeItem(K_ADM2); sessionStorage.removeItem(K_ADM2); return; }
+localStorage.setItem(K_ADM2, JSON.stringify({ t:ADMIN_TOKS, p:ADMIN_TOKS.primary || null, q:ADMIN_TOKS.prep || null, at:ADMIN_TOK_AT || Date.now() }));
 }catch(e){}
 }
 function admLoad(){
 try{
 var raw = localStorage.getItem(K_ADM2) || sessionStorage.getItem(K_ADM2); if(!raw) return false;
 var o = JSON.parse(raw) || {};
-if(!o.p && !o.q){ localStorage.removeItem(K_ADM2); sessionStorage.removeItem(K_ADM2); return false; }
+if(o.t && typeof o.t === 'object'){
+  for(var _si=0;_si<STAGES.length;_si++){ var _sc = STAGES[_si].code; ADMIN_TOKS[_sc] = o.t[_sc] || null; }
+} else {
+  ADMIN_TOKS.primary = o.p || null; ADMIN_TOKS.prep = o.q || null;
+}
+if(!anyAdminTok()){ localStorage.removeItem(K_ADM2); sessionStorage.removeItem(K_ADM2); return false; }
 var age = Date.now() - (+o.at || 0);
 if(!(age >= 0) || age >= ADMIN_TTL_MS){ localStorage.removeItem(K_ADM2); sessionStorage.removeItem(K_ADM2); return false; }
-ADMIN_TOKS = { primary:o.p || null, prep:o.q || null };
-ADMIN_TOK = ADMIN_TOKS[ADM_STAGE] || ADMIN_TOKS.primary || ADMIN_TOKS.prep || null;
+ADMIN_TOK = ADMIN_TOKS[ADM_STAGE] || ADMIN_TOKS.primary || ADMIN_TOKS.prep || ADMIN_TOKS.sec || ADMIN_TOKS.uni || null;
 ADMIN_TOK_AT = +o.at || Date.now();
 adminTokStart();
 return !!ADMIN_TOK;
@@ -1159,7 +1214,7 @@ if(left < 1000) left = 1000;
 ADMIN_TTL_T = setTimeout(function(){
 ADMIN_TTL_T = null;
 if(!ADMIN_TOK) return;
-ADMIN_TOKS = { primary:null, prep:null }; ADMIN_TOK = null; ADMIN_TOK_AT = 0; MEM.admin = null; admCacheClear();
+ADMIN_TOKS = { primary:null, prep:null, sec:null, uni:null }; ADMIN_TOK = null; ADMIN_TOK_AT = 0; MEM.admin = null; admCacheClear();
 try{ localStorage.removeItem(K_ADM2); sessionStorage.removeItem(K_ADM2); }catch(e){}
 toast('التصريح خلص بعد ساعتين — اكتب باسورد الأدمن تاني');
 try{ if((location.hash || '').indexOf('#/admin') === 0) render(); }catch(e){}
@@ -1168,11 +1223,11 @@ try{ if((location.hash || '').indexOf('#/admin') === 0) render(); }catch(e){}
 var ADMIN_PAGE = null;
 function adminPass(){ return ADMIN_TOKS[ADM_STAGE]; }
 /* مرحلة الأدمن الحالية: كل حاجة بتعرض فصول لازم تتقصر على المرحلة دي */
-function admStageName(){ return ADM_STAGE === 'prep' ? 'إعدادي' : 'ابتدائي'; }
-function admStageClasses(){ var st = (ADM_STAGE === 'prep' ? 'prep' : 'primary');
+function admStageName(){ return stageName(ADM_STAGE); }
+function admStageClasses(){ var st = ADM_STAGE;
   return CFG.classes.filter(function(c){ return (c.stage || 'primary') === st; }); }
 function admInStage(code){ var ci = (code ? classInfo(code) : null);
-  if(!ci) return false; return (ci.stage || 'primary') === (ADM_STAGE === 'prep' ? 'prep' : 'primary'); }
+  if(!ci) return false; return (ci.stage || 'primary') === ADM_STAGE; }
 /* إلغاء تصريح الأدمن على السيرفر لازم يوصل فعلًا: لو النت قطع أو الطلب فشل،
 التوكن بيتخزن في طابور على الجهاز، وبيتعاد عند رجوع الشبكة وعند أول تحميل
 للصفحة بعد كده، وبيتشال من الطابور بس لما السيرفر يأكد الإلغاء. */
@@ -1220,7 +1275,7 @@ try{ lockFlush(); }catch(e){}
 try{ window.addEventListener('online', function(){ try{ lockFlush(); }catch(e){} }); }catch(e){}
 setTimeout(function(){ try{ lockFlush(); }catch(e){} }, 900);
 function admCacheClear(){ try{ localStorage.removeItem(ADM_CACHE_K + '.primary'); localStorage.removeItem(ADM_CACHE_K + '.prep'); }catch(e){} }
-function adminLockNow(){ var t1 = ADMIN_TOKS.primary, t2 = ADMIN_TOKS.prep; adminTokStop(); ADMIN_TOKS = { primary:null, prep:null }; ADMIN_TOK = null; ADMIN_TOK_AT = 0; MEM.admin = null; admCacheClear(); try{ localStorage.removeItem(K_ADM2); sessionStorage.removeItem(K_ADM2); }catch(e){} tokLock(t1); tokLock(t2); }
+function adminLockNow(){ var t1 = ADMIN_TOKS.primary, t2 = ADMIN_TOKS.prep; adminTokStop(); ADMIN_TOKS = { primary:null, prep:null, sec:null, uni:null }; ADMIN_TOK = null; ADMIN_TOK_AT = 0; MEM.admin = null; admCacheClear(); try{ localStorage.removeItem(K_ADM2); sessionStorage.removeItem(K_ADM2); }catch(e){} tokLock(t1); tokLock(t2); }
 function amanahLockNow(){ var t = MEM.amPass; MEM.amPass = null; AM_TOK_AT = 0; tokLock(t); }
 function amTokExpired(){ return !!(MEM.amPass && AM_TOK_AT && (Date.now() - AM_TOK_AT) > AM_TTL_MS); }
 function adminPurgeOld(){
@@ -1304,7 +1359,7 @@ window.addEventListener('pageshow', function(e){ if(e && e.persisted){ admLoad()
 window.addEventListener('storage', function(e){
 if(!e || e.key !== K_ADM2) return;
 if(!e.newValue){
-adminTokStop(); ADMIN_TOKS = { primary:null, prep:null }; ADMIN_TOK = null; ADMIN_TOK_AT = 0; MEM.admin = null; admCacheClear();
+adminTokStop(); ADMIN_TOKS = { primary:null, prep:null, sec:null, uni:null }; ADMIN_TOK = null; ADMIN_TOK_AT = 0; MEM.admin = null; admCacheClear();
 try{ render(); }catch(_e){}
 return;
 }
@@ -2409,7 +2464,7 @@ modal('<h2>' + (st.id ? 'تعديل بيانات' : 'مخدوم جديد') + '</
 '<div class="kv" style="margin-top:10px">' + '' + fields.map(function(f){
 var v = f[0]==='birth' ? fmtDate(st[f[0]]) : (st[f[0]]||'');
 if(f[0]==='school_year'){
-var YEARS = ['حضانة','أولى ابتدائي','تانية ابتدائي','تالتة ابتدائي','رابعة ابتدائي','خامسة ابتدائي','سادسة ابتدائي','أولى إعدادي','تانية إعدادي','تالتة إعدادي'];
+var YEARS = yearOptionsFor(classStage(MEM.cls || (st && st.class_code) || 'nurs'));
 var cur = String(v||'').trim();
 var oo = '<option value="">—</option>' + YEARS.map(function(y){ return '<option value="' + y + '"' + (y === cur ? ' selected' : '') + '>' + y + '</option>'; }).join('');
 if(cur && YEARS.indexOf(cur) < 0) oo += '<option value="' + esc(cur) + '" selected>' + esc(cur) + '</option>';
@@ -3282,10 +3337,10 @@ paintAmanah(p);
 }
 function amGate(p){
 p.innerHTML =
-'<div class="row" style="gap:8px;margin:10px 0"><button class="btn small' + (AM_STAGE === 'prep' ? '' : ' primary') + '" type="button" onclick="amSwitch(\'primary\')">ابتدائي</button><button class="btn small' + (AM_STAGE === 'prep' ? ' primary' : '') + '" type="button" onclick="amSwitch(\'prep\')">إعدادي</button></div>' +
-'<div class="banner blue"><span>🔐</span><div>' + (AM_STAGE === 'prep' ? 'الصفحة دي بتتفتح بباسورد أمناء إعدادي.' : 'الصفحة دي بتتفتح بالجوكر (باسورد أمناء الخدمة).') + '</div></div>' +
+'<div class="row" style="gap:8px;margin:10px 0;flex-wrap:wrap">' + STAGES.map(function(x){ return '<button class="btn small' + (AM_STAGE === x.code ? ' primary' : '') + '" type="button" onclick="amSwitch(\'' + x.code + '\')">' + esc(x.name) + '</button>'; }).join('') + '<button class="btn small' + (AM_STAGE === 'prep' ? ' primary' : '') + '" type="button" onclick="amSwitch(\'prep\')">إعدادي</button></div>' +
+'<div class="banner blue"><span>🔐</span><div>' + (AM_STAGE === 'primary' ? 'الصفحة دي بتتفتح بالجوكر (باسورد أمناء الخدمة).' : ('الصفحة دي بتتفتح بباسورد ' + stageInfo(AM_STAGE).amanah + '.')) + '</div></div>' +
 '<div class="card" style="max-width:420px">' +
-'<div class="field" id="am-f"><label for="am-p">' + (AM_STAGE === 'prep' ? 'باسورد أمناء إعدادي' : 'باسورد الجوكر') + '</label><input id="am-p" type="password" autocomplete="off"><div class="errmsg">الباسورد غلط</div></div>' +
+'<div class="field" id="am-f"><label for="am-p">' + (AM_STAGE === 'primary' ? 'باسورد الجوكر' : ('باسورد ' + stageInfo(AM_STAGE).amanah)) + '</label><input id="am-p" type="password" autocomplete="off"><div class="errmsg">الباسورد غلط</div></div>' +
 '<button class="btn primary" id="am-ok" style="width:100%">فتح</button>' +
 '</div>';
 var b = document.querySelector('#am-ok'), inp = document.querySelector('#am-p');
@@ -3295,7 +3350,7 @@ var emj = document.querySelector('#am-f .errmsg');
 if(!v){ if(emj) emj.textContent = 'اكتب الباسورد'; document.querySelector('#am-f').classList.add('err'); return; }
 if(emj) emj.textContent = 'الباسورد غلط';
 b.disabled = true; b.textContent = 'بيتأكد…';
-rpc('admin_unlock', { p_pass:v, p_device:devId(), p_scope:(AM_STAGE === 'prep' ? 'prep' : 'amanah'), p_ttl_hours:8 }).then(function(res){
+adminUnlockCall(AM_STAGE, v, 8).then(function(res){
 b.disabled = false; b.textContent = 'فتح';
 if(!res || !res.ok || !res.token){ pwFail('أمناء الخدمة / الجوكر', '', (servant() || {}).name, v); var emAm = document.querySelector('#am-f .errmsg'); if(emAm) emAm.textContent = gateErr(res, 'الباسورد غلط'); document.querySelector('#am-f').classList.add('err'); return; }
 pwFailClear('أمناء الخدمة / الجوكر', '');
@@ -4728,7 +4783,7 @@ var app = $('#app');
 var pass = adminPass();
 if(!pass){
 var _admRt = window.__RT || 0;
-rpc(ADM_STAGE === 'prep' ? 'admin_ready_prep' : 'admin_ready').then(function(ready){
+rpc(adminReadyRpc(ADM_STAGE)).then(function(ready){
 /* لو المستخدم ساب صفحة الأدمن قبل ما الرد يوصل: نرمي الرد بدل ما نرسم فوق صفحته */
 if((window.__RT || 0) !== _admRt) return;
 if(!ready && !servant()){
@@ -4748,7 +4803,7 @@ admSeg() +
 '<div class="card" style="max-width:420px">' +
 '<form id="f-adm" novalidate>' +
 (ready ? '' : '<div class="field" id="a-old"><label>باسورد قديم (سيبها فاضية أول مرة)</label><input id="ad-old" type="password"></div>') +
-'<div class="field" id="a-pass"><label for="ad-pass">' + (ready ? (ADM_STAGE === 'prep' ? 'باسورد أدمن إعدادي' : 'باسورد الأدمن') : 'الباسورد الجديد') + '</label><input id="ad-pass" type="password" autocomplete="off"><div class="errmsg">الباسورد غلط</div></div>' +
+'<div class="field" id="a-pass"><label for="ad-pass">' + (ready ? (ADM_STAGE === 'primary' ? 'باسورد الأدمن' : ('باسورد ' + stageAdmLabel(ADM_STAGE))) : 'الباسورد الجديد') + '</label><input id="ad-pass" type="password" autocomplete="off"><div class="errmsg">الباسورد غلط</div></div>' +
 '<button class="btn primary" type="submit" style="width:100%">' + (ready ? 'دخول' : 'تعيين وحفظ') + '</button>' +
 '</form></div>';
 $('#f-adm').onsubmit = function(e){
@@ -4766,10 +4821,10 @@ return;
 var btn = e.target.querySelector('button'); btn.disabled = true; btn.textContent = 'بيتأكد…';
 var call = ready
 ? Promise.resolve(true)
-: rpc('admin_set_password', { p_old:'', p_new:v });
+: adminSetPassCall(ADM_STAGE, '', v);
 call.then(function(ok){
 if(ok !== true) return null;
-return rpc('admin_unlock', { p_pass:v, p_device:devId(), p_scope:(ADM_STAGE === 'prep' ? 'prep' : 'admin') });
+return adminUnlockCall(ADM_STAGE, v);
 }).then(function(res){
 btn.disabled = false; btn.textContent = ready ? 'دخول' : 'تعيين وحفظ';
 if(!res || !res.ok || !res.token){
@@ -4937,7 +4992,7 @@ return;
 }
 }
 if(e2){ e2.textContent = ar(n); e2.title = 'عدد صفوف الافتقاد المسجّلة'; }
-}, ADM_STAGE === 'prep' ? 'prep' : 'primary');
+}, ADM_STAGE);
 }catch(e){}
 }
 function paintAdmin(d, stale){
@@ -5328,10 +5383,10 @@ if(!o){ toast('اكتب الباسورد الحالي'); return; }
 if(n1.length < 6){ toast('الباسورد الجديد 6 حروف على الأقل'); return; }
 if(n1 !== n2){ toast('التأكيد مش مطابق'); return; }
 var b = $('#ap-save'); b.disabled = true; b.textContent = 'بيغيّر…';
-rpc('admin_set_password', { p_old:o, p_new:n1 }).then(function(ok){
+adminSetPassCall(ADM_STAGE, o, n1).then(function(ok){
 b.disabled = false; b.textContent = 'غيّر باسورد الأدمن';
 if(ok === true){
-rpc('admin_unlock', { p_pass:n1, p_device:devId(), p_scope:'admin' }).then(function(res){
+adminUnlockCall(ADM_STAGE, n1).then(function(res){
 if(res && res.ok && res.token){ ADMIN_TOKS[ADM_STAGE] = res.token; ADMIN_TOK = res.token; }
 else { ADMIN_TOKS[ADM_STAGE] = null; ADMIN_TOK = null; }
 admSave();
@@ -5400,7 +5455,7 @@ if(msFail) dump.not_included.push('اجتماعات الخدام — فشل في
 var _real0 = (rows || []).filter(function(r){ return r && !isDemoClass(r.cls); });
 var _miss0 = _real0.filter(function(r){ return r.failed; }).length;
 if(_miss0) dump.not_included.push('فصول مش اتقرأت: ' + ar(_miss0) + ' من ' + ar(_real0.length));
-download('نسخة-مدارس-الأحد-' + (ADM_STAGE === 'prep' ? 'إعدادي' : 'ابتدائي') + '-' + todayISO() + '.json', JSON.stringify(dump, null, 2), 'application/json');
+download('نسخة-مدارس-الأحد-' + stageName(ADM_STAGE) + '-' + todayISO() + '.json', JSON.stringify(dump, null, 2), 'application/json');
 done();
 try{
 localStorage.setItem('ss.lastBackup', JSON.stringify({
@@ -5623,12 +5678,12 @@ closeModal(); cb(f, tt);
 }
 /* ---------- تجميع بيانات كل الفصول (نسخة احتياطية + تقرير) ---------- */
 /* تصريح المرحلة نفسها: إعدادي بتصريح إعدادي وابتدائي بتصريح ابتدائي */
-function stageTok(stage){ if(!stage) return adminPass(); return ADMIN_TOKS[(stage === 'prep' ? 'prep' : 'primary')] || null; }
+function stageTok(stage){ if(!stage) return adminPass(); return ADMIN_TOKS[stage] || null; }
 function allClassData(cb, stage){
 var combos = [];
 CFG.classes.forEach(function(c){
 if(stage && (c.stage || 'primary') !== stage) return;
-if(c.split){ SECTIONS.forEach(function(sec){ combos.push([c.code, sec.code]); }); }
+if(c.split && !c.mixReports){ SECTIONS.forEach(function(sec){ combos.push([c.code, sec.code]); }); }
 else combos.push([c.code, null]);
 });
 /* كل الفصول بتتجاب مع بعض (مش واحدة ورا التانية) — نفس النتيجة بنفس الترتيب،
@@ -5811,7 +5866,7 @@ units.push({ t:'block', html:
 '<div class="rch">كنيسة العذراء مريم برك الخيام</div>' +
 '<div class="rsi">مدارس الأحد · madaraesalahad.github.io</div>' +
 '<h1 class="rti">تقرير الحضور والغياب</h1>' +
-'<div class="rper">المرحلة: <b>' + (rep.stage === 'prep' ? 'إعدادي' : 'ابتدائي') + '</b></div>' +
+'<div class="rper">المرحلة: <b>' + stageName(rep.stage) + '</b></div>' +
 '<div class="rper">الفترة: من <b>' + esc(arDate(rep.from)) + '</b> إلى <b>' + esc(arDate(rep.to)) + '</b>' +
 (rep.stop && rep.to && rep.stop < rep.to ? ' — والجمعات محسوبة لحد <b>' + esc(arDate(rep.stop)) + '</b>' : '') + '</div>' +
 '<div class="rmeta">' +
@@ -6069,7 +6124,7 @@ var by = (servant() || {}).name || (d && d.master ? 'الأدمن الرئيسي
 var html = rptDocHtml(rep, { by: by, at: new Date() });
 if(w && !w.closed){ w.document.open(); w.document.write(html); w.document.close(); return; }
 reportFallback(html);
-}, (ADM_STAGE === 'prep' ? 'prep' : 'primary'));
+}, ADM_STAGE);
 });
 }
 /* لو النافذة اتقفلت أو المتصفح منعها: نحتفظ بالتقرير ونعرض زرار يفتحه بضغطة جديدة */
@@ -6267,7 +6322,7 @@ function monthlyData(rows, ym, asOf, stageKey){
   allFri.forEach(function(d){ if(d <= asOf) fri.push(d); else fut.push(d); });
   if(stageKey === 'prep'){ var _csPrep = classStart('prep'); fri = fri.filter(function(d){ return d >= _csPrep; }); }
   var rep = { ym: ym, y: y, mo: mo, asOf: asOf, allFri: allFri, fri: fri, future: fut, classes: [], missing: [], students: 0,
-    stage: (stageKey === 'prep' ? 'prep' : 'primary'), stageName: (stageKey === 'prep' ? 'خدمة إعدادي' : 'خدمات كنيسة العذراء مريم برك الخيام') };
+    stage: stageKey, stageName: ('خدمة ' + stageName(stageKey)), stageNameOld: (stageKey === 'prep' ? 'خدمة إعدادي' : 'خدمات كنيسة العذراء مريم برك الخيام') };
   var acc = {}, order = [];
   (rows || []).forEach(function(r){
     if(!r || mbIsDemo(r.cls)) return;
@@ -6867,7 +6922,7 @@ function mbMonthOpts(year, sel){
 function renderMonthPage(){
   var app = $('#app');
   /* ملخص الشهر لازم يفتح على مرحلة الأدمن اللي فاتح الصفحة، مش على ابتدائي دايمًا */
-  var __stg = (ADM_STAGE === 'prep' ? 'prep' : 'primary');
+  var __stg = ADM_STAGE;
   if(MEM.mbStage !== __stg){ MEM.mbStage = __stg; MEM.mbRows = null; }
   var cur = todayISO().slice(0,7);
   if(cur < MB_FIRST_YM) cur = MB_FIRST_YM;
@@ -6926,11 +6981,11 @@ function renderMonthPage(){
     pbtn.disabled = false;
   }
   /* بوابة باسورد المرحلة: لو التصريح بتاع مرحلة تانية، بنطلب باسوردها هنا نفسها، ومنقفلش الجلسة */
-  function stageLabel(){ return MEM.mbStage === 'prep' ? 'أدمن إعدادي' : 'الأدمن'; }
+  function stageLabel(){ return MEM.mbStage === 'primary' ? 'الأدمن' : ('أدمن ' + stageName(MEM.mbStage)); }
   function showGate(){
     MEM.mbRows = null;
     pbtn.disabled = true;
-    hint.textContent = 'الشهر ده بيحتاج تصريح ' + (MEM.mbStage === 'prep' ? 'إعدادي' : 'ابتدائي') + '، مش التصريح اللي معاك.';
+    hint.textContent = 'الشهر ده بيحتاج تصريح ' + stageName(MEM.mbStage) + '، مش التصريح اللي معاك.';
     box.innerHTML = '<div class="card" style="max-width:430px">' +
       '<h2 style="margin:0 0 6px;font-size:16px">باسورد ' + esc(stageLabel()) + '</h2>' +
       '<p class="lead" style="margin:0 0 10px">اكتب باسورد ' + esc(stageLabel()) + ' عشان تشوف ملخص الشهر بتاع المرحلة دي.</p>' +
@@ -6946,7 +7001,7 @@ function renderMonthPage(){
       if(!v){ if(em) em.textContent = 'اكتب الباسورد'; document.getElementById('mbg-pass').classList.add('err'); return; }
       var b = f.querySelector('button'); if(b){ b.disabled = true; b.textContent = 'بيدخل…'; }
       var stg = MEM.mbStage;
-      rpc('admin_unlock', { p_pass:v, p_device:devId(), p_scope:(stg === 'prep' ? 'prep' : 'admin') }).then(function(res){
+      adminUnlockCall(stg, v).then(function(res){
         if(res && res.ok && res.token){
           ADMIN_TOKS[stg] = res.token; ADMIN_TOK = res.token; ADMIN_TOK_AT = Date.now();
           adminTokStart(); admSave(); MEM.mbRows = null; load();
@@ -6988,7 +7043,7 @@ function renderMonthPage(){
   }
   function paintStage(){ var a = document.getElementById('mbp-s1'), b = document.getElementById('mbp-s2');
     if(a) a.className = 'btn small' + (MEM.mbStage !== 'prep' ? ' primary' : '');
-    if(b) b.className = 'btn small' + (MEM.mbStage === 'prep' ? ' primary' : ''); }
+    if(b) b.className = 'btn small' + (MEM.mbStage !== 'primary' ? ' primary' : ''); }
   paintStage();
   (function(){ var a = document.getElementById('mbp-s1'), b = document.getElementById('mbp-s2');
     if(a) a.onclick = function(){ MEM.mbStage = 'primary'; MEM.mbRows = null; paintStage(); load(); };
