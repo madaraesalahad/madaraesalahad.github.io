@@ -1136,3 +1136,40 @@ table.t td,table.t th{padding:6px 7px !important;font-size:13px}
 h2{font-size:16.5px !important}
 h2.sec{margin:26px 0 10px !important}
 .row.between{margin-top:14px !important}
+/* ===== مقياس أصغر للتطبيق كله — 25/12 (بيلغي اللي فوقه بالترتيب، مش بيشيل أي حاجة) ===== */
+html{-webkit-text-size-adjust:100%}
+body{font-size:14px !important;line-height:1.55}
+h1{font-size:20px !important;margin:12px 0 4px !important;line-height:1.28 !important;letter-spacing:0 !important}
+h2{font-size:15.5px !important;margin:0 0 4px !important;line-height:1.35 !important}
+h2.sec{font-size:15px !important;margin:16px 0 7px !important}
+h3{font-size:13.5px !important;margin:0 0 3px !important}
+.lead{font-size:12.8px !important;line-height:1.6 !important;margin:0 0 9px !important}
+.muted{font-size:11.8px !important;line-height:1.55 !important}
+.card{padding:11px 12px !important;border-radius:13px !important}
+.card.empty{padding:14px !important}
+.btn{font-size:13px !important;padding:8px 13px !important;min-height:38px !important;border-radius:11px !important;gap:6px !important}
+.btn.small{font-size:11.8px !important;padding:5px 9px !important;min-height:32px !important;border-radius:9px !important}
+input,select,textarea{font-size:13.5px !important;padding:7px 9px !important;min-height:36px !important;border-radius:9px !important}
+textarea{min-height:64px !important}
+.field{margin-bottom:9px !important}
+.field label{font-size:12px !important;margin-bottom:3px !important}
+.field .errmsg{font-size:11px !important}
+table.tbl td,table.tbl th,table.t td,table.t th{padding:5px 6px !important;font-size:12.3px !important;line-height:1.45}
+.row{gap:7px !important}
+.grid{gap:10px !important}
+.grid.g2,.grid.g3,.grid.g4{gap:10px !important}
+.banner{padding:8px 10px !important;font-size:12.3px !important;border-radius:11px !important;gap:8px !important}
+.chip{font-size:10.8px !important;padding:3px 8px !important;border-radius:999px !important}
+.tip{padding:10px 10px !important;padding-inline-start:42px !important;border-radius:13px !important}
+.tip .n{font-size:16px !important}
+.note{padding:9px 11px !important;font-size:12px !important}
+.acc .acch{padding:9px 11px !important;font-size:13px !important}
+.ava.lg{width:56px !important;height:56px !important}
+.hero{padding:12px 14px !important;border-radius:16px !important}
+.hero h1{font-size:19px !important}
+.codechip{font-size:12px !important;padding:5px 10px !important;margin-top:8px !important}
+.sa-hero{padding:10px 12px !important}
+.sa-stat b{font-size:16px !important}
+.sa-stat span{font-size:11px !important}
+.sa-nav button,.sa-nav a{font-size:12px !important;padding:6px 10px !important}
+.modal .card{padding:14px !important}
