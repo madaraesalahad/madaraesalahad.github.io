@@ -288,11 +288,13 @@ render();
 box.querySelectorAll('[data-sa-purge]').forEach(function(b){
 b.onclick = function(){
 var id = b.getAttribute('data-sa-purge');
-askConfirm('مسح نهائي', 'هيتمسح من الأرشيف خالص ومش هيرجع تاني. متأكد؟', 'امسح فورًا', function(){
+askConfirm('مسح نهائي — خطوة ١ من ٢', 'هيتمسح من الأرشيف خالص ومش هيرجع تاني، ومفيش استرجاع بعد كده. متأكد؟', 'أيوه، كمّل', function(){
+askConfirm('تأكيد أخير — خطوة ٢ من ٢', 'ده مسح نهائي للأبد ومش بيتحفظ منه نسخة. متأكد ١٠٠٪؟', 'امسح فورًا للأبد', function(){
 rpc('sa_archive_purge', { p_auth: SA_TOK, p_id: Number(id) }).then(function(r){
-if(r && r.ok) toast('اتمسح نهائي'); else toast((r && r.error) || 'ماحصلش');
+if(r && r.ok) toast('اتمسح نهائي واتسجل في سجل النشاط'); else toast((r && r.error) || 'ماحصلش');
 render();
 }).catch(function(e){ toast(errMsg(e)); });
+});
 });
 };
 });
