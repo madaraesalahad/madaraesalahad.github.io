@@ -1197,3 +1197,6 @@ table.t td{padding:3px 5px !important}
 table.t thead th{font-size:10.5px !important;padding:4px 5px !important}
 table.t .chip{font-size:9.5px !important;padding:1px 6px !important}
 .row .field{margin-bottom:0 !important}
+/* ===== الكلام التوضيحي الطويل: سطر واحد بدل تلاتة ===== */
+.field > .muted,.field > div.muted{white-space:nowrap !important;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-size:10.8px !important;margin-top:2px !important;line-height:1.4 !important}
+.card > .muted{max-height:3.2em;overflow:hidden}
