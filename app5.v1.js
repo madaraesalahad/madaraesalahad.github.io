@@ -1769,14 +1769,17 @@ app.innerHTML =
 '<b>لازم تسجّل دخول الأول</b>' +
 '<div class="muted" style="margin-top:6px">انت فتحت لينك فصل' + (pendName && pendName !== 'بدون فصل' ? ' (' + esc(pendName) + ')' : '') +
 ' — سجّل دخولك أو اكتب كودك، وهنرجّعك لنفس الفصل على طول. وباسورد الفصل هيتسأل زي كل مرة.</div></div>' : '') +
-(gateOn() ? '' : ('<section class="hero">' +
-'<div><h1 style="margin:0 0 6px">مدارس الأحد</h1>' +
-'<p class="lead" style="margin:0">سجّل مرة واحدة، وخد كود من 6 حروف وأرقام، وتدخل بيه من أي جهاز.</p></div>' +
+(gateOn() ? '' : ('<section class="hero slim">' +
+'<div class="hs"><b>مدارس الأحد</b><span>سجّل مرة واحدة وخد كود من 6 حروف وأرقام</span></div>' +
 '</section>' +
 frHomeCardHTML())) +
 '<div id="gbox" style="margin-top:16px"></div>' +
-'<div class="grid g2" style="margin-top:14px">' +
-'<div class="card">' +
+'<div class="card login-card" style="margin-top:16px">' +
+'<div class="ltabs">' +
+'<button type="button" class="ltab" data-ltab="reg">أول مرة معانا</button>' +
+'<button type="button" class="ltab on" data-ltab="log">عندك كود؟</button>' +
+'</div>' +
+'<div class="lpane" id="lp-reg" style="display:none">' +
 '<h2>أول مرة معانا</h2>' +
 '<p class="lead">اكتب بياناتك وهتاخد كودك على طول.</p>' +
 '<form id="f-reg" novalidate>' +
@@ -1792,7 +1795,7 @@ frHomeCardHTML())) +
 '<button class="btn primary" type="submit" style="width:100%">سجّل وخد الكود</button>' +
 '</form>' +
 '</div>' +
-'<div class="card">' +
+'<div class="lpane" id="lp-log">' +
 '<h2>عندك كود؟</h2>' +
 '<p class="lead">لو سجلت قبل كده، ادخل بكودك.</p>' +
 '<form id="f-login" novalidate>' +
@@ -1802,13 +1805,22 @@ frHomeCardHTML())) +
 '<div class="muted" style="margin-top:10px">ضاع الكود؟ كلم أمين الخدمة أو الأدمن — كودك بيبان في صفحة الأدمن، ويقدر يبعتهولك على واتساب.</div>' +
 '</div>' +
 '</div>' +
-(gateOn() ? '' : ('<h2 class="sec">الموقع فيه إيه؟</h2>' +
+(gateOn() ? '' : ('<details class="more"><summary>المزيد عن الموقع</summary>' +
 '<div class="grid g3">' +
 '<div class="tip"><div class="n">☎</div><b>افتقاد ومتابعة</b><div class="muted">ملاحظات أسبوعية لكل مخدوم.</div></div>' +
 '<div class="tip"><div class="n">★</div><b>لوحة شرف</b><div class="muted">ترتيب بالنقاط ونسب القداس وتونية / إيشارب.</div></div>' +
 '<div class="tip"><div class="n">⇅</div><b>استيراد من إكسل</b><div class="muted">ترفع شيت الأسماء مرة واحدة.</div></div>' +
-'</div>'));
+'</div></details>'));
 var regPhoto = '';
+(function(){
+function show(k){
+[].forEach.call(document.querySelectorAll('.ltab'), function(b){ b.classList.toggle('on', b.getAttribute('data-ltab') === k); });
+var pr = $('#lp-reg'), pl = $('#lp-log');
+if(pr) pr.style.display = (k === 'reg') ? '' : 'none';
+if(pl) pl.style.display = (k === 'log') ? '' : 'none';
+}
+[].forEach.call(document.querySelectorAll('.ltab'), function(b){ b.onclick = function(){ show(b.getAttribute('data-ltab')); }; });
+})();
 (function(){
 var sel = $('#r-class'), cw = $('#f-cpass');
 function syncCpass(){
@@ -7643,8 +7655,7 @@ function frHomeCardHTML(){
       '<div class="fr-card-date">' + esc(frDateLabel(a.date)) + '</div>' +
     '</div>' +
     '<div class="fr-card-bd">' +
-      '<p>الآية المهمة بنصها + شرحها + «نركز على إيه» + الخيط اللي رابطهم — عشان الخادم يشرح للأطفال وهو فاهم.</p>' +
-      '<div class="chips fr-card-chips">' + frChipsHTML(a.rec) + '</div>' +
+      '<p class="fr-card-line">الآية المهمة وشرحها و«نركز على إيه» — كل حاجة في صفحة واحدة.</p>' +
       '<div class="fr-card-go"><a class="btn primary" href="#/readings">افتح قراءات الجمعة ←</a></div>' +
     '</div>' +
   '</section>';

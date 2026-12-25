@@ -1098,3 +1098,29 @@ header.site .vbar .cd{color:#efd9a3;font-size:11.5px;font-weight:800;white-space
 .sa-switch{display:flex;gap:8px;margin:2px 0 14px}
 .sa-sw{flex:1;text-align:center;text-decoration:none;padding:10px 12px;border-radius:12px;border:1px solid #e6dfd0;background:#fff;color:#5b6672;font-weight:800;font-size:13.5px}
 .sa-sw.on{background:#1f4f8b;border-color:#1f4f8b;color:#fff}
+
+/* ===== تقليل الزحمة (25/12) — إضافي بس، مش بيلغي أي حاجة قديمة ===== */
+.sec{margin:30px 0 12px !important}
+.card{padding:14px 15px !important}
+.grid{gap:16px !important}
+.hero.slim{padding:10px 14px !important;border-radius:16px !important;margin-top:12px !important;display:flex !important;align-items:center;justify-content:flex-start !important;gap:12px !important;flex-wrap:nowrap !important;padding-inline-end:14px !important}
+.hero.slim:before{content:"";display:block !important;position:static !important;transform:none !important;inset:auto !important;top:auto !important;flex:0 0 38px;width:38px !important;height:38px !important;border-radius:50%;border:0;background:#fefefc url("hero-logo.webp") center/84% no-repeat;box-shadow:none !important}
+.hero.slim:after{display:none !important}
+.hero.slim .hs{display:flex;flex-direction:column;gap:2px;min-width:0}
+.hero.slim .hs b{font-size:16px;line-height:1.25;color:#fff}
+.hero.slim .hs span{font-size:11.5px;line-height:1.35;color:#cfe0f6}
+.login-card{padding:0 !important;overflow:hidden}
+.ltabs{display:flex;gap:6px;padding:10px 12px 0;border-bottom:1px solid var(--line)}
+.ltab{flex:1;border:1px solid var(--line);background:#f4f6f9;color:#42566f;border-radius:12px 12px 0 0;padding:10px 8px;font:inherit;font-weight:800;font-size:14px;cursor:pointer;border-bottom:0}
+.ltab.on{background:#fff;color:var(--blue);box-shadow:0 -2px 0 var(--gold) inset}
+.lpane{padding:14px 15px 16px}
+.lpane h2{margin:0 0 6px;font-size:16px}
+.lpane .lead{margin:0 0 12px;font-size:13px}
+details.more{margin-top:18px;border:1px solid var(--line);border-radius:16px;background:#fff;padding:12px 14px;box-shadow:var(--shadow-sm)}
+details.more>summary{cursor:pointer;font-weight:800;font-size:14.5px;color:var(--blue);list-style:none}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary:before{content:"＋ ";color:var(--gold)}
+details.more[open]>summary:before{content:"− "}
+details.more>div{margin-top:12px}
+.fr-card{padding:12px 14px !important}
+.fr-card-line{margin:0 0 10px;font-size:13px;line-height:1.7;color:var(--muted)}
