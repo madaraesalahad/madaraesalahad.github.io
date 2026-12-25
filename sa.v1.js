@@ -311,11 +311,24 @@ rpc('sa_father_set', { p_auth: SA_TOK, p_body: v }).then(function(ok){ toast(okT
 }).catch(function(e){ var b=document.getElementById('sa-fa'); if(b) b.textContent = errMsg(e); });
 rpc('sa_settings_get', { p_auth: SA_TOK }).then(function(d){
 var box = document.getElementById('sa-set'); if(!box) return;
+var SA_SECRET_RE = /(secret|token|hash|pass|key)/i;
 var rows = ((d && d.rows) || []).map(function(x){
-return '<tr><td dir="ltr" style="text-align:right">' + esc(x.key) + '</td><td class="muted" style="font-size:11.5px;word-break:break-all">' + esc(String(x.val||'').slice(0,80)) + '</td></tr>';
+var isSec = SA_SECRET_RE.test(String(x.key || ''));
+return '<tr><td dir="ltr" style="text-align:right">' + esc(x.key) + '</td><td class="muted" style="font-size:11.5px;word-break:break-all">' +
+(isSec ? ('•••••••• <button class="btn small ghost" type="button" data-sa-sec="' + esc(x.key) + '" style="margin-inline-start:6px">غيّره</button>') : esc(String(x.val||'').slice(0,80))) +
+'</td></tr>';
 }).join('');
 box.innerHTML = '<div class="card" style="padding:0;overflow:auto"><table class="tbl"><thead><tr><th>المفتاح</th><th>القيمة</th></tr></thead><tbody>' + (rows||'<tr><td colspan="2" class="muted">فاضي</td></tr>') + '</tbody></table></div>' +
 '<div class="muted" style="margin-top:10px;font-size:12px">أسماء المراحل وأيقوناتها وفتح/قفل التسجيل ووضع الصيانة محتاجين تعديل في صفحات الموقع نفسها — هنعملهم خطوة لوحدها بعد خدمة بكرة.</div>';
+box.querySelectorAll('[data-sa-sec]').forEach(function(bt){
+bt.onclick = function(){
+var k = bt.getAttribute('data-sa-sec');
+var v = prompt('القيمة الجديدة لـ ' + k + '؟');
+if(v === null) return;
+if(!String(v).trim()){ toast('فاضية'); return; }
+rpc('sa_set_setting', { p_auth: SA_TOK, p_key: k, p_val: String(v).trim() }).then(function(ok){ toast(okTrue(ok) ? 'اتغير' : 'ماحصلش'); }).catch(function(e){ toast(errMsg(e)); });
+};
+});
 }).catch(function(e){ var b=document.getElementById('sa-set'); if(b) b.textContent = errMsg(e); });
 }
 
