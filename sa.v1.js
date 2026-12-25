@@ -253,8 +253,49 @@ function saLogScreen(app){
 app.innerHTML = '<div class="sa-wrap">' + saHero('السجل والأرشيف') + saNav('l') +
 '<div class="banner blue" style="margin-bottom:10px"><span>🔒</span><div>سجل النشاط مقفول — مينفعش يتمسح ولا يتعدّل، حتى من المشرف العام.</div></div>' +
 '<div id="sa-log"><div class="muted" style="padding:14px 4px">جاري التحميل…</div></div>' +
-'<h2 class="sec">سلة المحذوفات</h2><div id="sa-arc"><div class="muted" style="padding:14px 4px">جاري التحميل…</div></div></div>';
+'<h2 class="sec">سلة المحذوفات</h2><div id="sa-arc"><div class="muted" style="padding:14px 4px">جاري التحميل…</div></div>' +
+'<h2 class="sec">مسح شامل</h2>' +
+'<div class="card" style="border:2px solid #9b1c1c;background:#fff7f7">' +
+'<div class="muted" style="font-size:11.5px;line-height:1.7;margin:0 0 10px">مفيش تراجع بعد التنفيذ. كل عملية مسح بتتسجل في «سجل عمليات المسح» تحت، واللي بيتسجل هناك مش بيتمسح مع اللي بتمسحه.</div>' +
+'<div class="row" style="gap:8px">' +
+'<button class="btn" id="sa-clr-act" style="background:#9b1c1c;border-color:#9b1c1c;color:#fff">امسح سجل النشاط</button>' +
+'<button class="btn" id="sa-clr-arc" style="background:#9b1c1c;border-color:#9b1c1c;color:#fff">امسح المحذوفات كلها</button>' +
+'</div></div>' +
+'<h2 class="sec">سجل عمليات المسح</h2><div id="sa-audit"><div class="muted" style="padding:10px 4px">جاري التحميل…</div></div></div>';
 saWire(app);
+function saDoubleAsk(t1, m1, t2, m2, label, fn){
+askConfirm(t1, m1, 'أيوه، كمّل', function(){
+askConfirm(t2, m2, label, fn);
+});
+}
+var _ca = document.getElementById('sa-clr-act');
+if(_ca) _ca.onclick = function(){
+saDoubleAsk('مسح سجل النشاط — خطوة ١ من ٢', 'هيتشال سجل النشاط كله ومش هيرجع. متأكد؟', 'تأكيد أخير — خطوة ٢ من ٢', 'ده مسح نهائي لكل سجل النشاط. متأكد ١٠٠٪؟', 'امسح السجل للأبد', function(){
+rpc('sa_clear_activity', { p_auth: SA_TOK }).then(function(r){
+if(r && r.ok) toast('اتمسح ' + ar(r.cleared || 0) + ' سطر واتسجل في سجل عمليات المسح');
+else toast((r && r.error) || 'ماحصلش');
+render();
+}).catch(function(e){ toast(errMsg(e)); });
+});
+};
+var _cr = document.getElementById('sa-clr-arc');
+if(_cr) _cr.onclick = function(){
+saDoubleAsk('مسح المحذوفات كلها — خطوة ١ من ٢', 'هتتشال كل حاجة في سلة المحذوفات نهائي ومش هترجع. متأكد؟', 'تأكيد أخير — خطوة ٢ من ٢', 'ده مسح نهائي لكل المحذوفات. متأكد ١٠٠٪؟', 'امسح المحذوفات للأبد', function(){
+rpc('sa_clear_archive', { p_auth: SA_TOK }).then(function(r){
+if(r && r.ok) toast('اتمسح ' + ar(r.cleared || 0) + ' عنصر واتسجل في سجل عمليات المسح');
+else toast((r && r.error) || 'ماحصلش');
+render();
+}).catch(function(e){ toast(errMsg(e)); });
+});
+};
+rpc('sa_audit_list', { p_auth: SA_TOK }).then(function(d){
+var box = document.getElementById('sa-audit'); if(!box) return;
+if(!d || !d.ok){ box.textContent = (d && d.error) || 'ماحصلش'; return; }
+var rows = (d.rows || []).map(function(x){
+return '<tr><td class="muted" style="font-size:11px;white-space:nowrap">' + esc(fmtDT(x.at)) + '</td><td>' + esc(x.actor || '') + '</td><td>' + esc(x.action || '') + '</td><td class="muted">' + esc(x.detail || '') + '</td></tr>';
+}).join('');
+box.innerHTML = '<div class="card" style="padding:0;overflow:auto;max-height:260px"><table class="tbl"><thead><tr><th>الوقت</th><th>مين</th><th>عمل إيه</th><th>تفاصيل</th></tr></thead><tbody>' + (rows || '<tr><td colspan="4" class="muted">مفيش عمليات مسح</td></tr>') + '</tbody></table></div>';
+}).catch(function(e){ var b = document.getElementById('sa-audit'); if(b) b.textContent = errMsg(e); });
 rpc('sa_activity', { p_auth: SA_TOK, p_limit: 200 }).then(function(d){
 var box = document.getElementById('sa-log'); if(!box) return;
 if(!d || !d.ok){ box.textContent = (d && d.error) || 'ماحصلش'; return; }
