@@ -1190,3 +1190,10 @@ table.tbl input,table.t input{min-height:26px !important;padding:2px 5px !import
 .field input[type=search]{max-width:300px}
 .tbl td .muted,.tbl td small{font-size:10.5px !important}
 .card[style*="padding:0"] table.tbl td{padding:4px 6px !important}
+/* ===== خانات الافتقاد والبحث أقصر ===== */
+input[type=search]{max-width:280px !important;min-height:30px !important;font-size:12.5px !important}
+table.t input,table.tbl input{height:26px !important;min-height:26px !important;padding:1px 4px !important;font-size:12px !important;border-radius:7px !important}
+table.t td{padding:3px 5px !important}
+table.t thead th{font-size:10.5px !important;padding:4px 5px !important}
+table.t .chip{font-size:9.5px !important;padding:1px 6px !important}
+.row .field{margin-bottom:0 !important}
