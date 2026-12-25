@@ -149,7 +149,7 @@ return '<div class="card sa-hero"><div><h1 style="margin:0;font-size:18px">' + e
 '<button class="btn small ghost" id="sa-out">خروج</button></div></div>';
 }
 function saNav(active){
-var tabs = [['', 'نظرة عامة'], ['v', 'الخدام'], ['r', 'التقارير'], ['x', 'فحص البيانات'], ['l', 'السجل'], ['g', 'الإعدادات'], ['b', 'النسخ'], ['w', 'واتساب']];
+var tabs = [['', 'نظرة عامة'], ['v', 'الخدام'], ['p', 'الباسوردات'], ['r', 'التقارير'], ['x', 'فحص البيانات'], ['l', 'السجل'], ['g', 'الإعدادات'], ['b', 'النسخ'], ['w', 'واتساب']];
 return '<div class="sa-nav">' + tabs.map(function(t){
 return '<a class="sa-tab' + (active === t[0] ? ' on' : '') + '" href="#/sa' + (t[0] ? '/' + t[0] : '') + '">' + t[1] + '</a>';
 }).join('') + '</div>';
@@ -159,8 +159,13 @@ var out = app.querySelector('#sa-out');
 if(out) out.onclick = function(){ saTokSet(null); render(); };
 app.querySelectorAll('[data-sa-go]').forEach(function(b){ b.onclick = function(){ location.hash = b.getAttribute('data-sa-go'); }; });
 }
-function saServantsScreen(app){
+function saServantsScreen(app, stage){
+stage = (stage === 'prep') ? 'prep' : 'primary';
 app.innerHTML = '<div class="sa-wrap">' + saHero('الخدام والصلاحيات') + saNav('v') +
+'<div class="sa-switch">' +
+'<a class="sa-sw' + (stage === 'primary' ? ' on' : '') + '" href="#/sa/v/primary">ابتدائي</a>' +
+'<a class="sa-sw' + (stage === 'prep' ? ' on' : '') + '" href="#/sa/v/prep">إعدادي</a>' +
+'</div>' +
 '<div id="sa-v"><div class="muted" style="padding:18px 4px">جاري التحميل…</div></div>' +
 '<button class="btn primary" id="sa-add" style="width:100%;margin-top:12px">+ خادم جديد</button></div>';
 saWire(app);
@@ -174,12 +179,16 @@ if(r && r.ok){ toast('اتضاف — الكود: ' + r.code); render(); } else t
 rpc('sa_servants', { p_auth: SA_TOK }).then(function(d){
 var box = document.getElementById('sa-v'); if(!box) return;
 if(!d || !d.ok){ saTokSet(null); render(); return; }
-var cnt = (typeof d.count === 'number') ? d.count : (d.servants || []).length;
-var cards = (d.servants || []).map(function(s){
+var _stc = saStageClasses(stage);
+var _list = (d.servants || []).filter(function(s){ return _stc.indexOf(String(s.class_code || '')) >= 0; });
+var cnt = _list.length;
+var cards = _list.map(function(s){
 return '<div class="sa-srv">' +
 '<div class="sa-srv-h"><b>' + esc(s.name || '') + '</b><code dir="ltr">' + esc(s.code || '—') + '</code></div>' +
 '<div class="sa-srv-m">' + esc(classInfo(s.class_code || '').name || '—') + ' · ' + (s.is_admin ? 'أدمن' : 'خادم') + (s.blocked ? ' · محظور' : '') +
 ' · آخر دخول ' + esc(s.last_login ? fmtDT(s.last_login) : '—') + '</div>' +
+'<div class="sa-srv-m" dir="ltr" style="text-align:right">' + esc(s.phone || '—') + '</div>' +
+'<div class="sa-srv-a" style="margin-top:6px"><a class="btn small ghost" target="_blank" rel="noopener" href="https://wa.me/' + esc(String(s.phone || '').replace(/[^0-9]/g, '').replace(/^0/, '20')) + '">واتساب</a></div>' +
 '<div class="sa-srv-a"><button class="btn small" data-sa-blk="' + s.id + '" data-sa-bv="' + (s.blocked ? '0' : '1') + '">' + (s.blocked ? 'فك الحظر' : 'حظر') + '</button>' +
 '<button class="btn small ghost" data-sa-new="' + s.id + '">كود جديد</button></div></div>';
 }).join('');
@@ -478,6 +487,62 @@ var out = [];
 try{ (CFG && CFG.classes || []).forEach(function(c){ if((c.stage || 'primary') === st) out.push(c.code); }); }catch(e){}
 return out;
 }
+
+/* ===== باسوردات الفصول — بالمرحلة، تغيير بس (مفيش قراءة للباسورد) ===== */
+function saPasswordsScreen(app, stage){
+stage = (stage === 'prep') ? 'prep' : 'primary';
+app.innerHTML = '<div class="sa-wrap">' + saHero('باسوردات الفصول') + saNav('p') +
+'<div class="sa-switch">' +
+'<a class="sa-sw' + (stage === 'primary' ? ' on' : '') + '" href="#/sa/p/primary">ابتدائي</a>' +
+'<a class="sa-sw' + (stage === 'prep' ? ' on' : '') + '" href="#/sa/p/prep">إعدادي</a>' +
+'</div>' +
+'<div class="muted" style="font-size:12px;line-height:1.9;margin:0 0 12px">الباسوردات بتتغير من هنا بس — مفيش أي حاجة بتقرا الباسورد القديم. الباسورد اللي بتكتبه هو الجديد على طول.</div>' +
+'<div id="sa-pw"><div class="muted" style="padding:14px 4px">جاري التحميل…</div></div></div>';
+saWire(app);
+rpc('sa_classes_status', { p_auth: SA_TOK }).then(function(d){
+var box = document.getElementById('sa-pw'); if(!box) return;
+if(!d || !d.ok){ box.textContent = (d && d.error) || 'ماحصلش'; return; }
+var byCode = {};
+(d.classes || []).forEach(function(x){ byCode[x.code] = x; });
+var cls = saStageClasses(stage);
+if(!cls.length){ box.innerHTML = '<div class="muted">مفيش فصول معروفة للمرحلة دي.</div>'; return; }
+box.innerHTML = cls.map(function(code){
+var c = byCode[code] || {};
+var nm = code;
+try{ nm = (classInfo(code) || {}).name || code; }catch(e){ nm = code; }
+function row(kind, label, saved){
+return '<div class="field" style="margin-top:10px"><label>' + label + '</label>' +
+'<div class="row" style="gap:8px;align-items:center;flex-wrap:nowrap">' +
+'<input type="password" data-sa-pc="' + esc(code) + '" data-sa-pk="' + kind + '" autocomplete="new-password" placeholder="' + (saved ? '••••••' : '٤ حروف على الأقل') + '" style="flex:1;min-width:0">' +
+'<button class="btn small ' + (saved ? 'ghost' : 'primary') + '" type="button" data-sa-pb="' + esc(code) + '|' + kind + '">' + (saved ? 'تغيير' : 'حفظ') + '</button>' +
+'</div></div>';
+}
+return '<div class="card" style="margin-bottom:12px">' +
+'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+'<b style="font-size:14.5px">' + esc(nm) + '</b>' +
+'<span style="border-radius:999px;padding:1px 9px;font-size:11px;font-weight:800;' + (c.entry ? 'background:#e8f5ec;color:#1f6b3b' : 'background:#fbf0d2;color:#8a5a00') + '">' + (c.entry ? 'جاهز' : 'لسه مقفول') + '</span>' +
+'</div>' +
+row('entry', 'باسورد الدخول', !!c.entry) +
+row('edit', 'باسورد الإضافة والتعديل', !!c.edit) +
+'</div>';
+}).join('');
+box.querySelectorAll('[data-sa-pb]').forEach(function(bt){
+bt.onclick = function(){
+var parts = bt.getAttribute('data-sa-pb').split('|');
+var inp = box.querySelector('input[data-sa-pc="' + parts[0] + '"][data-sa-pk="' + parts[1] + '"]');
+var v = ((inp && inp.value) || '').trim();
+if(v.length < 4){ toast('٤ حروف على الأقل'); if(inp) inp.focus(); return; }
+bt.disabled = true;
+rpc('sa_class_pass_set', { p_auth: SA_TOK, p_class: parts[0], p_kind: parts[1], p_pass: v }).then(function(ok){
+bt.disabled = false;
+toast(okTrue(ok) ? 'اتحفظ' : 'ماحصلش');
+if(okTrue(ok)){ try{ inp.value = ''; }catch(e){} render(); }
+}).catch(function(e){ bt.disabled = false; toast(errMsg(e)); });
+};
+});
+}).catch(function(e){ var box = document.getElementById('sa-pw'); if(box) box.textContent = errMsg(e); });
+}
+
 function saChecksScreen(app, stage){
 stage = (stage === 'prep') ? 'prep' : 'primary';
 app.innerHTML = '<div class="sa-wrap">' + saHero('فحص البيانات') + saNav('x') +
@@ -572,9 +637,10 @@ step();
 function renderSA(sub, arg){
 var app = document.getElementById('app');
 if(!SA_TOK){ return saLoginScreen(app); }
-if(sub === 'v'){ return saServantsScreen(app); }
+if(sub === 'v'){ return saServantsScreen(app, arg); }
 if(sub === 'r'){ return saReportsScreen(app); }
 if(sub === 'x'){ return saChecksScreen(app, arg); }
+if(sub === 'p'){ return saPasswordsScreen(app, arg); }
 if(sub === 'l'){ return saLogScreen(app); }
 if(sub === 'g'){ return saSettingsScreen(app); }
 if(sub === 'b'){ return saBackupScreen(app); }
