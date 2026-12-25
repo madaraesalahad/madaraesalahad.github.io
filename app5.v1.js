@@ -1341,9 +1341,18 @@ function renderSA(sub, arg){
   sc.onerror = function(){ window.__saLoading = false; app.innerHTML = '<div class="sa-wrap"><div class="muted" style="padding:30px 12px;text-align:center">مش قادر أحمّل الصفحة — جرّب تاني بعد شوية.</div></div>'; };
   document.head.appendChild(sc);
 }
-/* قفل الموقع كله ورا التسجيل — مقفول دلوقتي، بيتفتح بـ ?gate=1 أو ss.gate.v1 */
+/* قفل الموقع ورا التسجيل — فلاج البناء الوحيد تحت. مفيش أي تفعيل من اللينك خالص.
+   بيتقلب لـ true في نشر ١١:٥٩ بالليل. أوفررايد محلي للتجربة بس من الكونسول:
+   localStorage.setItem('ss.gate.dev','1') يفتح / '0' يقفل — مش لينك ومش بيتشارك. */
+var GATE_ON_BUILD = false;
 function gateOn(){
-try{ return (localStorage.getItem('ss.gate.v1') === '1') || /[?&]gate=1/.test(location.search || ''); }catch(e){ return false; }
+try{
+try{ localStorage.removeItem('ss.gate.v1'); }catch(e0){}
+var d = localStorage.getItem('ss.gate.dev');
+if(d === '1') return true;
+if(d === '0') return false;
+}catch(e){}
+return GATE_ON_BUILD;
 }
 function render(){
 /* أي رد سيرفر متأخر كان بيكتب فوق الصفحة اللي المستخدم فتحها بعد كده.
@@ -1769,10 +1778,10 @@ app.innerHTML =
 '<b>لازم تسجّل دخول الأول</b>' +
 '<div class="muted" style="margin-top:6px">انت فتحت لينك فصل' + (pendName && pendName !== 'بدون فصل' ? ' (' + esc(pendName) + ')' : '') +
 ' — سجّل دخولك أو اكتب كودك، وهنرجّعك لنفس الفصل على طول. وباسورد الفصل هيتسأل زي كل مرة.</div></div>' : '') +
-(gateOn() ? '' : ('<section class="hero slim">' +
+('<section class="hero slim">' +
 '<div class="hs"><b>مدارس الأحد</b><span>سجّل مرة واحدة وخد كود من 6 حروف وأرقام</span></div>' +
 '</section>' +
-frHomeCardHTML())) +
+frHomeCardHTML()) +
 '<div id="gbox" style="margin-top:16px"></div>' +
 '<div class="card login-card" style="margin-top:16px">' +
 '<div class="ltabs">' +
@@ -1805,12 +1814,12 @@ frHomeCardHTML())) +
 '<div class="muted" style="margin-top:10px">ضاع الكود؟ كلم أمين الخدمة أو الأدمن — كودك بيبان في صفحة الأدمن، ويقدر يبعتهولك على واتساب.</div>' +
 '</div>' +
 '</div>' +
-(gateOn() ? '' : ('<details class="more"><summary>المزيد عن الموقع</summary>' +
+('<details class="more"><summary>المزيد عن الموقع</summary>' +
 '<div class="grid g3">' +
 '<div class="tip"><div class="n">☎</div><b>افتقاد ومتابعة</b><div class="muted">ملاحظات أسبوعية لكل مخدوم.</div></div>' +
 '<div class="tip"><div class="n">★</div><b>لوحة شرف</b><div class="muted">ترتيب بالنقاط ونسب القداس وتونية / إيشارب.</div></div>' +
 '<div class="tip"><div class="n">⇅</div><b>استيراد من إكسل</b><div class="muted">ترفع شيت الأسماء مرة واحدة.</div></div>' +
-'</div></details>'));
+'</div></details>');
 var regPhoto = '';
 (function(){
 function show(k){
