@@ -395,7 +395,7 @@ return '<tr><td dir="ltr" style="text-align:right">' + esc(x.key) + '</td><td cl
 '</td></tr>';
 }).join('');
 box.innerHTML = '<div class="card" style="padding:0;overflow:auto"><table class="tbl"><thead><tr><th>المفتاح</th><th>القيمة</th></tr></thead><tbody>' + (rows||'<tr><td colspan="2" class="muted">فاضي</td></tr>') + '</tbody></table></div>' +
-'<div class="muted" style="margin-top:10px;font-size:12px">أسماء المراحل وأيقوناتها وفتح/قفل التسجيل ووضع الصيانة محتاجين تعديل في صفحات الموقع نفسها — هنعملهم خطوة لوحدها بعد خدمة بكرة.</div>';
+'<div class="muted" style="margin-top:10px;font-size:12px">أسماء المراحل وأيقوناتها وفتح/قفل التسجيل ووضع الصيانة بتتحكم من الكارت اللي تحت.</div>';
 box.querySelectorAll('[data-sa-sec]').forEach(function(bt){
 bt.onclick = function(){
 var k = bt.getAttribute('data-sa-sec');
@@ -764,6 +764,7 @@ return saOverviewScreen(app);
 }
 
 
+window.__saSetSetting = function(k, v){ try{ return rpc('sa_set_setting', { p_auth: SA_TOK, p_key: String(k), p_val: String(v) }); }catch(e){ return Promise.reject(e); } };
 window.__saRender = renderSA;
 window.__saReady = true;
 })();
