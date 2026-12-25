@@ -270,7 +270,7 @@ if(!d || !d.ok){ box.textContent = (d && d.error) || 'ماحصلش'; return; }
 var rows = (d.rows||[]).map(function(x){
 return '<tr><td>' + esc(x.label||'') + '</td><td>' + esc(x.kind||'') + '</td><td class="muted" style="font-size:11.5px">' + esc(x.deleted_by||'') + '</td>' +
 '<td class="muted" style="font-size:11.5px;white-space:nowrap">' + esc(x.deleted_at ? fmtDT(x.deleted_at) : '') + '</td>' +
-'<td><button class="btn small" data-sa-res="' + x.id + '">استرجاع</button></td></tr>';
+'<td><button class="btn small" data-sa-res="' + x.id + '">استرجاع</button> <button class="btn small" data-sa-purge="' + x.id + '" style="color:#a13a3a;border-color:#e6b7b7">امسح فورًا</button></td></tr>';
 }).join('');
 box.innerHTML = '<div class="muted" style="margin-bottom:8px">' + ar(d.count||0) + ' عنصر في الأرشيف</div>' +
 '<div class="card" style="padding:0;overflow:auto"><table class="tbl"><thead><tr><th>الاسم</th><th>النوع</th><th>اتحذف بواسطة</th><th>الوقت</th><th></th></tr></thead><tbody>' + (rows||'<tr><td colspan="5" class="muted">الأرشيف فاضي</td></tr>') + '</tbody></table></div>';
@@ -280,6 +280,17 @@ var id = b.getAttribute('data-sa-res');
 askConfirm('استرجاع', 'هيرجع العنصر ده زي ما كان. متأكد؟', 'استرجع', function(){
 rpc('sa_archive_restore', { p_auth: SA_TOK, p_id: Number(id) }).then(function(r){
 if(r && r.ok) toast('اترجع'); else toast((r && r.error) || 'ماحصلش');
+render();
+}).catch(function(e){ toast(errMsg(e)); });
+});
+};
+});
+box.querySelectorAll('[data-sa-purge]').forEach(function(b){
+b.onclick = function(){
+var id = b.getAttribute('data-sa-purge');
+askConfirm('مسح نهائي', 'هيتمسح من الأرشيف خالص ومش هيرجع تاني. متأكد؟', 'امسح فورًا', function(){
+rpc('sa_archive_purge', { p_auth: SA_TOK, p_id: Number(id) }).then(function(r){
+if(r && r.ok) toast('اتمسح نهائي'); else toast((r && r.error) || 'ماحصلش');
 render();
 }).catch(function(e){ toast(errMsg(e)); });
 });

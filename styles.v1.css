@@ -1173,3 +1173,20 @@ table.tbl td,table.tbl th,table.t td,table.t th{padding:5px 6px !important;font-
 .sa-stat span{font-size:11px !important}
 .sa-nav button,.sa-nav a{font-size:12px !important;padding:6px 10px !important}
 .modal .card{padding:14px !important}
+/* ===== تقفيل أقوى — صفوف سطر واحد وخانات أصغر (25/12) ===== */
+.chips{display:flex;flex-wrap:nowrap !important;gap:4px !important;overflow-x:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{font-size:10px !important;padding:2px 7px !important;white-space:nowrap !important}
+table.tbl,table.t{border-radius:12px}
+table.tbl td,table.tbl th,table.t td,table.t th{padding:4px 6px !important;font-size:12px !important;line-height:1.35;white-space:nowrap}
+table.tbl thead th,table.t thead th{font-size:11px !important;padding:5px 6px !important}
+.nmrow{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.nmrow .ava{width:22px !important;height:22px !important;font-size:10.5px !important;flex:0 0 22px}
+.nmtx{min-width:0}
+.nmtx b{font-size:12.3px !important;font-weight:800}
+table.tbl .btn.small,table.t .btn.small{font-size:10.5px !important;padding:3px 7px !important;min-height:26px !important;border-radius:7px !important}
+table.tbl input,table.t input{min-height:26px !important;padding:2px 5px !important;font-size:12px !important}
+#app input[placeholder*="دور"],#app input[placeholder*="ابحث"]{max-width:300px;min-height:32px !important}
+.field input[type=search]{max-width:300px}
+.tbl td .muted,.tbl td small{font-size:10.5px !important}
+.card[style*="padding:0"] table.tbl td{padding:4px 6px !important}
