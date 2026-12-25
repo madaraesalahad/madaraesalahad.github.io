@@ -33,11 +33,30 @@ if(rb) rb.onclick = function(){ try{ render(); }catch(_e){} };
 });
 }
 /* الدخول: جيميل واحد مسموح (من السيرفر) + باسورد المشرف العام */
-/* الدخول: بريد إلكتروني + باسورد — من غير جوجل (قرار كيرلس ٢٥/١٢) */
 function saEmailGate(ready){
 var body = document.getElementById('sa-body'); if(!body) return;
+var tok = null;
+try{ tok = authTok ? authTok() : null; }catch(e){ tok = null; }
+if(!tok || !tok.access_token){
+body.innerHTML = '<div class="muted" style="margin-bottom:12px;font-size:13px">الدخول بحساب جوجل المسموح، وبعدها باسورد المشرف العام.</div>' +
+'<button class="btn primary" id="sa-g" style="width:100%">الدخول بحساب جوجل</button>';
+var g = document.getElementById('sa-g');
+if(g) g.onclick = function(){ try{ localStorage.setItem('ss.sa.back.v1','1'); }catch(e){} location.href = (googleUrl ? googleUrl() : location.href); };
+return;
+}
+saCall('sa_whoami', {}).then(function(w){
+var b2 = document.getElementById('sa-body'); if(!b2) return;
+var em = (w && w.email) || '';
+if(!w || !w.allowed){
+b2.innerHTML = '<div class="banner blue" style="margin-bottom:12px"><span>⚠️</span><div>الحساب ده مش مسموح' + (em ? ' — <span dir="ltr">' + esc(em) + '</span>' : '') + '.</div></div>' +
+'<button class="btn primary" id="sa-switch" style="width:100%">الدخول بجيميل تاني</button>';
+var sw = document.getElementById('sa-switch');
+if(sw) sw.onclick = function(){ try{ setAuthTok(null); }catch(e){} saEmailGate(ready); };
+return;
+}
 if(!ready){
-body.innerHTML = '<div class="banner blue" style="margin-bottom:12px"><span>🔐</span><div>أول مرة: اختار باسورد المشرف العام (٨ حروف على الأقل).</div></div>' +
+b2.innerHTML = '<div class="banner blue" style="margin-bottom:12px"><span>🔐</span><div>أول مرة: اختار باسورد المشرف العام (٨ حروف على الأقل).</div></div>' +
+'<div class="muted" style="margin-bottom:10px" dir="ltr">' + esc(em) + '</div>' +
 '<div class="field"><label>الباسورد الجديد</label><input id="sa-pw1" type="password" autocomplete="new-password"></div>' +
 '<div class="field"><label>تأكيد الباسورد</label><input id="sa-pw2" type="password" autocomplete="new-password"></div>' +
 '<button class="btn primary" id="sa-set" style="width:100%">حفظ الباسورد والدخول</button>';
@@ -47,45 +66,35 @@ if(a.length < 8){ toast('٨ حروف على الأقل'); return; }
 if(a !== c){ toast('التأكيد مش مطابق'); return; }
 var btn = this; btn.disabled = true; btn.textContent = 'بيحفظ…';
 rpc('sa_set_password', { p_old:'', p_new:a }).then(function(ok){
-if(okTrue(ok)){ saLogin(saLastEmail(), a); }
+if(okTrue(ok)){ saUnlock(a); }
 else { btn.disabled = false; btn.textContent = 'حفظ الباسورد والدخول'; toast('ماحصلش — جرّب تاني'); }
 }).catch(function(e){ btn.disabled = false; btn.textContent = 'حفظ الباسورد والدخول'; toast(errMsg(e)); });
 };
 return;
 }
-body.innerHTML = '<div class="field"><label>البريد الإلكتروني</label><input id="sa-em" type="email" dir="ltr" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false"></div>' +
-'<div class="field"><label>الباسورد</label><input id="sa-pw" type="password" autocomplete="current-password"></div>' +
-'<button class="btn primary" id="sa-go" style="width:100%">دخول</button>';
-var go = function(){
-var em = ((document.getElementById('sa-em')||{}).value || '').trim();
-var pw = (document.getElementById('sa-pw')||{}).value || '';
-if(!em || em.indexOf('@') < 1){ toast('اكتب البريد الإلكتروني'); return; }
-if(!pw){ toast('اكتب الباسورد'); return; }
-saLogin(em, pw);
-};
+b2.innerHTML = '<div class="muted" style="margin-bottom:10px;font-size:12.5px" dir="ltr">' + esc(em) + '</div>' +
+'<div class="field"><label>باسورد المشرف العام</label><input id="sa-pw" type="password" autocomplete="current-password"></div>' +
+'<button class="btn primary" id="sa-go" style="width:100%">دخول</button>' +
+'<button class="btn small ghost" id="sa-outg" style="width:100%;margin-top:8px">مش حسابي — اطلع</button>';
+var go = function(){ var p = (document.getElementById('sa-pw')||{}).value || ''; if(!p){ toast('اكتب الباسورد'); return; } saUnlock(p); };
 document.getElementById('sa-go').onclick = go;
-var e1 = document.getElementById('sa-em'), p1 = document.getElementById('sa-pw');
-if(e1){ e1.value = saLastEmail(); }
-if(e1) e1.onkeydown = function(ev){ if(ev.key === 'Enter' && p1) p1.focus(); };
-if(p1) p1.onkeydown = function(ev){ if(ev.key === 'Enter') go(); };
-try{ (e1 && e1.value ? p1 : e1).focus(); }catch(_e){}
-}
-function saLastEmail(){ try{ return localStorage.getItem('ss.saemail.v1') || ''; }catch(e){ return ''; } }
-function saLogin(em, pw){
-var b = document.getElementById('sa-go');
-if(b){ b.disabled = true; b.textContent = 'بيدخل…'; }
-rpc('sa_login', { p_email: em, p_pass: pw, p_device: saDev(), p_ttl_hours: 8 }).then(function(r){
-if(b){ b.disabled = false; b.textContent = 'دخول'; }
-if(r && r.ok && r.token){
-try{ localStorage.setItem('ss.saemail.v1', String(em || '').trim()); }catch(e){}
-saTokSet(r.token); render();
-return;
-}
-toast((r && r.error) || 'البريد أو الباسورد غلط');
+var inp = document.getElementById('sa-pw');
+if(inp){ inp.onkeydown = function(e){ if(e.key === 'Enter') go(); }; inp.focus(); }
+var og = document.getElementById('sa-outg');
+if(og) og.onclick = function(){ try{ setAuthTok(null); }catch(e){} saEmailGate(ready); };
 }).catch(function(e){
-if(b){ b.disabled = false; b.textContent = 'دخول'; }
-toast(errMsg(e));
+var b3 = document.getElementById('sa-body'); if(!b3) return;
+b3.innerHTML = '<div class="banner blue" style="margin-bottom:10px"><span>⚠️</span><div>مش قادر أتحقق من حساب جوجل دلوقتي.</div></div>' +
+'<button class="btn primary" id="sa-retry2" style="width:100%">جرّب تاني</button>';
+var rb2 = document.getElementById('sa-retry2');
+if(rb2) rb2.onclick = function(){ try{ render(); }catch(_e){} };
 });
+}
+function saUnlock(pw){
+saCall('sa_unlock3', { p_pass: pw, p_device: saDev(), p_ttl_hours: 8 }).then(function(r){
+if(r && r.ok && r.token){ saTokSet(r.token); render(); }
+else toast((r && r.error) || 'الباسورد غلط');
+}).catch(function(e){ toast(errMsg(e)); });
 }
 function saOverviewScreen(app){
 app.innerHTML = '<div class="sa-wrap">' +
@@ -149,7 +158,7 @@ return '<div class="card sa-hero"><div><h1 style="margin:0;font-size:18px">' + e
 '<button class="btn small ghost" id="sa-out">خروج</button></div></div>';
 }
 function saNav(active){
-var tabs = [['', 'نظرة عامة'], ['v', 'الخدام'], ['r', 'التقارير'], ['l', 'السجل'], ['g', 'الإعدادات'], ['b', 'النسخ'], ['w', 'واتساب']];
+var tabs = [['', 'نظرة عامة'], ['v', 'الخدام'], ['r', 'التقارير'], ['x', 'فحص البيانات'], ['l', 'السجل'], ['g', 'الإعدادات'], ['b', 'النسخ'], ['w', 'واتساب']];
 return '<div class="sa-nav">' + tabs.map(function(t){
 return '<a class="sa-tab' + (active === t[0] ? ' on' : '') + '" href="#/sa' + (t[0] ? '/' + t[0] : '') + '">' + t[1] + '</a>';
 }).join('') + '</div>';
@@ -324,14 +333,6 @@ app.innerHTML = '<div class="sa-wrap">' + saHero('النسخ الاحتياطي'
 '<button class="btn primary" id="sa-bmake" style="width:100%;margin-bottom:12px">اعمل نسخة احتياطية دلوقتي</button>' +
 '<div id="sa-bk"><div class="muted" style="padding:14px 4px">جاري التحميل…</div></div></div>';
 saWire(app);
-document.getElementById('sa-bmake').onclick = function(){
-var b = this; b.disabled = true; b.textContent = 'بيعمل نسخة…';
-rpc('sa_backup_make', { p_auth: SA_TOK }).then(function(r){
-b.disabled = false; b.textContent = 'اعمل نسخة احتياطية دلوقتي';
-if(r && r.ok){ toast('اتعملت نسخة #' + r.id + ' (' + Math.round((r.bytes||0)/1024) + ' ك.ب)'); render(); }
-else toast((r && r.error) || 'ماحصلش');
-}).catch(function(e){ b.disabled = false; b.textContent = 'اعمل نسخة احتياطية دلوقتي'; toast(errMsg(e)); });
-};
 rpc('sa_backup_list', { p_auth: SA_TOK }).then(function(d){
 var box = document.getElementById('sa-bk'); if(!box) return;
 if(!d || !d.ok){ box.textContent = (d && d.error) || 'ماحصلش'; return; }
@@ -410,11 +411,166 @@ box.innerHTML = '<div class="muted" style="margin-bottom:8px">' + ar(d.count||0)
 };
 }
 
+
+/* ===== فحص البيانات: كشف المكرر + مراجعة قراءات الجمعة (اتنقلوا هنا من أدمن ابتدائي) ===== */
+function saNormName(x){
+return String(x || '').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[\u0623\u0625\u0622]/g, '\u0627')
+.replace(/\u0649/g, '\u064A').replace(/\u0629/g, '\u0647').replace(/\s+/g, ' ').trim();
+}
+function saEdit(a, b){
+if(a === b) return 0;
+var m = a.length, n = b.length, i, j, prev = [], cur;
+if(!m) return n; if(!n) return m;
+for(j = 0; j <= n; j++) prev[j] = j;
+for(i = 1; i <= m; i++){
+cur = [i];
+for(j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j-1] + 1, prev[j-1] + (a.charAt(i-1) === b.charAt(j-1) ? 0 : 1));
+prev = cur;
+}
+return prev[n];
+}
+function saNameParts(x){
+var t = saNormName(x) ? saNormName(x).split(' ') : [];
+return { first: t[0] || '', father: t[1] || '', family: t.length >= 3 ? t[t.length - 1] : '' };
+}
+function saTokEq(a, b){
+if(!a || !b) return false;
+if(a === b) return 0;
+if(Math.min(a.length, b.length) < 3) return -1;
+return saEdit(a, b) <= 1 ? 1 : -1;
+}
+function saDupFind(list){
+var pairs = [], i, j;
+for(i = 0; i < list.length; i++){
+for(j = i + 1; j < list.length; j++){
+var A = list[i], B = list[j];
+if(!A || !B || A.cls !== B.cls) continue;
+var pa = saNameParts(A.name), pb = saNameParts(B.name);
+if(saTokEq(pa.first, pb.first) < 0) continue;
+if(saTokEq(pa.father, pb.father) < 0) continue;
+var soft = saTokEq(pa.first, pb.first) === 1 || saTokEq(pa.father, pb.father) === 1;
+if(pa.family && pb.family){
+var f3 = saTokEq(pa.family, pb.family);
+if(f3 < 0) continue;
+if(f3 === 1) soft = true;
+}
+var why = 'الاسم الأول واسم الأب' + (pa.family && pb.family ? ' واسم العائلة' : '') + ' متطابقين' + ((pa.family && pb.family) ? '' : ' (اسم العائلة ناقص في واحد منهم)');
+if(soft) why += ' · فيه فرق حرف واحد في الاسم';
+pairs.push({ a: A, b: B, why: why });
+}
+}
+return pairs;
+}
+function saClsTxt(x){
+var t = '';
+try{ var c = classInfo(x.cls); t = (c && c.name) ? c.name : (x.cls || ''); }catch(e){ t = x.cls || ''; }
+if(x.sec === 'boys') t += ' — أولاد';
+else if(x.sec === 'girls') t += ' — بنات';
+return t;
+}
+function saStageName(x){ return x === 'prep' ? 'إعدادي' : 'ابتدائي'; }
+function saStageClasses(st){
+var out = [];
+try{ (CFG && CFG.classes || []).forEach(function(c){ if((c.stage || 'primary') === st) out.push(c.code); }); }catch(e){}
+return out;
+}
+function saChecksScreen(app, stage){
+stage = (stage === 'prep') ? 'prep' : 'primary';
+app.innerHTML = '<div class="sa-wrap">' + saHero('فحص البيانات') + saNav('x') +
+'<div class="sa-switch">' +
+'<a class="sa-sw' + (stage === 'primary' ? ' on' : '') + '" href="#/sa/x/primary">ابتدائي</a>' +
+'<a class="sa-sw' + (stage === 'prep' ? ' on' : '') + '" href="#/sa/x/prep">إعدادي</a>' +
+'</div>' +
+'<h2 class="sec">' + saStageName(stage) + ' — كشف المكرر</h2>' +
+'<div class="card">' +
+'<div class="muted" style="font-size:12px;line-height:1.9;margin-bottom:12px">بيدوّر جوه فصول ' + saStageName(stage) + ' بس على نفس المخدوم متسجل مرتين في نفس الفصل: الاسم الأول + اسم الأب + اسم العائلة متطابقين (أو فرق حرف واحد). اختلاف الاسم الأول أو اسم العائلة = شخص مختلف، والأخوات مش تكرار.</div>' +
+'<button class="btn primary" id="sa-dup" style="width:100%">اعرض الاشتباه</button>' +
+'<div id="sa-dup-out" style="margin-top:12px"></div>' +
+'<div class="muted" style="font-size:11px;margin-top:10px">عرض بس — مفيش دمج ولا حذف من هنا.</div>' +
+'</div>' +
+'<h2 class="sec">' + saStageName(stage) + ' — نسخة على جهازك</h2>' +
+'<div class="card">' +
+'<div class="muted" id="sa-bkline" style="font-size:12px;line-height:1.9;margin-bottom:10px">بيحمّل نسخة كاملة من فصول ' + saStageName(stage) + ' على الجهاز ده (ملف واحد).</div>' +
+'<button class="btn primary" id="sa-bk-dev" style="width:100%">نزّل نسخة ' + saStageName(stage) + '</button>' +
+'<a class="btn" href="d-2f7c9.html" target="_blank" rel="noopener" style="width:100%;margin-top:8px;text-align:center;text-decoration:none">نسخة تجريبية للتدريب</a>' +
+'</div>' +
+'<h2 class="sec">' + saStageName(stage) + ' — مراجعة قراءات الجمعة</h2>' +
+'<div class="card">' +
+'<div class="muted" style="font-size:12px;line-height:1.9;margin-bottom:12px">بيفحص كل جمعة من الجاي لحد آخر الجدول: سجل كامل، ولا ناقص السنكسار، ولا فاضي، ولا مفيش سجل خالص. (القراءات واحدة للخدمة كلها.)</div>' +
+'<button class="btn" id="fr-rev-btn" style="width:100%">اعرض المراجعة</button>' +
+'<div id="fr-rev" style="margin-top:12px"></div>' +
+'</div></div>';
+saWire(app);
+(function(){
+var ln = document.getElementById('sa-bkline');
+var last = null;
+try{ last = localStorage.getItem('ss.sa.bkat.' + stage); }catch(e){ last = null; }
+if(ln && last){
+var days = (Date.now() - new Date(last).getTime()) / 86400000;
+ln.innerHTML = (days > 7 ? '<b style="color:#a33a3a">آخر نسخة للـ' + saStageName(stage) + ' على الجهاز ده من ' + ar(Math.round(days)) + ' يوم.</b> ' : 'آخر نسخة: ' + esc(fmtDT(last)) + '. ') + 'لو مش متأكد إن عندك نسخة حديثة، نزّل واحدة دلوقتي.';
+}
+})();
+document.getElementById('sa-dup').onclick = function(){
+var b = this, box = document.getElementById('sa-dup-out');
+b.disabled = true; b.textContent = 'بيدوّر…';
+box.innerHTML = '<div class="muted" style="font-size:12px">بيقرأ المخدومين…</div>';
+rpc('sa_dup_students', { p_auth: SA_TOK }).then(function(d){
+b.disabled = false; b.textContent = 'اعرض الاشتباه';
+if(!d || !d.ok){ box.innerHTML = '<div class="muted" style="font-size:12px">' + esc((d && d.error) || 'مش قادر أجيب البيانات') + '</div>'; return; }
+var list = (d.students || []).filter(function(x){ return x.stage === stage; });
+var pairs = [];
+try{ pairs = saDupFind(list); }catch(e){ box.innerHTML = '<div class="muted" style="font-size:12px">حصل خطأ في الحساب.</div>'; return; }
+if(!pairs.length){ box.innerHTML = '<div style="border:1px solid #bfe3ca;background:#f4fbf6;border-radius:12px;padding:10px 12px;font-size:13px;font-weight:800">مفيش اشتباه — اتفحص ' + ar(list.length) + ' مخدوم في ' + saStageName(stage) + '.</div>'; return; }
+box.innerHTML = '<div class="muted" style="font-size:12px;margin-bottom:8px">' + ar(pairs.length) + ' اشتباه من ' + ar(list.length) + ' مخدوم</div>' +
+pairs.slice(0, 60).map(function(x){
+return '<div style="border:1px solid #ece5d6;border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#fffdf8">' +
+'<div style="font-size:13.5px;font-weight:800">' + esc(x.a.name || '') + '</div>' +
+'<div class="muted" style="font-size:11px;margin-bottom:7px">' + esc(saClsTxt(x.a)) + '</div>' +
+'<div style="font-size:13.5px;font-weight:800">' + esc(x.b.name || '') + '</div>' +
+'<div class="muted" style="font-size:11px;margin-bottom:7px">' + esc(saClsTxt(x.b)) + '</div>' +
+'<div style="font-size:11.5px;color:#8a6a1e;line-height:1.8">' + esc(x.why) + '</div>' +
+'</div>';
+}).join('') + (pairs.length > 60 ? '<div class="muted" style="font-size:12px">فيه أكتر من ٦٠ — بيتعرض أول ٦٠.</div>' : '');
+}).catch(function(e){
+b.disabled = false; b.textContent = 'اعرض الاشتباه';
+box.innerHTML = '<div class="muted" style="font-size:12px">' + esc(errMsg(e)) + '</div>';
+});
+};
+document.getElementById('sa-bk-dev').onclick = function(){
+var b = this, cls = saStageClasses(stage), i = 0, dump = { at: new Date().toISOString(), site: 'madaraesalahad', stage: stage, classes: [] };
+if(!cls.length){ toast('مفيش فصول معروفة للمرحلة دي'); return; }
+b.disabled = true;
+function step(){
+if(i >= cls.length){
+b.disabled = false; b.textContent = 'نزّل نسخة ' + saStageName(stage);
+try{
+var blob = new Blob([JSON.stringify(dump)], { type: 'application/json' });
+var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+a.download = 'madaraes-' + stage + '-' + new Date().toISOString().slice(0, 10) + '.json';
+document.body.appendChild(a); a.click();
+setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+try{ localStorage.setItem('ss.sa.bkat.' + stage, new Date().toISOString()); }catch(e){}
+toast('اتنزّلت نسخة ' + saStageName(stage) + ' — ' + ar(dump.classes.length) + ' فصل');
+}catch(e){ toast('التحميل مش متاح هنا'); }
+return;
+}
+var code = cls[i++];
+b.textContent = 'بيجهّز ' + ar(i) + ' من ' + ar(cls.length) + '…';
+rpc('sa_class_data', { p_auth: SA_TOK, p_class: code }).then(function(d){
+if(d && d.ok){ dump.classes.push({ class: code, data: d }); }
+step();
+}).catch(function(){ step(); });
+}
+step();
+};
+}
+
 function renderSA(sub, arg){
 var app = document.getElementById('app');
 if(!SA_TOK){ return saLoginScreen(app); }
 if(sub === 'v'){ return saServantsScreen(app); }
 if(sub === 'r'){ return saReportsScreen(app); }
+if(sub === 'x'){ return saChecksScreen(app, arg); }
 if(sub === 'l'){ return saLogScreen(app); }
 if(sub === 'g'){ return saSettingsScreen(app); }
 if(sub === 'b'){ return saBackupScreen(app); }
