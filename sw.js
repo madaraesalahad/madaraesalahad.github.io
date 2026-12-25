@@ -2,7 +2,7 @@
    الصفحات نفسها مش بتتكاش هنا — بتتحدّث من الشبكة عادي. */
 /* نسخة البناء: build.sh بيكتبها مع كل نشر، فملف السو بيختلف في كل مرة
    → المتصفح يعتبره نسخة جديدة، يثبّتها، ياخد السيطرة فورًا، ويمسح كاشات النسخة القديمة. */
-var MS_BUILD = '2026-12-25T13:30';
+var MS_BUILD = '2026-12-25T10:36';
 function _cv(base){ return base + '@' + MS_BUILD; }
 var MS_VER = _cv('ms-xlsx-v2');
 var MS_ASSETS = ['xlsx.full.min.js'];
@@ -74,7 +74,7 @@ self.addEventListener('fetch', function(e){
   var u;
   try{ u = new URL(e.request.url); }catch(err){ return; }
   if(u.origin !== self.location.origin) return;
-  if(!/\/(app\d+\.v1\.js|sa\.v1\.js|styles\.v1\.css)$/.test(u.pathname)) return;
+  if(!/\/(app[^/]*\.js|sa[^/]*\.js|styles[^/]*\.css)$/.test(u.pathname)) return;
   e.respondWith(
     fetch(e.request, { cache: 'no-store' }).then(function(res){
       if(res && res.ok && res.type === 'basic'){
