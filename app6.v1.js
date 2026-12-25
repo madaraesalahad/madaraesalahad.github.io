@@ -719,6 +719,8 @@ window.fmDate = fmDate;   /* بيستخدمها قسم الأدمن عشان ا�
 function fmWire(){
 var b = document.getElementById('fm-fab');
 if(!b) return;
+/* البوابة: مفيش رسالة أبونا لغير المسجل */
+try{ if(window.__ss && window.__ss.gateOn && window.__ss.gateOn() && !(window.__ss.servant && window.__ss.servant())){ b.style.display = 'none'; return; } }catch(e0){}
 try{
 var _ft = document.querySelector('footer.site');
 if(_ft && window.IntersectionObserver){
