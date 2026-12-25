@@ -2476,7 +2476,7 @@ return '<div><span>' + x[0] + '</span>' + (x[1] ? esc(x[1]) : '<span class="mute
 '</div>');
 $('#c-edit').onclick = function(){ withEdit(function(){ studentForm(st); }); };
 $('#c-arch').onclick = function(){
-askConfirm('حذف مخدوم', 'هيتشال ' + st.name + ' من القايمة، ومعاه الافتقاد والمتابعة والنقاط بتاعته. هيروح الأرشيف 30 يوم، وتقدر ترجّعه من صفحة الأدمن.', 'احذف', function(){
+askConfirm('حذف مخدوم', 'هيتشال ' + st.name + ' من القايمة، ومعاه الافتقاد والمتابعة والنقاط بتاعته. هيروح الأرشيف، وتقدر ترجّعه من صفحة «الإدارة».', 'احذف', function(){
 withEdit(function(tok){
 rpcWithToken('student_delete', { p_code:servant().code, p_class:MEM.cls, p_device:devId(), p_id:st.id }, tok || MEM.edit)
 .then(function(ok){ if(ok===true){ cvClear(); toast('اتحذف — في الأرشيف 30 يوم'); closeModal(); MEM.data=null; loadClass(); }
@@ -5135,29 +5135,7 @@ admSeg() +
 '</div>' +
 '<ol id="fa-list" class="fa-list"><li class="muted">بيحمّل…</li></ol>' +
 '</div>' +
-'<h2 style="margin:20px 0 8px">الأرشيف — سلة المهملات (30 يوم)</h2>' +
-'<div class="card">' +
-'<div class="banner wine" style="margin-bottom:10px"><span>🗑️</span><div><b>الأرشيف ده سلة المهملات.</b> أي حذف — مخدوم، خادم، أو علامة متابعة — بيروح هنا لمدة 30 يوم. <b>«رجّعه» بيرجّعه زي ما كان.</b> وبعد الـ30 يوم بيتشال نهائي لوحده ومش بيرجع.</div></div>' +
-'<div id="arch-box"><div class="muted">بيحمّل…</div></div>' +
-'</div>' +
-
-'<div class="card" id="arch-purge-card" style="display:none;margin-top:20px;border:2px solid #9b1c1c;background:#fff6f6">' +
-'<h2 style="margin:0 0 8px;color:#9b1c1c">تفريغ الأرشيف نهائيًا</h2>' +
-'<div id="arch-purge-info" class="muted">بيحسب الأعداد…</div>' +
-'<div class="muted" style="margin:8px 0 0">ده بيمسح كل حاجة في الأرشيف خلاص — مش بترجع تاني، ومفيش تراجع.</div>' +
-'<button class="btn" id="arch-purge-btn" style="margin-top:12px;background:#9b1c1c;border-color:#9b1c1c;color:#fff">فضّي الأرشيف نهائيًا</button>' +
-'</div>' +
-
-'<div class="row between" style="margin:20px 0 8px"><h2 style="margin:0">سجل النشاط</h2>' +
-'<button class="btn small ghost" id="adm-clear-log">مسح السجل</button></div>' +
-'<div class="row" style="margin-bottom:10px">' +
-'<select id="act-who" style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit"><option value="">كل الخدام</option>' +
-Array.from(new Set((d.activity||[]).map(function(a){ return a.actor; }).filter(Boolean))).map(function(a){ return '<option value="' + esc(a) + '">' + esc(a) + '</option>'; }).join('') +
-'</select>' +
-'<input id="act-q" placeholder="دور على كلمة…" style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit">' +
-'<input type="date" id="act-from" min="' + LAUNCH_DATE + '" value="' + LAUNCH_DATE + '" style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit">' +
-'<span class="muted" id="act-n"></span></div>' +
-'<div style="max-height:360px;overflow:auto"><table class="t"><thead><tr><th scope="col">الوقت</th><th scope="col">مين</th><th scope="col">عمل إيه</th><th scope="col">تفاصيل</th></tr></thead><tbody id="actb"></tbody></table></div>';
+'';
 function paintAct(){
 var who = ($('#act-who')||{}).value || '';
 var q = (($('#act-q')||{}).value || '').trim();
@@ -5209,7 +5187,7 @@ var c0 = document.querySelector('#lo-cancel'), o0 = document.querySelector('#lo-
 if(c0) c0.onclick = function(){ closeModal(); };
 if(o0) o0.onclick = function(){ closeModal(); clearSharePasses(); try{ PH_STORE.clear(); PH_MEM = {}; admCacheClear(); }catch(e){} adminLockNow(); renderAdmin(); };
 };
-$('#adm-clear-log').onclick = function(){
+var _aclog = $('#adm-clear-log'); if(_aclog) _aclog.onclick = function(){
 askConfirm('مسح سجل النشاط', 'هيمسح كل سجل النشاط نهائي، ومش هيرجع تاني. متأكد؟', 'امسح السجل', function(){
 var b = $('#adm-clear-log'); b.disabled = true; b.textContent = 'بيمسح…';
 rpc('admin_clear_activity', { p_admin:adminPass() }).then(function(n){
@@ -5319,7 +5297,7 @@ $$('#svb button[data-del]').forEach(function(b){
 b.onclick = function(){
 var id = b.getAttribute('data-del'), nm = b.getAttribute('data-n');
 var code = b.getAttribute('data-code') || '', cls = b.getAttribute('data-c') || '';
-askConfirm('حذف حساب خادم', 'هيتشال حساب ' + nm + ' ومش هيعرف يدخل الموقع. الحساب هيروح الأرشيف 30 يوم، وتقدر ترجّعه من نفس الصفحة.', 'احذف الحساب', function(){
+askConfirm('حذف حساب خادم', 'هيتشال حساب ' + nm + ' ومش هيعرف يدخل الموقع. الحساب هيروح الأرشيف، وتقدر ترجّعه من صفحة «الإدارة».', 'احذف الحساب', function(){
 adminStagePass(cls, code, function(tok){
 /* التحقق من باسورد المرحلة اتعمل على السيرفر في adminStagePass (edit_unlock)،
 وموصلناش هنا غير لما رجع تصريح صحيح. الحذف نفسه بنفس المسار القديم.
