@@ -1336,7 +1336,7 @@ function renderSA(sub, arg){
   if(window.__saLoading) return;
   window.__saLoading = true;
   var sc = document.createElement('script');
-  sc.src = 'sa.v1.js?v=58';
+  sc.src = 'sa.v1.js?v=59';
   sc.onload = function(){ window.__saLoading = false; if(window.__saRender) window.__saRender(sub, arg); };
   sc.onerror = function(){ window.__saLoading = false; app.innerHTML = '<div class="sa-wrap"><div class="muted" style="padding:30px 12px;text-align:center">مش قادر أحمّل الصفحة — جرّب تاني بعد شوية.</div></div>'; };
   document.head.appendChild(sc);
