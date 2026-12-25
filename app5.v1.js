@@ -489,6 +489,11 @@ return secInfo(MEM.section).name || '—';
 function hdr(){
 var s = servant();
 var n = $('#nav');
+if(gateOn() && !s && !authTok()){
+n.innerHTML = '<span class="muted" style="font-size:12.5px;padding:6px 4px">سجّل دخولك عشان تكمل</span>';
+n.className = 'nav';
+return;
+}
 n.innerHTML = '<a href="#/" class="'+(route()[0]===''?'on':'')+'">الرئيسية</a>' +
 (s ? '<a href="#/me" class="'+(route()[0]==='me'?'on':'')+'">صفحتي</a>' : '') +
 '<a href="#/amanah" class="'+(route()[0]==='amanah'?'on':'')+'">أمناء الخدمة</a>' +
@@ -1319,7 +1324,7 @@ window.__ss = {
   rpc: rpc, esc: esc, toast: toast, ar: ar, stageName: stageName, classInfo: classInfo,
   STAGES: STAGES, CFG: CFG, fmtDT: fmtDT, errMsg: errMsg, okTrue: okTrue, modal: modal,
   askConfirm: askConfirm, $$: $$, setPageTitle: setPageTitle,
-  authTok: authTok, setAuthTok: setAuthTok, rpcAuth: rpcAuth, googleUrl: googleUrl, servant: servant,
+  authTok: authTok, setAuthTok: setAuthTok, rpcAuth: rpcAuth, googleUrl: googleUrl, servant: servant, gateOn: gateOn,
   render: function(){ return render(); }
 };
 }catch(e){}
@@ -1331,10 +1336,14 @@ function renderSA(sub, arg){
   if(window.__saLoading) return;
   window.__saLoading = true;
   var sc = document.createElement('script');
-  sc.src = 'sa.v1.js?v=57';
+  sc.src = 'sa.v1.js?v=58';
   sc.onload = function(){ window.__saLoading = false; if(window.__saRender) window.__saRender(sub, arg); };
   sc.onerror = function(){ window.__saLoading = false; app.innerHTML = '<div class="sa-wrap"><div class="muted" style="padding:30px 12px;text-align:center">مش قادر أحمّل الصفحة — جرّب تاني بعد شوية.</div></div>'; };
   document.head.appendChild(sc);
+}
+/* قفل الموقع كله ورا التسجيل — مقفول دلوقتي، بيتفتح بـ ?gate=1 أو ss.gate.v1 */
+function gateOn(){
+try{ return (localStorage.getItem('ss.gate.v1') === '1') || /[?&]gate=1/.test(location.search || ''); }catch(e){ return false; }
 }
 function render(){
 /* أي رد سيرفر متأخر كان بيكتب فوق الصفحة اللي المستخدم فتحها بعد كده.
@@ -1344,6 +1353,8 @@ try{ var _old = document.getElementById('app'); if(_old && _old.parentNode){ _ol
 window.__RT = (window.__RT || 0) + 1;
 hdr();
 var r = route();
+/* البوابة: أي صفحة غير الرئيسية والزائر مش مسجل → شاشة الدخول */
+if(gateOn() && !servant() && !authTok() && r[0] !== ''){ try{ location.hash = '#/'; }catch(e){} }
 var _pg = r[0] || '';
 setPageTitle(_pg, r[1]);
 /* شريط الآية والتاريخ القبطي في الرئيسية بس (قرار كيرلس ٢٤/١٢) */
@@ -1758,11 +1769,11 @@ app.innerHTML =
 '<b>لازم تسجّل دخول الأول</b>' +
 '<div class="muted" style="margin-top:6px">انت فتحت لينك فصل' + (pendName && pendName !== 'بدون فصل' ? ' (' + esc(pendName) + ')' : '') +
 ' — سجّل دخولك أو اكتب كودك، وهنرجّعك لنفس الفصل على طول. وباسورد الفصل هيتسأل زي كل مرة.</div></div>' : '') +
-'<section class="hero">' +
+(gateOn() ? '' : ('<section class="hero">' +
 '<div><h1 style="margin:0 0 6px">مدارس الأحد</h1>' +
 '<p class="lead" style="margin:0">سجّل مرة واحدة، وخد كود من 6 حروف وأرقام، وتدخل بيه من أي جهاز.</p></div>' +
 '</section>' +
-frHomeCardHTML() +
+frHomeCardHTML())) +
 '<div id="gbox" style="margin-top:16px"></div>' +
 '<div class="grid g2" style="margin-top:14px">' +
 '<div class="card">' +
@@ -1791,12 +1802,12 @@ frHomeCardHTML() +
 '<div class="muted" style="margin-top:10px">ضاع الكود؟ كلم أمين الخدمة أو الأدمن — كودك بيبان في صفحة الأدمن، ويقدر يبعتهولك على واتساب.</div>' +
 '</div>' +
 '</div>' +
-'<h2 class="sec">الموقع فيه إيه؟</h2>' +
+(gateOn() ? '' : ('<h2 class="sec">الموقع فيه إيه؟</h2>' +
 '<div class="grid g3">' +
 '<div class="tip"><div class="n">☎</div><b>افتقاد ومتابعة</b><div class="muted">ملاحظات أسبوعية لكل مخدوم.</div></div>' +
 '<div class="tip"><div class="n">★</div><b>لوحة شرف</b><div class="muted">ترتيب بالنقاط ونسب القداس وتونية / إيشارب.</div></div>' +
 '<div class="tip"><div class="n">⇅</div><b>استيراد من إكسل</b><div class="muted">ترفع شيت الأسماء مرة واحدة.</div></div>' +
-'</div>';
+'</div>'));
 var regPhoto = '';
 (function(){
 var sel = $('#r-class'), cw = $('#f-cpass');
