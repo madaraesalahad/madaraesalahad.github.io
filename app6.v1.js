@@ -1511,6 +1511,18 @@ function admNameSim(a, b){
   if(d <= 2) return 1;                        /* فرق حرفين أو أقل */
   return 0;
 }
+function admNameParts(x){
+  var n = admNormName(x);
+  var t = n ? n.split(' ') : [];
+  return { first: t[0] || '', father: t[1] || '', family: t.length >= 3 ? t[t.length - 1] : '', n: t.length };
+}
+/* مقارنة كلمة واحدة: تطابق تام، أو فرق حرف واحد بس للأسماء من ٣ حروف وأكثر */
+function admTokEq(a, b){
+  if(!a || !b) return false;
+  if(a === b) return 0;
+  if(Math.min(a.length, b.length) < 3) return -1;
+  return admEdit(a, b) <= 1 ? 1 : -1;
+}
 function admDupFind(rows){
   var flat = [];
   (rows || []).forEach(function(r){
@@ -1518,7 +1530,7 @@ function admDupFind(rows){
     r.data.students.forEach(function(st){
       if(!st || !st.id) return;
       flat.push({ st: st, cls: r.cls, sec: r.sec, stage: r.stage,
-        nn: admNormName(st.name),
+        nn: admNormName(st.name), parts: admNameParts(st.name),
         ph: [admPhone9(st.phone), admPhone9(st.phone_father), admPhone9(st.phone_mother)].filter(Boolean),
         bd: String(st.birth || '').slice(0, 10) });
     });
@@ -1527,21 +1539,33 @@ function admDupFind(rows){
   for(var i = 0; i < flat.length; i++){
     for(var j = i + 1; j < flat.length; j++){
       var A = flat[i], B = flat[j];
-      if(A.cls === B.cls && A.sec === B.sec && A.st.id === B.st.id) continue;
-      var sim = admNameSim(A.nn, B.nn);
-      if(!sim) continue;
+      if(A.cls !== B.cls) continue;                        /* نفس الفصل بس */
+      if(A.st.id === B.st.id && A.sec === B.sec) continue;
+      var pa = A.parts, pb = B.parts;
+      /* القاعدة: الاسم الأول + اسم الأب + اسم العائلة — مش تشابه في اسم الأب لوحده */
+      var f1 = admTokEq(pa.first, pb.first);
+      if(f1 < 0) continue;
+      var f2 = admTokEq(pa.father, pb.father);
+      if(f2 < 0) continue;
+      var f3 = 0, famTxt = '';
+      if(pa.family && pb.family){
+        f3 = admTokEq(pa.family, pb.family);
+        if(f3 < 0) continue;                               /* عيلة مختلفة = شخص مختلف */
+      } else {
+        famTxt = ' (اسم العائلة ناقص في واحد منهم)';
+      }
       var phSame = false, k;
       for(k = 0; k < A.ph.length; k++){ if(B.ph.indexOf(A.ph[k]) !== -1) phSame = true; }
       var bdSame = !!(A.bd && B.bd && A.bd === B.bd);
-      if(!phSame && !bdSame) continue;
-      var why = [];
-      why.push(sim === 3 ? 'الاسم متطابق بعد التطبيع' : (sim === 2 ? 'الاسم جزء من التاني' : 'فرق حرفين في الاسم'));
-      if(phSame) why.push('نفس رقم الموبايل');
-      if(bdSame) why.push('نفس تاريخ الميلاد');
+      var soft = (f1 === 1 || f2 === 1 || f3 === 1);
+      var why = ['الاسم الأول واسم الأب' + (pa.family && pb.family ? ' واسم العائلة' : '') + ' متطابقين' + famTxt];
+      if(soft) why.push('فيه فرق حرف واحد في الاسم');
+      if(phSame) why.push('ونفس رقم الموبايل');
+      if(bdSame) why.push('ونفس تاريخ الميلاد');
       var key = [A.cls, A.sec, A.st.id, B.cls, B.sec, B.st.id].join('|');
       if(seen[key]) continue;
       seen[key] = 1;
-      pairs.push({ a: A, b: B, score: sim * 2 + (phSame ? 2 : 0) + (bdSame ? 2 : 0), why: why.join(' + ') });
+      pairs.push({ a: A, b: B, score: (soft ? 2 : 3) + (phSame ? 2 : 0) + (bdSame ? 2 : 0), why: why.join(' · ') });
     }
   }
   pairs.sort(function(x, y){ return y.score - x.score; });
