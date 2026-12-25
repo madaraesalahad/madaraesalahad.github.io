@@ -1125,3 +1125,14 @@ details.more>div{margin-top:12px}
 .fr-card{padding:12px 14px !important}
 .fr-card-line{margin:0 0 10px;font-size:13px;line-height:1.7;color:var(--muted)}
 main#app{width:100% !important;max-width:1060px !important;margin-inline:auto !important}
+/* ===== تقفيل صفحة الفصل وأمناء الخدمة ===== */
+#app>h1{font-size:22px !important;margin:8px 0 10px !important;line-height:1.3}
+#tabs{margin:8px 0 0 !important;gap:6px !important}
+#tabs button{padding:8px 11px !important;font-size:13.5px !important}
+table.t td,table.t th{padding:6px 7px !important;font-size:13px}
+.field{margin-bottom:10px !important}
+.banner{padding:10px 12px !important;border-radius:12px !important}
+.card.empty{padding:16px !important}
+h2{font-size:16.5px !important}
+h2.sec{margin:26px 0 10px !important}
+.row.between{margin-top:14px !important}
