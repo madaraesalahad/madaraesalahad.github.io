@@ -1124,3 +1124,4 @@ details.more[open]>summary:before{content:"− "}
 details.more>div{margin-top:12px}
 .fr-card{padding:12px 14px !important}
 .fr-card-line{margin:0 0 10px;font-size:13px;line-height:1.7;color:var(--muted)}
+main#app{width:100% !important;max-width:1060px !important;margin-inline:auto !important}
