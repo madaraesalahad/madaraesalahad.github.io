@@ -1331,7 +1331,7 @@ function renderSA(sub, arg){
   if(window.__saLoading) return;
   window.__saLoading = true;
   var sc = document.createElement('script');
-  sc.src = 'sa.v1.js?v=55';
+  sc.src = 'sa.v1.js?v=57';
   sc.onload = function(){ window.__saLoading = false; if(window.__saRender) window.__saRender(sub, arg); };
   sc.onerror = function(){ window.__saLoading = false; app.innerHTML = '<div class="sa-wrap"><div class="muted" style="padding:30px 12px;text-align:center">مش قادر أحمّل الصفحة — جرّب تاني بعد شوية.</div></div>'; };
   document.head.appendChild(sc);
@@ -5058,22 +5058,10 @@ admSeg() +
 '<div class="field" style="margin:0"><input id="adm-q" type="search" maxlength="60" placeholder="اسم المخدوم أو موبايله…" autocomplete="off"></div>' +
 '<div class="muted" id="adm-qhint" style="font-size:12px;margin-top:6px">بيدوّر في فصول المرحلتين مرة واحدة، وبيقولك الفصل والقسم والمرحلة — وفيه زرار «افتح» بيوصلك للمخدوم على طول.</div>' +
 '<div id="adm-qres" style="margin-top:10px"></div></div>' +
-'<h2 style="margin:20px 0 8px">كشف المكرر</h2>' +
-'<div class="card" style="max-width:760px">' +
-'<div class="muted" style="font-size:12px;margin-bottom:8px">بيدوّر على نفس المخدوم متسجل مرتين: اسم متشابه بعد التطبيع + نفس الموبايل أو نفس تاريخ الميلاد. <b>عرض بس — مفيش دمج ولا حذف من هنا.</b></div>' +
-'<button class="btn small" type="button" id="adm-dup">اعرض الاشتباه</button>' +
-'<div id="adm-dupres" style="margin-top:10px"></div></div>' +
-'<h2 style="margin:20px 0 8px">مراجعة قراءات الجمعة</h2>' +
-'<div class="card" style="max-width:760px">' +
-'<div class="muted" style="font-size:12px;margin-bottom:8px">بيفحص كل جمعة من 25/12/2026 لآخر 2027: فيه سجل كامل، ولا سجل ناقص، ولا مفيش سجل خالص.</div>' +
-'<button class="btn small" type="button" id="fr-rev-btn">اعرض المراجعة</button>' +
-'<div id="fr-rev" style="margin-top:10px"></div></div>' +
+
 '<h2 style="margin:20px 0 8px">أدوات</h2>' +
-'<div class="row adm-tools"><button class="btn" id="adm-backup">نسخة مرحلة ' + admStageName() + ' (ملف)</button>' +
-'<button class="btn primary" id="adm-month">ملخص الشهر</button>' +
-'<button class="btn" id="adm-report">تقرير الشهر للطباعة</button>' +
-'<a class="btn" href="d-2f7c9.html" target="_blank" rel="noopener" id="adm-demo" title="بيانات وهمية للتدريب — مش بيانات الخدمة">نسخة تجريبية للتدريب</a></div>' +
-bkCardHTML() +
+'<div class="row adm-tools"><button class="btn primary" id="adm-month">ملخص الشهر</button>' +
+'<button class="btn" id="adm-report">تقرير الشهر للطباعة</button></div>' +
 '<h2 style="margin:20px 0 8px">جمعة استثنائية</h2>' +
 '<div id="adm-exc">' + excAdminCardHTML() + '</div>' +
 '<h2 style="margin:20px 0 8px">الخدام</h2>' +
@@ -5418,7 +5406,8 @@ if(!ADMIN_TOK) renderAdmin();
 } else { pwFail('صفحة الأدمن / تغيير باسورد الأدمن', '', (servant() || {}).name, o); toast(srvErr(ok, 'الباسورد الحالي غلط')); }
 }).catch(function(err){ b.disabled = false; b.textContent = 'غيّر باسورد الأدمن'; toast(errMsg(err)); });
 };
-$('#adm-backup').onclick = function(){
+var _bkEl = $('#adm-backup');
+if(_bkEl) _bkEl.onclick = function(){
 var btn = $('#adm-backup');
 if(btn){ btn.disabled = true; btn.textContent = 'بنجهّز نسخة ' + admStageName() + '…'; }
 function done(){ if(btn){ btn.disabled = false; btn.textContent = 'نسخة مرحلة ' + admStageName() + ' (ملف)'; } }
