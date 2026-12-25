@@ -515,12 +515,28 @@ return out;
 }
 
 /* ===== باسوردات الفصول — بالمرحلة، تغيير بس (مفيش قراءة للباسورد) ===== */
+function saAdmPassCard(stage){
+if(stage === 'prep') return '';
+return '<div class="card" style="margin-bottom:12px"><b style="font-size:14.5px">باسورد الأدمن — ' + saStName(stage) + '</b>' +
+'<div class="muted" style="font-size:11.5px;margin:6px 0 10px">بيتغير بكتابة الباسورد الحالي. مفيش قراءة لأي باسورد.</div>' +
+'<div class="field"><label>الباسورد الحالي</label><input id="sa-ap-old" type="password" autocomplete="current-password"></div>' +
+'<div class="field"><label>الباسورد الجديد</label><input id="sa-ap-new" type="password" autocomplete="new-password"></div>' +
+'<div class="field"><label>تأكيد الباسورد الجديد</label><input id="sa-ap-new2" type="password" autocomplete="new-password"></div>' +
+'<button class="btn primary" id="sa-ap-save" style="width:100%">غيّر باسورد الأدمن</button></div>';
+}
+function saJokerCard(){
+return '<div class="card"><b style="font-size:14.5px">باسورد الجوكر</b>' +
+'<div class="muted" style="font-size:11.5px;margin:6px 0 10px">باسورد واحد بيفتح أي فصل وصفحة الأدمن. مفيش قراءة لأي باسورد.</div>' +
+'<div class="field"><label>باسورد الجوكر الجديد</label><input id="sa-jk-pass" type="password" autocomplete="new-password" placeholder="٤ حروف على الأقل"></div>' +
+'<button class="btn primary" id="sa-jk-save" style="width:100%">حفظ باسورد الجوكر</button></div>';
+}
+var SA_STS = [['primary','ابتدائي'],['prep','إعدادي'],['sec','ثانوي'],['uni','جامعة وخريجين']];
+function saStName(st){ for(var i=0;i<SA_STS.length;i++) if(SA_STS[i][0] === st) return SA_STS[i][1]; return 'ابتدائي'; }
 function saPasswordsScreen(app, stage){
-stage = (stage === 'prep') ? 'prep' : 'primary';
-app.innerHTML = '<div class="sa-wrap">' + saHero('باسوردات الفصول') + saNav('p') +
+stage = SA_STS.some(function(x){ return x[0] === stage; }) ? stage : 'primary';
+app.innerHTML = '<div class="sa-wrap">' + saHero('باسوردات المراحل') + saNav('p') +
 '<div class="sa-switch">' +
-'<a class="sa-sw' + (stage === 'primary' ? ' on' : '') + '" href="#/sa/p/primary">ابتدائي</a>' +
-'<a class="sa-sw' + (stage === 'prep' ? ' on' : '') + '" href="#/sa/p/prep">إعدادي</a>' +
+SA_STS.map(function(x){ return '<a class="sa-sw' + (stage === x[0] ? ' on' : '') + '" href="#/sa/p/' + x[0] + '">' + x[1] + '</a>'; }).join('') +
 '</div>' +
 '<div class="muted" style="font-size:12px;line-height:1.9;margin:0 0 12px">الباسوردات بتتغير من هنا بس — مفيش أي حاجة بتقرا الباسورد القديم. الباسورد اللي بتكتبه هو الجديد على طول.</div>' +
 '<div id="sa-pw"><div class="muted" style="padding:14px 4px">جاري التحميل…</div></div></div>';
@@ -551,7 +567,7 @@ return '<div class="card" style="margin-bottom:12px">' +
 row('entry', 'باسورد الدخول', !!c.entry) +
 row('edit', 'باسورد الإضافة والتعديل', !!c.edit) +
 '</div>';
-}).join('');
+}).join('') + saAdmPassCard(stage) + saJokerCard();
 box.querySelectorAll('[data-sa-pb]').forEach(function(bt){
 bt.onclick = function(){
 var parts = bt.getAttribute('data-sa-pb').split('|');
@@ -566,6 +582,36 @@ if(okTrue(ok)){ try{ inp.value = ''; }catch(e){} render(); }
 }).catch(function(e){ bt.disabled = false; toast(errMsg(e)); });
 };
 });
+var apb = document.getElementById('sa-ap-save');
+if(apb) apb.onclick = function(){
+var o = ((document.getElementById('sa-ap-old') || {}).value || '');
+var n1 = ((document.getElementById('sa-ap-new') || {}).value || '');
+var n2 = ((document.getElementById('sa-ap-new2') || {}).value || '');
+if(!o){ toast('اكتب الباسورد الحالي'); return; }
+if(n1.length < 6){ toast('الباسورد الجديد ٦ حروف على الأقل'); return; }
+if(n1 !== n2){ toast('التأكيد مش مطابق'); return; }
+apb.disabled = true; apb.textContent = 'بيغيّر…';
+var call = (stage === 'sec' || stage === 'uni')
+? rpc('admin_set_password_stage', { p_stage: stage, p_old: o, p_new: n1 })
+: rpc('admin_set_password', { p_old: o, p_new: n1 });
+call.then(function(ok){
+apb.disabled = false; apb.textContent = 'غيّر باسورد الأدمن';
+toast(okTrue(ok) ? 'اتغير باسورد الأدمن' : 'الباسورد الحالي غلط');
+if(okTrue(ok)){ ['sa-ap-old','sa-ap-new','sa-ap-new2'].forEach(function(id){ var el = document.getElementById(id); if(el) el.value = ''; }); }
+}).catch(function(e){ apb.disabled = false; apb.textContent = 'غيّر باسورد الأدمن'; toast(errMsg(e)); });
+};
+var jkb = document.getElementById('sa-jk-save');
+if(jkb) jkb.onclick = function(){
+var inp = document.getElementById('sa-jk-pass');
+var v = ((inp && inp.value) || '').trim();
+if(v.length < 4){ toast('٤ حروف على الأقل'); if(inp) inp.focus(); return; }
+jkb.disabled = true; jkb.textContent = 'بيحفظ…';
+rpc('sa_set_master', { p_auth: SA_TOK, p_pass: v }).then(function(ok){
+jkb.disabled = false; jkb.textContent = 'حفظ باسورد الجوكر';
+toast(okTrue(ok) ? 'اتحفظ باسورد الجوكر' : 'ماحصلش');
+if(okTrue(ok) && inp) inp.value = '';
+}).catch(function(e){ jkb.disabled = false; jkb.textContent = 'حفظ باسورد الجوكر'; toast(errMsg(e)); });
+};
 }).catch(function(e){ var box = document.getElementById('sa-pw'); if(box) box.textContent = errMsg(e); });
 }
 

@@ -5140,32 +5140,14 @@ admSeg() +
 '<div class="banner wine" style="margin-bottom:10px"><span>🗑️</span><div><b>الأرشيف ده سلة المهملات.</b> أي حذف — مخدوم، خادم، أو علامة متابعة — بيروح هنا لمدة 30 يوم. <b>«رجّعه» بيرجّعه زي ما كان.</b> وبعد الـ30 يوم بيتشال نهائي لوحده ومش بيرجع.</div></div>' +
 '<div id="arch-box"><div class="muted">بيحمّل…</div></div>' +
 '</div>' +
-(ADM_STAGE === 'prep' ? '' :
-'<h2 style="margin:20px 0 8px">باسورد الأدمن</h2>' +
-'<div class="card" style="max-width:520px">' +
-'<div class="field"><label>الباسورد الحالي</label><input id="ap-old" type="password" autocomplete="current-password"></div>' +
-'<div class="field"><label>الباسورد الجديد</label><input id="ap-new" type="password" autocomplete="new-password"></div>' +
-'<div class="field"><label>تأكيد الباسورد الجديد</label><input id="ap-new2" type="password" autocomplete="new-password"></div>' +
-'<button class="btn primary" id="ap-save">غيّر باسورد الأدمن</button>' +
-'<div class="muted" style="margin-top:8px">الباسورد بيتحفظ مشفّر ومش بيتعرض. لازم تكتب الحالي عشان تغيّره.</div>' +
-'</div>') +
+
 '<div class="card" id="arch-purge-card" style="display:none;margin-top:20px;border:2px solid #9b1c1c;background:#fff6f6">' +
 '<h2 style="margin:0 0 8px;color:#9b1c1c">تفريغ الأرشيف نهائيًا</h2>' +
 '<div id="arch-purge-info" class="muted">بيحسب الأعداد…</div>' +
 '<div class="muted" style="margin:8px 0 0">ده بيمسح كل حاجة في الأرشيف خلاص — مش بترجع تاني، ومفيش تراجع.</div>' +
 '<button class="btn" id="arch-purge-btn" style="margin-top:12px;background:#9b1c1c;border-color:#9b1c1c;color:#fff">فضّي الأرشيف نهائيًا</button>' +
 '</div>' +
-'<h2 style="margin:20px 0 8px">باسورد الجوكر</h2>' +
-'<div class="card" style="max-width:520px">' +
-'<div class="muted" style="margin-bottom:10px">باسورد واحد بيفتح أي فصل (دخول وإضافة) وبيفتح صفحة الأدمن كمان، وكل فصل بباسورده زي ما هو.</div>' +
-'<div class="field" data-pw="joker" data-saved="' + (d.master ? '1' : '0') + '"><label>باسورد الجوكر</label>' +
-'<div class="row" style="gap:8px;align-items:center;flex-wrap:nowrap">' +
-'<input type="password" id="jk-pass" autocomplete="new-password" placeholder="' + (d.master ? '••••••' : '4 حروف على الأقل') + '" style="flex:1;min-width:0">' +
-(d.master ? '<span class="chip green">محفوظ ✓</span>' : '') +
-'<button class="btn small ' + (d.master ? 'ghost' : 'primary') + '" id="jk-btn">' + (d.master ? 'تغيير' : 'حفظ') + '</button>' +
-'</div></div>' +
-(d.master ? '<button class="btn small ghost" id="jk-clear" style="margin-top:8px">امسح باسورد الجوكر</button>' : '') +
-'</div>' +
+
 '<div class="row between" style="margin:20px 0 8px"><h2 style="margin:0">سجل النشاط</h2>' +
 '<button class="btn small ghost" id="adm-clear-log">مسح السجل</button></div>' +
 '<div class="row" style="margin-bottom:10px">' +
