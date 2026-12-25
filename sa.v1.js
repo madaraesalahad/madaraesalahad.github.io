@@ -319,14 +319,27 @@ rpc('sa_set_allowed_email', { p_auth: SA_TOK, p_email: v }).then(function(ok){
 b.disabled = false; b.textContent = 'حفظ الجيميل'; toast(okTrue(ok) ? 'اتحفظ — الجيميل الجديد هو اللي بيفتح الإدارة' : 'ماحصلش');
 }).catch(function(e){ b.disabled = false; b.textContent = 'حفظ الجيميل'; toast(errMsg(e)); });
 };
-rpc('sa_father_get', { p_auth: SA_TOK }).then(function(d){
+rpc('sa_settings_get', { p_auth: SA_TOK }).then(function(d){
 var box = document.getElementById('sa-fa'); if(!box) return;
-box.innerHTML = '<textarea id="sa-fbody" rows="4" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:12px;font-family:inherit">' + esc((d && d.body) || '') + '</textarea>' +
-'<button class="btn primary" id="sa-fsave" style="width:100%;margin-top:8px">حفظ الرسالة</button>';
+var map = {}; ((d && d.rows) || []).forEach(function(x){ map[String(x.key)] = String(x.val || ''); });
+var STG = [['primary','ابتدائي'],['prep','إعدادي'],['sec','ثانوي'],['uni','جامعة وخريجين']];
+box.innerHTML = STG.map(function(s){
+return '<div class="field"><label>' + s[1] + '</label><textarea data-sa-fst="' + s[0] + '" rows="2" style="width:100%;padding:8px;border:1px solid #ddd;border-radius:10px;font-family:inherit;font-size:12.5px">' + esc(map['father_msg_' + s[0]] || '') + '</textarea></div>';
+}).join('') +
+'<button class="btn primary" id="sa-fsave" style="width:100%;margin-top:4px">حفظ رسائل المراحل</button>' +
+'<div class="muted" style="margin-top:6px;font-size:11px">المرحلة اللي ملهاش رسالة بتاخد الرسالة العامة اللي فوق.</div>';
 document.getElementById('sa-fsave').onclick = function(){
-var v = document.getElementById('sa-fbody').value || '';
-if(!v.trim()){ toast('اكتب الرسالة'); return; }
-rpc('sa_father_set', { p_auth: SA_TOK, p_body: v }).then(function(ok){ toast(okTrue(ok) ? 'اتحفظت' : 'ماحصلش'); }).catch(function(e){ toast(errMsg(e)); });
+var b = this; b.disabled = true; b.textContent = 'بيحفظ…';
+var items = [].slice.call(box.querySelectorAll('[data-sa-fst]'));
+var n = 0, fail = 0;
+function next(){
+if(n >= items.length){ b.disabled = false; b.textContent = 'حفظ رسائل المراحل'; toast(fail ? 'فيه مرحلة ماحفظتش — جرّب تاني' : 'اتحفظت'); return; }
+var el = items[n++];
+rpc('sa_set_setting', { p_auth: SA_TOK, p_key: 'father_msg_' + el.getAttribute('data-sa-fst'), p_val: el.value || '' })
+.then(function(ok){ if(!okTrue(ok)) fail++; next(); })
+.catch(function(){ fail++; next(); });
+}
+next();
 };
 }).catch(function(e){ var b=document.getElementById('sa-fa'); if(b) b.textContent = errMsg(e); });
 rpc('sa_settings_get', { p_auth: SA_TOK }).then(function(d){
