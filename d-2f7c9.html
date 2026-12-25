@@ -1478,3 +1478,13 @@ render();
 };</script>
 </body>
 </html>
+<script>
+/* الديمو معزول: تاب «الإدارة» مش شغال هنا (بيحتاج دخول مشرف حقيقي) — بنشيله بدل ما يفضل طريق مسدود */
+(function(){
+function hideSa(){ try{ var els=document.querySelectorAll('a[href^="#/sa"]'); for(var i=0;i<els.length;i++) els[i].style.display='none'; }catch(e){} }
+document.addEventListener('click', function(e){ try{ var a=e.target && e.target.closest ? e.target.closest('a[href^="#/sa"]') : null; if(a){ e.preventDefault(); } }catch(x){} }, true);
+window.addEventListener('hashchange', function(){ try{ if(location.hash.indexOf('#/sa')===0) location.hash='#/'; }catch(x){} });
+if(document.readyState!=='loading') hideSa(); else document.addEventListener('DOMContentLoaded', hideSa);
+setTimeout(hideSa,600); setTimeout(hideSa,1800); setTimeout(hideSa,3500);
+})();
+</script>
