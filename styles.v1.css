@@ -1200,3 +1200,18 @@ table.t .chip{font-size:9.5px !important;padding:1px 6px !important}
 /* ===== الكلام التوضيحي الطويل: سطر واحد بدل تلاتة ===== */
 .field > .muted,.field > div.muted{white-space:nowrap !important;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-size:10.8px !important;margin-top:2px !important;line-height:1.4 !important}
 .card > .muted{max-height:3.2em;overflow:hidden}
+/* ===== صفحة الإدارة: كروت أصغر وأربعة في الصف ===== */
+.sa-stats{grid-template-columns:repeat(4,minmax(0,1fr)) !important;gap:8px !important}
+.sa-stat{padding:8px 10px !important;border-radius:12px !important;min-height:0 !important}
+.sa-stat b{font-size:15px !important;line-height:1.2}
+.sa-stat span,.sa-stat .muted{font-size:10.5px !important;line-height:1.3}
+.sa-stage{padding:10px 11px !important;border-radius:13px !important}
+.sa-stage-h{font-size:13px !important;margin-bottom:6px !important}
+.sa-nums{gap:6px !important}
+.sa-nums > div{padding:6px 4px !important;border-radius:9px !important}
+.sa-nums b{font-size:14px !important}
+.sa-nums span{font-size:10px !important}
+.sa-stage .btn{font-size:11.5px !important;min-height:30px !important}
+.sa-hero{border-radius:14px !important}
+.sa-hero h1,.sa-hero b{font-size:16px !important}
+@media(max-width:760px){.sa-stats{grid-template-columns:repeat(2,minmax(0,1fr)) !important}}
