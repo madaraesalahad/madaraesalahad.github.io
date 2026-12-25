@@ -1354,6 +1354,23 @@ if(d === '0') return false;
 }catch(e){}
 return GATE_ON_BUILD;
 }
+/* إشعار آخر ميعاد — بيظهر في الرئيسية لكل زائر، ويتقفل للجلسة بس */
+function lastDayBanner(){
+try{ if(sessionStorage.getItem('ss.lastday.done') === '1') return; }catch(e){}
+var ap = document.getElementById('app');
+if(!ap || document.getElementById('lastday')) return;
+ap.insertAdjacentHTML('afterbegin',
+'<div class="lastday" id="lastday" role="status">' +
+'<div class="ld-ic">\u23f3</div>' +
+'<div class="ld-tx"><b>آخر ميعاد لتسجيل الحضور والغياب والافتقاد والمتابعة الأسبوعية هو النهاردة.</b>' +
+'<span>بعد ١١:٥٩ بالليل الموقع هيقفل، ومحدش هيعرف يسجل أي حاجة.</span></div>' +
+'<button class="ld-ok" type="button" id="lastday-ok">تم</button></div>');
+var b = document.getElementById('lastday-ok');
+if(b) b.onclick = function(){
+try{ sessionStorage.setItem('ss.lastday.done','1'); }catch(e){}
+var w = document.getElementById('lastday'); if(w && w.parentNode) w.parentNode.removeChild(w);
+};
+}
 function render(){
 /* أي رد سيرفر متأخر كان بيكتب فوق الصفحة اللي المستخدم فتحها بعد كده.
    بنستبدل عنصر #app بنسخة جديدة كل رسمة: الردود القديمة بتكتب في عنصر مقطوع
@@ -1393,7 +1410,9 @@ if(r[0]==='amanah') return renderAmanahPage();
 if(r[0]==='guide') return renderGuide();
 if(r[0]==='privacy') return renderPrivacy();
 if(r[0] !== ''){ return renderNotFound(); }
-return renderHome();
+renderHome();
+try{ lastDayBanner(); }catch(e){}
+return;
 }
 window.addEventListener('hashchange', function(){ try{ var _sp=document.getElementById('ssbot'); if(_sp && _sp.classList.contains('open')){ _sp.classList.remove('open'); document.body.classList.remove('ss-chat-open'); _sp.style.bottom=''; _sp.style.maxHeight=''; } }catch(e){} MEM.cls=null; MEM.entry=null; MEM.section=null; MEM.data=null; MEM.tab='students'; render(); if(authTok() && !servant()) setTimeout(googleResolve, 150); });
 /* الخروج من الموقع أو إغلاق التاب يقفل الأدمن وأمناء الخدمة فورًا، وعلى السيرفر كمان */
