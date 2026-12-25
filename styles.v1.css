@@ -1218,3 +1218,4 @@ table.t .chip{font-size:9.5px !important;padding:1px 6px !important}
 /* ===== أي جدول جوه حاوية ضيقة يعمل سكرول بدل ما يتقص ===== */
 .tw,.svw,.sc,#app :has(> table){overflow-x:auto !important;-webkit-overflow-scrolling:touch;max-width:100%}
 #app table{max-width:100%}
+#app :has(table){overflow-x:auto !important;-webkit-overflow-scrolling:touch;max-width:100%}

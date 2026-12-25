@@ -5087,10 +5087,11 @@ admSeg() +
 '<button class="btn" id="adm-report">تقرير الشهر للطباعة</button></div>' +
 '<h2 style="margin:20px 0 8px">جمعة استثنائية</h2>' +
 '<div id="adm-exc">' + excAdminCardHTML() + '</div>' +
+(ADM_STAGE === 'primary' ? '' : (
 '<h2 style="margin:20px 0 8px">الخدام</h2>' +
 '<div class="tw sw sc svw"><table class="t sv"><thead><tr><th scope="col">الاسم</th><th scope="col">الكود</th><th scope="col">الفصل</th><th scope="col">الموبايل</th><th scope="col">آخر دخول</th><th scope="col"></th></tr></thead><tbody id="svb"></tbody></table></div>' +
 '<h2 style="margin:20px 0 8px">باسوردات الفصول</h2>' +
-'<div class="grid g2" id="pwb"></div>' +
+'<div class="grid g2" id="pwb"></div>')) +
 '<h2 style="margin:20px 0 8px">رسالة أبونا</h2>' +
 '<div class="card" style="max-width:640px">' +
 '<div class="muted" style="margin-bottom:10px">الرسالة دي بتظهر لأي زائر في الموقع من زرار «رسالة أبونا» اللي تحت على الشمال، من غير تسجيل دخول. اللي بيظهر آخر رسالة محفوظة.</div>' +
@@ -5325,7 +5326,7 @@ else { toast('الحذف اترفض من السيرفر — جرّب تاني، 
 });
 };
 (function drawSv(i){ var el=document.getElementById('svb'); if(!el) return; el.insertAdjacentHTML('beforeend', __svRows.slice(i, i+50).join('')); if(i+50 < __svRows.length){ setTimeout(function(){ drawSv(i+50); }, 0); } else { __svBind(); } })(0);
-$('#pwb').innerHTML = admStageClasses().map(function(cl){
+var _pwb = $('#pwb'); if(_pwb) _pwb.innerHTML = admStageClasses().map(function(cl){
 var row = (d.classes||[]).filter(function(x){ return x.code === cl.code; })[0] || {};
 function pwRow(kind, label, saved){
 return '<div class="field" style="margin-top:10px" data-pw="' + cl.code + '-' + kind + '" data-saved="' + (saved ? '1' : '0') + '">' +
