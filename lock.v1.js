@@ -2,8 +2,9 @@
    من ٢٦ ديسمبر ٢٠٢٦ لحد ٩ يناير ٢٠٢٧ الساعة ١٢ بالليل بتوقيت مصر.
    بعد الميعاد الموقع بيفتح لوحده، مفيش أي حاجة يدوية.
    الاستثناء الوحيد: حساب كيرلس عاطف نفسه (الموبايل أو الإيميل المسجل).
-   أي حد تاني — حتى لو معاه كود الخادم أو الجوكر — بيشوف شاشة القفل.
-   الملف مش بيعمل أي كتابة على السيرفر: قراءة إعدادات محلية + قراءة بروفايل الخادم بس. */
+   أي حد تاني — حتى لو معاه كود الخادم أو الجوكر — بيفضل شايف شاشة القفل.
+   القفل مابيتشالش من الصفحة غير لما يتأكد إن اللي داخل هو صاحب الحساب.
+   الملف مش بيعمل أي كتابة على السيرفر: قراءة إعدادات محلية + نداء تسجيل الدخول العادي بس. */
 (function(){
   'use strict';
 
@@ -18,11 +19,10 @@
 
   var K_SERVANT = 'ss.servant.v1';
   var K_CACHE   = 'sslock.who.v1';
-  var K_LOGIN   = 'sslock.login.v1';
   var K_CSS     = 'sslock-css';
   var ID        = 'sslock';
 
-  var timer = null, enriching = {}, done = false;
+  var timer = null, enriching = {}, done = false, busy = false;
 
   function digits(x){ return String(x == null ? '' : x).replace(/[^0-9]/g, ''); }
   function phoneKey(x){
@@ -34,7 +34,6 @@
     return String(x == null ? '' : x).replace(/[\u0640\u064B-\u0652]/g, '').replace(/\s+/g, ' ').trim();
   }
   function ls(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
-  function ss(k){ try{ return sessionStorage.getItem(k); }catch(e){ return null; } }
 
   function readServant(){
     try{ var v = JSON.parse(ls(K_SERVANT) || 'null'); return (v && typeof v === 'object') ? v : null; }
@@ -45,7 +44,6 @@
     catch(e){ return null; }
   }
   function cacheSet(o){ try{ localStorage.setItem(K_CACHE, JSON.stringify(o)); }catch(e){} }
-  function loginMode(){ return ss(K_LOGIN) === '1'; }
 
   function inWindow(t){
     t = (typeof t === 'number') ? t : Date.now();
@@ -117,6 +115,15 @@
       '#' + ID + ' .lk-date{margin:0;font-size:13.5px;line-height:1.95;color:#6f6858;font-weight:600}' +
       '#' + ID + ' .lk-in{margin:16px auto 0;display:block;background:none;border:0;padding:6px 10px;font:inherit;' +
         'font-size:12px;color:#a29a87;text-decoration:underline;cursor:pointer}' +
+      '#' + ID + ' .lk-login{margin-top:14px;display:none}' +
+      '#' + ID + ' .lk-login.on{display:block}' +
+      '#' + ID + ' .lk-row{display:flex;gap:8px;justify-content:center}' +
+      '#' + ID + ' .lk-code{flex:1;min-width:0;max-width:210px;padding:11px 12px;border:1px solid #dcd5c6;border-radius:12px;' +
+        'font:inherit;font-size:15px;text-align:center;letter-spacing:2px;background:#fdfcf8;color:#1f2a24}' +
+      '#' + ID + ' .lk-go{padding:11px 18px;border:0;border-radius:12px;background:#2f6b46;color:#fff;font:inherit;font-size:14px;' +
+        'font-weight:600;cursor:pointer}' +
+      '#' + ID + ' .lk-go[disabled]{opacity:.6;cursor:default}' +
+      '#' + ID + ' .lk-err{min-height:18px;margin-top:9px;font-size:12.5px;line-height:1.7;color:#a8321f}' +
       '@keyframes lk-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}' +
       '@media (prefers-reduced-motion: reduce){#' + ID + ' .lk-card{animation:none}}';
     (document.head || document.documentElement).appendChild(st);
@@ -136,16 +143,57 @@
         '<p class="lk-msg">' + MSG + '</p>' +
         '<div class="lk-sep" aria-hidden="true"></div>' +
         '<p class="lk-date">\u{1F4C5} \u0647\u064a\u0641\u062a\u062d \u062a\u0627\u0646\u064a \u0627\u0644\u0633\u0628\u062a \u0669 \u064a\u0646\u0627\u064a\u0631 \u0662\u0660\u0662\u0667 \u2014 \u0661\u0662 \u0628\u0627\u0644\u0644\u064a\u0644 \u0628\u062a\u0648\u0642\u064a\u062a \u0645\u0635\u0631</p>' +
+        '<div class="lk-login" id="lk-login">' +
+          '<div class="lk-row">' +
+            '<input class="lk-code" id="lk-code" type="text" inputmode="text" autocomplete="off" spellcheck="false" maxlength="6" placeholder="\u0643\u0648\u062f \u0627\u0644\u062f\u062e\u0648\u0644" aria-label="\u0643\u0648\u062f \u0627\u0644\u062f\u062e\u0648\u0644">' +
+            '<button type="button" class="lk-go" id="lk-go">\u062f\u062e\u0648\u0644</button>' +
+          '</div>' +
+          '<div class="lk-err" id="lk-err" role="status" aria-live="polite"></div>' +
+        '</div>' +
         '<button type="button" class="lk-in" id="lk-in">\u062f\u062e\u0648\u0644</button>' +
       '</div>';
     document.body.appendChild(d);
     document.documentElement.classList.add('sslock-on');
-    var b = document.getElementById('lk-in');
-    if(b) b.onclick = function(){
-      try{ sessionStorage.setItem(K_LOGIN, '1'); }catch(e){}
-      unmount();
-      apply();
+
+    var open = document.getElementById('lk-in');
+    var box = document.getElementById('lk-login');
+    var code = document.getElementById('lk-code');
+    var go = document.getElementById('lk-go');
+    var err = document.getElementById('lk-err');
+
+    if(open) open.onclick = function(){
+      if(!box) return;
+      box.classList.add('on');
+      open.style.display = 'none';
+      try{ code.focus(); }catch(e){}
     };
+    function fail(m){ if(err) err.textContent = m || ''; }
+    function submit(){
+      if(busy) return;
+      var v = String((code && code.value) || '').replace(/\s+/g, '').toUpperCase();
+      if(v.length !== 6){ fail('\u0627\u0644\u0643\u0648\u062f ٦ \u062d\u0631\u0648\u0641 \u0623\u0648 \u0623\u0631\u0642\u0627\u0645'); return; }
+      var S = window.__ss;
+      if(!S || typeof S.rpc !== 'function'){ fail('\u0627\u0633\u062a\u0646\u0649 \u062b\u0627\u0646\u064a\u0629 \u0648\u062c\u0631\u0651\u0628 \u062a\u0627\u0646\u064a'); return; }
+      busy = true; fail('');
+      if(go){ go.disabled = true; go.textContent = '\u0628\u064a\u062f\u062e\u0644\u2026'; }
+      S.rpc('servant_login', { p_code: v }).then(function(res){
+        busy = false;
+        if(go){ go.disabled = false; go.textContent = '\u062f\u062e\u0648\u0644'; }
+        var sv = res && res.ok ? res.servant : null;
+        if(!sv){ fail((res && res.blocked) ? '\u0627\u0644\u062d\u0633\u0627\u0628 \u0645\u0648\u0642\u0648\u0641' : '\u0627\u0644\u0643\u0648\u062f \u063a\u0644\u0637'); return; }
+        if(!isOwner(sv)){ fail('\u0627\u0644\u0645\u0648\u0642\u0639 \u0645\u0642\u0641\u0648\u0644 \u0644\u062d\u062f \u0669 \u064a\u0646\u0627\u064a\u0631 \u0662\u0660\u0662\u0667'); return; }
+        try{ localStorage.setItem(K_SERVANT, JSON.stringify(sv)); }catch(e){}
+        cacheSet({ code: String(sv.code || ''), owner: 1, phone: sv.phone || '', email: sv.email || '', name: sv.name || '' });
+        unmount();
+        try{ location.reload(); }catch(e){}
+      }).catch(function(){
+        busy = false;
+        if(go){ go.disabled = false; go.textContent = '\u062f\u062e\u0648\u0644'; }
+        fail('\u0645\u0627\u062d\u0635\u0644\u0634 \u2014 \u062c\u0631\u0651\u0628 \u062a\u0627\u0646\u064a');
+      });
+    }
+    if(go) go.onclick = submit;
+    if(code) code.onkeydown = function(e){ if(e && e.key === 'Enter'){ e.preventDefault(); submit(); } };
   }
 
   function unmount(){
@@ -164,7 +212,7 @@
       }
       var s = readServant();
       if(s && isOwner(s)){ unmount(); return; }
-      if(!s && loginMode()){ unmount(); return; }
+      /* أي حالة تانية — مفيش جلسة، أو جلسة مش بتاعته، أو جلسة مش معروف صاحبها — القفل بيفضل */
       if(document.body) mount();
     }catch(e){
       /* أي خطأ: منسيبش الصفحة مخفية */
@@ -181,6 +229,7 @@
       if(!e || e.key === K_SERVANT || e.key === K_CACHE) apply();
     });
     window.addEventListener('hashchange', apply);
+    window.addEventListener('popstate', apply);
   }
 
   /* إخفاء الصفحة من أول لحظة (قبل أي رسم) — بس لو إحنا فعلًا في فترة القفل.
