@@ -264,6 +264,7 @@
     };
     if(go) go.onclick = submit;
     if(code) code.onkeydown = function(e){ if(e && e.key === 'Enter'){ e.preventDefault(); submit(); } };
+    clearPending();
   }
 
   function lockTitle(){
@@ -272,11 +273,16 @@
       if(document.title !== 'الموقع مقفول — مدارس الأحد') document.title = 'الموقع مقفول — مدارس الأحد';
     }catch(e){}
   }
+  /* الصفحة بتتخفي من HTML نفسه قبل ما الملف ده يتحمّل. بنشيل الإخفاء ده بس
+     لما نبقى متأكدين: إما مفيش قفل، أو الشاشة اترسمت. لو الملف ماوصلش، الصفحة تفضل مخفية. */
+  function clearPending(){ try{ document.documentElement.classList.remove('sslock-pending'); }catch(e){} }
+
   function unmount(){
     try{ if(window.__sslockTitle){ document.title = window.__sslockTitle; window.__sslockTitle = null; } }catch(e){}
     var d = document.getElementById(ID);
     if(d && d.parentNode) d.parentNode.removeChild(d);
     try{ document.documentElement.classList.remove('sslock-on'); }catch(e){}
+    clearPending();
   }
 
   function stop(){ if(timer){ clearInterval(timer); timer = null; } }
@@ -307,8 +313,7 @@
         }catch(e){}
       }
     }catch(e){
-      /* أي خطأ: منسيبش الصفحة مخفية */
-      try{ document.documentElement.classList.remove('sslock-on'); }catch(_e){}
+      /* أي خطأ واحنا في فترة القفل: الصفحة تفضل مخفية — مش بنكشف الموقع بالغلط */
     }
   }
 
@@ -330,11 +335,20 @@
     if(inWindow() && !isOwner(readServant())){
       injectCss();
       document.documentElement.classList.add('sslock-on');
-      setTimeout(function(){
-        if(!document.getElementById(ID)){
-          try{ document.documentElement.classList.remove('sslock-on'); }catch(e){}
-        }
-      }, 4000);
+      /* الإخفاء مايتشالش غير لما شاشة القفل تترسم فعلًا. على نت بطيء الصفحة تفضل
+         مستخبية لحد ما القفل يظهر — مش بنكشف الموقع في النص. */
+      (function keepHidden(n){
+        try{
+          if(!inWindow() || isOwner(readServant())){
+            document.documentElement.classList.remove('sslock-on');
+            clearPending();
+            return;
+          }
+          if(document.getElementById(ID)) return;            /* الشاشة اترسمت */
+          if(document.body){ mount(); lockTitle(); if(document.getElementById(ID)) return; }
+          if(n < 240) setTimeout(function(){ keepHidden(n + 1); }, 500);   /* لحد دقيقتين محاولات، والموقع مخفي */
+        }catch(e){ /* لو حصل خطأ بنفضل مخفيين — القفل أهم من الشكل */ }
+      })(0);
     }
   }catch(e){}
 
