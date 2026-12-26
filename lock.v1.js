@@ -105,7 +105,7 @@
     st.textContent =
       'html.sslock-on body > *:not(#' + ID + '){display:none !important}' +
       '#' + ID + '{position:fixed;inset:0;z-index:2147483000;background:#f7f3ea;display:flex;align-items:center;justify-content:center;' +
-        'padding:22px 16px;box-sizing:border-box;font-family:Cairo,system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;color:#242424;overflow:auto}' +
+        'padding:22px 16px;box-sizing:border-box;font-family:Cairo,"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji","Segoe UI Symbol",system-ui,-apple-system,Tahoma,sans-serif;color:#242424;overflow:auto}' +
       '#' + ID + ' *{box-sizing:border-box}' +
       '#' + ID + ' .lk-card{width:100%;max-width:430px;background:#fff;border:1px solid #e8e1d2;border-radius:22px;' +
         'padding:32px 22px 20px;text-align:center;box-shadow:0 14px 40px rgba(31,79,139,.10),0 2px 6px rgba(0,0,0,.04);' +

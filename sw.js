@@ -2,7 +2,7 @@
    الصفحات نفسها مش بتتكاش هنا — بتتحدّث من الشبكة عادي. */
 /* نسخة البناء: build.sh بيكتبها مع كل نشر، فملف السو بيختلف في كل مرة
    → المتصفح يعتبره نسخة جديدة، يثبّتها، ياخد السيطرة فورًا، ويمسح كاشات النسخة القديمة. */
-var MS_BUILD = '2026-12-26T17:05';
+var MS_BUILD = '2026-12-26T17:00';
 function _cv(base){ return base + '@' + MS_BUILD; }
 var MS_VER = _cv('ms-xlsx-v2');
 var MS_ASSETS = ['xlsx.full.min.js'];
@@ -22,6 +22,10 @@ var MS_ENG_RE = /\/(e\d\d|el|ep|fx[\w-]+|fr-synax)\.v1\.js$/;
 var MS_IMG_CACHE = _cv('ms-img-v5');
 /* ملفات النسخة المقسمة (app5/app6/styles) — بتتكاش عشان الصفحة تفتح أوفلاين زي الأول */
 var MS_APP_CACHE = _cv('ms-app-v2');
+/* ملف القفل: لازم يتكاش عشان يفضل شغال أوفلاين. من غيره الصفحة كانت بتفتح من كاش المتصفح
+   والقفل مايحمّلش خالص، فالزائر يشوف شاشة الدخول بدل شاشة القفل. */
+var MS_LOCK_CACHE = _cv('ms-lock-v1');
+var MS_LOCK_ASSET = 'lock.v1.js';
 var MS_IMGS = ['logo-44.webp', 'logo-88.webp', 'logo-132.webp', 'logo-128.webp', 'logo-256.webp', 'logo-384.webp', 'hero-logo.webp', 'favicon-16.png', 'favicon-32.png', 'favicon-48.png'];
 
 self.addEventListener('install', function(e){
@@ -30,6 +34,7 @@ self.addEventListener('install', function(e){
       caches.open(MS_VER).then(function(c){ return c.addAll(MS_ASSETS); }),
       caches.open(MS_VERSE_CACHE).then(function(c){ return c.add(MS_VERSE_ASSET); }).catch(function(){}),
       caches.open(MS_CARD_CACHE).then(function(c){ return c.add(MS_CARD_ASSET); }).catch(function(){}),
+      caches.open(MS_LOCK_CACHE).then(function(c){ return c.add(MS_LOCK_ASSET); }).catch(function(){}),
 
       caches.open(MS_IMG_CACHE).then(function(c){ return c.addAll(MS_IMGS); }).catch(function(){})
     ])
@@ -41,7 +46,7 @@ self.addEventListener('install', function(e){
 self.addEventListener('activate', function(e){
   e.waitUntil(
     caches.keys().then(function(keys){
-      return Promise.all(keys.filter(function(k){ return k !== MS_VER && k !== MS_PAGES && k !== MS_VERSE_CACHE && k !== MS_READ_CACHE && k !== MS_ENG_CACHE && k !== MS_IMG_CACHE && k !== MS_TEXT_CACHE && k !== MS_CARD_CACHE && k !== MS_APP_CACHE; })
+      return Promise.all(keys.filter(function(k){ return k !== MS_VER && k !== MS_PAGES && k !== MS_VERSE_CACHE && k !== MS_READ_CACHE && k !== MS_ENG_CACHE && k !== MS_IMG_CACHE && k !== MS_TEXT_CACHE && k !== MS_CARD_CACHE && k !== MS_APP_CACHE && k !== MS_LOCK_CACHE; })
         .map(function(k){ return caches.delete(k); }));
     }).then(function(){ return self.clients.claim(); }).catch(function(){})
   );
@@ -137,6 +142,29 @@ self.addEventListener('fetch', function(e){
       return caches.match(e.request, { ignoreSearch: true }).then(function(hit){
         if(hit) return hit;
         return caches.match(MS_CARD_ASSET, { ignoreSearch: true });
+      });
+    })
+  );
+});
+
+/* ملف القفل (lock.v1.js): من الشبكة الأول، والكاش لما النت يقع — عشان يشتغل أوفلاين. */
+self.addEventListener('fetch', function(e){
+  if(e.request.method !== 'GET') return;
+  var ul;
+  try{ ul = new URL(e.request.url); }catch(err){ return; }
+  if(ul.origin !== self.location.origin) return;
+  if(!/\/lock\.v1\.js$/.test(ul.pathname)) return;
+  e.respondWith(
+    fetch(e.request, { cache: 'no-store' }).then(function(res){
+      if(res && res.ok && res.type === 'basic'){
+        var cl = res.clone();
+        caches.open(MS_LOCK_CACHE).then(function(c){ c.put(e.request, cl); }).catch(function(){});
+      }
+      return res;
+    }).catch(function(){
+      return caches.match(e.request, { ignoreSearch: true }).then(function(hit){
+        if(hit) return hit;
+        return caches.match(MS_LOCK_ASSET, { ignoreSearch: true });
       });
     })
   );
