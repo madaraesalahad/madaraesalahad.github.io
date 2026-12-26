@@ -4,7 +4,9 @@
    الاستثناء الوحيد: حساب كيرلس عاطف نفسه (الموبايل أو الإيميل المسجل).
    أي حد تاني — حتى لو معاه كود الخادم أو الجوكر — بيفضل شايف شاشة القفل.
    القفل مابيتشالش من الصفحة غير لما يتأكد إن اللي داخل هو صاحب الحساب.
-   الملف مش بيعمل أي كتابة على السيرفر: قراءة إعدادات محلية + نداء تسجيل الدخول العادي بس. */
+   الإعدادات بقت قابلة للتحكم من صفحة الأدمن (مفتاح قفل/صيانة): القفل/الفتح + تاريخ الفتح + نص الشاشة،
+   بتتخزن في app_settings.maintenance وبتتقرا من هنا. الكتابة باسورد الأدمن بس.
+   الملف مش بيعمل أي كتابة على السيرفر: قراءة إعدادات + نداء تسجيل الدخول العادي بس. */
 (function(){
   'use strict';
 
@@ -22,7 +24,48 @@
   var K_CSS     = 'sslock-css';
   var ID        = 'sslock';
 
-  var timer = null, enriching = {}, done = false, busy = false;
+  /* ---------- إعدادات القفل: ممكن تتغير من صفحة الأدمن (مفتاح قفل/صيانة) ----------
+     التخزين في app_settings بمفتاح maintenance عن طريق ss_setting (كتابة بباسورد الأدمن بس).
+     القيم اللي تحت هي الافتراضي لو الإعداد مش موجود أو الشبكة وقعت. */
+  var CFG_KEY = 'maintenance';
+  var K_CFG   = 'sslock.cfg.v1';
+  var CFG = { on: true, until: UNTIL, msg: MSG, at: 0 };
+
+  function cfgFromServer(){
+    var S = window.__ss;
+    if(!S || typeof S.rpc !== 'function') return null;
+    try{
+      return S.rpc('ss_setting', { p_key: CFG_KEY }).then(function(v){
+        var o = null;
+        try{ o = (typeof v === 'string') ? JSON.parse(v) : v; }catch(e){ o = null; }
+        if(!o || typeof o !== 'object') return CFG;
+        /* إعداد فاضي (لسه متحطش من الأدمن) ميعملش أوفررايد على القيم المحفوظة */
+        if(typeof o.on !== 'boolean' && !o.until && !o.msg) return CFG;
+        var until = Date.parse(o.until || '');
+        var next = {
+          on: (o.on === false) ? false : true,
+          until: isNaN(until) ? UNTIL : until,
+          msg: (typeof o.msg === 'string' && o.msg.trim()) ? o.msg : MSG,
+          at: Date.now()
+        };
+        CFG = next;
+        try{ localStorage.setItem(K_CFG, JSON.stringify(next)); }catch(e){}
+        return next;
+      });
+    }catch(e){ return null; }
+  }
+  function cfgFromCache(){
+    try{
+      var c = JSON.parse(ls(K_CFG) || 'null');
+      if(c && typeof c === 'object'){
+        var u = Date.parse(c.until || '');
+        CFG = { on: (c.on === false) ? false : true, until: isNaN(u) ? UNTIL : u, msg: (c.msg || MSG), at: c.at || 0 };
+      }
+    }catch(e){}
+  }
+  cfgFromCache();
+
+  var timer = null, enriching = {}, done = false, busy = false, cfgTries = 0;
 
   function digits(x){ return String(x == null ? '' : x).replace(/[^0-9]/g, ''); }
   function phoneKey(x){
@@ -47,7 +90,8 @@
 
   function inWindow(t){
     t = (typeof t === 'number') ? t : Date.now();
-    return t >= START && t < UNTIL;
+    if(!CFG.on) return false;              /* المفتاح مقفول = الموقع مفتوح للكل */
+    return t < CFG.until;                  /* من غير تاريخ بداية: القفل شغال لحد الميعاد */
   }
 
   function isOwnerRec(r){
@@ -145,7 +189,7 @@
     d.setAttribute('aria-label', '\u0627\u0644\u0645\u0648\u0642\u0639 \u0645\u0642\u0641\u0648\u0644');
     d.innerHTML =
       '<div class="lk-card">' +
-        '<p class="lk-msg">' + MSG + '</p>' +
+        '<p class="lk-msg">' + (CFG.msg || MSG) + '</p>' +
         '<div class="lk-sep" aria-hidden="true"></div>' +
         '<p class="lk-date">📅 هيفتح تاني السبت ٩ يناير ٢٠٢٧ الساعة ١٢:٠٠ ص بتوقيت مصر<br><span class="lk-sub">(أول دقيقة في يوم ٩ — يعني آخر لحظة مقفول فيها هي ١١:٥٩ م يوم ٨ يناير)</span></p>' +
         '<div class="lk-login" id="lk-login">' +
@@ -231,6 +275,11 @@
   /* ---------- القرار ---------- */
   function apply(){
     try{
+      if(cfgTries < 3){
+        cfgTries++;
+        var pr = cfgFromServer();
+        if(pr && pr.then){ pr.then(function(){ try{ apply(); }catch(e){} }).catch(function(){}); }
+      }
       if(!inWindow()){
         unmount(); stop(); return;
       }
