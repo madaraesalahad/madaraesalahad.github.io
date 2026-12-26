@@ -36,6 +36,7 @@
     if(!S || typeof S.rpc !== 'function') return null;
     try{
       return S.rpc('ss_setting', { p_key: CFG_KEY }).then(function(v){
+        cfgOk = true;
         var o = null;
         try{ o = (typeof v === 'string') ? JSON.parse(v) : v; }catch(e){ o = null; }
         if(!o || typeof o !== 'object') return CFG;
@@ -65,7 +66,7 @@
   }
   cfgFromCache();
 
-  var timer = null, enriching = {}, done = false, busy = false, cfgTries = 0;
+  var timer = null, enriching = {}, done = false, busy = false, cfgTries = 0, cfgOk = false;
 
   function digits(x){ return String(x == null ? '' : x).replace(/[^0-9]/g, ''); }
   function phoneKey(x){
@@ -290,13 +291,22 @@
   /* ---------- القرار ---------- */
   function apply(){
     try{
-      if(cfgTries < 3){
-        cfgTries++;
-        var pr = cfgFromServer();
-        if(pr && pr.then){ pr.then(function(){ try{ apply(); }catch(e){} }).catch(function(){}); }
+      /* إعداد القفل لازم يوصل من السيرفر حتى على نت بطيء: مش بنعدّ محاولة إلا لما
+         ملف التطبيق يكون جاهز فعلًا (window.__ss). قبل كده كنا بنستهلك الـ٣ محاولات
+         في أول ٢.٤ ثانية والتطبيق لسه مالنزّلش، فالقراءة عمرها ما كانت بتحصل. */
+      if(!cfgOk && cfgTries < 60){
+        var S = window.__ss;
+        if(S && typeof S.rpc === 'function'){
+          cfgTries++;
+          var pr = cfgFromServer();
+          if(pr && pr.then){ pr.then(function(){ try{ apply(); }catch(e){} }).catch(function(){}); }
+        }
       }
       if(!inWindow()){
-        unmount(); stop(); return;
+        unmount();
+        /* لو الإعداد لسه موصلش من السيرفر، منوقفش المحاولة — يمكن القفل مفتوح على السيرفر */
+        if(cfgOk) stop();
+        return;
       }
       var s = readServant();
       if(s && isOwner(s)){ unmount(); return; }
