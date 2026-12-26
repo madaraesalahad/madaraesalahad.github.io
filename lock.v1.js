@@ -1,0 +1,208 @@
+/* lock.v1.js — قفل الموقع المؤقت
+   من ٢٦ ديسمبر ٢٠٢٦ لحد ٩ يناير ٢٠٢٧ الساعة ١٢ بالليل بتوقيت مصر.
+   بعد الميعاد الموقع بيفتح لوحده، مفيش أي حاجة يدوية.
+   الاستثناء الوحيد: حساب كيرلس عاطف نفسه (الموبايل أو الإيميل المسجل).
+   أي حد تاني — حتى لو معاه كود الخادم أو الجوكر — بيشوف شاشة القفل.
+   الملف مش بيعمل أي كتابة على السيرفر: قراءة إعدادات محلية + قراءة بروفايل الخادم بس. */
+(function(){
+  'use strict';
+
+  var START = Date.parse('2026-12-26T00:00:00+02:00');   /* بداية القفل */
+  var UNTIL = Date.parse('2027-01-09T00:00:00+02:00');   /* ٩ يناير ٢٠٢٧ — ١٢ بالليل بتوقيت مصر */
+  var MSG = '\u{1F916}\u062a\u0639\u0628\u062a \u0645\u0646\u0643\u0645 \u0641 \u0648\u0627\u062e\u062f \u0627\u062c\u0627\u0632\u0647. \u0627\u0644\u0645\u0648\u0642\u0639 \u0647\u064a\u0641\u062a\u062d \u062a\u0627\u0646\u064a \u064a\u0648\u0645 \u0669 \u064a\u0646\u0627\u064a\u0631 \u0648\u062f\u0644\u0648\u0642\u062a\u064a \u0645\u0642\u0641\u0648\u0644 \u0645\u0633\u062a\u0631\u064a\u062d \u0644\u0644\u0625\u0635\u0644\u0627\u062d\u0627\u062a \u0648\u0627\u0644\u062a\u0637\u0648\u064a\u0631\u{1F90D}';
+
+  /* حساب كيرلس عاطف */
+  var OWNER_PHONE = '1206720833';                  /* 01206720833 بعد التطبيع */
+  var OWNER_EMAIL = 'kerolloesatef7@gmail.com';
+  var OWNER_NAME  = '\u0643\u064a\u0631\u0644\u0633 \u0639\u0627\u0637\u0641';
+
+  var K_SERVANT = 'ss.servant.v1';
+  var K_CACHE   = 'sslock.who.v1';
+  var K_LOGIN   = 'sslock.login.v1';
+  var K_CSS     = 'sslock-css';
+  var ID        = 'sslock';
+
+  var timer = null, enriching = {}, done = false;
+
+  function digits(x){ return String(x == null ? '' : x).replace(/[^0-9]/g, ''); }
+  function phoneKey(x){
+    var d = digits(x);
+    if(d.length > 10) d = d.slice(-10);
+    return d;
+  }
+  function normName(x){
+    return String(x == null ? '' : x).replace(/[\u0640\u064B-\u0652]/g, '').replace(/\s+/g, ' ').trim();
+  }
+  function ls(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function ss(k){ try{ return sessionStorage.getItem(k); }catch(e){ return null; } }
+
+  function readServant(){
+    try{ var v = JSON.parse(ls(K_SERVANT) || 'null'); return (v && typeof v === 'object') ? v : null; }
+    catch(e){ return null; }
+  }
+  function cacheGet(){
+    try{ var v = JSON.parse(ls(K_CACHE) || 'null'); return (v && typeof v === 'object') ? v : null; }
+    catch(e){ return null; }
+  }
+  function cacheSet(o){ try{ localStorage.setItem(K_CACHE, JSON.stringify(o)); }catch(e){} }
+  function loginMode(){ return ss(K_LOGIN) === '1'; }
+
+  function inWindow(t){
+    t = (typeof t === 'number') ? t : Date.now();
+    return t >= START && t < UNTIL;
+  }
+
+  function isOwnerRec(r){
+    if(!r) return false;
+    if(r.phone && phoneKey(r.phone) === OWNER_PHONE) return true;
+    if(r.email && String(r.email).trim().toLowerCase() === OWNER_EMAIL) return true;
+    /* آخر حل: سجل من غير موبايل ومن غير إيميل، والاسم بالظبط اسمه */
+    if(!r.phone && !r.email && normName(r.name) === OWNER_NAME) return true;
+    return false;
+  }
+
+  function enrich(code){
+    if(!code) return;
+    if(enriching[code]) return;
+    var S = window.__ss;
+    if(!S || typeof S.rpc !== 'function') return;   /* لسه الملف الأساسي ماحمّلش — نحاول تاني بعدين */
+    enriching[code] = 1;
+    try{
+      S.rpc('servant_profile', { p_code: code }).then(function(p){
+        enriching[code] = 0;
+        if(!p || typeof p !== 'object') return;
+        var r = { code: code, phone: p.phone || '', email: p.email || '', name: p.name || '' };
+        cacheSet({ code: code, owner: isOwnerRec(r) ? 1 : 0, phone: r.phone, email: r.email, name: r.name });
+        apply();
+      }).catch(function(){ enriching[code] = 0; });
+    }catch(e){ enriching[code] = 0; }
+  }
+
+  function isOwner(s){
+    if(!s) return false;
+    var code = String(s.code || '');
+    var c = cacheGet();
+    if(c && c.code === code && c.owner === 1) return true;
+
+    var r = {
+      code: code,
+      phone: s.phone || s.tel || (c && c.code === code ? c.phone : '') || '',
+      email: s.email || s.gmail || (c && c.code === code ? c.email : '') || '',
+      name:  s.name  || (c && c.code === code ? c.name : '') || ''
+    };
+    if(isOwnerRec(r)){
+      cacheSet({ code: code, owner: 1, phone: r.phone, email: r.email, name: r.name });
+      return true;
+    }
+    if(!r.phone && !r.email){ enrich(code); return false; }
+    cacheSet({ code: code, owner: 0, phone: r.phone, email: r.email, name: r.name });
+    return false;
+  }
+
+  /* ---------- الشكل ---------- */
+  function injectCss(){
+    if(document.getElementById(K_CSS)) return;
+    var st = document.createElement('style');
+    st.id = K_CSS;
+    st.textContent =
+      'html.sslock-on body > *:not(#' + ID + '){display:none !important}' +
+      '#' + ID + '{position:fixed;inset:0;z-index:2147483000;background:#f7f3ea;display:flex;align-items:center;justify-content:center;' +
+        'padding:22px 16px;box-sizing:border-box;font-family:Cairo,system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;color:#242424;overflow:auto}' +
+      '#' + ID + ' *{box-sizing:border-box}' +
+      '#' + ID + ' .lk-card{width:100%;max-width:430px;background:#fff;border:1px solid #e8e1d2;border-radius:22px;' +
+        'padding:32px 22px 20px;text-align:center;box-shadow:0 14px 40px rgba(31,79,139,.10),0 2px 6px rgba(0,0,0,.04);' +
+        'animation:lk-in .45s ease both}' +
+      '#' + ID + ' .lk-msg{margin:0;font-size:17px;line-height:2.05;font-weight:600;color:#1f2a24;overflow-wrap:break-word}' +
+      '#' + ID + ' .lk-sep{height:1px;margin:20px 0 14px;background:repeating-linear-gradient(to left,#e6dfd0 0 6px,transparent 6px 12px)}' +
+      '#' + ID + ' .lk-date{margin:0;font-size:13.5px;line-height:1.95;color:#6f6858;font-weight:600}' +
+      '#' + ID + ' .lk-in{margin:16px auto 0;display:block;background:none;border:0;padding:6px 10px;font:inherit;' +
+        'font-size:12px;color:#a29a87;text-decoration:underline;cursor:pointer}' +
+      '@keyframes lk-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}' +
+      '@media (prefers-reduced-motion: reduce){#' + ID + ' .lk-card{animation:none}}';
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  function mount(){
+    if(document.getElementById(ID)) return;
+    injectCss();
+    var d = document.createElement('div');
+    d.id = ID;
+    d.setAttribute('dir', 'rtl');
+    d.setAttribute('role', 'alertdialog');
+    d.setAttribute('aria-modal', 'true');
+    d.setAttribute('aria-label', '\u0627\u0644\u0645\u0648\u0642\u0639 \u0645\u0642\u0641\u0648\u0644');
+    d.innerHTML =
+      '<div class="lk-card">' +
+        '<p class="lk-msg">' + MSG + '</p>' +
+        '<div class="lk-sep" aria-hidden="true"></div>' +
+        '<p class="lk-date">\u{1F4C5} \u0647\u064a\u0641\u062a\u062d \u062a\u0627\u0646\u064a \u0627\u0644\u0633\u0628\u062a \u0669 \u064a\u0646\u0627\u064a\u0631 \u0662\u0660\u0662\u0667 \u2014 \u0661\u0662 \u0628\u0627\u0644\u0644\u064a\u0644 \u0628\u062a\u0648\u0642\u064a\u062a \u0645\u0635\u0631</p>' +
+        '<button type="button" class="lk-in" id="lk-in">\u062f\u062e\u0648\u0644</button>' +
+      '</div>';
+    document.body.appendChild(d);
+    document.documentElement.classList.add('sslock-on');
+    var b = document.getElementById('lk-in');
+    if(b) b.onclick = function(){
+      try{ sessionStorage.setItem(K_LOGIN, '1'); }catch(e){}
+      unmount();
+      apply();
+    };
+  }
+
+  function unmount(){
+    var d = document.getElementById(ID);
+    if(d && d.parentNode) d.parentNode.removeChild(d);
+    try{ document.documentElement.classList.remove('sslock-on'); }catch(e){}
+  }
+
+  function stop(){ if(timer){ clearInterval(timer); timer = null; } }
+
+  /* ---------- القرار ---------- */
+  function apply(){
+    try{
+      if(!inWindow()){
+        unmount(); stop(); return;
+      }
+      var s = readServant();
+      if(s && isOwner(s)){ unmount(); return; }
+      if(!s && loginMode()){ unmount(); return; }
+      if(document.body) mount();
+    }catch(e){
+      /* أي خطأ: منسيبش الصفحة مخفية */
+      try{ document.documentElement.classList.remove('sslock-on'); }catch(_e){}
+    }
+  }
+
+  function boot(){
+    if(done) return;
+    done = true;
+    apply();
+    timer = setInterval(apply, 800);
+    window.addEventListener('storage', function(e){
+      if(!e || e.key === K_SERVANT || e.key === K_CACHE) apply();
+    });
+    window.addEventListener('hashchange', apply);
+  }
+
+  /* إخفاء الصفحة من أول لحظة (قبل أي رسم) — بس لو إحنا فعلًا في فترة القفل.
+     لو الملف اتأخر أو حصل خطأ، الصفحة بترجع تظهر عادي. */
+  try{
+    if(inWindow() && !isOwner(readServant())){
+      injectCss();
+      document.documentElement.classList.add('sslock-on');
+      setTimeout(function(){
+        if(!document.getElementById(ID)){
+          try{ document.documentElement.classList.remove('sslock-on'); }catch(e){}
+        }
+      }, 4000);
+    }
+  }catch(e){}
+
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+
+  /* للتشخيص بس (مش بيأثر على أي حاجة) */
+  try{ window.__sslock = { start: START, until: UNTIL, lockedAt: function(t){ return inWindow(t); }, msg: MSG }; }catch(e){}
+})();
