@@ -191,12 +191,12 @@ footer.site{margin-top:36px;background:linear-gradient(120deg,#16396a,#1f4f8b);c
   border-top:3px solid var(--gold);padding:20px 0 24px}
 footer.site .frow{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
 footer.site b{display:block;font-size:15px;color:#fff;font-weight:800}
-footer.site span{font-size:11.5px;color:#c9d9ef}
+footer.site span{font-size:12.5px;color:#dbe7f7}
 footer.site .flinks{display:flex;gap:8px;flex-wrap:wrap}
 footer.site .flinks a{color:#eaf1fb;font-size:12.5px;font-weight:700;padding:7px 13px;border-radius:999px;
   background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18)}
 footer.site .flinks a:hover{background:rgba(255,255,255,.2)}
-footer.site .copy{color:#a9c0dd;margin-top:12px;font-size:11.5px}
+footer.site .copy{color:#c3d5ec;margin-top:12px;font-size:12.5px;line-height:1.8}
 footer.site .appver{margin-top:10px;display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;text-align:center;font-size:11.5px;line-height:1.6}
 footer.site .appver[hidden]{display:none !important}
 footer.site .appver .av-b{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.1);border:1px solid rgba(230,195,106,.38);color:#fff;font-weight:800;font-size:11.5px;padding:5px 12px;border-radius:999px}
@@ -300,7 +300,7 @@ footer.site .memo .mc{display:block;font-size:12.5px;color:#d5e2f4;margin-top:2p
   .brand b{font-size:14.5px}
   .brand span{font-size:10.5px}
   .nav{gap:5px;padding-inline:10px}
-  .nav a,.nav button{padding:6px 9px;font-size:11.5px}
+  .nav a,.nav button{padding:6px 9px;font-size:11.5px;min-height:34px;display:inline-flex;align-items:center}
   .hero{padding:18px 16px;border-radius:22px}
   .hero-art{display:none}
   .card{padding:15px;border-radius:18px}
@@ -1235,3 +1235,4 @@ table.t .chip{font-size:9.5px !important;padding:1px 6px !important}
 .lastday .ld-tx span{font-size:12.5px;line-height:1.5;color:#ffe6e6}
 .lastday .ld-ok{flex:0 0 auto;background:#fff;color:#7a1f1f;border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:800;font-size:13px;min-height:36px;cursor:pointer}
 @media(max-width:430px){.lastday{flex-wrap:wrap}.lastday .ld-tx b{font-size:13.5px}.lastday .ld-tx span{font-size:11.5px}.lastday .ld-ok{width:100%;min-height:38px}}
+@media (max-width:520px){.nav a,.nav button{min-height:44px;padding:9px 12px;font-size:12.5px}}

@@ -113,14 +113,19 @@
       '#' + ID + ' .lk-msg{margin:0;font-size:17px;line-height:2.05;font-weight:600;color:#1f2a24;overflow-wrap:break-word}' +
       '#' + ID + ' .lk-sep{height:1px;margin:20px 0 14px;background:repeating-linear-gradient(to left,#e6dfd0 0 6px,transparent 6px 12px)}' +
       '#' + ID + ' .lk-date{margin:0;font-size:13.5px;line-height:1.95;color:#6f6858;font-weight:600}' +
-      '#' + ID + ' .lk-in{margin:16px auto 0;display:block;background:none;border:0;padding:6px 10px;font:inherit;' +
-        'font-size:12px;color:#a29a87;text-decoration:underline;cursor:pointer}' +
+      '#' + ID + ' .lk-in{margin:18px auto 0;display:block;min-height:44px;padding:11px 26px;font:inherit;font-size:14.5px;font-weight:700;' +
+        'color:#1f4f8b;background:#fff;border:1.5px solid #1f4f8b;border-radius:12px;cursor:pointer}' +
+      '#' + ID + ' .lk-in:hover{background:#f2f6fc}' +
       '#' + ID + ' .lk-login{margin-top:14px;display:none}' +
       '#' + ID + ' .lk-login.on{display:block}' +
       '#' + ID + ' .lk-row{display:flex;gap:8px;justify-content:center}' +
-      '#' + ID + ' .lk-code{flex:1;min-width:0;max-width:210px;padding:11px 12px;border:1px solid #dcd5c6;border-radius:12px;' +
-        'font:inherit;font-size:15px;text-align:center;letter-spacing:2px;background:#fdfcf8;color:#1f2a24}' +
-      '#' + ID + ' .lk-go{padding:11px 18px;border:0;border-radius:12px;background:#2f6b46;color:#fff;font:inherit;font-size:14px;' +
+      '#' + ID + ' .lk-lbl{display:block;font-size:13px;font-weight:700;color:#4a4237;margin:0 0 6px;text-align:start}' +
+      '#' + ID + ' .lk-code{flex:1;min-width:0;max-width:210px;min-height:44px;padding:11px 12px;border:1.5px solid #cfc7b6;border-radius:12px;' +
+        'font:inherit;font-size:16px;text-align:center;letter-spacing:3px;background:#fdfcf8;color:#1f2a24}' +
+      '#' + ID + ' .lk-code:focus{outline:2px solid #1f4f8b;outline-offset:1px}' +
+      '#' + ID + ' .lk-show{margin-top:8px;background:none;border:0;padding:8px 6px;min-height:40px;font:inherit;font-size:12.5px;color:#1f4f8b;text-decoration:underline;cursor:pointer}' +
+      '#' + ID + ' .lk-sub{display:block;font-size:11.5px;color:#8a8272;font-weight:500;margin-top:4px;line-height:1.8}' +
+      '#' + ID + ' .lk-go{padding:11px 20px;min-height:44px;border:0;border-radius:12px;background:#2f6b46;color:#fff;font:inherit;font-size:14.5px;' +
         'font-weight:600;cursor:pointer}' +
       '#' + ID + ' .lk-go[disabled]{opacity:.6;cursor:default}' +
       '#' + ID + ' .lk-err{min-height:18px;margin-top:9px;font-size:12.5px;line-height:1.7;color:#a8321f}' +
@@ -142,18 +147,22 @@
       '<div class="lk-card">' +
         '<p class="lk-msg">' + MSG + '</p>' +
         '<div class="lk-sep" aria-hidden="true"></div>' +
-        '<p class="lk-date">\u{1F4C5} \u0647\u064a\u0641\u062a\u062d \u062a\u0627\u0646\u064a \u0627\u0644\u0633\u0628\u062a \u0669 \u064a\u0646\u0627\u064a\u0631 \u0662\u0660\u0662\u0667 \u2014 \u0661\u0662 \u0628\u0627\u0644\u0644\u064a\u0644 \u0628\u062a\u0648\u0642\u064a\u062a \u0645\u0635\u0631</p>' +
+        '<p class="lk-date">📅 هيفتح تاني السبت ٩ يناير ٢٠٢٧ الساعة ١٢:٠٠ ص بتوقيت مصر<br><span class="lk-sub">(أول دقيقة في يوم ٩ — يعني آخر لحظة مقفول فيها هي ١١:٥٩ م يوم ٨ يناير)</span></p>' +
         '<div class="lk-login" id="lk-login">' +
           '<div class="lk-row">' +
-            '<input class="lk-code" id="lk-code" type="text" inputmode="text" autocomplete="off" spellcheck="false" maxlength="6" placeholder="\u0643\u0648\u062f \u0627\u0644\u062f\u062e\u0648\u0644" aria-label="\u0643\u0648\u062f \u0627\u0644\u062f\u062e\u0648\u0644">' +
+            '<label class="lk-lbl" for="lk-code">كود الدخول (٦ حروف أو أرقام)</label>' +
+            '<input class="lk-code" id="lk-code" type="password" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="6" placeholder="••••••" aria-label="كود الدخول">' +
             '<button type="button" class="lk-go" id="lk-go">\u062f\u062e\u0648\u0644</button>' +
           '</div>' +
+          '<button type="button" class="lk-show" id="lk-show" aria-pressed="false">إظهار الكود</button>' +
           '<div class="lk-err" id="lk-err" role="status" aria-live="polite"></div>' +
         '</div>' +
         '<button type="button" class="lk-in" id="lk-in">\u062f\u062e\u0648\u0644</button>' +
       '</div>';
     document.body.appendChild(d);
     document.documentElement.classList.add('sslock-on');
+    /* عنوان التاب يقول إن الموقع مقفول (واترجّع عند الفتح) */
+    try{ lockTitle(); }catch(e){}
 
     var open = document.getElementById('lk-in');
     var box = document.getElementById('lk-login');
@@ -192,11 +201,26 @@
         fail('\u0645\u0627\u062d\u0635\u0644\u0634 \u2014 \u062c\u0631\u0651\u0628 \u062a\u0627\u0646\u064a');
       });
     }
+    var show = document.getElementById('lk-show');
+    if(show) show.onclick = function(){
+      var on = code.getAttribute('type') === 'text';
+      code.setAttribute('type', on ? 'password' : 'text');
+      show.textContent = on ? 'إظهار الكود' : 'إخفاء الكود';
+      show.setAttribute('aria-pressed', on ? 'false' : 'true');
+      try{ code.focus(); }catch(e){}
+    };
     if(go) go.onclick = submit;
     if(code) code.onkeydown = function(e){ if(e && e.key === 'Enter'){ e.preventDefault(); submit(); } };
   }
 
+  function lockTitle(){
+    try{
+      if(!window.__sslockTitle){ window.__sslockTitle = document.title || ''; }
+      if(document.title !== 'الموقع مقفول — مدارس الأحد') document.title = 'الموقع مقفول — مدارس الأحد';
+    }catch(e){}
+  }
   function unmount(){
+    try{ if(window.__sslockTitle){ document.title = window.__sslockTitle; window.__sslockTitle = null; } }catch(e){}
     var d = document.getElementById(ID);
     if(d && d.parentNode) d.parentNode.removeChild(d);
     try{ document.documentElement.classList.remove('sslock-on'); }catch(e){}
@@ -213,7 +237,7 @@
       var s = readServant();
       if(s && isOwner(s)){ unmount(); return; }
       /* أي حالة تانية — مفيش جلسة، أو جلسة مش بتاعته، أو جلسة مش معروف صاحبها — القفل بيفضل */
-      if(document.body) mount();
+      if(document.body){ mount(); lockTitle(); }
     }catch(e){
       /* أي خطأ: منسيبش الصفحة مخفية */
       try{ document.documentElement.classList.remove('sslock-on'); }catch(_e){}
