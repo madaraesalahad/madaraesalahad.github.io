@@ -191,7 +191,7 @@
       '<div class="lk-card">' +
         '<p class="lk-msg">' + (CFG.msg || MSG) + '</p>' +
         '<div class="lk-sep" aria-hidden="true"></div>' +
-        '<p class="lk-date">📅 هيفتح تاني السبت ٩ يناير ٢٠٢٧ الساعة ١٢:٠٠ ص بتوقيت مصر<br><span class="lk-sub">(أول دقيقة في يوم ٩ — يعني آخر لحظة مقفول فيها هي ١١:٥٩ م يوم ٨ يناير)</span></p>' +
+        '<p class="lk-date">📅 هيفتح تاني السبت 9 يناير 2027 الساعة 12:00 ص بتوقيت مصر<br><span class="lk-sub">(أول دقيقة في يوم 9 — يعني آخر لحظة مقفول فيها هي 11:59 م يوم 8 يناير)</span></p>' +
         '<div class="lk-login" id="lk-login">' +
           '<div class="lk-row">' +
             '<label class="lk-lbl" for="lk-code">كود الدخول (٦ حروف أو أرقام)</label>' +
