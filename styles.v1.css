@@ -1199,7 +1199,7 @@ table.t .chip{font-size:9.5px !important;padding:1px 6px !important}
 .row .field{margin-bottom:0 !important}
 /* ===== الكلام التوضيحي الطويل: سطر واحد بدل تلاتة ===== */
 .field > .muted,.field > div.muted{white-space:nowrap !important;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-size:10.8px !important;margin-top:2px !important;line-height:1.4 !important}
-.card > .muted{max-height:3.2em;overflow:hidden}
+.card > .muted{max-height:none;overflow:visible}
 /* ===== صفحة الإدارة: كروت أصغر وأربعة في الصف ===== */
 .sa-stats{grid-template-columns:repeat(4,minmax(0,1fr)) !important;gap:8px !important}
 .sa-stat{padding:8px 10px !important;border-radius:12px !important;min-height:0 !important}
