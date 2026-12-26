@@ -178,6 +178,15 @@
     (document.head || document.documentElement).appendChild(st);
   }
 
+  /* سطر «هيفتح تاني» بيتولد من الإعداد الحالي (توقيت القاهرة + أرقام غربية) */
+  function untilText(){
+    try{
+      var f = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone:'Africa/Cairo', weekday:'long', day:'numeric', month:'long', year:'numeric', hour:'numeric', minute:'2-digit', hour12:true });
+      return f.format(new Date(CFG.until));
+    }catch(e){
+      try{ return new Date(CFG.until).toLocaleString('ar-EG'); }catch(_e){ return ''; }
+    }
+  }
   function mount(){
     if(document.getElementById(ID)) return;
     injectCss();
@@ -191,7 +200,7 @@
       '<div class="lk-card">' +
         '<p class="lk-msg">' + (CFG.msg || MSG) + '</p>' +
         '<div class="lk-sep" aria-hidden="true"></div>' +
-        '<p class="lk-date">📅 هيفتح تاني السبت 9 يناير 2027 الساعة 12:00 ص بتوقيت مصر<br><span class="lk-sub">(أول دقيقة في يوم 9 — يعني آخر لحظة مقفول فيها هي 11:59 م يوم 8 يناير)</span></p>' +
+        '<p class="lk-date">📅 هيفتح تاني <b>' + (untilText() || 'السبت 9 يناير 2027 الساعة 12:00 ص') + '</b> بتوقيت مصر</p>' +
         '<div class="lk-login" id="lk-login">' +
           '<div class="lk-row">' +
             '<label class="lk-lbl" for="lk-code">كود الدخول (٦ حروف أو أرقام)</label>' +
