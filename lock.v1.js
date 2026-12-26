@@ -295,7 +295,17 @@
       var s = readServant();
       if(s && isOwner(s)){ unmount(); return; }
       /* أي حالة تانية — مفيش جلسة، أو جلسة مش بتاعته، أو جلسة مش معروف صاحبها — القفل بيفضل */
-      if(document.body){ mount(); lockTitle(); }
+      if(document.body){
+        mount();
+        lockTitle();
+        /* الشاشة ممكن تكون اترسمت قبل ما إعداد السيرفر يوصل — نحدّث النص */
+        try{
+          var de = document.querySelector('#' + ID + ' .lk-date');
+          if(de){ var tx = untilText(); if(tx && de.getAttribute('data-ut') !== tx){ de.setAttribute('data-ut', tx); de.innerHTML = '📅 هيفتح تاني <b>' + tx + '</b> بتوقيت مصر'; } }
+          var me = document.querySelector('#' + ID + ' .lk-msg');
+          if(me && CFG.msg && me.textContent !== CFG.msg){ me.textContent = CFG.msg; }
+        }catch(e){}
+      }
     }catch(e){
       /* أي خطأ: منسيبش الصفحة مخفية */
       try{ document.documentElement.classList.remove('sslock-on'); }catch(_e){}
