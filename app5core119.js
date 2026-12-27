@@ -4697,6 +4697,67 @@ if(pv && !IMP_SEC) pv.innerHTML = '';
 };
 }
 }
+/* fx144 — كشف المكرر قبل الحفظ في الاستيراد:
+   الاسم الموجود بالفعل في الفصل بيتخطى (زي قرار كيرلس «اتخطى المكرر»)،
+   ولو الاسم متشابه والموبايل مختلف بنعرضه كحالة تحتاج نظرة والمستخدم يقرر —
+   مش بنتخطاه لوحده. الأعداد بتظهر في المعاينة قبل أي حفظ. */
+function impDupCheck(students, box){
+  var btn = $('#imp-go');
+  if(btn){ btn.disabled = true; btn.textContent = 'بيتحقق من المكرر…'; }
+  function norm(x){
+    return String(x||'').replace(/[\u0640\u064B-\u0652]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim();
+  }
+  function ph(x){ return String(x||'').replace(/\D/g,'').replace(/^0+/,''); }
+  function apply(list){
+    var byName = {};
+    (list||[]).forEach(function(st){
+      var k = norm(st.name); if(!k) return;
+      (byName[k] = byName[k] || []).push(st);
+    });
+    var skip = 0, look = 0;
+    students.forEach(function(st){
+      var k = norm(st.name); if(!k) return;
+      var hits = byName[k]; if(!hits || !hits.length) return;
+      var mine = ph(st.phone), same = null, diff = null;
+      hits.forEach(function(h){
+        var hp = ph(h.phone);
+        if(mine && hp){ if(hp === mine) same = same || h; else diff = diff || h; }
+        else { same = same || h; }   /* مفيش رقم على طرف → نعتبره موجود */
+      });
+      if(same){ st._skip = 1; st._dupKind = 'skip'; skip++; }
+      else if(diff){ st._dupKind = 'look'; look++; }
+    });
+    var rows = box.querySelectorAll('table.t tbody tr');
+    students.forEach(function(st, i){
+      if(!st._dupKind) return;
+      var tr = rows[i]; if(!tr) return;
+      var td = tr.children[0]; if(!td) return;
+      var sp = document.createElement('span');
+      sp.className = 'chip';
+      sp.style.cssText = 'margin-inline-start:6px;' + (st._dupKind === 'skip' ? 'background:#f7e3e3;color:#8a2b2b;border-color:#eccfcf' : 'background:#fdf6e3;color:#7a5a00;border-color:#e8d9a8');
+      sp.textContent = st._dupKind === 'skip' ? 'موجود بالفعل — هيتخطى' : 'اسم متشابه بموبايل مختلف — راجعه';
+      td.appendChild(sp);
+    });
+    var addN = students.filter(function(x){ return !x._skip; }).length;
+    var d = document.createElement('div');
+    d.id = 'imp-dup';
+    d.className = 'banner ' + (skip ? 'wine' : 'blue');
+    d.innerHTML = '<span>' + (skip ? '⚠️' : 'ℹ️') + '</span><div>'
+      + (skip ? ('<b>' + ar(skip) + ' أسماء موجودة بالفعل — هتتخطى</b>. ') : 'مفيش أسماء موجودة بالفعل. ')
+      + (look ? ('و<b>' + ar(look) + '</b> اسم متشابه بموبايل مختلف — دول هيتحفظوا، راجعهم بنفسك. ') : '')
+      + ('هيدخل <b>' + ar(addN) + '</b> من <b>' + ar(students.length) + '</b>.') + '</div>';
+    if(box.firstChild) box.insertBefore(d, box.firstChild); else box.appendChild(d);
+    if(btn){ btn.disabled = false; btn.textContent = 'حفظ في الفصل'; }
+  }
+  var base = (MEM.data && MEM.data.students) ? MEM.data.students.slice() : [];
+  var ci = classInfo(MEM.cls);
+  if(ci && ci.split && MEM.section){
+    var other = (MEM.section === 'boys') ? 'girls' : 'boys';
+    cvClass(secArg({ p_code: servant().code, p_class: MEM.cls, p_pass: MEM.entry, p_section: other }))
+      .then(function(d){ apply(base.concat((d && d.students) ? d.students : [])); })
+      .catch(function(){ apply(base); });
+  } else apply(base);
+}
 function handleImport(e){
 var f = e.target.files && e.target.files[0];
 if(!f) return;
@@ -4830,8 +4891,10 @@ return '<tr><td>' + esc(st.name) + '</td><td>' + esc(secTxt) + secSrc + '</td><t
 }).join('') + '</tbody></table></div>' +
 '<div class="muted" style="margin-top:8px;font-size:11.5px;line-height:1.8">الجدول ده بيعرض الأساسي بس. باقي أعمدة الملف (العنوان، موبايل الأب والأم، الوظايف، الأخوات، أب الاعتراف) بتتبعت مع الصفوف — راجعها من بطاقة المخدوم بعد الحفظ.</div>' +
 '<button class="btn primary" id="imp-go" style="margin-top:12px;width:100%">حفظ في الفصل</button>';
+impDupCheck(students, box);
 $('#imp-go').onclick = function(){ withEdit(function(){
-var rowsIn = window.__imp || [];
+/* المكرر اللي اتأكدنا منه في المعاينة بيتخطى هنا — والسيرفر بيعمل تحقق تاني */
+var rowsIn = (window.__imp || []).filter(function(x){ return !x._skip; });
 var impSplit2 = !!classInfo(MEM.cls).split;
 if(impSplit2 && !IMP_SEC){ toast('اختار القسم الأول — مفيش استيراد من غير قسم'); return; }
 var groups = {}, bad = 0;
