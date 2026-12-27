@@ -1,9 +1,79 @@
 /* كود الأدمن والتقارير — بيتحمّل عند فتح #/admin بس، عشان أول تحميل الموقع يبقى أخف.
    لو الملف ده ماجاش أو حصل فيه خطأ، الموقع بيرجع لنسخة app5 الكاملة (fallback في index.html). */
 (function(A){
-if(!A) return;
-var $=A.$, $$=A.$$;
-var $, $$, ADM_DEL_TOKEN_FIELD, ADM_STAGE, CFG, LAUNCH_DATE, MEM, PH_STORE, SECTIONS, SKIP_DAYS, admCacheClear, admInStage, admSave, admSeg, admStageClasses, admStageName, adminLockNow, adminPass, adminReadyRpc, adminSetPassCall, adminTokStart, adminTokStop, adminUnlockCall, ar, arDate, askConfirm, avaHTML, classInfo, classPayloadOk, classStart, clearSharePasses, closeModal, curYM, devId, download, errMsg, esc, excReason, excSet, floorDate, fmtDT, folOutLabel, fontFaceCss, friCountTxt, friWord, isExceptional, isFolSkippedDay, isSkippedDay, kidN, kidWord, modal, monthFridays, normPhone, notePass, nrm, phoneOk, pwFail, pwFailClear, render, renderClassSub, rpc, secArg, servant, setNotePass, skippedInMonth, srvErr, stageAdmLabel, stageName, toast, todayISO, waCell, ymPage, ymPick;
+if(!A){ return; }
+var $ = A.$, $$ = A.$$,
+    ADM_DEL_TOKEN_FIELD = A.ADM_DEL_TOKEN_FIELD,
+    ADM_STAGE = A.ADM_STAGE,
+    CFG = A.CFG,
+    LAUNCH_DATE = A.LAUNCH_DATE,
+    MEM = A.MEM,
+    PH_STORE = A.PH_STORE,
+    SECTIONS = A.SECTIONS,
+    SKIP_DAYS = A.SKIP_DAYS,
+    admCacheClear = A.admCacheClear,
+    admInStage = A.admInStage,
+    admSave = A.admSave,
+    admSeg = A.admSeg,
+    admStageClasses = A.admStageClasses,
+    admStageName = A.admStageName,
+    adminLockNow = A.adminLockNow,
+    adminPass = A.adminPass,
+    adminReadyRpc = A.adminReadyRpc,
+    adminSetPassCall = A.adminSetPassCall,
+    adminTokStart = A.adminTokStart,
+    adminTokStop = A.adminTokStop,
+    adminUnlockCall = A.adminUnlockCall,
+    ar = A.ar,
+    arDate = A.arDate,
+    askConfirm = A.askConfirm,
+    avaHTML = A.avaHTML,
+    classInfo = A.classInfo,
+    classPayloadOk = A.classPayloadOk,
+    classStart = A.classStart,
+    clearSharePasses = A.clearSharePasses,
+    closeModal = A.closeModal,
+    curYM = A.curYM,
+    devId = A.devId,
+    download = A.download,
+    errMsg = A.errMsg,
+    esc = A.esc,
+    excReason = A.excReason,
+    excSet = A.excSet,
+    floorDate = A.floorDate,
+    fmtDT = A.fmtDT,
+    folOutLabel = A.folOutLabel,
+    fontFaceCss = A.fontFaceCss,
+    friCountTxt = A.friCountTxt,
+    friWord = A.friWord,
+    isExceptional = A.isExceptional,
+    isFolSkippedDay = A.isFolSkippedDay,
+    isSkippedDay = A.isSkippedDay,
+    kidN = A.kidN,
+    kidWord = A.kidWord,
+    modal = A.modal,
+    monthFridays = A.monthFridays,
+    normPhone = A.normPhone,
+    notePass = A.notePass,
+    nrm = A.nrm,
+    phoneOk = A.phoneOk,
+    pwFail = A.pwFail,
+    pwFailClear = A.pwFailClear,
+    render = A.render,
+    renderClassSub = A.renderClassSub,
+    rpc = A.rpc,
+    secArg = A.secArg,
+    servant = A.servant,
+    setNotePass = A.setNotePass,
+    skippedInMonth = A.skippedInMonth,
+    srvErr = A.srvErr,
+    stageAdmLabel = A.stageAdmLabel,
+    stageName = A.stageName,
+    toast = A.toast,
+    todayISO = A.todayISO,
+    waCell = A.waCell,
+    ymPage = A.ymPage,
+    ymPick = A.ymPick;
 /* ================= الأدمن ================= */
 var ADM_CACHE_K = 'ss.adm.cache.v2';
 function admCacheGet(){ try{ var v = JSON.parse(localStorage.getItem(ADM_CACHE_K + '.' + ADM_STAGE) || 'null'); if(v && v.d && (Date.now() - v.t) < 86400000) return v; }catch(e){} return null; }
@@ -2566,4 +2636,4 @@ A.mbLastWeekly = mbLastWeekly;
 A.okTrue = okTrue;
 A.ADM_CACHE_K = ADM_CACHE_K;
 A.adminReady = true;
-})();
+})(window.__SSA);
