@@ -5153,6 +5153,15 @@ function bkCardHTML(){
   '<div class="muted" style="font-size:12px;margin:6px 0 10px">' + esc(line) + '</div>' +
   '<button class="btn small primary" type="button" id="adm-backup2">\u0646\u0632\u0651\u0644 \u0646\u0633\u062e\u0629 \u062f\u0644\u0648\u0642\u062a\u064a</button></div>';
 }
+
+/* الكارت بيتحدّث بعد أي نسخة ناجحة — من غير reload */
+function bkRepaint(){
+var host = document.getElementById('adm-bk');
+if(!host) return;
+host.innerHTML = bkCardHTML();
+var b = document.getElementById('adm-backup2');
+if(b) b.onclick = function(){ var b1 = $('#adm-backup'); if(b1 && b1.onclick) b1.onclick(); };
+}
 function renderAdminInner(){
 var app = $('#app');
 var pass = adminPass();
@@ -5447,7 +5456,18 @@ admSeg() +
 '<div class="row adm-tools"><button class="btn primary" id="adm-month">ملخص الشهر</button>' +
 '<button class="btn" id="adm-report">تقرير الشهر للطباعة</button>' +
 '<button class="btn" id="adm-backup" title="ملف فيه كل بيانات المرحلة — خده قبل أي تعديل كبير">نسخة مرحلة ' + admStageName() + ' (ملف)</button></div>' +
-bkCardHTML() +
+'<div id="adm-bk">' + bkCardHTML() + '</div>' +
+'<h2 style="margin:20px 0 8px">الأرشيف — اللي اتشال في آخر ٣٠ يوم</h2>' +
+'<div class="card" style="padding:14px 16px">' +
+'<div class="muted" style="font-size:12px;line-height:1.8">أي حذف (مخدوم، خادم، متابعة أسبوعية، افتقاد) بيتحفظ هنا ٣٠ يوم بدل ما يضيع، وتقدر ترجّعه بزرار واحد.</div>' +
+'<div id="arch-box" style="margin-top:10px"><div class="muted">لسه مفتحتش القائمة.</div></div>' +
+'<button class="btn small" type="button" id="arch-open" style="margin-top:10px">اعرض الأرشيف</button>' +
+'</div>' +
+'<div class="card" id="arch-purge-card" style="display:none;margin-top:12px;padding:14px 16px;border:1px solid #e6c9c9;background:#fdf6f6">' +
+'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span aria-hidden="true">🗑️</span><b style="font-size:14px">تفريغ الأرشيف نهائيًا</b></div>' +
+'<div class="muted" id="arch-purge-info" style="font-size:12px;margin:6px 0 10px">بيحسب الأعداد…</div>' +
+'<button class="btn small" type="button" id="arch-purge-btn" disabled>امسح نهائي</button>' +
+'</div>' +
 '<h2 style="margin:20px 0 8px">جمعة استثنائية</h2>' +
 '<div id="adm-exc">' + excAdminCardHTML() + '</div>' +
 '<h2 style="margin:20px 0 8px">قفل الموقع (صيانة)</h2>' +
@@ -5831,6 +5851,8 @@ students: (dump.classes || []).reduce(function(a, c){ return a + ((c.students ||
 notIncluded: (dump.not_included || []).length
 }));
 }catch(e){}
+/* الكارت لازم يتحدّث بعد النسخة — قبل كده كان بيفضل «معملتش نسخة» لحد ما الصفحة تتعاد */
+bkRepaint();
 var msTxt = !amP
 ? 'اجتماعات الخدام: مش اتقرأت (محتاج باسورد أمناء الخدمة — افتح صفحة «أمناء الخدمة» مرة في نفس الجلسة وجرّب تاني)'
 : (msFail ? ('اجتماعات الخدام: فشل في ' + ar(msFail) + ' من ' + ar(msMonths) + ' شهر') : ('اجتماعات الخدام: ' + ar((dump.sv_meet || []).length) + ' علامة'));
@@ -5895,8 +5917,14 @@ try{
 }catch(e){}
 if($('#adm-backup2')) $('#adm-backup2').onclick = function(){ var b1 = $('#adm-backup'); if(b1 && b1.onclick) b1.onclick(); };
 if($('#adm-month')) $('#adm-month').onclick = function(){ location.hash = '#/admin/month'; };
-archLoad();
-archPurgeInit();
+/* الأرشيف: الصندوق بقى موجود في الصفحة، والقراءة بتتم أول ما المستخدم يفتحه — مش نداء زيادة في كل زيارة */
+var _archOpen = $('#arch-open');
+if(_archOpen) _archOpen.onclick = function(){
+_archOpen.disabled = true; _archOpen.textContent = 'بيجيب الأرشيف…';
+try{ archLoad(); }catch(e){}
+try{ archPurgeInit(); }catch(e){}
+setTimeout(function(){ _archOpen.disabled = false; _archOpen.textContent = 'حدّث القائمة'; }, 800);
+};
 recountFollowups();
 try{ lockCardLoad(); }catch(e){}
 }

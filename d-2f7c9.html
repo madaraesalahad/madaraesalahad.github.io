@@ -187,7 +187,7 @@ document.addEventListener('click', function(e){
 <script>
 /* حاجز التحميل: أي ملف أساسي لو فشل على نت ضعيف، الصفحة تقول للمستخدم يعمل إيه — مش شاشة فاضية. */
 (function(){
-  var CORE=[{n:'app5',src:'app5.demo.v1.js?v=1'},{n:'app6',src:'app6.v1.js',soft:1}];
+  var CORE=[{n:'app5',src:'app5.demo.v1.js?v=2'},{n:'app6',src:'app6.v1.js',soft:1}];
   var MAX_TRY=2, panelShown=false;
   function retryURL(){ return location.pathname+'?rt='+Date.now()+(location.hash||''); }
   function showPanel(msg){
@@ -220,6 +220,30 @@ document.addEventListener('click', function(e){
     (document.body||document.documentElement).insertBefore(b,(document.body||document.documentElement).firstChild);
     document.getElementById('ssboot-bar-r').onclick=function(e){ e.preventDefault(); location.replace(retryURL()); };
   }
+  /* __ssAfterBoot بيتعرّف في سكربت تحت اللودر. على نت سريع أو كاش ممكن الملف الأساسي
+     يخلص قبل ما الدالة موجودة → الديمو يفتح بلا بيانات (بوابة الأدمن تقول «أول مرة»).
+     بنستنى تعريفها لحد ١٠ ثانية بدل ما نعدّيها. */
+  function ssRunAfterBoot(){
+    var tries = 0, runs = 0;
+    function callIt(){
+      runs++;
+      try{ window.__ssAfterBoot(); }catch(e){ try{ console.warn('afterBoot', e && e.message); }catch(_){} }
+    }
+    (function wait(){
+      if(typeof window.__ssAfterBoot === 'function'){
+        callIt();
+        /* لو الدالة رمت في أول مرة، __demoRpc مابيتعرّفش — بنجرّب تاني بدل ما الديمو يفضل فاضي */
+        var again = 0;
+        (function recheck(){
+          if(typeof window.__demoRpc === 'function' || again >= 3) return;
+          again++; setTimeout(function(){ callIt(); recheck(); }, 400);
+        })();
+        return;
+      }
+      if(++tries > 200) return;
+      setTimeout(wait, 50);
+    })();
+  }
   function loadCore(i){
     var it=CORE[i], tries=0;
     (function attempt(){
@@ -230,7 +254,7 @@ document.addEventListener('click', function(e){
       s.onload=function(){
         hidePanel();
         if(i+1<CORE.length) loadCore(i+1);
-        else if(typeof window.__ssAfterBoot==='function'){ try{ window.__ssAfterBoot(); }catch(e){} }
+        else ssRunAfterBoot();
       };
       s.onerror=function(){
         if(tries<MAX_TRY){ setTimeout(attempt,900); return; }
