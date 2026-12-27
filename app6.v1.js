@@ -2012,6 +2012,15 @@ function installedVer(){
       return m ? String(m.getAttribute('content')||'').trim() : '';
     }
     function key(){ return 'ss.upd.seen.' + myBuild(); }
+    function stackCss(){
+      if(document.getElementById('ss-upd-css')) return;
+      var st=document.createElement('style');
+      st.id='ss-upd-css';
+      /* التوست لازم يفضل مقروء فوق الشريط: z-index أعلى + يرتفع بقدر ارتفاع الشريط */
+      st.textContent='body.ss-upd-on .toast{z-index:10001 !important;bottom:calc(22px + 64px) !important}'+
+        '@media (max-width:640px){body.ss-upd-on .toast{bottom:calc(86px + 64px) !important}}';
+      (document.head||document.documentElement).appendChild(st);
+    }
     function bar(txt, build){
       if(document.getElementById('ss-upd-bar')) return;
       var d=document.createElement('div');
@@ -2021,24 +2030,32 @@ function installedVer(){
       d.innerHTML='<span>'+txt+'</span>'+
         '<button type="button" id="ss-upd-go" style="background:#ffd76a;border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:800;color:#26316f;cursor:pointer">حدّث دلوقتي</button>'+
         '<button type="button" id="ss-upd-no" aria-label="إغلاق" style="background:transparent;border:0;color:#fff;font-size:18px;cursor:pointer">×</button>';
+      stackCss();
       document.body.appendChild(d);
+      try{ document.body.classList.add('ss-upd-on'); }catch(e){}
       var go=document.getElementById('ss-upd-go'), no=document.getElementById('ss-upd-no');
       if(go) go.onclick=function(){
         try{ sessionStorage.setItem(key(), build||'1'); }catch(e){}
         /* إعادة تحميل بتتخطى الكاش: نفس المسار مع بارامتر جديد */
+        try{ document.body.classList.remove('ss-upd-on'); }catch(e){}
         try{ var u=location.pathname+'?_u='+Date.now()+(location.hash||''); location.replace(u); }
         catch(e){ location.reload(); }
       };
-      if(no) no.onclick=function(){ try{ sessionStorage.setItem(key(), build||'1'); }catch(e){} d.remove(); };
+      if(no) no.onclick=function(){ try{ sessionStorage.setItem(key(), build||'1'); }catch(e){} d.remove(); try{ document.body.classList.remove('ss-upd-on'); }catch(e){} };
     }
     function check(){
+      /* الديمو وسم البيلد بتاعه مختلف عن index.html بطبيعته — مفيش تنبيه تحديث هناك */
+      try{
+        if(/(^|\/)d-[0-9a-f]+\.html/i.test(location.pathname)) return;
+        if(document.getElementById('demo-bar')) return;
+      }catch(e){}
       var mine=myBuild(); if(!mine) return;
       try{ if(sessionStorage.getItem(key())) return; }catch(e){}
       fetch('index.html?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(h){
         if(!h) return;
         var m=h.match(/<meta name="build" content="([^"]+)"/);
         var srv=m?String(m[1]).trim():'';
-        if(srv && srv!==mine){ bar('فيه تحديث للموقع ('+srv+')', srv); }
+        if(srv && srv!==mine){ bar('فيه نسخة أحدث من الموقع', srv); }
       }).catch(function(){});
     }
     /* بعد ما الصفحة تستقر، وبعدها كل ربع ساعة لو التاب مفتوح */
