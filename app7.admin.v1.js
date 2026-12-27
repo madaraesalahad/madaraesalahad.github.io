@@ -640,7 +640,7 @@ admSeg() +
 '<div id="adm-bk">' + bkCardHTML() + '</div>' +
 '<h2 style="margin:20px 0 8px">الأرشيف — اللي اتشال في آخر ٣٠ يوم</h2>' +
 '<div class="card" style="padding:14px 16px">' +
-'<div class="muted" style="font-size:12px;line-height:1.8">أي حذف (مخدوم، خادم، متابعة أسبوعية، افتقاد) بيتحفظ هنا ٣٠ يوم بدل ما يضيع، وتقدر ترجّعه بزرار واحد.</div>' +
+'<div class="muted" style="font-size:12px;line-height:1.8">أي حذف (مخدوم، خادم، متابعة أسبوعية، حضور، افتقاد) بيتحفظ هنا ٣٠ يوم بدل ما يضيع، وتقدر ترجّعه بزرار واحد.</div>' +
 '<div id="arch-box" style="margin-top:10px"><div class="muted">لسه مفتحتش القائمة.</div></div>' +
 '<button class="btn small" type="button" id="arch-open" style="margin-top:10px">اعرض الأرشيف</button>' +
 '</div>' +
