@@ -1336,7 +1336,7 @@ rpc = function(fn, args){
   if(fn === 'alert_admin_list') return done(DEMO_DB.alerts || []);
   if(fn === 'servant_login') return done({ ok:true, servant:DEMO_SV });
   if(fn === 'servant_google') return done({ ok:true, servant:DEMO_SV });
-  if(fn === 'servant_profile') return done({ ok:true, servant:DEMO_SV });
+  if(fn === 'servant_profile') return done(Object.assign({ ok:true }, DEMO_SV));
   if(fn === 'servant_register') return done({ ok:true, code:'DEMO01' });
   if(fn === 'servant_update'){
     if(args.p_name !== undefined) DEMO_SV.name = String(args.p_name || '').trim() || DEMO_SV.name;
