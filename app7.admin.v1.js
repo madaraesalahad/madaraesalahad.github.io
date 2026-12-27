@@ -1,0 +1,2569 @@
+/* كود الأدمن والتقارير — بيتحمّل عند فتح #/admin بس، عشان أول تحميل الموقع يبقى أخف.
+   لو الملف ده ماجاش أو حصل فيه خطأ، الموقع بيرجع لنسخة app5 الكاملة (fallback في index.html). */
+(function(A){
+if(!A) return;
+var $=A.$, $$=A.$$;
+var $, $$, ADM_DEL_TOKEN_FIELD, ADM_STAGE, CFG, LAUNCH_DATE, MEM, PH_STORE, SECTIONS, SKIP_DAYS, admCacheClear, admInStage, admSave, admSeg, admStageClasses, admStageName, adminLockNow, adminPass, adminReadyRpc, adminSetPassCall, adminTokStart, adminTokStop, adminUnlockCall, ar, arDate, askConfirm, avaHTML, classInfo, classPayloadOk, classStart, clearSharePasses, closeModal, curYM, devId, download, errMsg, esc, excReason, excSet, floorDate, fmtDT, folOutLabel, fontFaceCss, friCountTxt, friWord, isExceptional, isFolSkippedDay, isSkippedDay, kidN, kidWord, modal, monthFridays, normPhone, notePass, nrm, phoneOk, pwFail, pwFailClear, render, renderClassSub, rpc, secArg, servant, setNotePass, skippedInMonth, srvErr, stageAdmLabel, stageName, toast, todayISO, waCell, ymPage, ymPick;
+/* ================= الأدمن ================= */
+var ADM_CACHE_K = 'ss.adm.cache.v2';
+function admCacheGet(){ try{ var v = JSON.parse(localStorage.getItem(ADM_CACHE_K + '.' + ADM_STAGE) || 'null'); if(v && v.d && (Date.now() - v.t) < 86400000) return v; }catch(e){} return null; }
+/* كم من الوقت عدّى على الأرقام المحفوظة — بتتعرض جنب تحذير «أرقام قديمة» */
+function admAgo(t){ try{ var m = Math.round((Date.now() - t) / 60000); if(!(m >= 0)) return ''; if(m < 1) return ' (من أقل من دقيقة)'; if(m < 60) return ' (من ' + ar(m) + ' دقيقة)'; var h = Math.round(m / 60); if(h < 24) return ' (من ' + ar(h) + ' ساعة)'; return ' (من ' + ar(Math.round(h / 24)) + ' يوم)'; }catch(e){ return ''; } }
+function admCacheSet(d){ try{ localStorage.setItem(ADM_CACHE_K + '.' + ADM_STAGE, JSON.stringify({ t: Date.now(), d: d })); }catch(e){} }
+/* ---------- حدّ محاولات بوابة الأدمن ----------
+   البوابة بقت باسورد بس على لينك عام، فمحتاجة حدّ: ٥ محاولات غلط من نفس الجهاز
+   → قفل مؤقت ١٥ دقيقة. القفل محفوظ على الجهاز، بينتهي لوحده بالوقت (مش دائم)،
+   وبيتصفّر أول ما الدخول ينجح — يعني الأدمن الحقيقي مبيتقفلش بره للأبد. */
+var K_ADMLOCK = 'ss.admlock.v1';
+var ADM_LOCK_N = 5, ADM_LOCK_MIN = 15;
+function admLockRaw(){ try{ return JSON.parse(localStorage.getItem(K_ADMLOCK) || 'null'); }catch(e){ return null; } }
+function admLockActive(){ var v = admLockRaw(); return (v && v.until && v.until > Date.now()) ? v : null; }
+function admLockBump(){
+var v = admLockRaw() || {}, n = (v.n || 0) + 1, until = v.until || 0;
+if(n >= ADM_LOCK_N) until = Date.now() + ADM_LOCK_MIN * 60000;
+try{ localStorage.setItem(K_ADMLOCK, JSON.stringify({ n:n, until:until, at:Date.now() })); }catch(e){}
+return { n:n, until:until, locked: until > Date.now() };
+}
+function admLockClear(){ try{ localStorage.removeItem(K_ADMLOCK); }catch(e){} }
+function admLockTime(ts){ try{ var d = new Date(ts); return p2(d.getHours()) + ':' + p2(d.getMinutes()); }catch(e){ return ''; } }
+function admLockHtml(v){
+return '<h1>صفحة الأدمن</h1>' +
+'<div class="card" style="max-width:560px">' +
+'<div class="banner wine"><span>🔒</span><div><b>البوابة مقفولة مؤقتًا.</b> دخلت باسورد غلط ' + ar(ADM_LOCK_N) + ' مرات من الجهاز ده، فقفلنا المحاولة ' + ar(ADM_LOCK_MIN) + ' دقيقة.' +
+(v && v.until ? '<div style="margin-top:6px">هترجع تفتح لوحدها الساعة <b>' + esc(admLockTime(v.until)) + '</b>.</div>' : '') +
+'<div style="margin-top:6px">مفيش أي حاجة اتغيرت في بيانات الموقع، والباسورد الصح هيفتح عادي بعد ما القفل يخلص.</div>' +
+'</div></div>' +
+'<a class="btn primary" href="#/">رجوع للرئيسية</a></div>';
+}
+function renderAdmin(sub){
+/* بوابة الأدمن بقت باسورد بس: لو فيه باسورد أدمن متعيّن (admin_ready === true)، خانة الباسورد
+   بتظهر لأي حد — لأن الأدمن ممكن يبقى على جهاز مش مسجّل عليه كخادم. الرسالة المقفولة بتفضل
+   للحالة الوحيدة اللي مينفعش فيها: أول مرة ولسه مفيش باسورد (محدش يبقى «أول أدمن» بالصدفة).
+   ومفيش أي بيانات بتظهر قبل توكن سليم — الرسم بالبيانات لسه مربوط بـadminPass(). */
+if(sub === 'month'){ if(!adminPass()){ renderAdminInner(); return; } return renderMonthPage(); }
+renderAdminInner();
+}
+/* ---------- كارت النسخة الاحتياطية: آخر نسخة اتعملت من الجهاز ده ---------- */
+/* ---------- كارت «جمعة استثنائية» في الأدمن ---------- */
+var EXC_REASONS = ['رحلة', 'عيد', 'إلغاء', 'أخرى'];
+function excFridays(){
+  var now = new Date(), out = [];
+  [0, 1].forEach(function(k){
+    var y = now.getFullYear(), m = now.getMonth() + k;
+    var last = new Date(y, m + 1, 0).getDate();
+    for(var i = 1; i <= last; i++){
+      var dd = new Date(y, m, i);
+      if(dd.getDay() === 5) out.push(dd.getFullYear() + '-' + p2(dd.getMonth() + 1) + '-' + p2(dd.getDate()));
+    }
+  });
+  return out;
+}
+/* ---------- مفتاح قفل/صيانة الموقع: تحكم من الأدمن بدل تاريخ محفور في الكود ---------- */
+var LOCK_KEY = 'maintenance';
+var LOCK_DEF_UNTIL = '2027-01-09T00:00:00+02:00';
+function lockCfgParse(v){
+  var o = null;
+  try{ o = (typeof v === 'string') ? JSON.parse(v) : v; }catch(e){ o = null; }
+  if(!o || typeof o !== 'object') return null;
+  var u = Date.parse(o.until || '');
+  return { on: (o.on === false) ? false : true, until: isNaN(u) ? Date.parse(LOCK_DEF_UNTIL) : u, msg: (typeof o.msg === 'string' ? o.msg : '') };
+}
+/* ---------- توقيت القاهرة: القيمة تتفسر دايمًا كتوقيت مصر مهما كان جهاز الأدمن ---------- */
+var CAIRO_TZ = 'Africa/Cairo';
+function cairoOffsetMs(utcMs){
+  try{
+    var dtf = new Intl.DateTimeFormat('en-US', { timeZone: CAIRO_TZ, hour12: false, year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit' });
+    var o = {}; dtf.formatToParts(new Date(utcMs)).forEach(function(p){ o[p.type] = p.value; });
+    var asUtc = Date.UTC(+o.year, +o.month - 1, +o.day, (+o.hour) % 24, +o.minute, +o.second);
+    return asUtc - utcMs;
+  }catch(e){ return 2 * 3600000; }
+}
+function cairoParseLocal(str){
+  var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(str || ''));
+  if(!m) return NaN;
+  var base = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], 0);
+  var guess = base - cairoOffsetMs(base);
+  guess = base - cairoOffsetMs(guess);
+  return guess;
+}
+function cairoParts(ms){
+  try{
+    var dtf = new Intl.DateTimeFormat('en-GB', { timeZone: CAIRO_TZ, hour12: false, year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit' });
+    var o = {}; dtf.formatToParts(new Date(ms)).forEach(function(p){ o[p.type] = p.value; });
+    return { y:o.year, mo:o.month, d:o.day, h:(+o.hour)%24, mi:o.minute };
+  }catch(e){ var d = new Date(ms); return { y:String(d.getFullYear()), mo:('0'+(d.getMonth()+1)).slice(-2), d:('0'+d.getDate()).slice(-2), h:d.getHours(), mi:('0'+d.getMinutes()).slice(-2) }; }
+}
+function cairoLocalInput(ms){ var p = cairoParts(ms); return p.y + '-' + p.mo + '-' + p.d + 'T' + ('0'+p.h).slice(-2) + ':' + p.mi; }
+function cairoHuman(ms){
+  var p = cairoParts(ms);
+  var h12 = p.h % 12; if(h12 === 0) h12 = 12;
+  return (+p.d) + ' ' + (MB_MONTHS[(+p.mo) - 1] || '') + ' ' + p.y + ' — ' + h12 + ':' + p.mi + ' ' + (p.h < 12 ? 'ص' : 'م');
+}
+function lockCfgLocalInput(ms){ return cairoLocalInput(ms); }
+function lockCardHTML(cfg, loading){
+  cfg = cfg || { on: true, until: Date.parse(LOCK_DEF_UNTIL), msg: '' };
+  var when = '';
+  try{ when = cairoHuman(cfg.until); }catch(e){ when = '—'; }
+  return '<div class="card" style="padding:14px 16px;border:1px solid ' + (cfg.on ? '#e9c86a' : 'var(--line)') + '">' +
+    '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span aria-hidden="true">' + (cfg.on ? '🔒' : '🔓') + '</span>' +
+    '<b style="font-size:14px">حالة الموقع</b>' +
+    '<span class="chip ' + (cfg.on ? 'gold' : '') + '">' + (cfg.on ? ('مقفول لحد ' + esc(when)) : 'مفتوح للكل') + '</span></div>' +
+    '<div class="muted" style="font-size:11.5px;margin:6px 0 10px">القفل بيظهر لأي زائر في كل صفحات الموقع، وحسابك إنت بس بيدخل. التغيير هنا بيسري على كل الأجهزة فورًا.</div>' +
+    (loading ? '<div class="muted">بيحمّل…</div>' :
+    '<div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end">' +
+      '<label style="display:flex;gap:8px;align-items:center;font-size:13px;font-weight:700;min-height:44px"><input type="checkbox" id="lock-on"' + (cfg.on ? ' checked' : '') + ' style="width:20px;height:20px"> الموقع مقفول</label>' +
+      '<div class="field" style="margin:0;min-width:210px"><label for="lock-until">يفتح تاني في (بتوقيت مصر)</label><input type="datetime-local" id="lock-until" value="' + lockCfgLocalInput(cfg.until) + '" style="min-height:44px">' +
+      '<div class="muted" id="lock-preview" style="font-size:11.5px;margin-top:4px">هيتحفظ: ' + esc(cairoHuman(cfg.until)) + ' بتوقيت القاهرة</div></div>' +
+    '</div>' +
+    '<div class="field" style="margin-top:10px"><label for="lock-msg">نص الشاشة (سيبها فاضية للنص الافتراضي)</label><textarea id="lock-msg" rows="3" style="width:100%;font-family:inherit;font-size:13.5px;line-height:1.9;padding:10px;border:1px solid var(--line);border-radius:10px">' + esc(cfg.msg || '') + '</textarea></div>' +
+    '<div class="row" style="margin-top:10px;gap:8px"><button class="btn primary" type="button" id="lock-save">حفظ إعدادات القفل</button>' +
+    '<span class="muted" id="lock-note" style="font-size:11.5px"></span></div>') +
+    '</div>';
+}
+function lockCardLoad(){
+  var box = document.getElementById('adm-lock');
+  if(!box) return;
+  box.innerHTML = lockCardHTML(null, true);
+  rpc('ss_setting', { p_key: LOCK_KEY }).then(function(v){
+    var box2 = document.getElementById('adm-lock');
+    if(!box2) return;
+    box2.innerHTML = lockCardHTML(lockCfgParse(v), false);
+    lockCardWire();
+  }).catch(function(){
+    var box2 = document.getElementById('adm-lock');
+    if(!box2) return;
+    box2.innerHTML = lockCardHTML(null, false) + '<div class="muted" style="font-size:11.5px;margin-top:6px">مش قادر أقرا الإعداد الحالي — الحفظ هيكتب القيم اللي فوق.</div>';
+    lockCardWire();
+  });
+}
+function lockCardWire(){
+  var b = document.getElementById('lock-save');
+  if(!b) return;
+  var uf = document.getElementById('lock-until');
+  if(uf) uf.oninput = function(){
+    var pv = document.getElementById('lock-preview');
+    var ms = cairoParseLocal(uf.value);
+    if(pv) pv.textContent = isNaN(ms) ? 'التاريخ مش مفهوم' : ('هيتحفظ: ' + cairoHuman(ms) + ' بتوقيت القاهرة');
+  };
+  b.onclick = function(){
+    var on = !!document.getElementById('lock-on').checked;
+    var untilStr = (document.getElementById('lock-until').value || '').trim();
+    var msg = (document.getElementById('lock-msg').value || '').trim();
+    var note = document.getElementById('lock-note');
+    var untilMs = untilStr ? cairoParseLocal(untilStr) : cairoParseLocal('2027-01-09T00:00');
+    if(isNaN(untilMs)){ if(note) note.textContent = 'التاريخ مش مفهوم — اختار تاريخ ووقت.'; return; }
+    if(on && untilMs <= Date.now()){ if(note) note.textContent = 'التاريخ اللي اختارته عدّى — القفل مش هيتفعّل. اختار وقت جاي.'; return; }
+    b.disabled = true; b.textContent = 'بيحفظ…';
+    var payload = JSON.stringify({ on: on, until: new Date(untilMs).toISOString(), msg: msg });
+    rpc('ss_setting', { p_key: LOCK_KEY, p_val: payload, p_admin: adminPass() }).then(function(res){
+      b.disabled = false; b.textContent = 'حفظ إعدادات القفل';
+      if(res === 'ok'){
+        toast('اتحفظ ✓ — القفل بقى زي ما اخترت على كل الأجهزة');
+        lockCardLoad();
+      } else if(res === 'denied'){
+        if(note) note.textContent = 'مرفوض — لازم باسورد الأدمن.';
+      } else {
+        if(note) note.textContent = 'القيمة مرفوضة من السيرفر — جرّب تاني.';
+      }
+    }).catch(function(err){
+      b.disabled = false; b.textContent = 'حفظ إعدادات القفل';
+      if(note) note.textContent = 'ماحصلش — ' + errMsg(err);
+    });
+  };
+}
+function excAdminCardHTML(){
+  var fs = excFridays();
+  var n = fs.filter(isExceptional).length;
+  var rows = fs.map(function(d){
+    /* يوم متشال من الحساب أصلاً (SKIP_DAYS) — مش «يوم خدمة عادي»، ومش محتاج علامة */
+    if(SKIP_DAYS[String(d).slice(0,10)]){
+      return '<div class="missrow" style="gap:8px">' +
+        '<span class="mn"><span dir="ltr">' + d.slice(8,10) + '/' + d.slice(5,7) + '</span>' +
+        ' <span class="chip">مش يوم خدمة</span></span>' +
+        '<span class="muted" style="font-size:11px">مستثناة من الحساب — مش محتاجة علامة</span></div>';
+    }
+    var ex = isExceptional(d);
+    var sel = '<select data-excr="' + d + '" style="padding:6px 8px;border:1px solid var(--line);border-radius:9px;font-family:inherit;font-size:12px;background:#fff"' + (ex ? ' disabled' : '') + '>' +
+      EXC_REASONS.map(function(r){ return '<option value="' + r + '"' + (ex && excReason(d) === r ? ' selected' : '') + '>' + r + '</option>'; }).join('') + '</select>';
+    return '<div class="missrow" style="gap:8px">' +
+      '<span class="mn"><span dir="ltr">' + d.slice(8,10) + '/' + d.slice(5,7) + '</span>' +
+      (ex ? (' <span class="chip gold">معلّمة: ' + esc(excReason(d) || 'استثنائي') + '</span>') : ' <span class="muted" style="font-size:11px">مش معلّمة — يوم خدمة عادي</span>') + '</span>' +
+      '<span style="display:flex;gap:6px;align-items:center">' + sel +
+      '<button class="btn small ' + (ex ? 'ghost' : 'primary') + '" type="button" data-exc="' + d + '" style="white-space:nowrap">' + (ex ? 'شيل العلامة' : 'علّمها استثنائي') + '</button>' +
+      '</span></div>';
+  }).join('');
+  return '<div class="card" style="margin-top:12px;padding:14px 16px;border:1px solid ' + (n ? '#e9c86a' : 'var(--line)') + '">' +
+    '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span aria-hidden="true">📌</span><b style="font-size:14px">جمعة استثنائية</b>' +
+    (n ? ('<span class="chip gold">' + ar(n) + ' معلّمة</span>') : '') + '</div>' +
+    '<div class="muted" style="font-size:11.5px;margin:6px 0 10px">الجمعة المعلّمة استثنائي (رحلة/عيد/إلغاء) بتخرج من حساب النسب ومن «الغياب المتكرر»، وبتفضل ظاهرة في الجدول بعلامة. العلامة قابلة للشيل والنسب بترجع زي ما كانت.</div>' +
+    '<div style="border:1px solid var(--line2);border-radius:12px;background:#fff;overflow:hidden">' + rows + '</div></div>';
+}
+function excRepaint(){
+  var box = document.querySelector('#adm-exc');
+  if(box) box.innerHTML = excAdminCardHTML();
+}
+function bkLast(){
+  try{ var r = JSON.parse(localStorage.getItem('ss.lastBackup') || 'null'); return (r && r.at) ? r : null; }catch(e){ return null; }
+}
+function bkAgo(iso){
+  try{
+    var ms = Date.now() - new Date(iso).getTime();
+    var d = Math.floor(ms / 86400000), h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000);
+    if(d > 0) return 'من ' + ar(d) + ' يوم';
+    if(h > 0) return 'من ' + ar(h) + ' ساعة';
+    if(m > 0) return 'من ' + ar(m) + ' دقيقة';
+    return 'من شوية';
+  }catch(e){ return ''; }
+}
+function bkCardHTML(){
+  var r = bkLast();
+  var stale = true, line;
+  if(r){
+    var days = (Date.now() - new Date(r.at).getTime()) / 86400000;
+    stale = days > 7;
+    line = 'آخر نسخة على الجهاز ده: ' + bkAgo(r.at) + ' — ' + ar(r.classes || 0) + ' قسم، ' + ar(r.students || 0) + ' مخدوم' + ((r.notIncluded ? ar(r.notIncluded) : 0) ? (' · ' + ar(r.notIncluded) + ' جزء مش جوه النسخة') : '');
+  } else {
+    line = 'معملتش نسخة من على الجهاز ده قبل كده.';
+  }
+  return '<div class="card" style="margin-top:12px;padding:14px 16px;border:1px solid ' + (stale ? '#e6c9c9' : '#bfe3ca') + ';background:' + (stale ? '#fdf6f6' : '#f4fbf6') + '">' +
+  '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span aria-hidden="true">\ud83d\uddc4\ufe0f</span><b style="font-size:14px">\u0627\u0644\u0646\u0633\u062e\u0629 \u0627\u0644\u0627\u062d\u062a\u064a\u0627\u0637\u064a\u0629</b>' +
+  '<span class="chip gold">' + (stale ? '\u0645\u062d\u062a\u0627\u062c\u0629 \u0646\u0633\u062e\u0629' : '\u0622\u062e\u0631 \u0646\u0633\u062e\u0629 \u0642\u0631\u064a\u0628\u0629') + '</span></div>' +
+  '<div class="muted" style="font-size:12px;margin:6px 0 10px">' + esc(line) + '</div>' +
+  '<button class="btn small primary" type="button" id="adm-backup2">\u0646\u0632\u0651\u0644 \u0646\u0633\u062e\u0629 \u062f\u0644\u0648\u0642\u062a\u064a</button></div>';
+}
+function renderAdminInner(){
+var app = $('#app');
+var pass = adminPass();
+if(!pass){
+var _admRt = window.__RT || 0;
+rpc(adminReadyRpc(ADM_STAGE)).then(function(ready){
+/* لو المستخدم ساب صفحة الأدمن قبل ما الرد يوصل: نرمي الرد بدل ما نرسم فوق صفحته */
+if((window.__RT || 0) !== _admRt) return;
+if(!ready && !servant()){
+/* أول مرة ولسه مفيش باسورد أدمن: مفيش حد يبقى «أول أدمن» من غير ما يكون داخل بحسابه */
+app.innerHTML = '<h1>صفحة الأدمن</h1>' +
+'<div class="card" style="max-width:560px">' +
+'<div class="banner wine"><span>🔒</span><div><b>الصفحة مش متاحة لسه.</b> مفيش باسورد أدمن متعيّن لحد دلوقتي، وأول باسورد بيتحط من حساب خادم داخل. سجّل دخولك الأول وبعدها افتح صفحة الأدمن.</div></div>' +
+'<a class="btn primary" href="#/">رجوع للرئيسية</a></div>';
+return;
+}
+var _lk = admLockActive();
+if(_lk){ app.innerHTML = admLockHtml(_lk); return; }
+app.innerHTML = '<h1>صفحة الأدمن</h1>' +
+(window.__ADM_EXPIRED ? '<div class="banner wine" style="margin:10px 0"><span>🔒</span><div><b>التصريح بتاعك انتهى أو اتلغى.</b> اكتب باسورد الأدمن تاني عشان تدخل.</div></div>' : '') +
+admSeg() +
+(ready ? '<p class="lead">اكتب باسورد الأدمن.</p>' : '<div class="banner blue"><span>🔑</span><div><b>أول مرة:</b> اختار باسورد الأدمن. خليه 6 حروف على الأقل، ومتقولهوش لحد.</div></div>') +
+'<div class="card" style="max-width:420px">' +
+'<form id="f-adm" novalidate>' +
+(ready ? '' : '<div class="field" id="a-old"><label>باسورد قديم (سيبها فاضية أول مرة)</label><input id="ad-old" type="password"></div>') +
+'<div class="field" id="a-pass"><label for="ad-pass">' + (ready ? (ADM_STAGE === 'primary' ? 'باسورد الأدمن' : ('باسورد ' + stageAdmLabel(ADM_STAGE))) : 'الباسورد الجديد') + '</label><input id="ad-pass" type="password" autocomplete="off"><div class="errmsg">الباسورد غلط</div></div>' +
+'<button class="btn primary" type="submit" style="width:100%">' + (ready ? 'دخول' : 'تعيين وحفظ') + '</button>' +
+'</form></div>';
+$('#f-adm').onsubmit = function(e){
+e.preventDefault();
+var _lk2 = admLockActive();
+if(_lk2){ toast('البوابة مقفولة مؤقتًا لحد الساعة ' + admLockTime(_lk2.until)); renderAdmin(); return; }
+var v = ($('#ad-pass').value || '').trim();
+/* نفس اللي بوابة الفصل وأمناء الخدمة بيعملوه: مفيش طلب فاضي للسيرفر */
+if(!String(v||'').trim()){
+var em0 = document.querySelector('#a-pass .errmsg'); if(em0) em0.textContent = 'اكتب الباسورد';
+document.querySelector('#a-pass').classList.add('err');
+var pi0 = $('#ad-pass'); if(pi0) pi0.focus();
+return;
+}
+var btn = e.target.querySelector('button'); btn.disabled = true; btn.textContent = 'بيتأكد…';
+var call = ready
+? Promise.resolve(true)
+: adminSetPassCall(ADM_STAGE, '', v);
+call.then(function(ok){
+if(ok !== true) return null;
+return adminUnlockCall(ADM_STAGE, v);
+}).then(function(res){
+btn.disabled = false; btn.textContent = ready ? 'دخول' : 'تعيين وحفظ';
+if(!res || !res.ok || !res.token){
+pwFail('صفحة الأدمن', '', (servant() || {}).name, v);
+var _bk = admLockBump();
+if(_bk.locked){ renderAdmin(); toast('محاولات كتير غلط — البوابة مقفولة ' + ar(ADM_LOCK_MIN) + ' دقيقة، وترجع الساعة ' + admLockTime(_bk.until)); return; }
+var _left = ADM_LOCK_N - _bk.n;
+/* رسالة واحدة ثابتة مهما كان سبب الرفض من السيرفر: مفيش تفريق بين «باسورد غلط»
+   و«مفيش باسورد» و«الباسورد قديم» — والسبب الخام بيتسجل في الكونسول بس. */
+try{ if(res && (res.error || res.message)) console.warn('[adm-gate-reject] ' + String(res.error || res.message)); }catch(e){}
+var emAd = document.querySelector('#a-pass .errmsg');
+if(emAd) emAd.textContent = 'الباسورد غلط' + (_left > 0 && _left <= 2 ? ' — فاضل ' + ar(_left) + ' محاولة' : '');
+$('#a-pass').classList.add('err');
+return;
+}
+pwFailClear('صفحة الأدمن', '');
+admLockClear();
+/* عدّاد الساعتين بيبدأ من هنا. قبل كده لو التصريح القديم كان خلص، A.ADMIN_TOK_AT بيفضل
+   بالقيمة القديمة، فالحساب يطلع «الوقت خلص من زمان» ويحوّله لثانية واحدة — ويتقفل تاني. */
+A.ADMIN_TOK_AT = Date.now();
+A.ADMIN_TOKS[ADM_STAGE] = res.token; A.ADMIN_TOK = res.token; adminTokStart(); admSave(); render();
+}).catch(function(err){ btn.disabled = false; btn.textContent = 'دخول'; toast(errMsg(err)); });
+};
+}).catch(function(err){ app.innerHTML = '<div class="card empty">' + esc(errMsg(err)) + '</div>'; });
+return;
+}
+var __c = admCacheGet();
+var _admRt2 = window.__RT || 0;
+if(__c){ MEM.admin = __c.d; paintAdmin(__c.d, __c.t || 1); }
+else app.innerHTML = '<h1>صفحة الأدمن</h1><div class="muted">بيحمّل…</div>';
+rpc('admin_data', { p_admin:pass }).then(function(d){
+/* لو المستخدم ساب صفحة الأدمن قبل ما الرد يوصل: نرمي الرد بدل ما نرسم فوق صفحته */
+var _pgNow = (location.hash || '#/').replace(/^#\/?/, '').split('/')[0] || '';
+if((window.__RT || 0) !== _admRt2 || _pgNow !== 'admin') return;
+if(!d || d.ok === false){
+/* التوكن بقى مرفوض على السيرفر: بنمسحه من الجهاز ومن الذاكرة، وبنمسح أرقام الكاش
+   (مينفعش حد يقرا أرقام قديمة على إنها حالية)، وبنطلب الباسورد برسالة واضحة
+   بدل ما الصفحة تفضل على «بيحمّل» أو على بانر «بيانات محفوظة» للأبد. */
+A.ADMIN_TOKS[ADM_STAGE] = null;
+if(A.ADMIN_TOK === pass) A.ADMIN_TOK = null;
+if(!A.ADMIN_TOKS.primary && !A.ADMIN_TOKS.prep){ A.ADMIN_TOK_AT = 0; adminTokStop(); }
+admSave(); admCacheClear(); MEM.admin = null;
+window.__ADM_EXPIRED = 1;
+renderAdmin();
+return;
+}
+window.__ADM_EXPIRED = 0;
+MEM.admin = d;
+admCacheSet(d);
+paintAdmin(d);
+}).catch(function(err){
+var _pgNow2 = (location.hash || '#/').replace(/^#\/?/, '').split('/')[0] || '';
+if((window.__RT || 0) !== _admRt2 || _pgNow2 !== 'admin') return;
+app.innerHTML = '<div class="card empty">' + esc(errMsg(err)) + '</div>';
+});
+}
+/* تاريخ بصيغة مقروءة بتوقيت الجهاز (مش UTC) */
+function fmDay(x){
+try{
+if(window.fmDate) return window.fmDate(x);
+var _s2 = String(x == null ? '' : x).slice(0, 10);
+if(/^\d{4}-\d{2}-\d{2}$/.test(_s2) && String(x).length <= 10){ var _q = _s2.split('-'); return (+_q[2]) + '/' + (+_q[1]) + '/' + _q[0]; }
+var d = new Date(x); if(isNaN(d.getTime())) return '';
+return d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear();
+}catch(e){ return ''; }
+}
+/* ---------- رسالة أبونا: قسم الأدمن ---------- */
+function fmAdminLoad(){
+var ta = document.getElementById('fm-body');
+if(!ta) return;
+rpc('father_msg_get', {}).then(function(d){
+var ta2 = document.getElementById('fm-body');
+if(!ta2) return;
+if(d && d.body && !String(ta2.value || '').trim()) ta2.value = String(d.body);
+var l = document.getElementById('fm-last');
+if(l) l.textContent = (d && d.body) ? ('آخر رسالة محفوظة: ' + fmDay(d.at)) : 'مفيش رسالة محفوظة لحد دلوقتي';
+}).catch(function(){
+var l = document.getElementById('fm-last');
+if(l) l.textContent = 'مش قادر أقرا الرسالة دلوقتي — جرّب تحديث الصفحة';
+});
+}
+/* ---------- fx8: نجاح أي عملية كتابة = أي رد truthy ----------
+   السيرفر بيرجّع أحيانًا true وأحيانًا قيمة تانية (أو نص)، والمقارنة الصارمة
+   ok === true كانت بتطلّع رسالة فشل كاذبة بعد ما العملية تنجح فعلاً. */
+function okTrue(v){ return v === true || v === 'true' || v === 1 || v === '1' || (v && v.ok === true); }
+/* ---------- تنبيهات الافتقاد: قسم الأدمن ---------- */
+function faAdminLoad(){
+var box = document.getElementById('fa-list');
+if(!box) return;
+rpc('alert_admin_list', { p_admin:adminPass() }).then(function(d){
+var box2 = document.getElementById('fa-list');
+if(!box2) return;
+var wk = document.getElementById('fa-week');
+if(wk && d && d.week) wk.textContent = arDate(String(d.week).slice(0, 10));
+if(!d || !Array.isArray(d.rows)){ box2.innerHTML = '<li class="muted">مش قادر أجيب التنبيهات — جرّب تحديث الصفحة</li>'; return; }
+if(!d.rows.length){ box2.innerHTML = '<li class="muted">مفيش تنبيهات الأسبوع ده</li>'; return; }
+box2.innerHTML = d.rows.map(function(r, i){
+return '<li class="fa-item"><span class="fa-n">' + ar(i + 1) + '</span><span class="fa-t">' + esc(r.t) +
+'<span class="fa-m">' + esc(r.by || 'أدمن') + ' — ' + esc(fmDay(r.at)) + '</span></span>' +
+'<button class="btn small ghost fa-del" type="button" data-id="' + esc(r.id) + '">امسح</button></li>';
+}).join('');
+var ds = box2.querySelectorAll('.fa-del');
+for(var i = 0; i < ds.length; i++){
+ds[i].onclick = function(){
+var id = String(this.getAttribute('data-id') || '');
+if(!id) return;
+var self = this;
+askConfirm('مسح تنبيه', 'هيتشال من نافذة الافتقاد. سجلات الافتقاد اللي الخدام علموا عليها هتفضل محفوظة زي ما هي.', 'امسح', function(){
+self.disabled = true;
+/* fx8: مش بنحكم من رد الحذف لوحده — بنسأل السيرفر عن القايمة الجديدة،
+   فمفيش رسالة فشل كاذبة، والقايمة بتترسم من الرد الجديد مش من القديم. */
+function afterDel(){
+rpc('alert_admin_list', { p_admin:adminPass() }).then(function(d){
+var rows = (d && Array.isArray(d.rows)) ? d.rows : [];
+var still = rows.some(function(r){ return String(r.id) === id; });
+if(!still){ toast('اتمسح التنبيه', true); }
+else { toast('مش قادر أمسح التنبيه — جرّب تاني'); }
+faAdminLoad();
+}).catch(function(){
+toast('مش قادر أمسح التنبيه — جرّب تاني');
+faAdminLoad();
+});
+}
+rpc('alert_del', { p_admin:adminPass(), p_id:id }).then(function(ok){
+if(okTrue(ok)){ toast('اتمسح التنبيه', true); faAdminLoad(); return; }
+afterDel();
+}).catch(function(){ afterDel(); });
+});
+};
+}
+}).catch(function(){
+var b2 = document.getElementById('fa-list');
+if(b2) b2.innerHTML = '<li class="muted">مش قادر أجيب التنبيهات — جرّب تحديث الصفحة</li>';
+});
+}
+/* عدّاد الافتقاد لازم يعدّ الصفوف زي مجموع اللي جوه الفصول (قرار ٢٣/١٢).
+   الرقم الجاي من السيرفر بيعدّ حاجة تانية، فبنحسبه من صفوف الفصول بعد الرسم.
+   تصحيح العدّ بس — مفيش أي حذف أو تعديل لصف. */
+/* أرقام الفصول من دالة خفيفة (أعداد بس) بدل تحميل تفاصيل كل فصل.
+   لو الدالة مش موجودة على السيرفر أو رجعت أي حاجة غريبة، بنرجع للطريقة القديمة. */
+var ADM_STATS = {}, ADM_STATS_AT = 0, ADM_STATS_TTL = 60000;
+function admStatsCombos(stage){
+var combos = [];
+CFG.classes.forEach(function(c){
+if(stage && (c.stage || 'primary') !== stage) return;
+if(c.split && !c.mixReports){ SECTIONS.forEach(function(sec){ combos.push([c.code, sec.code]); }); }
+else combos.push([c.code, null]);
+});
+return combos;
+}
+function recountFollowups(){
+var el = document.getElementById('st-fu');
+if(!el) return;
+setTimeout(function(){ var e3 = document.getElementById('st-fu');
+if(e3 && String(e3.textContent).trim() === '…'){ e3.textContent = '—'; e3.title = 'مش قادر أحسب العدد دلوقتي'; } }, 25000);
+try{
+var combos = admStatsCombos(ADM_STAGE);
+function lightFail(){ allClassData(function(rows){ recountFollowupsHeavy(rows); }, ADM_STAGE); }
+if(!combos.length){ lightFail(); return; }
+var out = new Array(combos.length), done = 0, failed = false;
+combos.forEach(function(pair, idx){
+rpc('admin_class_stats', { p_atok:stageTok(ADM_STAGE), p_class:pair[0], p_section:pair[1] }).then(function(d){
+if(!d || typeof d !== 'object' || typeof d.followups !== 'number'){ failed = true; return; }
+out[idx] = d;
+}).catch(function(){ failed = true; }).then(function(){
+done++;
+if(done < combos.length) return;
+if(failed){ lightFail(); return; }
+var n = 0; out.forEach(function(d){ n += (d && d.followups) || 0; });
+ADM_STATS = {}; out.forEach(function(d, i){ ADM_STATS[combos[i].join('|')] = d; }); ADM_STATS_AT = Date.now();
+var e2 = document.getElementById('st-fu');
+if(e2){ e2.textContent = ar(n); e2.title = 'عدد صفوف الافتقاد المسجّلة'; }
+});
+});
+}catch(e){ try{ allClassData(function(rows){ recountFollowupsHeavy(rows); }, ADM_STAGE); }catch(e2){} }
+}
+function recountFollowupsHeavy(rows){
+rows = rows || [];
+var failed = 0, okN = 0;
+rows.forEach(function(r){ if(!r) return; if(r.failed) failed++; else okN++; });
+var e2 = document.getElementById('st-fu');
+if(failed || !okN){
+/* لو أي فصل ما اتقراش، الرقم بيبقى ناقص — بنكتب شرطة بدل رقم غلط */
+if(e2){ e2.textContent = '—'; e2.title = 'مش قادر أقرا كل الفصول دلوقتي'; }
+return;
+}
+var n = 0;
+rows.forEach(function(r){ n += ((r.data && r.data.followups) || []).length; });
+/* لو مجموع الصفوف صفر وفي مخدومين مسجّلين، ده مش «صفر افتقاد» — ده قراءة فاضية.
+   بنكتب شرطة بدل ما نعرض رقم غلط يخلي الأدمن يفتكر السجلات اتمسحت. */
+if(n === 0){
+var stuEl = document.getElementById('st-stu');
+var stuN = stuEl ? (parseInt(stuEl.getAttribute('data-n') || '0', 10) || 0) : 0;
+if(stuN > 0){
+if(e2){ e2.textContent = '—'; e2.title = 'في ' + ar(stuN) + ' مخدوم مسجّل، بس الفصول رجعت من غير صفوف افتقاد — جرّب تحديث الصفحة'; }
+return;
+}
+}
+if(e2){ e2.textContent = ar(n); e2.title = 'عدد صفوف الافتقاد المسجّلة'; }
+}
+function paintAdmin(d, stale){
+d = d || {};
+var _staleAt = (typeof stale === 'number' && stale > 0) ? stale : (stale ? Date.now() : 0);
+var isDemoSv = function(s){ return s && (s.class_code === 'demo' || String(s.code || '').toUpperCase() === 'DEMO01'); };
+var dm = {}, realNm = {};
+(d.servants||[]).forEach(function(s){ if(!s) return; if(isDemoSv(s)) dm[s.name] = 1; else realNm[s.name] = 1; });
+/* فصل كل خادم قبل الفلترة — بنستخدمه لتصفية سجل النشاط كمان */
+var __actCls = {};
+(d.servants||[]).forEach(function(s){ if(s && s.name) __actCls[s.name] = s.class_code || ''; });
+/* الخدام: مرحلة الأدمن بس. اللي مالوش فصل خالص بيفضل ظاهر (مش تابع لمرحلة، ولازم يتحلّ له فصل) */
+if(d.servants) d.servants = d.servants.filter(function(s){ return s && !isDemoSv(s) && (!s.class_code || admInStage(s.class_code)); });
+if(d.activity) d.activity = d.activity.filter(function(x){
+  if(!x) return false;
+  if(dm[x.actor] && !realNm[x.actor]) return false;
+  if(String(x.detail || '').toLowerCase().indexOf('demo') >= 0) return false;
+  var ac = __actCls[x.actor];
+  if(ac && !admInStage(ac)) return false;
+  return true;
+});
+var app = $('#app');
+var c = d.counts || {};
+if(c.servants != null) c.servants = Math.max(0, (Number(c.servants)||0) - Object.keys(dm).length);
+/* العدّاد لازم يطابق اللي في الجدول: بعد ما فلترنا الخدام على مرحلة الأدمن،
+   رقم «خادم مسجّل» لازم يبقى عدد الخدام اللي هو شايفهم فعلًا. */
+if(Array.isArray(d.servants)) c.servants = d.servants.length;
+app.innerHTML =
+'<div class="row between"><h1 style="margin:0">صفحة الأدمن</h1>' +
+'<button class="btn small ghost" id="adm-out">خروج من الأدمن</button></div>' +
+(_staleAt ? '<div class="banner wine" style="margin-top:10px"><span>⏳</span><div><b>أرقام قديمة</b> — دي بيانات محفوظة من آخر زيارة لصفحة الأدمن' + admAgo(_staleAt) + '، ولسه بتتحدّث. متعتمدش على الأرقام اللي تحت لحد ما الرسالة دي تختفي.</div></div>' : '') +
+admSeg() +
+'<div class="grid stats" style="margin-top:12px">' +
+'<div class="stat"><b>' + ar(c.servants||0) + '</b><span>خادم مسجّل</span></div>' +
+'<div class="stat"><b id="st-stu" data-n="' + (c.students||0) + '">' + ar(c.students||0) + '</b><span>مخدوم</span></div>' +
+'<div class="stat"><b>' + ar(c.service_month||0) + '</b><span>خدمة الشهر</span></div>' +
+'<div class="stat"><b id="st-fu" title="بيتحسب من صفوف الفصول">…</b><span>افتقاد (من التأسيس)</span></div>' +
+'</div>' +
+'<div class="muted" id="adm-health" style="margin-top:10px;font-size:12px;line-height:1.9">' + (window.healthLine ? healthLine() : '') + '</div>' +
+'<h2 style="margin:20px 0 8px">دوّر على مخدوم في كل الفصول</h2>' +
+'<div class="card" style="max-width:680px">' +
+'<div class="field" style="margin:0"><input id="adm-q" type="search" maxlength="60" placeholder="اسم المخدوم أو موبايله…" autocomplete="off"></div>' +
+'<div class="muted" id="adm-qhint" style="font-size:12px;margin-top:6px">بيدوّر في فصول كل المراحل مرة واحدة، وبيقولك الفصل والقسم والمرحلة — وفيه زرار «افتح» بيوصلك للمخدوم على طول.</div>' +
+'<div id="adm-qres" style="margin-top:10px"></div></div>' +
+
+'<h2 style="margin:20px 0 8px">أدوات</h2>' +
+'<div class="row adm-tools"><button class="btn primary" id="adm-month">ملخص الشهر</button>' +
+'<button class="btn" id="adm-report">تقرير الشهر للطباعة</button>' +
+'<button class="btn" id="adm-backup" title="ملف فيه كل بيانات المرحلة — خده قبل أي تعديل كبير">نسخة مرحلة ' + admStageName() + ' (ملف)</button></div>' +
+bkCardHTML() +
+'<h2 style="margin:20px 0 8px">جمعة استثنائية</h2>' +
+'<div id="adm-exc">' + excAdminCardHTML() + '</div>' +
+'<h2 style="margin:20px 0 8px">قفل الموقع (صيانة)</h2>' +
+'<div id="adm-lock"></div>' +
+(ADM_STAGE === 'primary' ? '' : (
+'<h2 style="margin:20px 0 8px">الخدام</h2>' +
+'<div class="tw sw sc svw"><table class="t sv"><thead><tr><th scope="col">الاسم</th><th scope="col">الكود</th><th scope="col">الفصل</th><th scope="col">الموبايل</th><th scope="col">آخر دخول</th><th scope="col"></th></tr></thead><tbody id="svb"></tbody></table></div>' +
+'<h2 style="margin:20px 0 8px">باسوردات الفصول</h2>' +
+'<div class="grid g2" id="pwb"></div>')) +
+'<h2 style="margin:20px 0 8px">رسالة أبونا</h2>' +
+'<div class="card" style="max-width:640px">' +
+'<div class="muted" style="margin-bottom:10px">الرسالة دي بتظهر لأي زائر في الموقع من زرار «رسالة أبونا» اللي تحت على الشمال، من غير تسجيل دخول. اللي بيظهر آخر رسالة محفوظة.</div>' +
+'<div class="field"><label for="fm-body">نص الرسالة</label><textarea id="fm-body" rows="5" maxlength="2000" style="width:100%;min-height:112px;padding:10px;border:1px solid var(--line);border-radius:10px;font-family:inherit;font-size:14px;resize:vertical"></textarea></div>' +
+'<div class="row" style="gap:10px;align-items:center;flex-wrap:wrap"><button class="btn primary" id="fm-save">حفظ الرسالة</button><span class="muted" id="fm-last"></span></div>' +
+'</div>' +
+'<h2 style="margin:20px 0 8px">تنبيهات الافتقاد</h2>' +
+'<div class="card" style="max-width:640px">' +
+'<div class="muted" style="margin-bottom:10px">بتظهر للخدام جوه نافذة الافتقاد بتاعة أسبوع <b id="fa-week">—</b>، وبيعلّم على اللي نبّه عليه بس. مسح التنبيه مش بيمسح سجلات الافتقاد اللي اتعلمت.</div>' +
+'<div class="row" style="gap:8px;align-items:stretch;flex-wrap:nowrap">' +
+'<input id="fa-body" maxlength="300" placeholder="تنبيه جديد…" style="flex:1;min-width:0;padding:10px;border:1px solid var(--line);border-radius:10px;font-family:inherit;font-size:14px">' +
+'<button class="btn primary" id="fa-add" style="flex:0 0 auto">أضف</button>' +
+'</div>' +
+'<ol id="fa-list" class="fa-list"><li class="muted">بيحمّل…</li></ol>' +
+'</div>' +
+'';
+function paintAct(){
+var who = ($('#act-who')||{}).value || '';
+var q = (($('#act-q')||{}).value || '').trim();
+var from = ($('#act-from')||{}).value || '';
+var rows = (d.activity||[]).filter(function(a){
+if(who && a.actor !== who) return false;
+if(from && String(a.at).slice(0,10) < from) return false;
+if(q && nrm((a.actor||'')+' '+(a.action||'')+' '+(a.detail||'')).indexOf(nrm(q)) < 0) return false;
+return true;
+});
+var tb = $('#actb'); if(!tb) return;
+tb.innerHTML = rows.length ? rows.map(function(a){
+return '<tr><td dir="ltr" style="text-align:right;white-space:nowrap">' + esc(fmtDT(a.at)) + '</td><td>' + esc(a.actor) + '</td>' +
+'<td>' + esc(a.action) + '</td><td class="muted">' + esc(a.detail||'') + '</td></tr>';
+}).join('') : '<tr><td colspan="4" class="muted">مفيش نتايج</td></tr>';
+var nn = $('#act-n'); if(nn) nn.textContent = 'بيبان ' + ar(rows.length) + ' من ' + ar((d.activity||[]).length);
+}
+['#act-who','#act-q','#act-from'].forEach(function(sel){ var el = $(sel); if(el){ el.oninput = paintAct; el.onchange = paintAct; } });
+paintAct();
+if(ADM_STAGE === 'prep'){
+  var jp0 = document.getElementById('jk-pass');
+  if(jp0){
+    var card0 = jp0.closest('.card');
+    var h0 = card0 && card0.previousElementSibling;
+    if(h0 && h0.tagName === 'H2') h0.textContent = 'باسورد أدمن إعدادي';
+    if(card0){
+      card0.innerHTML = '<div class="muted" style="margin-bottom:10px">الباسورد ده بيفتح قسم إعدادي وشبكة أمناء إعدادي مع بعض. غيّره من هنا.</div>' +
+        '<div class="field"><label>الباسورد الحالي</label><input id="pp-old" type="password" autocomplete="current-password"></div>' +
+        '<div class="field"><label>الباسورد الجديد</label><input id="pp-new" type="password" autocomplete="new-password"></div>' +
+        '<button class="btn primary" id="pp-save">غيّر باسورد إعدادي</button>';
+      var ppb = document.getElementById('pp-save');
+      if(ppb) ppb.onclick = function(){
+        var o = ((document.getElementById('pp-old')||{}).value||''), n2 = ((document.getElementById('pp-new')||{}).value||'');
+        if(!o || n2.length < 6){ toast('الباسورد الجديد 6 حروف على الأقل'); return; }
+        ppb.disabled = true; ppb.textContent = 'بيحفظ…';
+        rpc('admin_set_prep_password', { p_old:o, p_new:n2 }).then(function(ok){
+          ppb.disabled = false; ppb.textContent = 'غيّر باسورد إعدادي';
+          if(okTrue(ok)){ toast('اتغيّر — ادخل بالباسورد الجديد'); A.ADMIN_TOKS.prep = null; A.ADMIN_TOK = null; admSave(); renderAdmin(); }
+          else toast('الباسورد الحالي غلط');
+        }).catch(function(e){ ppb.disabled = false; ppb.textContent = 'غيّر باسورد إعدادي'; toast(errMsg(e)); });
+      };
+    }
+  }
+}
+$('#adm-out').onclick = function(){
+modal('<h2>تسجيل الخروج</h2><p class="lead" style="margin-top:8px">هتقفل صفحة الأدمن على الجهاز ده. أي جهاز تاني فاتح صفحة الأدمن هيفضل فاتح لحد ما تصريحه يخلص لوحده (ساعتين على الأقصى).</p>' +
+'<div class="row" style="margin-top:16px;gap:9px"><button class="btn ghost" id="lo-cancel">إلغاء</button><button class="btn" id="lo-ok">موافق</button></div>');
+var c0 = document.querySelector('#lo-cancel'), o0 = document.querySelector('#lo-ok');
+if(c0) c0.onclick = function(){ closeModal(); };
+if(o0) o0.onclick = function(){ closeModal(); clearSharePasses(); try{ PH_STORE.clear(); A.PH_MEM = {}; admCacheClear(); }catch(e){} adminLockNow(); renderAdmin(); };
+};
+var _aclog = $('#adm-clear-log'); if(_aclog) _aclog.onclick = function(){
+askConfirm('مسح سجل النشاط', 'هيمسح كل سجل النشاط نهائي، ومش هيرجع تاني. متأكد؟', 'امسح السجل', function(){
+var b = $('#adm-clear-log'); b.disabled = true; b.textContent = 'بيمسح…';
+rpc('admin_clear_activity', { p_admin:adminPass() }).then(function(n){
+b.disabled = false; b.textContent = 'مسح السجل';
+if(typeof n === 'number' && n >= 0){
+toast(n > 0 ? 'اتمسح السجل: ' + ar(n) + ' سطر' : 'السجل فاضي أصلاً');
+renderAdmin();
+} else toast(srvErr(n, 'ماحصلش — جرّب تاني'));
+}).catch(function(err){ b.disabled = false; b.textContent = 'مسح السجل'; toast(errMsg(err)); });
+});
+};
+var __svRows = (d.servants||[]).map(function(s){
+return '<tr><td>' + avaHTML({name:s.name, photo:s.photo}) + ' <b>' + esc(s.name) + '</b>' + (s.blocked ? ' <span class="chip wine">محظور</span>' : '') +
+'<div class="sv-sub">' + esc(s.email || '—') + ' · آخر دخول <span dir="ltr">' + esc(fmtDT(s.last_login)) + '</span></div></td>' +
+'<td><code>' + esc(s.code) + '</code></td><td>' + esc(classInfo(s.class_code).name) + '</td>' +
+'<td dir="ltr" style="text-align:right">' + esc(s.phone||'—') + '</td>' +
+'<td dir="ltr" style="text-align:right;white-space:nowrap">' + esc(fmtDT(s.last_login)) + '</td>' +
+'<td style="white-space:normal">' +
+waCell(s) +
+'<button class="btn small ' + (s.blocked?'wine':'ghost') + '" data-b="' + s.id + '" data-v="' + (s.blocked?0:1) + '">' +
+(s.blocked ? 'فك الحظر' : 'حظر') + '</button>' +
+' <button class="btn small ghost" data-ed="' + s.id + '" data-n="' + esc(s.name) + '" data-p="' + esc(s.phone || '') + '" data-c="' + esc(s.class_code || '') + '">تعديل</button>' +
+(s.photo ? ' <button class="btn small ghost" data-ph="' + s.id + '" data-n="' + esc(s.name) + '">مسح الصورة</button>' : '') +
+' <button class="btn small ghost" data-del="' + s.id + '" data-n="' + esc(s.name) + '" data-code="' + esc(s.code || '') + '" data-c="' + esc(s.class_code || '') + '" style="color:#a13a3a;border-color:#f0c2c2">حذف الحساب</button>' +
+'</td></tr>';
+});
+var __svBind = function(){
+$$('#svb button[data-b]').forEach(function(b){
+b.onclick = function(){
+var id = b.getAttribute('data-b'), block = b.getAttribute('data-v') === '1';
+function goBlock(){
+if(b.disabled) return;   /* ضغطتين بسرعة = طلبين حظر */
+b.disabled = true;
+rpc('admin_block', { p_admin:adminPass(), p_id:id, p_blocked:block }).then(function(ok){
+b.disabled = false;
+if(okTrue(ok)){ toast(block?'اتحظر':'اتفك الحظر'); renderAdmin(); } else toast(srvErr(ok, 'ماحصلش الحظر — جرّب تاني'));
+}).catch(function(err){ b.disabled = false; toast(errMsg(err)); });
+}
+if(block){ askConfirm('حظر خادم', 'تحظر الخادم؟ مش هيقدر يدخل الموقع.', 'احظره', goBlock); return; }
+goBlock();
+};
+});
+$$('#svb button[data-ph]').forEach(function(b){
+b.onclick = function(){
+var id = b.getAttribute('data-ph'), nm = b.getAttribute('data-n');
+askConfirm('مسح صورة الخادم', 'هتمسح صورة ' + nm + '، وبيظهر أول حرف من اسمه.', 'امسح الصورة', function(){
+rpc('admin_servant_photo_clear', { p_admin:adminPass(), p_id:id }).then(function(ok){
+if(okTrue(ok)){ toast('اتمسحت الصورة'); renderAdmin(); } else toast(srvErr(ok, 'ماحصلش مسح الصورة — جرّب تاني'));
+}).catch(function(err){ toast(errMsg(err)); });
+});
+};
+});
+$$('#svb button[data-ed]').forEach(function(b){
+b.onclick = function(){
+var id = b.getAttribute('data-ed'), nm0 = b.getAttribute('data-n'), ph0 = b.getAttribute('data-p'), cl0 = b.getAttribute('data-c') || '';
+modal('<h2>تعديل بيانات خادم</h2>' +
+'<div class="kv" style="margin-top:10px">' +
+'<div><span>الاسم</span><input id="as-name" value="' + esc(nm0) + '"></div>' +
+'<div><span>رقم الموبايل</span><input id="as-phone" dir="ltr" value="' + esc(ph0) + '"></div>' +
+'<div><span>الفصل</span><select id="as-class" style="width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;font-family:inherit;font-size:14px;background:#fff">' +
+'<option value=""' + (cl0 ? '' : ' selected') + '>بدون فصل</option>' +
+admStageClasses().map(function(cl){ return '<option value="' + esc(cl.code) + '"' + (cl.code === cl0 ? ' selected' : '') + '>' + esc(cl.name) + '</option>'; }).join('') +
+'</select></div>' +
+'</div>' +
+'<div class="muted" style="margin-top:8px">لو غيّرت الفصل هنا، بيتغيّر فعلًا على السيرفر. الكود مش بيتغير من هنا.</div>' +
+'<div class="row" style="margin-top:14px;gap:9px"><button class="btn" id="as-save">حفظ</button><button class="btn ghost" id="as-cancel">إلغاء</button></div>');
+document.querySelector('#as-cancel').onclick = function(){ closeModal(); };
+document.querySelector('#as-save').onclick = function(){
+var n2 = ((document.querySelector('#as-name') || {}).value || '').trim();
+var p2 = normPhone((document.querySelector('#as-phone') || {}).value || '');
+var c2 = ((document.querySelector('#as-class') || {}).value || '');
+if(n2.length < 2){ toast('اكتب الاسم'); return; }
+if(p2 !== normPhone(ph0) && !phoneOk(p2)){ toast('رقم الموبايل لازم 11 رقم ويبدأ بـ 01'); return; }
+askConfirm('تأكيد التعديل', 'هتحفظ بيانات ' + n2 + '؟', 'حفظ', function(){
+rpc('admin_servant_update', { p_admin:adminPass(), p_id:id, p_name:n2, p_phone:p2, p_class:c2 }).then(function(r){
+if(okTrue(r)){ toast('اتحفظ'); renderAdmin(); } else toast(srvErr(r, 'ماحصلش — جرّب تاني'));
+}).catch(function(err){ toast(errMsg(err)); });
+});
+};
+};
+});
+function adminStagePass(cls, code, cb){
+if(!cls){ cb(''); return; }
+modal('<h2>باسورد الإضافة والتعديل</h2><p class="lead">الحذف بيطلب باسورد الإضافة والتعديل بتاع مرحلة «' + esc(classInfo(cls).name) + '» كل مرة، والتحقق بيحصل على السيرفر.</p>' +
+'<div class="field" id="ap-f"><label for="ap-p">الباسورد</label><input id="ap-p" type="password" autocomplete="off"><div class="errmsg">الباسورد غلط</div></div>' +
+'<button class="btn primary" id="ap-ok" style="width:100%">تمام</button>');
+setTimeout(function(){ var el=$('#ap-p'); if(el) el.focus(); }, 60);
+$('#ap-ok').onclick = function(){
+var v = ($('#ap-p').value || '').trim();
+var em1 = $('#ap-f').querySelector('.errmsg');
+if(!v){ if(em1) em1.textContent = 'اكتب الباسورد'; $('#ap-f').classList.add('err'); return; }
+var btn = $('#ap-ok'); btn.disabled = true; btn.textContent = 'بيتأكد…';
+rpc('edit_unlock', { p_code:code, p_class:cls, p_pass:v, p_device:devId() }).then(function(res){
+btn.disabled = false; btn.textContent = 'تمام';
+if(!res || res.ok !== true){
+var em = document.querySelector('#ap-f .errmsg');
+if(em) em.textContent = (res && res.error) ? String(res.error) : 'الباسورد غلط';
+document.querySelector('#ap-f').classList.add('err');
+pwFail('باسورد المرحلة', cls || '', (servant() || {}).name, v);
+return;
+}
+closeModal(); cb(res.token || '');
+}).catch(function(err){ btn.disabled = false; btn.textContent = 'تمام'; toast(errMsg(err)); });
+};
+}
+$$('#svb button[data-del]').forEach(function(b){
+b.onclick = function(){
+var id = b.getAttribute('data-del'), nm = b.getAttribute('data-n');
+var code = b.getAttribute('data-code') || '', cls = b.getAttribute('data-c') || '';
+askConfirm('حذف حساب خادم', 'هيتشال حساب ' + nm + ' ومش هيعرف يدخل الموقع. الحساب هيروح الأرشيف، ولو محتاج ترجّعه كلّم أمين الخدمة.', 'احذف الحساب', function(){
+adminStagePass(cls, code, function(tok){
+/* التحقق من باسورد المرحلة اتعمل على السيرفر في adminStagePass (edit_unlock)،
+وموصلناش هنا غير لما رجع تصريح صحيح. الحذف نفسه بنفس المسار القديم.
+لو الدالة اتقفلت على السيرفر بعدين، هنا المكان اللي بيتبعت فيه p_class/p_token. */
+var delArgs = { p_admin:adminPass(), p_id:id };
+delArgs[ADM_DEL_TOKEN_FIELD] = tok || '';
+rpc('admin_servant_delete', delArgs).then(function(ok){
+if(okTrue(ok)){ toast('اتشال — في الأرشيف 30 يوم'); renderAdmin(); }
+else { toast('الحذف اترفض من السيرفر — جرّب تاني، ولو اتكرر كلّم المسؤول'); renderAdmin(); }
+}).catch(function(err){ toast(errMsg(err)); });
+});
+});
+};
+});
+};
+(function drawSv(i){ var el=document.getElementById('svb'); if(!el) return; el.insertAdjacentHTML('beforeend', __svRows.slice(i, i+50).join('')); if(i+50 < __svRows.length){ setTimeout(function(){ drawSv(i+50); }, 0); } else { __svBind(); } })(0);
+var _pwb = $('#pwb'); if(_pwb) _pwb.innerHTML = admStageClasses().map(function(cl){
+var row = (d.classes||[]).filter(function(x){ return x.code === cl.code; })[0] || {};
+function pwRow(kind, label, saved){
+return '<div class="field" style="margin-top:10px" data-pw="' + cl.code + '-' + kind + '" data-saved="' + (saved ? '1' : '0') + '">' +
+'<label>' + label + '</label>' +
+'<div class="row" style="gap:8px;align-items:center;flex-wrap:nowrap">' +
+'<input type="password" data-c="' + cl.code + '" data-k="' + kind + '" autocomplete="new-password" placeholder="' + (saved ? '••••••' : '4 حروف على الأقل') + '" style="flex:1;min-width:0">' +
+(saved ? '<span class="chip green">محفوظ ✓</span>' : '') +
+'<button class="btn small ' + (saved ? 'ghost' : 'primary') + '" data-chg="' + cl.code + '-' + kind + '">' + (saved ? 'تغيير' : 'حفظ') + '</button>' +
+'</div></div>';
+}
+/* خانة الملاحظة: الأدمن بيكتب فيها باسورد الفصل عشان يفتكره ويقوله للخدام.
+   بتتخزن على مفتاح `ss.note.<class>` — مسار فتح الفصل مابيقراش منها ولا من أي تخزين. */
+function shareRow(){
+return '<div class="field" style="margin-top:10px">' +
+'<label>باسورد الدخول للفصل (ملاحظة ليك — اللي بتقوله للخدام)</label>' +
+'<div class="row" style="gap:8px;align-items:center;flex-wrap:nowrap">' +
+'<input type="text" data-note="' + cl.code + '" value="' + esc(notePass(cl.code)) + '" placeholder="اكتب باسورد الفصل هنا" autocomplete="off" style="flex:1;min-width:0">' +
+'<button class="btn small ghost" data-note-save="' + cl.code + '">حفظ</button>' +
+'</div>' +
+'<div class="muted" style="margin-top:6px">ملاحظة على جهازك بس (في التاب ده)، مش بتروح للسيرفر ومش بتغيّر باسورد الفصل. ومش هي اللي بتفتح الفصل — الفصل بيسأل الباسورد كل مرة.</div>' +
+'</div>';
+}
+return '<div class="card"><b>' + cl.icon + ' ' + esc(cl.name) + '</b>' +
+(row.ready ? ' <span class="chip green">جاهز</span>' : ' <span class="chip wine">لسه مقفول</span>') +
+pwRow('entry', 'باسورد الدخول', !!row.ready) +
+pwRow('edit', 'باسورد الإضافة والتعديل', !!row.ready_edit) +
+shareRow() +
+'</div>';
+}).join('');
+$$('#pwb button[data-note-save]').forEach(function(b){
+b.onclick = function(){
+var code = b.getAttribute('data-note-save');
+var inp = b.parentNode.querySelector('input[data-note]');
+var v = ((inp && inp.value) || '').trim();
+setNotePass(code, v);
+toast(v ? 'اتحفظت الملاحظة على جهازك ✓' : 'الملاحظة اتمسحت');
+renderAdmin();
+};
+});
+$$('#pwb button[data-chg]').forEach(function(b){
+b.onclick = function(){
+var wrap = b.parentNode.parentNode;
+var inp = wrap.querySelector('input');
+var v = (inp.value || '').trim();
+if(!v){
+inp.placeholder = 'الباسورد الجديد';
+inp.focus();
+b.textContent = 'حفظ';
+b.className = 'btn small primary';
+return;
+}
+if(v.length < 4){ toast('الباسورد 4 حروف على الأقل'); return; }
+var lbl = b.textContent;
+b.disabled = true; b.textContent = 'بيحفظ…';
+rpc('class_set_one', { p_admin:adminPass(), p_class:inp.getAttribute('data-c'), p_kind:inp.getAttribute('data-k'), p_pass:v }).then(function(ok){
+b.disabled = false;
+if(ok === true){ toast('اتحفظ'); renderAdmin(); }
+else { b.textContent = lbl; toast(srvErr(ok, 'ماحصلش — جرّب تاني')); }
+}).catch(function(err){ b.disabled = false; b.textContent = lbl; toast(errMsg(err)); });
+};
+});
+var __jkb = $('#jk-btn');
+if(__jkb) __jkb.onclick = function(){
+var b = $('#jk-btn'), inp = $('#jk-pass');
+var v = (inp.value || '').trim();
+if(!v){ inp.placeholder = 'باسورد الجوكر الجديد'; inp.focus(); b.textContent = 'حفظ'; b.className = 'btn small primary'; return; }
+if(v.length < 4){ toast('الباسورد 4 حروف على الأقل'); return; }
+b.disabled = true; b.textContent = 'بيحفظ…';
+rpc('admin_set_master', { p_admin:adminPass(), p_pass:v }).then(function(ok){
+b.disabled = false;
+if(okTrue(ok)){ inp.value = ''; toast('اتحفظ باسورد الجوكر'); renderAdmin(); }
+else { b.textContent = 'حفظ'; toast(srvErr(ok, 'ماحصلش — جرّب تاني')); }
+}).catch(function(err){ b.disabled = false; b.textContent = 'حفظ'; toast(errMsg(err)); });
+};
+var jkc = $('#jk-clear');
+if(jkc) jkc.onclick = function(){
+askConfirm('مسح باسورد الجوكر', 'هيتوقف عن فتح الفصول وصفحة الأدمن. باقي الباسوردات زي ما هي.', 'امسح', function(){
+rpc('admin_set_master', { p_admin:adminPass(), p_pass:'' }).then(function(ok){
+if(okTrue(ok)){ toast('اتمسح'); renderAdmin(); } else toast(srvErr(ok, 'ماحصلش المسح — جرّب تاني'));
+}).catch(function(err){ toast(errMsg(err)); });
+});
+};
+var __aps = $('#ap-save');
+if(__aps) __aps.onclick = function(){
+var o = ($('#ap-old') || {}).value || '', n1 = ($('#ap-new') || {}).value || '', n2 = ($('#ap-new2') || {}).value || '';
+if(!o){ toast('اكتب الباسورد الحالي'); return; }
+if(n1.length < 6){ toast('الباسورد الجديد 6 حروف على الأقل'); return; }
+if(n1 !== n2){ toast('التأكيد مش مطابق'); return; }
+var b = $('#ap-save'); b.disabled = true; b.textContent = 'بيغيّر…';
+adminSetPassCall(ADM_STAGE, o, n1).then(function(ok){
+b.disabled = false; b.textContent = 'غيّر باسورد الأدمن';
+if(ok === true){
+adminUnlockCall(ADM_STAGE, n1).then(function(res){
+if(res && res.ok && res.token){ A.ADMIN_TOKS[ADM_STAGE] = res.token; A.ADMIN_TOK = res.token; }
+else { A.ADMIN_TOKS[ADM_STAGE] = null; A.ADMIN_TOK = null; }
+admSave();
+['#ap-old','#ap-new','#ap-new2'].forEach(function(sl){ var el = $(sl); if(el) el.value = ''; });
+toast('اتغير باسورد الأدمن');
+if(!A.ADMIN_TOK) renderAdmin();
+}).catch(function(){ A.ADMIN_TOK = null; admSave(); toast('اتغير باسورد الأدمن — ادخل تاني'); renderAdmin(); });
+} else { pwFail('صفحة الأدمن / تغيير باسورد الأدمن', '', (servant() || {}).name, o); toast(srvErr(ok, 'الباسورد الحالي غلط')); }
+}).catch(function(err){ b.disabled = false; b.textContent = 'غيّر باسورد الأدمن'; toast(errMsg(err)); });
+};
+var _bkEl = $('#adm-backup');
+if(_bkEl) _bkEl.onclick = function(){
+var btn = $('#adm-backup');
+if(btn){ btn.disabled = true; btn.textContent = 'بنجهّز نسخة ' + admStageName() + '…'; }
+function done(){ if(btn){ btn.disabled = false; btn.textContent = 'نسخة مرحلة ' + admStageName() + ' (ملف)'; } }
+allClassData(function(rows){
+rpc('admin_data', { p_admin:adminPass() }).then(function(adm){
+var dump = { at: new Date().toISOString(), site: 'madaraesalahad', stage: ADM_STAGE, classes: [] };
+var read = 0;
+(rows || []).forEach(function(r){
+if(!r || isDemoClass(r.cls) || !r.data) return;
+read++;
+dump.classes.push({ class_code:r.cls, section:r.sec,
+students:(r.data.students||[]).filter(function(st){ return !isDemoClass(st.class_code); }),
+weekly:r.data.weekly||[], followups:r.data.followups||[], attendance:r.data.attendance||[] });
+});
+/* نسخة ناقصة أخطر من مفيش نسخة: لو أي فصل ما رجعش، مننزّلش الملف خالص */
+var badN = 0;
+(rows || []).forEach(function(r){ if(r && !isDemoClass(r.cls) && !r.data) badN++; });
+if(badN){
+  done();
+  toast('نسخة ' + admStageName() + ' مش هتتنزّل ناقصة — ' + clsCountTxt(badN) + ' ما رجعش. جرّب تاني.');
+  return;
+}
+if(adm){
+dump.servants = (adm.servants||[]).filter(function(s){ return !isDemoClass(s.class_code) && String(s.code||'').toUpperCase() !== 'DEMO01'; });
+dump.activity = adm.activity||[];
+dump.classes_pw = adm.classes||[];
+dump.master = !!adm.master;
+dump.counts = adm.counts||{};
+}
+/* اجتماعات الخدام (sv_meet) والأرشيف: كانوا ناقصين من النسخة خالص.
+   sv_meet_get بيتحقق بباسورد أمناء الخدمة (MEM.amPass) مش بباسورد الأدمن،
+   وأي فشل لازم يظهر في الرسالة — ممنوع catch فاضي في مسار النسخة. */
+var jx = [], msFail = 0, msMonths = 0, arFail = 0;
+function lastMonths(n){
+var out = [], d = new Date();
+for(var i = 0; i < n; i++){ var dd = new Date(d.getFullYear(), d.getMonth() - i, 1); out.push(dd.getFullYear() + '-' + p2(dd.getMonth() + 1)); }
+return out;
+}
+var svc = (servant() || {}).code, amP = MEM.amPass || '';
+if(amP){
+var months = lastMonths(12);
+msMonths = months.length;
+months.forEach(function(m){
+jx.push(rpc('sv_meet_get', { p_code: svc, p_pass: amP, p_ym: m }).then(function(r){
+if(r && r.ok && r.rows){
+dump.sv_meet = dump.sv_meet || [];
+r.rows.forEach(function(x){ dump.sv_meet.push({ ym: m, sid: x.sid, item: x.item, box: x.box }); });
+} else { msFail++; }
+}).catch(function(){ msFail++; }));
+});
+}
+jx.push(rpc('archive_list', { p_admin: adminPass() }).then(function(l){
+if(Array.isArray(l)) dump.archive = l; else arFail = 1;
+}).catch(function(){ arFail = 1; }));
+
+return Promise.all(jx).then(function(){
+/* الملف لازم يقول بنفسه إيه اللي مش جواه — عشان محدش يفتكره نسخة كاملة.
+   (قبل كده كان بيتكتب بعد ما الملف اتنزّل، فكان بيطلع من غير القسم ده خالص) */
+dump.not_included = [];
+if(!amP) dump.not_included.push('اجتماعات الخدام — محتاجة باسورد أمناء الخدمة في نفس الجلسة');
+if(arFail) dump.not_included.push('الأرشيف — النداء فشل وقت التصدير');
+if(msFail) dump.not_included.push('اجتماعات الخدام — فشل في ' + ar(msFail) + ' من ' + ar(msMonths) + ' شهر');
+var _real0 = (rows || []).filter(function(r){ return r && !isDemoClass(r.cls); });
+var _miss0 = _real0.filter(function(r){ return r.failed; }).length;
+if(_miss0) dump.not_included.push('فصول مش اتقرأت: ' + ar(_miss0) + ' من ' + ar(_real0.length));
+download('نسخة-مدارس-الأحد-' + stageName(ADM_STAGE) + '-' + todayISO() + '.json', JSON.stringify(dump, null, 2), 'application/json');
+done();
+try{
+localStorage.setItem('ss.lastBackup', JSON.stringify({
+at: new Date().toISOString(), stage: ADM_STAGE, classes: read,
+students: (dump.classes || []).reduce(function(a, c){ return a + ((c.students || []).length); }, 0),
+notIncluded: (dump.not_included || []).length
+}));
+}catch(e){}
+var msTxt = !amP
+? 'اجتماعات الخدام: مش اتقرأت (محتاج باسورد أمناء الخدمة — افتح صفحة «أمناء الخدمة» مرة في نفس الجلسة وجرّب تاني)'
+: (msFail ? ('اجتماعات الخدام: فشل في ' + ar(msFail) + ' من ' + ar(msMonths) + ' شهر') : ('اجتماعات الخدام: ' + ar((dump.sv_meet || []).length) + ' علامة'));
+var arTxt = arFail ? 'الأرشيف: فشل' : ('الأرشيف: ' + ar((dump.archive || []).length) + ' عنصر');
+var ex = ' · ' + msTxt + ' · ' + arTxt;
+if(!adm) toast(read ? ('نسخة مرحلة ' + admStageName() + ' اتنزّلت — ' + ar(read) + ' فصل' + ex + '، بس من غير الخدام والسجل (التصريح انتهى — ادخل الأدمن تاني)') : ('نسخة مرحلة ' + admStageName() + ' ما نزلتش — مقدرتش أقرا الفصول، جرّب تاني'));
+else {
+/* العدّاد على نفس أساس read: من غير فصول الديمو، والفشل الحقيقي بس اللي بيتحسب ناقص */
+var real = (rows || []).filter(function(r){ return r && !isDemoClass(r.cls); });
+var tot = real.length;
+var miss = real.filter(function(r){ return r.failed; }).length;
+toast(read ? ('نسخة مرحلة ' + admStageName() + ' اتنزّلت — ' + ar(read) + ' من ' + ar(tot) + ' قسم' + ex + (miss ? (' — فيه ' + ar(miss) + ' قسم مش اتقرا، جرّب تاني') : '')) : ('نسخة مرحلة ' + admStageName() + ' ما نزلتش — مقدرتش أقرا الفصول، جرّب تاني'));
+}
+});
+}).catch(function(){ done(); toast('مش قادر أجيب النسخة — جرّب تاني'); });
+}, ADM_STAGE);
+};
+$('#adm-report').onclick = function(){ printReport(d); };
+/* رسالة أبونا + تنبيهات الافتقاد: تحميل وأزرار */
+try{ fmAdminLoad(); faAdminLoad(); }catch(e){}
+if($('#fm-save')) $('#fm-save').onclick = function(){
+var fb = $('#fm-save'), ta = $('#fm-body');
+var v = ta ? String(ta.value || '').trim() : '';
+if(!v){ toast('اكتب الرسالة الأول'); return; }
+fb.disabled = true; fb.textContent = 'بيحفظ…';
+rpc('father_msg_set', { p_admin:adminPass(), p_body:v }).then(function(ok){
+fb.disabled = false; fb.textContent = 'حفظ الرسالة';
+if(okTrue(ok)){ toast('اتحفظت الرسالة — ظاهرة دلوقتي لكل زائر', true); fmAdminLoad(); }
+else toast('مش قادر أحفظ الرسالة — جرّب تاني');
+}).catch(function(){ fb.disabled = false; fb.textContent = 'حفظ الرسالة'; toast('مش قادر أحفظ الرسالة — جرّب تاني'); });
+};
+if($('#fa-add')) $('#fa-add').onclick = function(){
+var ab = $('#fa-add'), inp = $('#fa-body');
+var v = inp ? String(inp.value || '').trim() : '';
+if(!v){ toast('اكتب التنبيه الأول'); return; }
+ab.disabled = true;
+rpc('alert_add', { p_admin:adminPass(), p_week:null, p_body:v, p_by:((servant() || {}).name || '') }).then(function(r){
+ab.disabled = false;
+if(r && r.id){ if(inp) inp.value = ''; toast('اتضاف التنبيه'); faAdminLoad(); }
+else toast('مش قادر أضيف التنبيه — جرّب تاني');
+}).catch(function(){ ab.disabled = false; toast('مش قادر أضيف التنبيه — جرّب تاني'); });
+};
+try{
+  if(!window.__excHook){ window.__excHook = 1;
+  document.addEventListener('click', function(e){
+    var b = (e.target && e.target.closest) ? e.target.closest('[data-exc]') : null;
+    if(!b) return;
+    var d = b.getAttribute('data-exc');
+    b.disabled = true;
+    var wasEx = isExceptional(d);
+    var sel = document.querySelector('[data-excr="' + d + '"]');
+    var r = sel ? sel.value : 'استثنائي';
+    excSet(d, wasEx ? null : r).then(function(res){
+      b.disabled = false;
+      if(res === 'ok'){ toast(wasEx ? 'اتشالت العلامة — النسب رجعت' : ('اتعلّمت استثنائي (' + r + ') — مش هتتحسب في النسب')); }
+      else { toast('ماحصلش — لازم باسورد الأدمن أو النت فصل'); }
+      excRepaint();
+      try{ renderClassSub(); }catch(e){}
+    });
+  });
+  }
+}catch(e){}
+if($('#adm-backup2')) $('#adm-backup2').onclick = function(){ var b1 = $('#adm-backup'); if(b1 && b1.onclick) b1.onclick(); };
+if($('#adm-month')) $('#adm-month').onclick = function(){ location.hash = '#/admin/month'; };
+archLoad();
+archPurgeInit();
+recountFollowups();
+try{ lockCardLoad(); }catch(e){}
+}
+/* ---------- الأرشيف: كل حذف بيتحفظ ٣٠ يوم ---------- */
+var ARCH_KIND = { student:'مخدوم', servant:'خادم', weekly:'متابعة أسبوعية', followup:'افتقاد' };
+function archLoad(){
+var box = document.getElementById('arch-box');
+if(!box) return;
+rpc('archive_list', { p_admin:adminPass() }).then(function(list){
+var box2 = document.getElementById('arch-box');
+if(!box2) return;
+if(!Array.isArray(list)){
+/* رد مش قائمة معناه إن النداء ما نجحش — ما ينفعش نعرضه كإن الأرشيف فاضي */
+var why = (list && (list.error || list.message)) ? String(list.error || list.message) : 'مش قادر أجيب الأرشيف — جرّب تحديث الصفحة';
+box2.innerHTML = '<div class="banner wine">' + esc(why) + '</div>'; return;
+}
+/* الأرشيف كمان مقصور على مرحلة الأدمن — اللي مالوش فصل خالص بيفضل ظاهر */
+list = list.filter(function(a){ return a && (!a.class_code || admInStage(a.class_code)); });
+if(!list.length){ box2.innerHTML = '<div class="muted">الأرشيف فاضي — مفيش حاجة اتشالت في آخر 30 يوم.</div>'; return; }
+box2.innerHTML = list.map(function(a){
+var ex = a && a.expires_at ? new Date(a.expires_at).getTime() : 0;
+var days = ex ? Math.max(0, Math.floor((ex - Date.now()) / 86400000)) : 0;
+return '<div class="archrow">' +
+'<div class="archmain">' +
+'<div class="archtop"><span class="chip">' + esc(ARCH_KIND[a.kind] || a.kind || '') + '</span><b>' + esc(a.label || '—') + '</b></div>' +
+'<div class="muted archmeta">' + esc(a.class_code ? classInfo(a.class_code).name : '—') + ' — اتشال ' + esc(fmtDT(a.deleted_at)) + ' — ' + (days > 0 ? 'باقي ' + ar(days) + ' يوم' : 'آخر يوم') + '</div>' +
+'</div>' +
+'<button class="btn small" data-arch="' + esc(a.id) + '" data-n="' + esc(a.label || '') + '">رجّعه</button>' +
+'</div>';
+}).join('') +
+'<div class="muted" style="margin-top:8px">اللي باقي له «آخر يوم» هيتمسح نهائي بعد آخر 24 ساعة.</div>';
+$$('#arch-box button[data-arch]').forEach(function(b){
+b.onclick = function(){
+var id = b.getAttribute('data-arch'), nm = b.getAttribute('data-n');
+askConfirm('رجوع من الأرشيف', 'هترجّع ' + nm + ' زي ما كان؟', 'رجّعه', function(){
+b.disabled = true; b.textContent = 'بيرجّع…';
+rpc('archive_restore', { p_admin:adminPass(), p_id:Number(id) }).then(function(r){
+if(r && r.ok === true){ toast('رجع'); renderAdmin(); return; }
+b.disabled = false; b.textContent = 'رجّعه';
+toast(srvErr(r, 'ماحصلش — جرّب تاني'));
+}).catch(function(err){ b.disabled = false; b.textContent = 'رجّعه'; toast(errMsg(err)); });
+});
+};
+});
+}).catch(function(err){
+var box3 = document.getElementById('arch-box');
+if(box3) box3.innerHTML = '<div class="banner wine">' + esc(errMsg(err)) + '</div>';
+});
+}
+
+/* ---------- تفريغ الأرشيف نهائيًا: تحقق على السيرفر + معاينة أعداد + تأكيد صريح ---------- */
+var ARCH_PURGE_WORD = 'امسح نهائي';
+function archPurgeInit(){
+  var card = document.getElementById('arch-purge-card');
+  if(!card) return;
+  /* مش أدمن (أو مرحلة إعدادي) = الكارت مش بيبان أصلًا */
+  if(ADM_STAGE === 'prep' || !adminPass()){ card.style.display = 'none'; return; }
+  card.style.display = '';
+  var info = document.getElementById('arch-purge-info');
+  var btn = document.getElementById('arch-purge-btn');
+  if(info) info.textContent = 'بيحسب الأعداد…';
+  if(btn) btn.disabled = true;
+  rpc('admin_archive_purge', { p_admin: adminPass(), p_mode: 'info' }).then(function(r){
+    if(!r || r.ok !== true){
+      if(info) info.textContent = 'مش قادر أجيب أعداد الأرشيف — ' + (srvErr(r, 'جرّب تحديث الصفحة'));
+      return;
+    }
+    var c = r.counts || {};
+    var total = Number(r.total || 0);
+    if(info){
+      info.innerHTML = total
+        ? '<b>هيتمسح نهائيًا ' + ar(total) + ' عنصر</b> — ' + archBreak(c)
+        : 'الأرشيف فاضي — مفيش حاجة تتفضّي.';
+    }
+    if(btn){
+      btn.disabled = !total;
+      btn.onclick = function(){ archPurgeAsk(c, total); };
+    }
+  }).catch(function(err){
+    if(info) info.textContent = 'مش قادر أجيب أعداد الأرشيف — ' + errMsg(err);
+  });
+}
+/* تفصيل الأعداد بكلام واضح — كل نوع موجود في الأرشيف بيتكتب باسمه */
+var ARCH_PURGE_LABEL = { student:'مخدوم', servant:'خادم', weekly:'علامة متابعة', followup:'افتقاد', attendance:'حضور', other:'أخرى' };
+function archBreak(c){
+  var parts = [];
+  Object.keys(c || {}).forEach(function(k){
+    var n = Number(c[k] || 0); if(!n) return;
+    parts.push(ar(n) + ' ' + (ARCH_PURGE_LABEL[k] || k));
+  });
+  return parts.length ? parts.join(' / ') : '—';
+}
+function archPurgeAsk(c, tot){
+  var total = Number(tot || 0);
+  if(!total){ toast('الأرشيف فاضي'); return; }
+  modal('<h2 style="color:#9b1c1c;margin:0 0 10px">تفريغ الأرشيف نهائيًا</h2>' +
+    '<p class="lead" style="margin:0 0 10px">هيتمسح <b>' + ar(total) + ' عنصر</b> نهائي: ' +
+    archBreak(c) + '. ' +
+    '<b>مش هيرجع تاني.</b></p>' +
+    '<div class="field"><label>اكتب «' + ARCH_PURGE_WORD + '» عشان تأكّد</label>' +
+    '<input id="apg-word" autocomplete="off" placeholder="' + ARCH_PURGE_WORD + '"></div>' +
+    '<div class="row" style="margin-top:12px">' +
+    '<button class="btn" id="apg-go" disabled style="background:#9b1c1c;border-color:#9b1c1c;color:#fff">امسح نهائيًا</button>' +
+    '<button class="btn ghost" onclick="closeModal()">إلغاء</button></div>' +
+    '<div class="muted" id="apg-msg" style="margin-top:8px"></div>');
+  var w = document.getElementById('apg-word');
+  var go = document.getElementById('apg-go');
+  var msg = document.getElementById('apg-msg');
+  if(w && go){
+    w.oninput = function(){ go.disabled = (w.value.trim() !== ARCH_PURGE_WORD); };
+    w.focus();
+  }
+  if(go) go.onclick = function(){
+    go.disabled = true; go.textContent = 'بيمسح…';
+    rpc('admin_archive_purge', { p_admin: adminPass(), p_mode: 'purge', p_confirm: ARCH_PURGE_WORD }).then(function(r){
+      if(r && r.ok === true){
+        closeModal();
+        toast('اتفضّى نهائي — ' + ar(Number(r.total||0)) + ' عنصر اتمسحوا خلاص');
+        renderAdmin();
+        return;
+      }
+      go.disabled = false; go.textContent = 'امسح نهائيًا';
+      if(msg) msg.textContent = srvErr(r, 'ماحصلش المسح — جرّب تاني');
+    }).catch(function(err){
+      go.disabled = false; go.textContent = 'امسح نهائيًا';
+      if(msg) msg.textContent = errMsg(err);
+    });
+  };
+}
+function askRange(cb){
+var t = todayISO();
+var t0 = floorDate(t.slice(0,8) + '01');
+modal('<h2>تقرير الشهر للطباعة</h2><p class="lead">اختار الفترة اللي عايز تطبعها.</p>' +
+'<div class="kv" style="margin-top:10px"><div><span>من تاريخ</span><input id="rg-from" type="date" min="' + LAUNCH_DATE + '" value="' + t0 + '"></div>' +
+'<div><span>لحد تاريخ</span><input id="rg-to" type="date" min="' + LAUNCH_DATE + '" value="' + t + '"></div></div>' +
+'<div class="row" style="margin-top:14px"><button class="btn primary" id="rg-ok">اطبع التقرير</button><button class="btn ghost" onclick="closeModal()">إلغاء</button></div>');
+var o = $('#rg-ok');
+if(o) o.onclick = function(){
+var f = $('#rg-from').value, tt = $('#rg-to').value;
+if(!f || !tt){ toast('اختار التاريخين'); return; }
+f = floorDate(f);
+if(tt < f) tt = f;
+if(tt < LAUNCH_DATE){ toast('الموقع بدأ ' + arDate(LAUNCH_DATE) + ' — مفيش بيانات قبل كده'); return; }
+if(f < LAUNCH_DATE) f = LAUNCH_DATE;
+closeModal(); cb(f, tt);
+};
+}
+/* ---------- تجميع بيانات كل الفصول (نسخة احتياطية + تقرير) ---------- */
+/* تصريح المرحلة نفسها: إعدادي بتصريح إعدادي وابتدائي بتصريح ابتدائي */
+function stageTok(stage){ if(!stage) return adminPass(); return A.ADMIN_TOKS[stage] || null; }
+function allClassData(cb, stage){
+var combos = [];
+CFG.classes.forEach(function(c){
+if(stage && (c.stage || 'primary') !== stage) return;
+if(c.split && !c.mixReports){ SECTIONS.forEach(function(sec){ combos.push([c.code, sec.code]); }); }
+else combos.push([c.code, null]);
+});
+/* كل الفصول بتتجاب مع بعض (مش واحدة ورا التانية) — نفس النتيجة بنفس الترتيب،
+   بس الوقت بقى وقت أبطأ نداء واحد بدل مجموع النداءات كلها. */
+var out = new Array(combos.length), done = 0;
+if(!combos.length){ cb(out); return; }
+combos.forEach(function(pair, idx){
+var cc = pair[0], sc = pair[1];
+rpc('admin_class_view', secArg({ p_atok:stageTok(stage), p_class:cc, p_section:sc })).then(function(d){
+/* رد مش شكل بيانات فصل (خطأ/توكن بايظ) = فشل تحميل، مش فصل فاضي */
+out[idx] = classPayloadOk(d) ? { cls:cc, sec:sc, data:d } : { cls:cc, sec:sc, data:null, failed:1 };
+}).catch(function(){
+out[idx] = { cls:cc, sec:sc, data:null, failed:1 };
+}).then(function(){
+done++;
+if(done >= combos.length) cb(out);
+});
+});
+}
+function isDemoClass(c){ return String(c || '') === 'demo'; }
+/* صيغة عربية صحيحة لعدد الفصول: فصل واحد / فصلين / N فصول */
+function clsCountTxt(n){ n = +n || 0; if(n === 1) return 'فصل واحد'; if(n === 2) return 'فصلين'; if(n <= 10) return ar(n) + ' فصول'; return ar(n) + ' فصل'; }
+/* ---------- تجميع بيانات التقرير ---------- */
+function buildReport(from, to, cb, stage){
+allClassData(function(rows){
+var any = (rows || []).some(function(r){ return r && r.data; });
+if(!any){ cb(null); return; }
+var f = floorDate(from), t = String(to).slice(0,10);
+if(t < f) t = f;
+var today = todayISO();
+var stop = t < today ? t : today;
+function countFri(a, b){
+if(!a || !b || a > b) return 0;
+var d = new Date(+a.slice(0,4), +a.slice(5,7)-1, +a.slice(8,10));
+var e = new Date(+b.slice(0,4), +b.slice(5,7)-1, +b.slice(8,10));
+var n = 0;
+while(d <= e){
+var kk = d.getFullYear() + '-' + p2(d.getMonth()+1) + '-' + p2(d.getDate());
+if(d.getDay() === 5 && !isSkippedDay(kk)) n++;
+d.setDate(d.getDate()+1);
+}
+return n;
+}
+var byClass = {}, absentees = [], topList = [], fus = [], allDays = {}, missing = [];
+var cal = {};
+(function(){
+var y = +f.slice(0,4), m = +f.slice(5,7), y2 = +t.slice(0,4), m2 = +t.slice(5,7);
+while(y < y2 || (y === y2 && m <= m2)){
+monthFridays(y + '-' + p2(m)).forEach(function(d){ if(d >= f && d <= t) cal[d] = 1; });
+m++; if(m > 12){ m = 1; y++; }
+}
+})();
+function gOf(r, st){
+if(!isSplitCls(r.cls)) return 'all';
+if(r.sec === 'boys' || r.sec === 'girls') return r.sec;
+if(st && (st.section === 'boys' || st.section === 'girls')) return st.section;
+return 'unk';
+}
+rows.forEach(function(r){
+if(!r || isDemoClass(r.cls)) return;
+if(!r.data){ missing.push({ cls:r.cls, sec:r.sec || null }); return; }
+var sts = (r.data.students||[]).filter(function(x){ return !isDemoClass(x.class_code); });
+var byId = {}; sts.forEach(function(st){ byId[st.id] = st; });
+var wc = mbWeeklyCounts(r.data.weekly, f, t, function(d){ return !!cal[d]; });
+var marks = wc.marks, daySet = wc.daySet;
+Object.keys(daySet).forEach(function(d){ allDays[d] = 1; });
+var days = Object.keys(daySet).sort();
+var c = byClass[r.cls] = byClass[r.cls] || { class_code:r.cls, groups:{}, students:0, present:0, absent:0, expected:0, daySet:{} };
+days.forEach(function(d){ c.daySet[d] = 1; });
+var buckets = {};
+sts.forEach(function(st){ var g = gOf(r, st); (buckets[g] = buckets[g] || []).push(st); });
+Object.keys(buckets).forEach(function(g){
+var grp = c.groups[g] = c.groups[g] || { g:g, students:0, present:0, absent:0, expected:0, daySet:{} };
+days.forEach(function(d){ grp.daySet[d] = 1; });
+buckets[g].forEach(function(st){
+var reg = st.created_at ? String(st.created_at).slice(0,10) : f;
+var denom = 0;
+for(var i = 0; i < days.length; i++){ if(days[i] >= reg) denom++; }
+var rec = marks[st.id] || { m:0, t:0, s:0 };
+var ab = Math.max(0, denom - rec.s);
+grp.students++; grp.present += rec.s; grp.absent += ab; grp.expected += denom;
+c.students++; c.present += rec.s; c.absent += ab; c.expected += denom;
+if(ab > 0) absentees.push({ name:st.name, class_code:r.cls, sec:g, absent:ab });
+var pts = rec.m + rec.t + rec.s;
+if(pts > 0) topList.push({ name:st.name, class_code:r.cls, sec:g, m:rec.m, t:rec.t, s:rec.s, pts:pts });
+});
+});
+(r.data.followups||[]).forEach(function(x){
+var wk = String(x.week || '').slice(0,10);
+if(!wk || wk < f || wk > t) return;
+if(!cal[wk]) return;
+var st = byId[x.sid];
+fus.push({ week:wk, name:st ? st.name : '—', class_code:r.cls, sec:(st ? gOf(r, st) : (r.sec || 'unk')), kind:x.kind || '', note:x.note || '', outcome:x.outcome || '', by:x.by || '' });
+});
+});
+var GORD = { girls:0, boys:1, unk:2 };
+var classes = Object.keys(byClass).map(function(k){
+var c = byClass[k];
+c.days = Object.keys(c.daySet).length;
+c.pct = c.expected > 0 ? Math.round(c.present * 100 / c.expected) : null;
+c.list = Object.keys(c.groups).map(function(g){
+var grp = c.groups[g];
+grp.class_code = c.class_code;
+grp.days = Object.keys(grp.daySet).length;
+grp.pct = grp.expected > 0 ? Math.round(grp.present * 100 / grp.expected) : null;
+return grp;
+}).sort(function(a, b){
+var ga = GORD[a.g] == null ? 3 : GORD[a.g], gb = GORD[b.g] == null ? 3 : GORD[b.g];
+return ga - gb;
+});
+c.unk = (c.groups.unk || {}).students || 0;
+return c;
+}).sort(function(a, b){
+var pa = a.pct == null ? -1 : a.pct, pb = b.pct == null ? -1 : b.pct;
+if(pb !== pa) return pb - pa;
+return a.class_code < b.class_code ? -1 : 1;
+});
+var groups = [];
+classes.forEach(function(c){ c.list.forEach(function(g){ groups.push(g); }); });
+absentees.sort(function(a, b){ return b.absent - a.absent; });
+topList.sort(function(a, b){ return (b.pts - a.pts) || (b.s - a.s) || (b.m - a.m); });
+/* نفس استثناء الافتقاد اللي في الشاشة: 11/12 مش محسوبة، عشان التقرير والشاشة يقولوا نفس الرقم */
+fus = fus.filter(function(x){ return !isFolSkippedDay(x.week); });
+fus.sort(function(a, b){ return a.week < b.week ? 1 : (a.week > b.week ? -1 : 0); });
+/* رقم التقرير = عدد الصفوف المعروضة بالظبط */
+/* التقرير يعرض كل سجلات الافتقاد في الفترة — مفيش قص. التقسيم على صفحات A4 بيتعامل مع العدد. */
+var students = classes.reduce(function(s, c){ return s + c.students; }, 0);
+var unkStudents = classes.reduce(function(s, c){ return s + c.unk; }, 0);
+cb({
+from: f, to: t, stop: stop,
+expected: countFri(f, stop),
+recorded: Object.keys(allDays).sort(),
+classes: classes,
+groups: groups,
+missing: missing,
+unkStudents: unkStudents,
+absentees: absentees.slice(0, 10),
+absentTotal: absentees.length,
+top: topList.slice(0, 5),
+followups: fus,
+followTotal: fus.length,
+students: students,
+stage: (stage || 'primary')
+});
+}, (stage || 'primary'));
+}
+/* ---------- بناء مستند الطباعة (A4) ---------- */
+function rptPctTxt(p){ return p == null ? '—' : ar(p) + '%'; }
+function rptDocHtml(rep, meta){
+meta = meta || {};
+var cname = function(code){ return (classInfo(code) || {}).name || code || '—'; };
+var glabel = function(code, g){
+var n = cname(code);
+if(g === 'boys') return n + ' أولاد';
+if(g === 'girls') return n + ' بنات';
+return n;
+};
+var cls = rep.classes || [];
+var grps = [];
+cls.forEach(function(c){
+if(c.list && c.list.length){ c.list.forEach(function(g){ grps.push(g); }); }
+else { grps.push({ g:'unk', class_code:c.class_code, students:c.students, present:c.present, absent:c.absent, expected:c.expected, days:c.days, pct:c.pct }); }
+});
+var withData = grps.filter(function(g){ return g.pct != null; }).slice().sort(function(a, b){ return b.pct - a.pct; });
+var best = withData.length ? withData[0] : null;
+var worst = withData.length > 1 ? withData[withData.length - 1] : null;
+var totPresent = cls.reduce(function(s, c){ return s + c.present; }, 0);
+var totExp = cls.reduce(function(s, c){ return s + c.expected; }, 0);
+var totPct = totExp > 0 ? Math.round(totPresent * 100 / totExp) : null;
+var recN = (rep.recorded || []).length;
+var nBoys = 0, nGirls = 0, nUnk = 0;
+grps.forEach(function(g){
+if(g.g === 'boys') nBoys += g.students;
+else if(g.g === 'girls') nGirls += g.students;
+else nUnk += g.students;
+});
+var gen = meta.at || new Date();
+var by = meta.by || 'مشرف الموقع';
+var units = [];
+
+units.push({ t:'block', html:
+'<div class="rcov">' +
+'<div class="rch">كنيسة العذراء مريم برك الخيام</div>' +
+'<div class="rsi">مدارس الأحد · madaraesalahad.github.io</div>' +
+'<h1 class="rti">تقرير الحضور والغياب</h1>' +
+'<div class="rper">المرحلة: <b>' + stageName(rep.stage) + '</b></div>' +
+'<div class="rper">الفترة: من <b>' + esc(arDate(rep.from)) + '</b> إلى <b>' + esc(arDate(rep.to)) + '</b>' +
+(rep.stop && rep.to && rep.stop < rep.to ? ' — والجمعات محسوبة لحد <b>' + esc(arDate(rep.stop)) + '</b>' : '') + '</div>' +
+'<div class="rmeta">' +
+'<div><span>عدد الجمعات في الفترة</span><b>' + ar(rep.expected) + '</b></div>' +
+'<div><span>جمعات اتسجل فيها حضور</span><b>' + ar(recN) + '</b></div>' +
+'<div><span>المخدومين</span><b>' + ar(rep.students) + '</b></div>' +
+'</div>' +
+'<div class="rwho">اتولّد آليًا من الموقع في ' + esc(fmtDT(gen.toISOString())) + ' — اتصدّر بواسطة: <b>' + esc(by) + '</b></div>' +
+'</div>' });
+
+var sumLines = [];
+sumLines.push('من ' + esc(arDate(rep.from)) + ' لحد ' + esc(arDate(rep.stop || rep.to)) + ' فيها <b>' + friCountTxt(rep.expected) + '</b>، واتسجل حضور في <b>' + ar(recN) + '</b> منهم.' + ((rep.stop && rep.to && rep.stop < rep.to) ? ' (الجمعات اللي لسه مجتش مش بتتحسب.)' : ''));
+sumLines.push('عدد المخدومين <b>' + ar(rep.students) + '</b>، ونسبة الحضور الكلية <b>' + rptPctTxt(totPct) + '</b> من العلامات المتوقعة في الجمعات المسجّلة.');
+if(nBoys + nGirls > 0){
+var parts = [];
+if(nGirls) parts.push('بنات <b>' + ar(nGirls) + '</b>');
+if(nBoys) parts.push('أولاد <b>' + ar(nBoys) + '</b>');
+sumLines.push('التوزيع: ' + parts.join(' · ') + (nUnk ? ' · جنسهم مش مسجّل <b>' + ar(nUnk) + '</b>' : '') + '.');
+} else if(nUnk){
+sumLines.push('الجنس مش مسجّل في بيانات الفصول دي، فالمخدومين معروضين بإجمالي الفصل من غير تقسيم.');
+}
+if(best && worst){
+sumLines.push('أعلى نسبة حضور خدمة: <b>' + esc(glabel(best.class_code, best.g)) + '</b> (' + rptPctTxt(best.pct) + ') — أقل نسبة حضور خدمة: <b>' + esc(glabel(worst.class_code, worst.g)) + '</b> (' + rptPctTxt(worst.pct) + ').');
+} else if(best){
+sumLines.push('القسم اللي فيه بيانات: <b>' + esc(glabel(best.class_code, best.g)) + '</b> (' + rptPctTxt(best.pct) + ').');
+} else {
+sumLines.push('مفيش حضور متسجل في الفترة دي، فمفيش نسب تتحسب.');
+}
+units.push({ t:'block', html: '<h2 class="rh2">ملخص تنفيذي</h2><ul class="rsum">' + sumLines.map(function(l){ return '<li>' + l + '</li>'; }).join('') + '</ul>' });
+
+function rowHtml(label, students, days, present, absent, pct, sub){
+return '<tr' + (sub ? ' class="rsub"' : '') + '><td class="rn">' + esc(label) + '</td><td>' + ar(students) + '</td><td>' + ar(days) + '</td>' +
+'<td>' + (days ? ar(present) : '<span class="rnd">—</span>') + '</td><td>' + (days ? ar(absent) : '<span class="rnd">—</span>') + '</td>' +
+'<td class="rb">' + (pct == null ? '<span class="rnd">—</span>' : ar(pct) + '%') + '</td></tr>';
+}
+units.push({ t:'block', html: '<h2 class="rh2">ملخص الفصول والأقسام</h2>' });
+var rows = [];
+cls.forEach(function(c){
+if(c.list && c.list.length){
+c.list.forEach(function(g){ rows.push(rowHtml(glabel(c.class_code, g.g), g.students, g.days, g.present, g.absent, g.pct, false)); });
+if(c.list.length > 1){ rows.push(rowHtml('إجمالي ' + cname(c.class_code), c.students, c.days, c.present, c.absent, c.pct, true)); }
+} else {
+rows.push(rowHtml(cname(c.class_code), c.students, c.days, c.present, c.absent, c.pct, false));
+}
+});
+units.push({ t:'table', head: '<tr><th scope="col">الفصل / القسم</th><th scope="col">مخدومين</th><th scope="col">جمعات مسجّلة</th><th scope="col">حاضر</th><th scope="col">غايب</th><th scope="col">نسبة حضور الخدمة</th></tr>',
+rows: rows });
+units.push({ t:'block', html: '<p class="rnote">النسبة = حاضر ÷ (حاضر + غايب). المخدوم اللي اتسجل بعد الجمعات المسجّلة مبيتحسبش في المقام.</p>' });
+
+var bars = grps.map(function(g){
+var w = g.pct == null ? 0 : Math.max(0, Math.min(100, g.pct));
+return '<div class="rbar"><span class="rl">' + esc(glabel(g.class_code, g.g)) + '</span>' +
+'<span class="rtrack"><i style="width:' + w + '%"></i></span>' +
+'<span class="rv">' + (g.pct == null ? '—' : ar(g.pct) + '%') + '</span></div>';
+}).join('');
+var notes = ['النسبة بتتحسب من الجمعات اللي اتسجل فيها حضور فعلًا، مش من كل جمعات الشهر. «—» يعني مفيش بيانات مسجلة للقسم في الفترة.'];
+/* الجمعات المتشالة من الشهر: لازم تتقال في الورق كمان، مش في الشاشة بس */
+(function(){
+var sk = [], y = +String(rep.from).slice(0,4), mo = +String(rep.from).slice(5,7);
+var y2 = +String(rep.stop || rep.to).slice(0,4), mo2 = +String(rep.stop || rep.to).slice(5,7);
+if(!y || !mo || !y2 || !mo2) return;
+while(y < y2 || (y === y2 && mo <= mo2)){
+skippedInMonth(y + '-' + p2(mo)).forEach(function(d){ sk.push(d); });
+mo++; if(mo > 12){ mo = 1; y++; }
+}
+if(sk.length){ notes.push('الجمعات دي مش محسوبة في التقرير لأنها متشالة من الشهر: <b>' + sk.map(function(x){ return esc(arDate(new Date(x + 'T12:00:00'))); }).join('، ') + '</b>.'); }
+})();
+if(nUnk){
+var unkNames = [];
+cls.forEach(function(c){ if(c.unk) unkNames.push(cname(c.class_code) + ' (' + ar(c.unk) + ')'); });
+notes.push('فيه <b>' + ar(nUnk) + '</b> مخدوم مالهمش جنس مسجّل في البيانات — ' + esc(unkNames.join('، ')) + ' — وعرضتهم بإجمالي الفصل من غير ما أوزعهم على قسم.');
+}
+if(rep.missing && rep.missing.length){
+var missNames = rep.missing.map(function(m){ return glabel(m.cls, m.sec || 'unk'); });
+notes.push('أقسام مفيش لها بيانات راجعة في التقرير: ' + esc(missNames.join('، ')) + '.');
+}
+units.push({ t:'block', html: '<h2 class="rh2">نسبة الحضور لكل قسم</h2><div class="rchart">' + bars + '</div>' +
+'<p class="rnote">' + notes.join('<br>') + '</p>' });
+
+units.push({ t:'block', html: '<h2 class="rh2">أكثر غياب</h2>' });
+if(rep.absentees && rep.absentees.length){
+units.push({ t:'table', head:'<tr><th scope="col">الاسم</th><th scope="col">الفصل / القسم</th><th scope="col">جمعات غايب</th></tr>',
+rows: rep.absentees.map(function(a){
+return '<tr><td class="rn">' + esc(a.name) + '</td><td>' + esc(glabel(a.class_code, a.sec)) + '</td><td>' + ar(a.absent) + '</td></tr>';
+}) });
+units.push({ t:'block', html: '<p class="rnote">أعلى ' + ar(rep.absentees.length) + ' حالات من إجمالي ' + kidN(rep.absentTotal) + ' عندهم غياب في الفترة.</p>' });
+} else {
+units.push({ t:'block', html: '<p class="rnote">مفيش غياب متسجل في الفترة دي 👌</p>' });
+}
+
+units.push({ t:'block', html: '<h2 class="rh2">أفضل المخدومين</h2>' });
+if(rep.top && rep.top.length){
+units.push({ t:'table', head:'<tr><th scope="col">#</th><th scope="col">الاسم</th><th scope="col">الفصل / القسم</th><th scope="col">قداس</th><th scope="col">خدمة</th><th scope="col">النقاط</th></tr>',
+rows: rep.top.map(function(s, i){
+return '<tr><td>' + ar(i + 1) + '</td><td class="rn">' + esc(s.name) + '</td><td>' + esc(glabel(s.class_code, s.sec)) + '</td><td>' + ar(s.m) + '</td><td>' + ar(s.s) + '</td><td class="rb">' + ar(s.pts) + '</td></tr>';
+}) });
+units.push({ t:'block', html: '<p class="rnote">النقاط = مجموع علامات القداس والخدمة والتحضير في الجمعات المسجّلة خلال الفترة.</p>' });
+} else {
+units.push({ t:'block', html: '<p class="rnote">مفيش علامات متابعة متسجلة في الفترة، فمفيش ترتيب للمخدومين.</p>' });
+}
+
+units.push({ t:'block', html: '<h2 class="rh2">الافتقاد والمتابعة</h2>' });
+units.push({ t:'block', html: '<p class="rline">عدد زيارات/اتصالات الافتقاد المسجلة في الفترة: <b>' + ar(rep.followTotal) + '</b></p>' });
+if(rep.followups && rep.followups.length){
+units.push({ t:'table', head:'<tr><th scope="col">التاريخ</th><th scope="col">الاسم</th><th scope="col">الفصل / القسم</th><th scope="col">النوع</th><th scope="col">النتيجة</th></tr>',
+rows: rep.followups.map(function(x){
+var kind = x.kind === 'phone' ? 'تليفوني' : (x.kind === 'home' ? 'منزلي' : '—');
+return '<tr><td>' + esc(arDate(x.week)) + '</td><td class="rn">' + esc(x.name) + '</td><td>' + esc(glabel(x.class_code, x.sec)) + '</td><td>' + kind + '</td><td class="rnt">' + esc([folOutLabel(x.outcome), String(x.note || '').trim()].filter(Boolean).join(' — ') || '—') + '</td></tr>';
+}) });
+} else {
+/* الجمعات المستثناة من الافتقاد بس (مش من الشهر كله) — لازم تتقال،
+   وإلا القارئ يفهم إن محدش سجّل حاجة خالص */
+var _fsk = [];
+(function(){
+var lo = String(rep.from).slice(0,10), hi = String(rep.stop || rep.to).slice(0,10);
+var y = +lo.slice(0,4), mo = +lo.slice(5,7), y2 = +hi.slice(0,4), mo2 = +hi.slice(5,7);
+if(!y || !mo || !y2 || !mo2) return;
+while(y < y2 || (y === y2 && mo <= mo2)){
+skippedInMonth(y + '-' + p2(mo), true).forEach(function(d){
+if(d >= lo && d <= hi && !isSkippedDay(d) && _fsk.indexOf(d) < 0) _fsk.push(d);
+});
+mo++; if(mo > 12){ mo = 1; y++; }
+}
+})();
+var _fskTxt = _fsk.map(function(d){ return ar(+d.slice(8,10)) + '/' + ar(+d.slice(5,7)); });
+units.push({ t:'block', html: '<p class="rnote">مفيش افتقاد متسجل في الفترة دي' +
+(_fskTxt.length === 1 ? (' — وجمعة ' + _fskTxt[0] + ' مستثناة من الافتقاد.') :
+(_fskTxt.length > 1 ? (' — والجمعات دي مستثناة من الافتقاد: ' + _fskTxt.join('، ') + '.') : '.')) + '</p>' });
+}
+
+var unitsJson = JSON.stringify(units).replace(/<\/script/gi, '<\\/script');
+var pagSrc = rptPaginate.toString();
+var docScript = '(function(){var UNITS=' + unitsJson + ';var RPT=' + pagSrc + ';' +
+'var pages=RPT(UNITS);var root=document.getElementById("rroot");' +
+'root.innerHTML=pages.map(function(inner,i){return \'<section class="rpg"><div class="rbody">\'+inner+\'</div>' +
+'<div class="rfoot"><span>تقرير آلي من موقع مدارس الأحد — كنيسة العذراء مريم برك الخيام</span>' +
+'<span>صفحة \'+(i+1)+\' من \'+pages.length+\'</span></div></section>\';}).join("");' +
+'window.addEventListener("load",function(){setTimeout(function(){try{if(!window.AndroidHost)window.print()}catch(e){}},450)});})();';
+var css = ''
++ '@page{size:A4;margin:0}'
++ '*{box-sizing:border-box}'
++ 'html,body{margin:0;padding:0}'
++ 'body{background:#e9edf2;color:#1f1b16;font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif;direction:rtl}'
++ '.rwrap{padding:8mm 0}'
++ '.rpg{position:relative;width:210mm;height:297mm;padding:14mm 13mm 22mm;background:#fff;margin:0 auto 8mm;box-shadow:0 2px 12px rgba(0,0,0,.14);overflow:hidden}'
++ '.rbody{height:100%;overflow:hidden}'
++ '.rfoot{position:absolute;bottom:9mm;left:13mm;right:13mm;display:flex;justify-content:space-between;gap:6mm;align-items:center;font-size:8.4pt;color:#6f6657;border-top:.35mm solid #e4dbc9;padding-top:2.2mm}'
++ '.rcov{border:.5mm solid #d9cfb9;border-radius:4mm;padding:10mm 9mm;background:linear-gradient(180deg,#fbf8f1,#fff)}'
++ '.rch{font-size:13pt;font-weight:800;color:#1f4f8b;letter-spacing:.2px}'
++ '.rsi{font-size:9.5pt;color:#6f6657;margin-top:1.5mm}'
++ '.rti{font-size:24pt;margin:9mm 0 4mm;color:#16396a;font-weight:900}'
++ '.rper{font-size:11.5pt;color:#2b2620}'
++ '.rmeta{display:flex;gap:4mm;margin-top:7mm;flex-wrap:wrap}'
++ '.rmeta>div{flex:1 1 40mm;border:.35mm solid #e4dbc9;border-radius:3mm;padding:3.5mm 4mm;background:#fff}'
++ '.rmeta span{display:block;font-size:8.6pt;color:#6b6252;margin-bottom:1.5mm}'
++ '.rmeta b{font-size:15pt;color:#1f4f8b}'
++ '.rwho{margin-top:8mm;font-size:9pt;color:#6f6657;border-top:.35mm dashed #ddd3bf;padding-top:3mm}'
++ '.rh2{font-size:13pt;color:#16396a;margin:0 0 3mm;padding-bottom:1.8mm;border-bottom:.45mm solid #e4dbc9}'
++ '.rsum{margin:0 0 4mm;padding-inline-start:5mm;font-size:10.5pt;line-height:1.9}'
++ '.rline{font-size:10.5pt;margin:0 0 3mm}'
++ '.rnote{font-size:8.8pt;color:#5f5748;margin:2.5mm 0 0;line-height:1.7}'
++ 'table.rt{width:100%;border-collapse:collapse;margin:0 0 3mm;table-layout:fixed}'
++ 'table.rt th{background:#f4efe2;color:#4a4237;font-size:9pt;font-weight:800;padding:2.4mm 2mm;border:.3mm solid #e0d7c3;text-align:center}'
++ 'table.rt td{font-size:9.5pt;padding:2.2mm 2mm;border:.3mm solid #ece4d4;text-align:center;color:#2b2620}'
++ 'table.rt td.rn{text-align:right;font-weight:700}'
++ 'table.rt td.rb{font-weight:800;color:#1f4f8b}'
++ 'table.rt td.rnt{text-align:right;font-size:8.8pt;color:#5a5145;white-space:normal;word-break:break-word}'
++ 'table.rt tbody tr:nth-child(even) td{background:#fcfaf4}'
++ '.rnd{color:#a99f8c}'
++ 'table.rt tr.rsub td{background:#f4efe2;font-weight:800;color:#16396a}'
++ 'table.rt tr.rsub td.rn{font-weight:800}'
++ '.rchart{margin:1mm 0 0}'
++ '.rbar{display:flex;align-items:center;gap:3mm;margin-bottom:2.6mm}'
++ '.rl{flex:0 0 34mm;font-size:9.5pt;font-weight:700;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
++ '.rtrack{flex:1 1 auto;height:5.6mm;background:#eee9dd;border-radius:2.8mm;overflow:hidden;display:block}'
++ '.rtrack i{display:block;height:100%;background:linear-gradient(90deg,#2a6cb5,#1f4f8b);border-radius:2.8mm}'
++ '.rv{flex:0 0 16mm;font-size:9.5pt;font-weight:800;color:#1f4f8b;text-align:left}'
++ '.rbtn{position:fixed;inset-block-start:6mm;inset-inline-start:6mm;z-index:9;background:#1f4f8b;color:#fff;border:0;border-radius:3mm;padding:3mm 5mm;font:inherit;font-weight:800;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.2)}'
++ '@media screen and (max-width:820px){.rwrap{zoom:.44}.rbtn{zoom:1}}'
++ '@media print{body{background:#fff}.rwrap{padding:0}.rpg{margin:0;box-shadow:none;break-after:page;page-break-after:always}.rpg:last-child{break-after:auto;page-break-after:auto}.rbtn{display:none!important}}';
+
+return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">' +
+'<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">' +
+'<title>تقرير الحضور والغياب — ' + esc(arDate(rep.from)) + ' إلى ' + esc(arDate(rep.to)) + '</title>' +
+'<style>' + fontFaceCss() + '</style>' +
+'<style>' + css + '</style></head><body>' +
+'<button class="rbtn" onclick="window.print()">طباعة / حفظ PDF</button>' +
+'<div class="rwrap" id="rroot"></div>' +
+'<script>' + docScript + '<\/script>' +
+'</body></html>';
+
+}
+/* ---------- تقسيم المحتوى على صفحات A4 ---------- */
+function rptPaginate(units){
+var PH = 297, PADT = 14, PADB = 22, PADX = 13;
+var mm = 3.7795275591;
+var W = (210 - PADX * 2) * mm;
+var H = (PH - PADT - PADB) * mm - 26;
+var box = document.createElement('div');
+box.style.cssText = 'position:absolute;left:-99999px;top:0;visibility:hidden;width:' + W + 'px;font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif;font-size:16px;';
+document.body.appendChild(box);
+var pages = [], cur = document.createElement('div');
+cur.style.overflow = 'hidden';
+box.appendChild(cur);
+function pageH(){ return cur.getBoundingClientRect().height; }
+function next(){ pages.push(cur.innerHTML); cur = document.createElement('div'); cur.style.overflow = 'hidden'; box.appendChild(cur); }
+function addBlock(html){
+if(html.indexOf('<h2') === 0 && pageH() > H - 30 * mm){ next(); }
+var d = document.createElement('div');
+d.innerHTML = html;
+cur.appendChild(d);
+if(pageH() > H && cur.childNodes.length > 1){ cur.removeChild(d); next(); cur.appendChild(d); }
+}
+function addTable(head, rows){
+var i = 0;
+while(i < rows.length){
+var t = document.createElement('table');
+t.className = 'rt';
+var th = document.createElement('thead'); th.innerHTML = head; t.appendChild(th);
+var tb = document.createElement('tbody'); t.appendChild(tb);
+cur.appendChild(t);
+var placed = 0;
+while(i < rows.length){
+var tr = document.createElement('tr'); tr.innerHTML = rows[i]; tb.appendChild(tr);
+if(pageH() > H){
+tb.removeChild(tr);
+if(placed === 0){ tb.appendChild(tr); i++; placed++; }
+break;
+}
+i++; placed++;
+}
+if(i < rows.length){ next(); }
+}
+}
+units.forEach(function(u){ if(u.t === 'table') addTable(u.head, u.rows || []); else addBlock(u.html); });
+pages.push(cur.innerHTML);
+document.body.removeChild(box);
+return pages.length ? pages : [''];
+}
+function printReport(d){
+askRange(function(from, to){
+/* نفتح النافذة فورًا في نفس ضغطة المستخدم (المتصفح بيسقط صلاحية الفتح بعد ~5 ثواني)، ونكتب فيها مؤشر تحميل، وبعدين نكتب التقرير لما البيانات تجهز */
+var w = null;
+try{ w = window.open('', '_blank'); }catch(e){ w = null; }
+if(w){
+try{
+w.document.open();
+w.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content"><title>بيتجهّز التقرير…</title><style>body{font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif;background:#f7f4ec;color:#22303f;margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center}.b{padding:26px 20px}.sp{width:34px;height:34px;margin:0 auto 16px;border:4px solid #e2dbc9;border-top-color:#1f4f8b;border-radius:50%;animation:r 1s linear infinite}@keyframes r{to{transform:rotate(360deg)}}p{margin:0;font-size:15px;font-weight:700;line-height:1.9}</style></head><body><div class="b"><div class="sp"></div><p>بيتجهّز التقرير…</p><p style="font-size:12.5px;font-weight:600;color:#6b6353">استنى لحد ما البيانات تخلص، وبعدها هتلاقي زرار الطباعة.</p></div></body></html>');
+w.document.close();
+}catch(e){}
+}else{ toast('المتصفح منع فتح النافذة — هنجهّز التقرير وأديك زرار يفتحه'); }
+buildReport(from, to, function(rep){
+if(!rep){ if(w && !w.closed){ try{ w.close(); }catch(e){} } toast('مش قادر أجيب التقرير — جرّب تاني'); return; }
+var by = (servant() || {}).name || (d && d.master ? 'الأدمن الرئيسي' : 'مشرف الموقع');
+var html = rptDocHtml(rep, { by: by, at: new Date() });
+if(w && !w.closed){ w.document.open(); w.document.write(html); w.document.close(); return; }
+reportFallback(html);
+}, ADM_STAGE);
+});
+}
+/* لو النافذة اتقفلت أو المتصفح منعها: نحتفظ بالتقرير ونعرض زرار يفتحه بضغطة جديدة */
+var _rptHtml = '';
+function reportFallback(html){
+_rptHtml = html;
+modal('<h2>التقرير جاهز</h2><p class="lead">نافذة الطباعة اتقفلت قبل ما التقرير يجهز. دوس الزرار عشان تفتحه.</p><div class="row" style="margin-top:14px"><button class="btn primary" id="rp-open">افتح التقرير للطباعة</button><button class="btn ghost" onclick="closeModal()">إلغاء</button></div>');
+var b = $('#rp-open');
+if(b) b.onclick = function(){
+var nw = window.open('', '_blank');
+if(!nw){ toast('المتصفح منع فتح صفحة الطباعة'); return; }
+nw.document.open(); nw.document.write(_rptHtml); nw.document.close();
+closeModal();
+};
+}
+
+
+/* ===== MB REPORT START ===== */
+function isSplitCls(code){ var ci = classInfo(code || (typeof MEM !== 'undefined' && MEM && MEM.cls)); return !!(ci && ci.split); }
+/* ================= التقرير الشهري الشامل — منطق التقرير ================= */
+var MB_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+function mbP2(n){ return (n < 10 ? '0' : '') + n; }
+function mbEsc(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
+function mbAr(n){ return String(n == null ? '' : n); }
+function mbToday(){ return (typeof todayISO === 'function') ? todayISO() : (function(){ var d = new Date(); return d.getFullYear() + '-' + mbP2(d.getMonth()+1) + '-' + mbP2(d.getDate()); })(); }
+function mbSkipped(d){ return (typeof isSkippedDay === 'function') ? isSkippedDay(d) : false; }
+function mbClassList(){ return (typeof CFG !== 'undefined' && CFG.classes) ? CFG.classes : []; }
+function mbClassName(code){ if(typeof classInfo === 'function'){ return (classInfo(code) || {}).name || code; } return code; }
+function mbIsDemo(c){ return String(c || '') === 'demo'; }
+function mbSecName(sec){ return sec === 'boys' ? 'أولاد' : (sec === 'girls' ? 'بنات' : ''); }
+/* ===== قاعدة واحدة للصفوف المكررة في «المتابعة الأسبوعية»: آخر صف بيكسب =====
+   نفس الدالة مستخدمة في التقرير الشهري الجديد (monthlyData) وفي buildReport القديم،
+   فمستحيل الاتنين يطلعوا رقمين مختلفين لنفس البيانات. */
+function mbLastWeekly(weekly){
+  var seen = {};
+  (weekly || []).forEach(function(w){
+    if(!w || !w.sid) return;
+    var d = String(w.day || '').slice(0,10);
+    if(!d) return;
+    seen[w.sid + '|' + d] = w;
+  });
+  return seen;
+}
+/* نفس القاعدة بعدّ الجمعات: علامات كل مخدوم + الأيام اللي فيها تسجيل */
+function mbWeeklyCounts(weekly, from, to, keepDay){
+  var seen = mbLastWeekly(weekly), marks = {}, daySet = {};
+  Object.keys(seen).forEach(function(k){
+    var w = seen[k], d = String(w.day || '').slice(0,10);
+    if(from && d < from) return;
+    if(to && d > to) return;
+    if(keepDay && !keepDay(d)) return;
+    if(!(w.m || w.t || w.s)) return;
+    daySet[d] = 1;
+    var rec = marks[w.sid] = marks[w.sid] || { m:0, t:0, s:0 };
+    if(w.m) rec.m++; if(w.t) rec.t++; if(w.s) rec.s++;
+  });
+  return { marks: marks, daySet: daySet };
+}
+
+function mbFridays(ym){
+  var y = +ym.slice(0,4), mo = +ym.slice(5,7), out = [], last = new Date(y, mo, 0).getDate();
+  for(var dd = 1; dd <= last; dd++){
+    if(new Date(y, mo-1, dd).getDay() === 5){
+      var key = y + '-' + mbP2(mo) + '-' + mbP2(dd);
+      if(!mbSkipped(key)) out.push(key);
+    }
+  }
+  return out;
+}
+function mbShortDate(d){ return mbAr(+d.slice(8,10)) + ' ' + MB_MONTHS[+d.slice(5,7)-1]; }
+function mbAvg(arr){
+  var s = 0, n = 0;
+  for(var i = 0; i < arr.length; i++){ var v = arr[i]; if(v != null && !isNaN(v)){ s += v; n++; } }
+  return n ? Math.round(s / n) : null;
+}
+function mbPctTxt(p){ return p == null ? '—' : mbAr(p) + '%'; }
+function mbCairoISO(v){
+  var d = (v instanceof Date) ? v : new Date(v);
+  if(!d || isNaN(d.getTime())) return '';
+  try{
+    var parts = new Intl.DateTimeFormat('en-GB', { timeZone:'Africa/Cairo', year:'numeric', month:'2-digit', day:'2-digit' }).formatToParts(d), o = {};
+    parts.forEach(function(p){ o[p.type] = p.value; });
+    if(o.year && o.month && o.day) return o.year + '-' + o.month + '-' + o.day;
+  }catch(e){}
+  var t = new Date(d.getTime() + 2*3600*1000);
+  return t.getUTCFullYear() + '-' + mbP2(t.getUTCMonth()+1) + '-' + mbP2(t.getUTCDate());
+}
+function mbRegDate(st){
+  var raw = (st && st.created_at) ? st.created_at : '';
+  if(!raw) return '0000-00-00';
+  if(typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+  var c = mbCairoISO(raw);
+  return c || String(raw).slice(0,10) || '0000-00-00';
+}
+
+/* الأيام: لكل جمعة عدد المسجلين وقتها، القداس، الخدمة، الافتقاد التليفوني والمنزلي، وهل اليوم متسجل أصلًا */
+function mbDays(sec, fri){
+  var out = [];
+  fri.forEach(function(d){
+    var denom = 0, mass = 0, serv = 0, phone = 0, home = 0, attRec = false, folRec = false;
+    sec.students.forEach(function(st){
+      var mk = (sec.marks[st.id] || {})[d];
+      var fl = (sec.fol[st.id] || {})[d];
+      if(mk && (mk.m || mk.t || mk.s)) attRec = true;
+      if(fl && fl.kind) folRec = true;
+      if(mbRegDate(st) > d) return;
+      denom++;
+      if(mk && mk.m) mass++;
+      if(mk && mk.s) serv++;
+      if(fl && fl.kind === 'phone') phone++;
+      if(fl && fl.kind === 'home') home++;
+    });
+    out.push({
+      d: d, denom: denom, mass: mass, serv: serv, phone: phone, home: home,
+      attRec: attRec, folRec: folRec, secRec: attRec ? 1 : 0, secTotal: 1,
+      pctM: (attRec && denom) ? Math.round(mass * 100 / denom) : null,
+      pctS: (attRec && denom) ? Math.round(serv * 100 / denom) : null,
+      pctP: (folRec && denom) ? Math.round(phone * 100 / denom) : null
+    });
+  });
+  return out;
+}
+/* دمج أكتر من قسم في يوم واحد: نجمع الأعداد ونعيد حساب النسب */
+function mbPool(dayLists, fri){
+  var out = [];
+  fri.forEach(function(d, i){
+    var mass = 0, serv = 0, phone = 0, home = 0, attRec = false, folRec = false, secRec = 0;
+    var denomAll = 0, denomAtt = 0, denomFol = 0;
+    dayLists.forEach(function(list){
+      var x = list[i]; if(!x) return;
+      denomAll += x.denom;
+      if(x.attRec){ attRec = true; secRec++; denomAtt += x.denom; mass += x.mass; serv += x.serv; }
+      if(x.folRec){ folRec = true; denomFol += x.denom; phone += x.phone; home += x.home; }
+    });
+    out.push({
+      d: d, denom: attRec ? denomAtt : denomAll, denomAll: denomAll, denomAtt: denomAtt, denomFol: denomFol,
+      mass: mass, serv: serv, phone: phone, home: home,
+      attRec: attRec, folRec: folRec, secRec: secRec, secTotal: dayLists.length,
+      pctM: (attRec && denomAtt) ? Math.round(mass * 100 / denomAtt) : null,
+      pctS: (attRec && denomAtt) ? Math.round(serv * 100 / denomAtt) : null,
+      pctP: (folRec && denomFol) ? Math.round(phone * 100 / denomFol) : null
+    });
+  });
+  return out;
+}
+/* المتوسط الحسابي لنسب الجمعات المسجّلة فقط — الجمعات اللي مفيهاش تسجيل مش بتتحسب صفر */
+function mbRoll(days, students){
+  /* الرقم الأساسي = مجموع العلامات ÷ مجموع المقامات (نفس قاعدة الشاشة والتقرير المطبوع).
+     متوسط نسب الأيام بيتحفظ كرقم تانٍ واضح إنه «متوسط الأيام». */
+  var dAtt = 0, dFol = 0;
+  days.forEach(function(x){
+    if(x.attRec) dAtt += (x.denom || 0);
+    if(x.folRec) dFol += (x.denom || 0);
+  });
+  var sumM = days.reduce(function(s,x){ return s + x.mass; }, 0);
+  var sumS = days.reduce(function(s,x){ return s + x.serv; }, 0);
+  var sumP = days.reduce(function(s,x){ return s + x.phone; }, 0);
+  var sumH = days.reduce(function(s,x){ return s + x.home; }, 0);
+  return {
+    pctM: dAtt ? Math.round(sumM * 100 / dAtt) : null,
+    pctS: dAtt ? Math.round(sumS * 100 / dAtt) : null,
+    pctP: dFol ? Math.round(sumP * 100 / dFol) : null,
+    avgM: mbAvg(days.map(function(x){ return x.pctM; })),
+    avgS: mbAvg(days.map(function(x){ return x.pctS; })),
+    avgP: mbAvg(days.map(function(x){ return x.pctP; })),
+    denAtt: dAtt, denFol: dFol,
+    recM: days.filter(function(x){ return x.pctM != null; }).length,
+    recS: days.filter(function(x){ return x.pctS != null; }).length,
+    recP: days.filter(function(x){ return x.pctP != null; }).length,
+    sumM: sumM, sumS: sumS, sumP: sumP, sumH: sumH,
+    students: students || 0
+  };
+}
+/* عدد الأطفال المختلفين اللي اتصلنا بيهم / اتزاروا في الشهر */
+function mbKids(secs){
+  var ph = {}, hm = {};
+  secs.forEach(function(sec){
+    sec.students.forEach(function(st){
+      var f = sec.fol[st.id] || {};
+      Object.keys(f).forEach(function(d){
+        var k = f[d] && f[d].kind;
+        if(k === 'phone') ph[st.id] = 1;
+        if(k === 'home') hm[st.id] = 1;
+      });
+    });
+  });
+  return { phone: Object.keys(ph).length, home: Object.keys(hm).length };
+}
+
+function monthlyData(rows, ym, asOf, stageKey){
+  asOf = String(asOf || mbToday()).slice(0,10);
+  var y = +ym.slice(0,4), mo = +ym.slice(5,7), lastD = new Date(y, mo, 0).getDate();
+  var mStart = ym + '-01', mEnd = ym + '-' + mbP2(lastD);
+  var allFri = mbFridays(ym), fri = [], fut = [];
+  allFri.forEach(function(d){ if(d <= asOf) fri.push(d); else fut.push(d); });
+  var _csStage = classStart(stageKey); if(_csStage && _csStage !== LAUNCH_DATE){ fri = fri.filter(function(d){ return d >= _csStage; }); }
+  var rep = { ym: ym, y: y, mo: mo, asOf: asOf, allFri: allFri, fri: fri, future: fut, classes: [], missing: [], students: 0,
+    stage: stageKey, stageName: ('خدمة ' + stageName(stageKey)), stageNameOld: (stageKey === 'prep' ? 'خدمة إعدادي' : 'خدمات كنيسة العذراء مريم برك الخيام') };
+  var acc = {}, order = [];
+  (rows || []).forEach(function(r){
+    if(!r || mbIsDemo(r.cls)) return;
+    if(!r.data){ rep.missing.push({ cls: r.cls, sec: r.sec || null }); return; }
+    var sts = (r.data.students || []).filter(function(x){ return x && !mbIsDemo(x.class_code); });
+    var marks = {}, fol = {};
+    var seenW = mbLastWeekly(r.data.weekly);
+    Object.keys(seenW).forEach(function(k){
+      var w = seenW[k];
+      var d = String(w.day || '').slice(0,10);
+      if(!d || d < mStart || d > mEnd) return;
+      (marks[w.sid] = marks[w.sid] || {})[d] = { m: !!w.m, t: !!w.t, s: !!w.s };
+    });
+    (r.data.followups || []).forEach(function(x){
+      if(!x || !x.sid) return;
+      var d = String(x.week || '').slice(0,10);
+      if(!d || d < mStart || d > mEnd) return;
+      (fol[x.sid] = fol[x.sid] || {})[d] = { kind: String(x.kind || ''), note: String(x.note || '') };
+    });
+    sts.forEach(function(st){
+      var g = isSplitCls(r.cls) ? ((r.sec === 'boys' || r.sec === 'girls') ? r.sec : ((st.section === 'boys' || st.section === 'girls') ? st.section : 'all')) : 'all';
+      var key = r.cls + '|' + g, a = acc[key];
+      if(!a){ a = acc[key] = { cls: r.cls, sec: g, students: [], marks: {}, fol: {} }; order.push(key); }
+      a.students.push(st);
+      if(marks[st.id]) a.marks[st.id] = marks[st.id];
+      if(fol[st.id]) a.fol[st.id] = fol[st.id];
+    });
+  });
+  var SECORD = { boys: 0, girls: 1, all: 2 };
+  mbClassList().forEach(function(c){
+    var secs = order.filter(function(k){ return acc[k].cls === c.code; }).map(function(k){ return acc[k]; });
+    if(!secs.length) return;
+    secs.sort(function(a, b){ return (SECORD[a.sec] || 0) - (SECORD[b.sec] || 0); });
+    secs.forEach(function(s){ s.days = mbDays(s, fri); s.roll = mbRoll(s.days, s.students.length); });
+    var cl = { code: c.code, name: c.name, split: !!c.split, sections: secs, students: 0 };
+    secs.forEach(function(s){ cl.students += s.students.length; });
+    cl.days = mbPool(secs.map(function(s){ return s.days; }), fri);
+    cl.roll = mbRoll(cl.days, cl.students);
+    var kids = mbKids(secs);
+    cl.phoneKids = kids.phone; cl.homeKids = kids.home;
+    cl.noPhone = Math.max(0, cl.students - cl.phoneKids);
+    rep.classes.push(cl);
+    rep.students += cl.students;
+  });
+  rep.days = mbPool(rep.classes.map(function(c){ return c.days; }), fri);
+  rep.roll = mbRoll(rep.days, rep.students);
+  var all = mbKids(rep.classes.reduce(function(a, c){ return a.concat(c.sections); }, []));
+  rep.phoneKids = all.phone; rep.homeKids = all.home;
+  rep.noPhone = Math.max(0, rep.students - rep.phoneKids);
+  return rep;
+}
+
+/* ================= التقرير الشهري الشامل — التصميم ================= */
+function mbKidWord(n){ n = +n; return (n >= 3 && n <= 10) ? 'أطفال' : 'طفل'; }
+function mbMonthLabel(rep){ return MB_MONTHS[rep.mo-1] + ' ' + mbAr(rep.y); }
+function mbStamp(d){
+  var dt = (d instanceof Date) ? d : new Date(d);
+  if(isNaN(dt.getTime())) return String(d);
+  return mbAr(dt.getDate()) + ' ' + MB_MONTHS[dt.getMonth()] + ' ' + mbAr(dt.getFullYear()) + ' — ' + mbP2(dt.getHours()) + ':' + mbP2(dt.getMinutes());
+}
+function mbKpi(label, val, sub){
+  var k2 = arguments[3];
+  return '<div class="mb-kpi"><span>' + mbEsc(label) + '</span><b>' + val + '</b>' + (sub ? '<small>' + mbEsc(sub) + '</small>' : '') + (k2 ? '<small class="mb-kpi2">' + mbEsc(k2) + '</small>' : '') + '</div>';
+}
+function mbPctCell(p){ return p == null ? '<td class="mb-dash">—</td>' : '<td class="mb-v">' + mbAr(p) + '%</td>'; }
+
+function mbAttTable(days, roll, students, kids, opts){
+  opts = opts || {};
+  var head = '<tr><th scope="col" style="width:15%">الجمعة</th><th scope="col">المسجلين</th>' +
+    '<th scope="col" colspan="2">حضور القداس</th><th scope="col" colspan="2">حضور الخدمة</th>' +
+    '<th scope="col" colspan="2">افتقاد تليفوني</th><th scope="col">افتقاد منزلي</th></tr>' +
+    '<tr><th scope="col"></th><th scope="col"></th><th scope="col">عدد</th><th scope="col">%</th><th scope="col">عدد</th><th scope="col">%</th><th scope="col">عدد</th><th scope="col">%</th><th scope="col">عدد</th></tr>';
+  var partial = false;
+  var rows = days.map(function(x){
+    var mark = '';
+    if(opts.multi && x.attRec && x.secRec > 0 && x.secRec < x.secTotal){ mark = '<sup class="mb-star">*</sup>'; partial = true; }
+    var cells = '<td>' + mbAr(x.denom) + '</td>';
+    cells += x.attRec ? '<td>' + mbAr(x.mass) + '</td>' : '<td class="mb-dash">—</td>';
+    cells += mbPctCell(x.pctM);
+    cells += x.attRec ? '<td>' + mbAr(x.serv) + '</td>' : '<td class="mb-dash">—</td>';
+    cells += mbPctCell(x.pctS);
+    cells += x.folRec ? '<td>' + mbAr(x.phone) + '</td>' : '<td class="mb-dash">—</td>';
+    cells += mbPctCell(x.pctP);
+    cells += x.folRec ? '<td>' + mbAr(x.home) + '</td>' : '<td class="mb-dash">—</td>';
+    return '<tr><td class="n">' + mbEsc(mbShortDate(x.d)) + mark + '</td>' + cells + '</tr>';
+  });
+  rows.push('<tr class="tot"><td class="n">إجمالي الشهر</td><td>' + mbAr(students) + '</td>' +
+    '<td>' + mbAr(roll.sumM) + '</td><td class="mb-dash">—</td>' +
+    '<td>' + mbAr(roll.sumS) + '</td><td class="mb-dash">—</td>' +
+    '<td>' + mbAr(kids ? kids.phone : roll.sumP) + '</td><td class="mb-dash">—</td>' +
+    '<td>' + mbAr(kids ? kids.home : roll.sumH) + '</td></tr>');
+  rows.push('<tr class="tot"><td class="n">متوسط الشهر</td><td class="mb-dash">—</td>' +
+    '<td class="mb-dash">—</td><td>' + mbPctTxt(roll.pctM) + '</td>' +
+    '<td class="mb-dash">—</td><td>' + mbPctTxt(roll.pctS) + '</td>' +
+    '<td class="mb-dash">—</td><td>' + mbPctTxt(roll.pctP) + '</td>' +
+    '<td class="mb-dash">—</td></tr>');
+  return { head: head, rows: rows, partial: partial };
+}
+
+function mbGridTable(sec, days, caption){
+  var cols = 1 + days.length * 2;
+  var head = '<tr><th scope="col" colspan="' + cols + '" class="mb-cap">' + mbEsc(caption) + '</th></tr>' +
+    '<tr><th scope="col" rowspan="2" style="width:33%">الاسم</th>' +
+    days.map(function(x){
+      return x.attRec ? '<th scope="col" colspan="2">' + mbEsc(mbShortDate(x.d)) + '</th>'
+        : '<th scope="col" colspan="2" class="mb-na-h">' + mbEsc(mbShortDate(x.d)) + '<br><span>مفيش تسجيل</span></th>';
+    }).join('') + '</tr>' +
+    '<tr>' + days.map(function(x){
+      return x.attRec ? '<th scope="col" class="mb-mk">قداس</th><th scope="col" class="mb-mk">خدمة</th>' : '<th scope="col" class="mb-mk mb-na-h">—</th><th scope="col" class="mb-mk mb-na-h">—</th>';
+    }).join('') + '</tr>';
+  var CROSS = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="11" fill="#dcf1e3" stroke="#7fc79a" stroke-width="1.2"/><path d="M12 5.2v13.6M6.6 10.4h10.8" stroke="#111" stroke-width="2.7" stroke-linecap="round" fill="none"/></svg>';
+  var rows = sec.students.map(function(st){
+    var cells = '';
+    days.forEach(function(x){
+      if(!x.attRec){ cells += '<td colspan="2" class="mb-na"></td>'; return; }
+      if(mbRegDate(st) > x.d){ cells += '<td colspan="2" class="mb-na mb-nb">مش مسجل</td>'; return; }
+      var mk = (sec.marks[st.id] || {})[x.d];
+      cells += '<td class="mb-mk' + (mk && mk.m ? ' mb-on' : '') + '">' + (mk && mk.m ? CROSS : '') + '</td>';
+      cells += '<td class="mb-mk' + (mk && mk.s ? ' mb-on' : '') + '">' + (mk && mk.s ? CROSS : '') + '</td>';
+    });
+    var _yr = String(st.school_year || '').trim();
+    return '<tr class="mb-g"><td class="n">' + mbEsc(st.name) + (_yr ? '<div style="font-size:9pt;color:#6b6353;font-weight:600;margin-top:1px">' + mbEsc(_yr) + '</div>' : '') + '</td>' + cells + '</tr>';
+  });
+  return { head: head, rows: rows };
+}
+
+function mbRollStrip(roll, kids, students){
+  return '<div class="mb-roll">' +
+    '<div>حضور القداس <b>' + mbPctTxt(roll.pctM) + '</b></div>' +
+    '<div>حضور الخدمة <b>' + mbPctTxt(roll.pctS) + '</b></div>' +
+    '<div>افتقاد تليفوني <b>' + mbPctTxt(roll.pctP) + '</b> <span class="mb-sub2">(اتصلنا بـ ' + mbAr(kids.phone) + ' من ' + mbAr(students) + ')</span></div>' +
+    '<div>افتقاد منزلي <b>' + mbAr(kids.home) + ' ' + mbKidWord(kids.home) + '</b></div>' +
+    '</div>';
+}
+function mbClassBand(cl){
+  var sub = kidN(cl.students, mbAr);
+  if(cl.split) sub += ' · ' + cl.sections.map(function(s){ return mbSecName(s.sec) + ' ' + mbAr(s.students.length); }).join(' · ');
+  return '<div class="mb-band"><h2>' + mbEsc(cl.name) + '</h2><div class="mb-sub">' + sub + '</div></div>';
+}
+function mbKpis(cl){
+  return '<div class="mb-kpis">' +
+    mbKpi('حضور القداس', mbPctTxt(cl.roll.pctM), mbAr(cl.roll.sumM) + ' من ' + mbAr(cl.roll.denAtt) + ' · متوسط الجمعات ' + mbPctTxt(cl.roll.avgM)) +
+    mbKpi('حضور الخدمة', mbPctTxt(cl.roll.pctS), mbAr(cl.roll.sumS) + ' من ' + mbAr(cl.roll.denAtt) + ' · متوسط الجمعات ' + mbPctTxt(cl.roll.avgS)) +
+    mbKpi('افتقاد تليفوني · متوسط التغطية الأسبوعية', mbPctTxt(cl.roll.pctP), 'اتصلنا بـ ' + mbAr(cl.phoneKids) + ' من ' + mbAr(cl.students) + ' مرة على الأقل', mbAr(cl.noPhone) + ' لسه من غير متابعة مسجّلة') +
+    mbKpi('افتقاد منزلي', mbAr(cl.homeKids), mbKidWord(cl.homeKids) + ' في الشهر') +
+    '</div>';
+}
+function mbRead(rep){
+  var bits = [];
+  var withS = rep.classes.filter(function(c){ return c.roll.pctS != null; });
+  if(withS.length > 1){
+    var best = withS.slice().sort(function(a,b){ return b.roll.pctS - a.roll.pctS; })[0];
+    var worst = withS.slice().sort(function(a,b){ return a.roll.pctS - b.roll.pctS; })[0];
+    bits.push('أعلى حضور خدمة: <b>' + mbEsc(best.name) + '</b> (' + mbPctTxt(best.roll.pctS) + ') — أقل حضور: <b>' + mbEsc(worst.name) + '</b> (' + mbPctTxt(worst.roll.pctS) + ').');
+  }
+  if(rep.roll.pctS != null && rep.roll.pctM != null){
+    var d = rep.roll.pctS - rep.roll.pctM, ad = Math.abs(d);
+    if(!ad){
+      bits.push('حضور القداس وحضور الخدمة متساويين في المتوسط (<b>' + mbPctTxt(rep.roll.pctM) + '</b>).');
+    } else {
+      var hiN = d > 0 ? 'حضور الخدمة' : 'حضور القداس';
+      var loN = d > 0 ? 'حضور القداس' : 'حضور الخدمة';
+      bits.push(hiN + ' أعلى من ' + loN + ' بـ <b>' + mbAr(ad) + '</b> نقطة (' + mbPctTxt(rep.roll.pctM) + ' قداس مقابل ' + mbPctTxt(rep.roll.pctS) + ' خدمة).');
+    }
+  }
+  var noAtt = 0, noFol = 0, tot = 0;
+  rep.classes.forEach(function(c){ c.sections.forEach(function(s){ s.days.forEach(function(x){ tot++; if(!x.attRec) noAtt++; else if(!x.folRec) noFol++; }); }); });
+  if(noAtt) bits.push('فيه <b>' + mbAr(noAtt) + '</b> جمعة/قسم من غير أي تسجيل حضور، مش محسوبة صفر.');
+  if(noFol) bits.push('وفيه <b>' + mbAr(noFol) + '</b> جمعة/قسم متسجل فيها الحضور من غير تسجيل افتقاد.');
+  if(!noAtt && !noFol && tot) bits.push('كل الجمعات في الشهر متسجلة حضور وافتقاد.');
+  bits.push('أطفال اتصلناهم الشهر: <b>' + mbAr(rep.phoneKids) + ' من ' + mbAr(rep.students) + '</b>، واتزاروا في البيت: <b>' + mbAr(rep.homeKids) + '</b>.');
+  return '<div class="mb-note"><b>قراءة سريعة:</b><br>' + bits.map(function(b){ return '• ' + b; }).join('<br>') + '</div>';
+}
+function mbBars(rep){
+  var rows = rep.classes.map(function(c){
+    var v = c.roll.pctS == null ? 0 : c.roll.pctS;
+    return '<div class="mb-brow">' +
+      '<span class="mb-bl">' + mbEsc(c.name) + '</span>' +
+      '<span class="mb-bt"><i style="width:' + Math.max(0, Math.min(100, v)) + '%"></i></span>' +
+      '<span class="mb-bv">' + mbPctTxt(c.roll.pctS) + '</span>' +
+      '<span class="mb-bm">قداس ' + mbPctTxt(c.roll.pctM) + '</span>' +
+      '</div>';
+  }).join('');
+  return '<h2 class="mb-h2">حضور الخدمة لكل فصل</h2><div class="mb-bars">' + rows + '</div>';
+}
+
+function monthlyUnits(rep, meta){
+  meta = meta || {};
+  var units = [], monthName = mbMonthLabel(rep);
+  var friTxt = rep.fri.map(function(d){ return mbAr(+d.slice(8,10)); }).join(' · ');
+  var cls = rep.classes;
+  var missN = (rep.missing || []).length;
+
+  if(!rep.fri.length){
+    units.push({ t: 'block', html:
+      '<div class="mb-cover">' +
+      '<div class="mb-kick">كنيسة العذراء مريم برك الخيام</div>' +
+      '<div class="mb-si">مدارس الأحد · ' + mbEsc(rep.stageName) + '</div>' +
+      '<div class="mb-rule"></div>' +
+      '<h1>تقرير ' + mbEsc(rep.stageName) + '</h1>' +
+      '<div class="mb-mo">' + mbEsc(monthName) + '</div>' +
+      '<div class="mb-per">لسه مفيش جمعة عدت في الشهر ده، فمفيش أرقام تتحسب. التقرير بيبقى جاهز بعد أول جمعة.</div>' +
+      '</div>' });
+    return units;
+  }
+
+  units.push({ t: 'block', html:
+    '<div class="mb-cover">' +
+    '<div class="mb-kick">كنيسة العذراء مريم برك الخيام</div>' +
+    '<div class="mb-si">مدارس الأحد · ' + mbEsc(rep.stageName) + ' · madaraesalahad.github.io</div>' +
+    '<div class="mb-rule"></div>' +
+    '<h1>تقرير ' + mbEsc(rep.stageName) + '</h1>' +
+    '<div class="mb-mo">' + mbEsc(monthName) + '</div>' +
+    (meta.sample ? '<div class="mb-sample">عيّنة للشكل — الأرقام والأسماء وهمية</div>' : '') +
+    '<div class="mb-per">الجمعات: <b>' + mbEsc(friTxt || '—') + ' ' + MB_MONTHS[rep.mo-1] + '</b>' +
+    ' · عددها <b>' + mbAr(rep.fri.length) + '</b>' +
+    (rep.future.length ? ' · لسه فاضل <b>' + mbAr(rep.future.length) + '</b> جمعة مش في التقرير' : '') + '</div>' +
+    '</div>' });
+
+  if(missN){
+    var missNames = [];
+    (rep.missing || []).forEach(function(m){
+      var nm = mbClassName(m.cls) + (m.sec ? ' · ' + mbSecName(m.sec) : '');
+      if(missNames.indexOf(nm) < 0) missNames.push(nm);
+    });
+    units.push({ t: 'block', html: '<div class="mb-warn"><b>التقرير ناقص: ' + mbAr(missN) + ' تحميل فصل فشل.</b> الفصول دي مش داخلة في الأرقام تحت: <b>' + mbEsc(missNames.join(' — ')) + '</b>. النسب محسوبة على الفصول اللي اتقرت بس، ومش بتغطي الخدمة كلها. اعمل تحديث للصفحة وجرّب تاني قبل الطباعة.</div>' });
+  }
+
+  units.push({ t: 'block', html:
+    '<div class="mb-kpis">' +
+    mbKpi('المخدومين المسجلين', mbAr(rep.students), missN ? 'الفصول المتاحة بس' : 'الخدمة كلها') +
+    mbKpi('حضور القداس', mbPctTxt(rep.roll.pctM), 'متوسط الجمعات') +
+    mbKpi('حضور الخدمة', mbPctTxt(rep.roll.pctS), 'متوسط الجمعات') +
+    mbKpi('افتقاد تليفوني · متوسط التغطية الأسبوعية', mbPctTxt(rep.roll.pctP), 'متوسط ' + friCountTxt(rep.roll.recP) + ' مسجّلة') +
+    mbKpi('افتقاد منزلي', mbAr(rep.homeKids), mbKidWord(rep.homeKids) + ' في الشهر') +
+    '</div>' });
+
+  units.push({ t: 'block', html: '<h2 class="mb-h2">الفصول في التقرير</h2>', keep: true });
+  units.push({ t: 'table', head: '<tr><th scope="col" style="width:30%">الفصل</th><th scope="col">مخدومين</th><th scope="col">قداس</th><th scope="col">خدمة</th><th scope="col">تليفوني</th><th scope="col">منزلي</th></tr>',
+    rows: cls.map(function(c){
+      return '<tr><td class="n">' + mbEsc(c.name) + '</td><td>' + mbAr(c.students) + '</td><td>' + mbPctTxt(c.roll.pctM) + '</td><td>' +
+        mbPctTxt(c.roll.pctS) + '</td><td>' + mbPctTxt(c.roll.pctP) + '</td><td>' + mbAr(c.homeKids) + '</td></tr>';
+    }) });
+
+  units.push({ t: 'block', html:
+    '<div class="mb-note"><b>إزاي الأرقام بتتحسب:</b><br>' +
+    '• نسبة كل جمعة = الحاضرين من المسجلين في الفصل يوم الجمعة دي (اللي اتسجل بعد الجمعة مش بيتحسب فيها).<br>' +
+    '• الرقم الكبير (نسبة الشهر) = مجموع الحضور ÷ مجموع المسجلين في الجمعات المسجّلة — يعني بيدّي وزن أكبر للجمعة اللي فيها مسجلين أكتر.<br>' +'• «متوسط الجمعات» = متوسط نسب كل جمعة لوحدها. ممكن يختلف بنقطة أو اتنين عن الرقم الكبير لو عدد المسجلين اتغير بين الجمعات — الاتنين صح، والفرق في طريقة الحساب بس.<br>' +
+    '• «—» يعني الجمعة دي مفيهاش أي تسجيل للفصل، فمش داخلة في الحساب ومش محسوبة صفر.<br>' +
+    '• في جدول الجمعات صفّين تحت: «إجمالي الشهر» بيجمع أعداد الجمعات، و«متوسط الشهر» بيحط متوسط النسب — المجموع والنسبة مش في نفس الصف.<br>' +
+    '• نسبة الفصل أو المرحلة في أي جمعة = الحاضرين من المسجلين في الأقسام اللي اتسجلت في الجمعة دي بس. القسم اللي مفيهوش تسجيل مش بيدخل في المقام.<br>' +
+    '• «مش مسجل» في شبكة الأسماء = الطفل اتضاف بعد الجمعة دي، فمش غايب ومش داخل في نسبة اليوم.<br>' +
+    '• الحضور في التقرير = علامة «خدمة» بس. اللي مش متعلّم عليه «خدمة» بيتحسب غايب، حتى لو متعلّم عليه «قداس» أو «تونية». الفاضي = غايب.<br>' +
+    '• الافتقاد التليفوني نسبة من كل المسجلين في الفصل، والمنزلي عدد أطفال بس من غير نسبة. مفيش أرقام تونية في التقرير.' +
+    '</div>' });
+
+  units.push({ t: 'block', html:
+    '<div class="mb-legend">' +
+    '<div class="mb-lg"><span class="mb-lbox"><svg viewBox="0 0 24 24" width="11" height="11"><path d="M12 3.2v17.6M7.2 8.6h9.6" stroke="#111" stroke-width="2.8" stroke-linecap="round" fill="none"/></svg></span> حاضر في الجمعة دي</div>' +
+    '<div class="mb-lg"><span class="mb-lbox mb-lna">—</span> مفيش تسجيل للجمعة</div>' +
+    '<div class="mb-lg"><span class="mb-lbox mb-lem"></span> خانة فاضية = غايب</div>' +
+    '<div class="mb-lg"><b>الفاضي = غايب، وعلامة «خدمة» = حاضر.</b></div>' +
+    '<div class="mb-lg"><span class="mb-lbox mb-lna mb-nb">مش مسجل</span> الطفل اتضاف بعد الجمعة دي</div>' +
+    '<div class="mb-lg"><b>ترتيب التقرير:</b> حضانة ← أولى وتانية ← تالتة ورابعة ← خامسة وسادسة ← الملخص</div>' +
+    '</div>' });
+
+  cls.forEach(function(cl){
+    units.push({ t: 'break' });
+    units.push({ t: 'block', html: mbClassBand(cl) });
+    units.push({ t: 'block', html: mbKpis(cl) });
+    if(cl.split){
+      var at = mbAttTable(cl.days, cl.roll, cl.students, { phone: cl.phoneKids, home: cl.homeKids }, { multi: true });
+      units.push({ t: 'block', html: '<h3 class="mb-h3">حضور الجمعات — الفصل كله<i>القداس والخدمة والافتقاد لكل جمعة</i></h3>', keep: true });
+      units.push({ t: 'table', head: at.head, rows: at.rows, min: 3 });
+      units.push({ t: 'block', html: '<div class="mb-foot-note"><b>الفاضي = غايب.</b> عمود القداس بيعد علامة «قداس»، وعمود الخدمة بيعد علامة «خدمة» — و«خدمة» هي الحضور في تقرير الحضور والغياب. أي جمعة فيها تسجيل ومفيش فيها ولا علامة قداس بتطلع نسبة القداس 0%.<br>«إجمالي الشهر» بيجمع أعداد الجمعات، و«متوسط الشهر» بيحط متوسط النسب. عمود الافتقاد بيعد أطفال مختلفين في الشهر.' + (at.partial ? ' * الجمعة دي متسجلة في قسم واحد بس، فالنسبة عليها لوحدها.' : '') + '</div>' });
+    }
+    cl.sections.forEach(function(sec){
+      var title = cl.split ? (mbSecName(sec.sec) + ' · ' + kidN(sec.students.length, mbAr)) : 'ملخص حضور الجمعات';
+      var kids = mbKids([sec]);
+      units.push({ t: 'block', html: '<h3 class="mb-h3">' + mbEsc(title) + '<i>' + (cl.split ? cl.name : '') + '</i></h3>', keep: true });
+      var t2 = mbAttTable(sec.days, sec.roll, sec.students.length, kids, { multi: false });
+      units.push({ t: 'table', head: t2.head, rows: t2.rows, min: 3 });
+      units.push({ t: 'block', html: '<div class="mb-foot-note"><b>الفاضي = غايب.</b> عمود القداس بيعد علامة «قداس»، وعمود الخدمة بيعد علامة «خدمة» — و«خدمة» هي الحضور في تقرير الحضور والغياب. أي جمعة فيها تسجيل ومفيش فيها ولا علامة قداس بتطلع نسبة القداس 0%.<br>«إجمالي الشهر» بيجمع أعداد الجمعات، و«متوسط الشهر» بيحط متوسط النسب. عمود الافتقاد بيعد أطفال مختلفين في الشهر.</div>' });
+      if(cl.split) units.push({ t: 'block', html: mbRollStrip(sec.roll, kids, sec.students.length) });
+    });
+    cl.sections.forEach(function(sec){
+      var cap = (cl.split ? cl.name + ' — ' + mbSecName(sec.sec) : cl.name) + ' · حضور الجمعات · قداس / خدمة';
+      var gtitle = cl.split ? (mbSecName(sec.sec) + ' · حضور الجمعات') : 'حضور الجمعات';
+      units.push({ t: 'block', html: '<h3 class="mb-h3">' + mbEsc(gtitle) + '<i>' + kidN(sec.students.length, mbAr) + ' · قداس / خدمة</i></h3>', keep: true });
+      var g = mbGridTable(sec, sec.days, cap);
+      units.push({ t: 'table', head: g.head, rows: g.rows, min: 10, cls: 'mb-grid' });
+    });
+  });
+
+  units.push({ t: 'break' });
+  units.push({ t: 'block', html:
+    '<div class="mb-band mb-band-sum"><h2>ملخص ' + mbEsc(rep.stageName) + '</h2><div class="mb-sub">' + mbEsc(monthName) + ' · ' + kidWord(rep.students) + ' · ' + friWord(rep.fri.length) + (missN ? ' · ناقص ' + mbAr(missN) + ' تحميل فصل' : '') + '</div></div>' });
+  units.push({ t: 'block', html:
+    '<div class="mb-kpis">' +
+    mbKpi('حضور الخدمة', mbPctTxt(rep.roll.pctS), ('كل ' + mbEsc(rep.stageName))) +
+    mbKpi('حضور القداس', mbPctTxt(rep.roll.pctM), ('كل ' + mbEsc(rep.stageName))) +
+    mbKpi('افتقاد تليفوني · متوسط التغطية الأسبوعية', mbPctTxt(rep.roll.pctP), 'اتصلنا بـ ' + mbAr(rep.phoneKids) + ' من ' + mbAr(rep.students) + ' مرة على الأقل', mbAr(rep.noPhone) + ' لسه من غير متابعة مسجّلة') +
+    mbKpi('افتقاد منزلي', mbAr(rep.homeKids), mbKidWord(rep.homeKids) + ' في الشهر') +
+    '</div>' });
+  units.push({ t: 'block', html: '<h2 class="mb-h2">التفصيل لكل فصل</h2>', keep: true });
+  var srow = cls.map(function(c){
+    return '<tr><td class="n">' + mbEsc(c.name) + '</td><td>' + mbAr(c.students) + '</td><td>' + mbPctTxt(c.roll.pctM) + '</td><td>' +
+      mbPctTxt(c.roll.pctS) + '</td><td>' + mbPctTxt(c.roll.pctP) + '</td><td>' + mbAr(c.homeKids) + '</td></tr>';
+  });
+  srow.push('<tr class="tot"><td class="n">إجمالي ' + mbEsc(rep.stageName) + '</td><td>' + mbAr(rep.students) + '</td><td>' + mbPctTxt(rep.roll.pctM) + '</td><td>' +
+    mbPctTxt(rep.roll.pctS) + '</td><td>' + mbPctTxt(rep.roll.pctP) + '</td><td>' + mbAr(rep.homeKids) + '</td></tr>');
+  units.push({ t: 'table', head: '<tr><th scope="col" style="width:30%">الفصل</th><th scope="col">مخدومين</th><th scope="col">قداس</th><th scope="col">خدمة</th><th scope="col">تليفوني</th><th scope="col">منزلي</th></tr>', rows: srow });
+  units.push({ t: 'block', html: mbBars(rep) });
+  units.push({ t: 'block', html: mbRead(rep) });
+  units.push({ t: 'block', html:
+    '<div class="mb-note">النسب فوق متوسط نسب الجمعات المسجّلة. الافتقاد التليفوني نسبة من كل المسجلين، والمنزلي عدد أطفال من غير نسبة.<br>«من غير متابعة مسجّلة» معناه مفيش سجل متابعة في الشهر، ومش معناه بالضرورة إن محدش اتصل: ممكن الطفل يكون اتضاف بعد آخر تسجيل، أو التسجيل نفسه ناقص.</div>' });
+
+  units[units.length - 1].html += '<div class="mb-sign"><span>اتولّد آليًا من موقع مدارس الأحد — ' + mbEsc(mbStamp(meta.at || new Date())) + '</span><span>بواسطة: <b>' + mbEsc(meta.by || 'مشرف الموقع') + '</b></span></div>';
+
+  return units;
+}
+
+/* ---------- تقسيم المحتوى على صفحات A4 ---------- */
+function mbPaginate(units, fit){
+  var mm = 3.7795275591;
+  var W = (210 - 24) * mm;
+  var H = ((297 - 13 - 19) * mm - 8) / (fit || 1);
+  var box = document.createElement('div');
+  box.style.cssText = 'position:absolute;left:-99999px;top:0;visibility:hidden;width:' + W + 'px;font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif;font-size:16px;direction:rtl';
+  document.body.appendChild(box);
+  var pages = [], cur = document.createElement('div');
+  cur.style.overflow = 'hidden'; box.appendChild(cur);
+  function pageH(){ return cur.getBoundingClientRect().height; }
+  function next(){ pages.push(cur.innerHTML); cur = document.createElement('div'); cur.style.overflow = 'hidden'; box.appendChild(cur); }
+  function addBlock(html){
+    var d = document.createElement('div'); d.innerHTML = html; cur.appendChild(d);
+    if(pageH() > H && cur.childNodes.length > 1){ cur.removeChild(d); next(); cur.appendChild(d); }
+  }
+  function addTable(head, rows, min, extra){
+    var i = 0, balanced = false, pushed = false;
+    if(cur.childNodes.length > 1 && rows.length > 3){
+      var pr = document.createElement('table'); pr.className = 'mbt' + (extra ? ' ' + extra : '');
+      var ph = document.createElement('thead'); ph.innerHTML = head; pr.appendChild(ph);
+      var pb = document.createElement('tbody'); pb.appendChild(document.createElement('tr')); pr.appendChild(pb);
+      var holder = document.createElement('div'); holder.style.cssText = 'position:absolute;left:-99999px;top:0;visibility:hidden;width:' + W + 'px;font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif;font-size:16px;direction:rtl';
+      holder.appendChild(pr); document.body.appendChild(holder);
+      var hRow = pr.getBoundingClientRect().height;
+      document.body.removeChild(holder);
+      if(hRow > 0 && rows.length > 12 && Math.floor((H - pageH()) / hRow) < 5){ next(); pushed = true; }
+    }
+    while(i < rows.length){
+      var t = document.createElement('table');
+      t.className = 'mbt' + (extra ? ' ' + extra : '');
+      var th = document.createElement('thead'); th.innerHTML = head; t.appendChild(th);
+      var tb = document.createElement('tbody'); t.appendChild(tb);
+      cur.appendChild(t);
+      var placed = 0;
+      while(i < rows.length){
+        var tr = document.createElement('tr'); tr.innerHTML = rows[i]; tb.appendChild(tr);
+        if(pageH() > H){
+          tb.removeChild(tr);
+          if(placed === 0){ tb.appendChild(tr); i++; placed++; }
+          break;
+        }
+        i++; placed++;
+      }
+      if(i < rows.length){
+        var rem = rows.length - i;
+        if(placed < (min || 2) && cur.childNodes.length > 1){
+          cur.removeChild(t);
+          var hd = (cur.lastElementChild && cur.lastElementChild.querySelector && cur.lastElementChild.querySelector('.mb-h3')) ? cur.lastElementChild : null;
+          if(hd) cur.removeChild(hd);
+          next();
+          if(hd) cur.appendChild(hd);
+          i -= placed;
+        } else next();
+      }
+    }
+  }
+  units.forEach(function(u){
+    if(u.t === 'break'){ if(cur.childNodes.length) next(); return; }
+    if(u.t === 'table'){ addTable(u.head, u.rows || [], u.min, u.cls); return; }
+    if(u.keep && pageH() > H - 42 * mm && cur.childNodes.length){ next(); }
+    addBlock(u.html);
+  });
+  pages.push(cur.innerHTML);
+  document.body.removeChild(box);
+  return pages.length ? pages : [''];
+}
+
+function monthlyDocHtml(rep, meta){
+  meta = meta || {};
+  var unitsJson = JSON.stringify(monthlyUnits(rep, meta)).replace(/<\/script/gi, '<\\/script');
+  var docScript = '(function(){var UNITS=' + unitsJson + ';var PAG=' + mbPaginate.toString() + ';' +
+    'var root=document.getElementById("rroot");var F=1;' +
+    'function paint(){var pages=PAG(UNITS,F);' +
+    'root.innerHTML=pages.map(function(inner,i){return \'<section class="mbpg"><div class="mbbody">\'+inner+\'</div>' +
+    '<div class="mbfoot"><span>تقرير آلي من موقع مدارس الأحد — كنيسة العذراء مريم برك الخيام' + (meta.footNote ? ' · ' + mbEsc(meta.footNote) : '') + '</span>' +
+    '<span>صفحة \'+(i+1)+\' من \'+pages.length+\'</span></div></section>\';}).join("");}' +
+    'function ratio(){var ns=root.querySelectorAll(".mbbody"),r=1;' +
+    'for(var i=0;i<ns.length;i++){ if(ns[i].clientHeight>0){ var q=ns[i].scrollHeight/ns[i].clientHeight; if(q>r) r=q; } } return r;}' +
+    'function done(){' +
+    'var over=false; try{ over = ratio()>1.004; }catch(e){ over=false; }' +
+    'if(over){ try{var _w=document.createElement("div");_w.className="mb-overflow";_w.setAttribute("style","position:fixed;top:0;left:0;right:0;z-index:99999;background:#a13a3a;color:#fff;padding:8px 12px;font:700 13px Cairo,Tahoma,sans-serif;text-align:center");_w.textContent="فيه محتوى زيادة عن الصفحة — التقرير مطبوع ناقص. قلّل عدد المخدومين أو اطبع على جزئين.";document.body.appendChild(_w);}catch(e){} }' +
+    (meta.noAutoPrint ? '' : 'try{if(!window.AndroidHost)setTimeout(function(){window.print()},80)}catch(e){}') +
+    '}' +
+    'function step(n){ paint(); setTimeout(function(){ var r=ratio();' +
+    'if(r>1.004 && n<4){ F=F*Math.min(1.5,r+0.01); step(n+1); } else { done(); } }, 320); }' +
+    'function ready(){' +
+    'var ps=[]; if(document.fonts && document.fonts.load){ ["400 16px Cairo","700 16px Cairo","900 16px Cairo"].forEach(function(f){ try{ ps.push(document.fonts.load(f)); }catch(e){} }); }' +
+    'Promise.all(ps).then(function(){ setTimeout(function(){ step(0); },150); }).catch(function(){ setTimeout(function(){ step(0); },150); });' +
+    '}' +
+    'if(document.readyState === "complete"){ ready(); } else { window.addEventListener("load", ready); }' +
+    '})();';
+  var css = ''
+    + '@page{size:A4;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0}@media print{.mb-overflow{display:none!important}}'
+    + 'body{background:#e9edf2;color:#1f1b16;font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif;direction:rtl}'
+    + '.mbwrap{padding:8mm 0}'
+    + '.mbpg{position:relative;width:210mm;height:297mm;padding:13mm 12mm 19mm;background:#fff;margin:0 auto 8mm;box-shadow:0 2px 12px rgba(0,0,0,.14);overflow:hidden}'
+    + '.mbbody{height:100%;overflow:hidden}'
+    + '.mbfoot{position:absolute;bottom:7mm;left:12mm;right:12mm;display:flex;justify-content:space-between;gap:6mm;align-items:center;font-size:7.4pt;color:#6b6252;border-top:.3mm solid #e4dbc9;padding-top:2mm}'
+    + '.mb-cover{border:.5mm solid #d9cfb9;border-radius:4mm;padding:11mm 10mm;background:linear-gradient(180deg,#fbf8f1,#fff)}'
+    + '.mb-kick{font-size:11pt;font-weight:800;color:#1f4f8b}'
+    + '.mb-si{font-size:8.4pt;color:#6f6657;margin-top:1.2mm}'
+    + '.mb-rule{height:.5mm;background:linear-gradient(90deg,#1f4f8b,#c9a227,#1f4f8b);margin:6mm 0 0;border-radius:.3mm}'
+    + '.mb-cover h1{font-size:26pt;margin:6mm 0 1mm;color:#16396a;font-weight:900;line-height:1.15}'
+    + '.mb-mo{font-size:13.5pt;color:#2b2620;font-weight:800}'
+    + '.mb-per{font-size:9.2pt;color:#4a4237;margin-top:4mm}' + '.mb-sample{display:inline-block;margin-top:4mm;background:#fdecea;color:#a3352b;border:.3mm solid #f2c3bc;border-radius:2mm;padding:1.6mm 3mm;font-size:8.4pt;font-weight:800}'
+    + '.mb-h2{font-size:12pt;color:#16396a;margin:6mm 0 2mm;padding-bottom:1.5mm;border-bottom:.4mm solid #e4dbc9}'
+    + '.mb-kpis{display:flex;gap:2.6mm;margin:4mm 0 1mm}'
+    + '.mb-kpi{flex:1 1 0;border:.3mm solid #e4dbc9;border-radius:2.5mm;padding:3mm;background:#fff}'
+    + '.mb-kpi span{display:block;font-size:7.8pt;color:#6b6252;margin-bottom:1.2mm}'
+    + '.mb-kpi b{font-size:15pt;color:#16396a;font-weight:900;line-height:1.1}'
+    + '.mb-kpi .mb-kpi2{color:#8a5a1f;font-weight:700}'
+    + '.mb-kpi small{display:block;font-size:7.2pt;color:#9a9080;margin-top:1mm}'
+    + '.mb-band{background:linear-gradient(90deg,#16396a,#1f4f8b);color:#fff;border-radius:3mm;padding:4.4mm 5.5mm;margin:0 0 3mm}'
+    + '.mb-band h2{margin:0;font-size:16pt;font-weight:900}'
+    + '.mb-band .mb-sub{font-size:8.8pt;color:#cfe0f5;margin-top:1.2mm}'
+    + '.mb-band-sum{background:linear-gradient(90deg,#12314f,#1f4f8b)}'
+    + '.mb-h3{font-size:10.5pt;color:#16396a;font-weight:800;margin:5mm 0 1.8mm;display:flex;justify-content:space-between;align-items:baseline;gap:4mm}'
+    + '.mb-h3 i{font-style:normal;font-size:7.8pt;color:#6b6252;font-weight:600}'
+    + 'table.mbt{width:100%;border-collapse:collapse;table-layout:fixed;margin:0 0 1mm}'
+    + 'table.mbt th{background:#f4efe2;color:#4a4237;font-size:7.8pt;font-weight:800;padding:1.8mm 1.2mm;border:.25mm solid #e0d7c3;text-align:center;line-height:1.3}'
+    + 'table.mbt td{font-size:8.8pt;padding:1.7mm 1.2mm;border:.25mm solid #ece4d4;text-align:center;color:#2b2620}'
+    + 'table.mbt td.n{text-align:right;font-weight:700}'
+    + 'table.mbt td.mb-v{font-weight:800;color:#1f4f8b}'
+    + 'table.mbt td.mb-dash{color:#b5ab98}'
+    + 'table.mbt tbody tr:nth-child(even) td{background:#fcfaf4}'
+    + 'table.mbt tr.tot td{background:#f4efe2!important;font-weight:900;color:#16396a}'
+    + 'table.mbt th.mb-cap{background:#16396a;color:#fff;font-size:8.6pt;text-align:right;padding:2mm 2.2mm;letter-spacing:.2px}'
+    + 'table.mbt.mb-grid{table-layout:auto}' + 'table.mbt.mb-grid tr.mb-g td{padding:1mm 1.2mm;font-size:8.2pt}'
+    + 'table.mbt td.mb-mk{width:7mm;padding:1mm 0}'
+    + 'table.mbt th.mb-mk{width:7mm;font-size:6.6pt}'
+    + 'table.mbt td.mb-on{background:#e8f5ec!important}'
+    + 'table.mbt th.mb-na-h{color:#a89e8b;font-size:6.8pt;line-height:1.25}'
+    + 'table.mbt th.mb-na-h span{font-size:6pt;font-weight:600}'
+    + 'table.mbt td.mb-na{background:#f6f3ec!important}'
+    + '.mb-star{color:#b45309;font-weight:800}'
+    + '.mb-foot-note{font-size:7.6pt;color:#6b6252;margin:1.5mm 0 0}'
+    + '.mb-roll{display:flex;flex-wrap:wrap;gap:1.5mm 7mm;margin:2mm 0 0;font-size:8.6pt;color:#2b2620}'
+    + '.mb-roll b{color:#16396a}'
+    + '.mb-sub2{color:#6b6252;font-size:7.6pt}'
+    + '.mb-note{border:.3mm solid #e4dbc9;background:#fbf8f1;border-radius:2.5mm;padding:2.6mm 3.4mm;font-size:7.4pt;color:#6f6657;line-height:1.75;margin-top:2.4mm}'
+    + '.mb-note b{color:#4a4237}'
+    + '.mb-warn{border:.4mm solid #f2c3bc;background:#fdecea;color:#7d2b22;border-radius:2.5mm;padding:3mm 3.4mm;font-size:8.2pt;line-height:1.7;margin:0 0 3mm}'
+    + '.mb-warn b{color:#a3352b}'
+    + '.mb-nb{font-size:6.6pt!important;color:#a89e8b!important;font-weight:700}'
+    + '.mb-legend{display:flex;flex-wrap:wrap;gap:2mm 6mm;margin-top:4mm;font-size:7.9pt;color:#5a5145;align-items:center}'
+    + '.mb-lg{display:flex;align-items:center;gap:1.6mm}'
+    + '.mb-lbox{display:inline-flex;align-items:center;justify-content:center;width:6mm;height:5mm;border:.25mm solid #bfe3ca;background:#e8f5ec;border-radius:1.2mm}'
+    + '.mb-lbox.mb-lna{background:#f6f3ec;border-color:#ddd3bf;color:#a89e8b;font-size:7pt;font-weight:800}'
+    + '.mb-lbox.mb-lem{background:#fff;border-color:#d9cfb9}'
+    + '.mb-bars{margin-top:1mm}'
+    + '.mb-brow{display:flex;align-items:center;gap:3mm;margin-bottom:2.6mm;font-size:8.8pt}'
+    + '.mb-bl{flex:0 0 30mm;font-weight:700;color:#2b2620}'
+    + '.mb-bt{flex:1 1 auto;height:5mm;background:#efe9dc;border-radius:2.5mm;overflow:hidden;display:block}'
+    + '.mb-bt i{display:block;height:100%;background:linear-gradient(90deg,#2a6cb5,#1f4f8b);border-radius:2.5mm}'
+    + '.mb-bv{flex:0 0 14mm;font-weight:800;color:#1f4f8b}'
+    + '.mb-bm{flex:0 0 22mm;font-size:7.8pt;color:#6b6252}'
+    + '.mb-sign{display:flex;justify-content:space-between;gap:6mm;margin-top:3.5mm;padding-top:2.5mm;border-top:.3mm dashed #ddd3bf;font-size:8pt;color:#6f6657}'
+    + '.mb-sign b{color:#16397a}'
+        + '@media print{body{background:#fff}.mbwrap{padding:0}.mbpg{margin:0;box-shadow:none;break-after:page;page-break-after:always}.mbpg:last-child{break-after:auto;page-break-after:auto}}'
+    + (meta.extraCss || '');
+  return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">' +
+    '<title>التقرير الشهري الشامل — ' + mbEsc(mbMonthLabel(rep)) + '</title>' +
+    '<style>' + fontFaceCss() + '</style>' +
+    '<style>' + css + '</style></head><body><div class="mbwrap" id="rroot"></div>' +
+    '<script>' + docScript + '<\/script></body></html>';
+}
+
+
+/* ---------- صفحة «ملخص الشهر» جوه لوحة الأدمن ---------- */
+function mbScreenCss(){
+  return '#mbp{--mbn:#16396a;--mbb:#1f4f8b;--mbln:#e4dbc9;--mbtx:#2b2620}'
+  + '#mbp .mb-band{background:linear-gradient(90deg,#16396a,#1f4f8b);color:#fff;border-radius:14px;padding:14px 18px;margin:0 0 12px}'
+  + '#mbp .mb-band h2{margin:0;font-size:19px;font-weight:900}'
+  + '#mbp .mb-band .mb-sub{font-size:12.5px;color:#cfe0f5;margin-top:3px}'
+  + '#mbp .mb-kpis{display:flex;gap:8px;margin:10px 0 4px;flex-wrap:wrap}'
+  + '#mbp .mb-kpi{flex:1 1 140px;border:1px solid var(--mbln);border-radius:10px;padding:10px;background:#fff}'
+  + '#mbp .mb-kpi span{display:block;font-size:11.5px;color:#6b6252;margin-bottom:4px;line-height:1.4}'
+  + '#mbp .mb-kpi b{font-size:22px;color:var(--mbn);font-weight:900;line-height:1.1}'
+  + '#mbp .mb-kpi small{display:block;font-size:11px;color:#9a9080;margin-top:4px;line-height:1.5}'
+  + '#mbp .mb-kpi .mb-kpi2{color:#8a5a1f;font-weight:700}'
+  + '#mbp .mb-h2{font-size:16px;color:var(--mbn);margin:16px 0 8px;padding-bottom:5px;border-bottom:1px solid var(--mbln)}'
+  + '#mbp .mb-h3{font-size:14px;color:var(--mbn);font-weight:800;margin:14px 0 6px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}'
+  + '#mbp .mb-h3 i{font-style:normal;font-size:11.5px;color:#6b6252;font-weight:600}'
+  + '#mbp .mb-tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 0 6px}'
+  + '#mbp table.mbt{width:100%;border-collapse:collapse;margin:0 0 4px;font-size:13px;min-width:520px}'
+  + '#mbp table.mbt.mb-grid{min-width:560px}'
+  + '#mbp table.mbt th{background:#f4efe2;color:#4a4237;font-size:11.5px;font-weight:800;padding:7px 5px;border:1px solid #e0d7c3;text-align:center;line-height:1.35}'
+  + '#mbp table.mbt td{font-size:13px;padding:6px 5px;border:1px solid #ece4d4;text-align:center;color:var(--mbtx)}'
+  + '#mbp table.mbt td.n{text-align:right;font-weight:700}'
+  + '#mbp table.mbt td.mb-v{font-weight:800;color:var(--mbb)}'
+  + '#mbp table.mbt td.mb-dash{color:#b5ab98}'
+  + '#mbp table.mbt tbody tr:nth-child(even) td{background:#fcfaf4}'
+  + '#mbp table.mbt tr.tot td{background:#f4efe2!important;font-weight:900;color:var(--mbn)}'
+  + '#mbp table.mbt th.mb-cap{background:var(--mbn);color:#fff;font-size:12px;text-align:right;padding:8px 9px}'
+  + '#mbp table.mbt tr.mb-g td{padding:4px 5px;font-size:12.5px}'
+  + '#mbp table.mbt td.mb-mk{width:34px;padding:4px 0}'
+  + '#mbp table.mbt th.mb-mk{width:34px;font-size:10px}'
+  + '#mbp table.mbt td.mb-on{background:#e8f5ec!important}'
+  + '#mbp table.mbt th.mb-na-h{color:#a89e8b;font-size:10.5px;line-height:1.3}'
+  + '#mbp table.mbt th.mb-na-h span{font-size:9px;font-weight:600}'
+  + '#mbp table.mbt td.mb-na{background:#f6f3ec!important}'
+  + '#mbp .mb-star{color:#b45309;font-weight:800}'
+  + '#mbp .mb-foot-note{font-size:11.5px;color:#6b6252;margin:2px 0 0;line-height:1.7}'
+  + '#mbp .mb-roll{display:flex;flex-wrap:wrap;gap:6px 22px;margin:6px 0 0;font-size:12.5px;color:var(--mbtx)}'
+  + '#mbp .mb-roll b{color:var(--mbn)}'
+  + '#mbp .mb-sub2{color:#6b6252;font-size:11.5px}'
+  + '#mbp .mb-note{border:1px solid var(--mbln);background:#fbf8f1;border-radius:10px;padding:11px 13px;font-size:12px;color:#6f6657;line-height:1.9;margin-top:12px}'
+  + '#mbp .mb-note b{color:#4a4237}'
+  + '#mbp .mb-warn{border:1px solid #f2c3bc;background:#fdecea;color:#7d2b22;border-radius:10px;padding:11px 13px;font-size:12.5px;line-height:1.8;margin:0 0 12px}'
+  + '#mbp .mb-warn b{color:#a3352b}'
+  + '#mbp .mb-nb{font-size:9.5px!important;color:#a89e8b!important;font-weight:700}'
+  + '#mbp .mb-legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:10px;font-size:12px;color:#5a5145;align-items:center}'
+  + '#mbp .mb-lg{display:flex;align-items:center;gap:6px}'
+  + '#mbp .mb-lbox{display:inline-flex;align-items:center;justify-content:center;width:22px;height:18px;border:1px solid #bfe3ca;background:#e8f5ec;border-radius:4px}'
+  + '#mbp .mb-lbox.mb-lna{background:#f6f3ec;border-color:#ddd3bf;color:#a89e8b;font-size:11px;font-weight:800}'
+  + '#mbp .mb-lbox.mb-lem{background:#fff;border-color:#d9cfb9}'
+  + '#mbp .mb-bars{margin-top:6px}'
+  + '#mbp .mb-brow{display:flex;align-items:center;gap:10px;margin-bottom:9px;font-size:13px}'
+  + '#mbp .mb-bl{flex:0 0 110px;font-weight:700;color:var(--mbtx)}'
+  + '#mbp .mb-bt{flex:1 1 auto;height:12px;background:#efe9dc;border-radius:6px;overflow:hidden;display:block}'
+  + '#mbp .mb-bt i{display:block;height:100%;background:linear-gradient(90deg,#2a6cb5,#1f4f8b);border-radius:6px}'
+  + '#mbp .mb-bv{flex:0 0 46px;font-weight:800;color:var(--mbb)}'
+  + '#mbp .mb-bm{flex:0 0 76px;font-size:11.5px;color:#6b6252}'
+  + '#mbp .mb-sign{display:flex;justify-content:space-between;gap:12px;margin-top:18px;padding-top:9px;border-top:1px dashed #ddd3bf;font-size:12px;color:#6f6657;flex-wrap:wrap}'
+  + '#mbp .mb-sign b{color:#16397a}'
+  + '#mbp .mb-cover{border:2px solid #d9cfb9;border-radius:14px;padding:18px;background:linear-gradient(180deg,#fbf8f1,#fff);margin-bottom:12px}'
+  + '#mbp .mb-kick{font-size:14px;font-weight:800;color:var(--mbb)}'
+  + '#mbp .mb-si{font-size:12px;color:#6f6657;margin-top:4px}'
+  + '#mbp .mb-rule{height:3px;background:linear-gradient(90deg,#1f4f8b,#c9a227,#1f4f8b);margin:12px 0 0;border-radius:2px}'
+  + '#mbp .mb-cover h1{font-size:24px;margin:10px 0 2px;color:var(--mbn);font-weight:900;line-height:1.2}'
+  + '#mbp .mb-mo{font-size:16px;color:var(--mbtx);font-weight:800}'
+  + '#mbp .mb-per{font-size:12.5px;color:#4a4237;margin-top:8px}'
+  + '#mbp .mb-sample{display:inline-block;margin-top:8px;background:#fdecea;color:#a3352b;border:1px solid #f2c3bc;border-radius:6px;padding:4px 9px;font-size:12px;font-weight:800}'
+  + '@media(max-width:560px){#mbp .mb-kpi{flex:1 1 100%}#mbp .mb-bl{flex:0 0 82px}#mbp .mb-bm{display:none}#mbp table.mbt{min-width:0;font-size:12px}#mbp table.mbt th{font-size:10.5px;padding:6px 3px}#mbp table.mbt td{padding:5px 3px}#mbp table.mbt.mb-grid{min-width:470px}}';
+}
+
+function monthlyScreenHtml(rep, meta){
+  meta = meta || {};
+  var us = monthlyUnits(rep, meta), out = [];
+  /* تحذير قبل الطباعة: فصل مالوش أي تسجيل حضور في الشهر هيطلع «—» في التقرير */
+  try{
+    var noRec = (rep.classes || []).filter(function(c){
+      return !((c.days || []).some(function(x){ return x.attRec; }));
+    });
+    if(noRec.length){
+      out.push('<div class="banner wine" style="margin:10px 0"><span>⚠️</span><div><b>قبل ما تطبع:</b> ' +
+        noRec.map(function(c){ return esc(mbClassName(c.code)); }).join(' · ') +
+        ' مفيهوش أي تسجيل حضور في الشهر ده — هيطلع «—» في التقرير. لو المفروض يتسجل، سجّله الأول وافتح الصفحة تاني.</div></div>');
+    }
+  }catch(e){}
+
+  us.forEach(function(u){
+    if(u.t === 'break') return;
+    if(u.t === 'table'){
+      out.push('<div class="mb-tw"><table class="mbt' + (u.cls ? ' ' + u.cls : '') + '"><thead>' + u.head + '</thead><tbody>' + (u.rows || []).join('') + '</tbody></table></div>');
+      return;
+    }
+    out.push(u.html);
+  });
+  return out.join('');
+}
+
+var MB_FIRST_YM = '2026-12';
+function mbMonthOpts(year, sel){
+  var out = '';
+  MB_MONTHS.forEach(function(nm, i){
+    var m = mbP2(i + 1);
+    if(String(year) === '2026' && m < '12') return;
+    out += '<option value="' + m + '"' + (m === sel ? ' selected' : '') + '>' + nm + '</option>';
+  });
+  return out;
+}
+function renderMonthPage(){
+  var app = $('#app');
+  /* ملخص الشهر لازم يفتح على مرحلة الأدمن اللي فاتح الصفحة، مش على ابتدائي دايمًا */
+  var __stg = ADM_STAGE;
+  if(MEM.mbStage !== __stg){ MEM.mbStage = __stg; MEM.mbRows = null; }
+  var cur = curYM();
+  if(cur < MB_FIRST_YM) cur = MB_FIRST_YM;
+  var ymv = ymPage('mb');
+  if(ymv < MB_FIRST_YM) ymv = MB_FIRST_YM;
+  var moOpts = mbMonthOpts(ymv.slice(0, 4), ymv.slice(5, 7));
+  var ys = '';
+  for(var y = 2026; y <= 2030; y++){ ys += '<option value="' + y + '"' + (String(y) === ymv.slice(0, 4) ? ' selected' : '') + '>' + y + '</option>'; }
+  app.innerHTML =
+    '<div class="row between"><h1 style="margin:0">ملخص الشهر</h1>' +
+    '<a class="btn small ghost" href="#/admin">رجوع للأدمن</a></div>' +
+    '<div class="row" style="gap:8px;margin-top:10px"><button class="btn small" id="mbp-s1" type="button">ابتدائي</button><button class="btn small" id="mbp-s2" type="button">إعدادي</button></div>' +
+    '<div class="card" style="margin-top:12px">' +
+    '<div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end">' +
+    '<div class="field" style="margin:0;min-width:150px"><label>الشهر</label><select id="mbp-m">' + moOpts + '</select></div>' +
+    '<div class="field" style="margin:0;min-width:110px"><label>السنة</label><select id="mbp-y">' + ys + '</select></div>' +
+    '<button class="btn primary" id="mbp-print" disabled>طباعة التقرير</button>' +
+    '</div>' +
+    '<div class="muted" style="margin-top:6px;font-size:11.5px">التقارير متاحة من ديسمبر 2026 — بداية الموقع (مفيش بيانات قبل كده).</div>' +
+'<div class="muted" id="mbp-hint" style="margin-top:8px">بيحمّل بيانات الشهر…</div>' +
+    '</div>' +
+    '<div id="mbp" style="margin-top:14px"></div>';
+  var st = document.getElementById('mbp-screen-css');
+  if(!st){ st = document.createElement('style'); st.id = 'mbp-screen-css'; document.head.appendChild(st); }
+  st.textContent = mbScreenCss();
+
+  var box = $('#mbp'), hint = $('#mbp-hint'), pbtn = $('#mbp-print');
+  function paint(rep){
+    var by = (servant() || {}).name || 'مشرف الموقع';
+    var nf = (rep.fri || []).length;
+    var anyRec = false;
+    (rep.classes || []).forEach(function(c){
+      (c.sections || []).forEach(function(sc){ (sc.days || []).forEach(function(x){ if(x.attRec) anyRec = true; }); });
+    });
+    if(!nf || !anyRec){
+      var head = !nf
+        ? 'الشهر ده لسه مفيش فيه جمعات عدّت.'
+        : 'مفيش تسجيل حضور في الشهر ده.';
+      var body = !nf
+        ? 'التقرير بيحسب الجمعات اللي عدّت لحد النهارده بس. لو الشهر لسه ما بدأش أو الجمعات لسه جاية، مفيش حاجة تتطبع — ارجع للشهر ده بعد أول جمعة.'
+        : 'فيه ' + friCountTxt(nf) + ' عدّت في الشهر ده، بس مفيش أي تسجيل حضور محفوظ فيها. ده مش معناه إن الحضور صفر — معناه إن الجمعات ما اتسجلتش. سجّل حضور جمعة واحدة على الأقل وبعدها التقرير هيطلع كامل.';
+      box.innerHTML = '<div class="card empty">' +
+        '<div style="margin-bottom:8px"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.2" y="4.6" width="17.6" height="16" rx="2.6" fill="#f4efe2" stroke="#c9bda3" stroke-width="1.4"/><path d="M3.2 9.4h17.6M8 2.8v3.4M16 2.8v3.4" stroke="#c9bda3" stroke-width="1.4" stroke-linecap="round"/><path d="M7.6 13.4h3.2M7.6 17h6.8" stroke="#b5ab98" stroke-width="1.6" stroke-linecap="round"/></svg></div>' +
+        '<b>' + head + '</b>' +
+        '<div class="muted" style="margin-top:6px;line-height:1.9">' + body + '</div>' +
+        '<div class="muted" style="margin-top:8px">الشهر المختار: <b>' + mbEsc(MB_MONTHS[+rep.mo - 1] || '') + ' ' + ar(rep.y) + '</b></div></div>';
+      hint.textContent = !nf ? 'مفيش جمعات عدّت في الشهر ده لحد النهارده، فمفيش تقرير يتطبع.' : 'الشهر ده مفيهوش تسجيل حضور، فمفيش تقرير يتطبع.';
+      pbtn.disabled = true;
+      return;
+    }
+    box.innerHTML = monthlyScreenHtml(rep, { by: by, at: new Date(), footNote: '' });
+    var nstu = +(rep.students || 0);
+    hint.textContent = (nstu
+      ? ('الشهر ده فيه ' + kidWord(nstu) + '، ' + (nf ? ('و' + friWord(nf) + ' عدّت. ') : 'ولسه مفيش جمع عدّت. '))
+      : ('الشهر ده مفيهوش مخدومين، ' + (nf ? ('و' + friWord(nf) + ' عدّت. ') : 'ولسه مفيش جمع عدّت. '))) + 'الطباعة بتطلع نفس التفصيل في PDF مرتب.';
+    pbtn.disabled = false;
+  }
+  /* بوابة باسورد المرحلة: لو التصريح بتاع مرحلة تانية، بنطلب باسوردها هنا نفسها، ومنقفلش الجلسة */
+  function stageLabel(){ return MEM.mbStage === 'primary' ? 'الأدمن' : ('أدمن ' + stageName(MEM.mbStage)); }
+  function showGate(){
+    MEM.mbRows = null;
+    pbtn.disabled = true;
+    hint.textContent = 'الشهر ده بيحتاج تصريح ' + stageName(MEM.mbStage) + '، مش التصريح اللي معاك.';
+    box.innerHTML = '<div class="card" style="max-width:430px">' +
+      '<h2 style="margin:0 0 6px;font-size:16px">باسورد ' + esc(stageLabel()) + '</h2>' +
+      '<p class="lead" style="margin:0 0 10px">اكتب باسورد ' + esc(stageLabel()) + ' عشان تشوف ملخص الشهر بتاع المرحلة دي.</p>' +
+      '<form id="mbg-f" novalidate><div class="field" id="mbg-pass"><label for="mbg-p">باسورد ' + esc(stageLabel()) + '</label>' +
+      '<input id="mbg-p" type="password" autocomplete="off"><div class="errmsg">الباسورد غلط</div></div>' +
+      '<button class="btn primary" type="submit" style="width:100%">دخول</button></form></div>';
+    var f = document.getElementById('mbg-f');
+    if(!f) return;
+    f.onsubmit = function(e){
+      e.preventDefault();
+      var inp = document.getElementById('mbg-p'), em = document.querySelector('#mbg-pass .errmsg');
+      var v = (inp && inp.value ? inp.value : '').trim();
+      if(!v){ if(em) em.textContent = 'اكتب الباسورد'; document.getElementById('mbg-pass').classList.add('err'); return; }
+      var b = f.querySelector('button'); if(b){ b.disabled = true; b.textContent = 'بيدخل…'; }
+      var stg = MEM.mbStage;
+      adminUnlockCall(stg, v).then(function(res){
+        if(res && res.ok && res.token){
+          A.ADMIN_TOKS[stg] = res.token; A.ADMIN_TOK = res.token; A.ADMIN_TOK_AT = Date.now();
+          adminTokStart(); admSave(); MEM.mbRows = null; load();
+          return;
+        }
+        if(b){ b.disabled = false; b.textContent = 'دخول'; }
+        if(em){ em.textContent = 'الباسورد غلط'; document.getElementById('mbg-pass').classList.add('err'); }
+      }).catch(function(){
+        if(b){ b.disabled = false; b.textContent = 'دخول'; }
+        toast('محصلش الدخول — جرّب تاني');
+      });
+    };
+  }
+  function load(){
+    var want = $('#mbp-m').value, wy = $('#mbp-y').value;
+    if(!want || !wy) return;
+    MEM.mbMonth = wy + '-' + want; ymPick('mb', MEM.mbMonth);
+    if(!stageTok(MEM.mbStage)){ showGate(); return; }
+    box.innerHTML = '<div class="muted">بيتجهّز…</div>';
+    hint.textContent = 'بيحمّل بيانات الشهر…';
+    pbtn.disabled = true;
+    if(MEM.mbRows){ paint(monthlyData(MEM.mbRows, MEM.mbMonth, null, MEM.mbStage)); return; }
+    allClassData(function(rows){
+      var got = rows || [];
+      /* أي فصل ما رجعش (فشل نداء أو رد مش شكل بيانات) = التقرير ما يتعرضش ناقص */
+      var bad = [];
+      for(var kb = 0; kb < got.length; kb++){ if(!got[kb] || !got[kb].data) bad.push(got[kb] || {}); }
+      if(bad.length){
+        MEM.mbRows = null;
+        pbtn.disabled = true;
+        var badNames = [];
+        for(var kn = 0; kn < bad.length; kn++){
+          var nm = (mbClassName(bad[kn].cls) || bad[kn].cls || 'فصل') + (bad[kn].sec ? ' · ' + mbSecName(bad[kn].sec) : '');
+          if(badNames.indexOf(nm) < 0) badNames.push(nm);
+        }
+        box.innerHTML = '<div class="card empty">' +
+          '<div style="font-size:17px;font-weight:800;color:#1f2a37;margin-bottom:8px">بيانات ' + clsCountTxt(bad.length) + ' مش رجعت</div>' +
+          '<div class="muted" style="margin-bottom:14px">' + esc(badNames.join(' — ')) + ' — التقرير مش هيتعرض ناقص عشان الأرقام ما تطلعش غلط.</div>' +
+          '<button class="btn primary" type="button" id="mbp-retry">جرّب تاني</button>' +
+          '<div style="margin-top:10px"><button class="btn small ghost" type="button" id="mbp-regate">ادخل باسورد ' + esc(stageLabel()) + '</button></div>' +
+          '</div>';
+        hint.textContent = 'بيانات ' + clsCountTxt(bad.length) + ' مش رجعت — جرّب تاني.';
+        var rb = document.getElementById('mbp-retry'); if(rb) rb.onclick = function(){ load(); };
+        var rg = document.getElementById('mbp-regate'); if(rg) rg.onclick = function(){ MEM.mbRows = null; showGate(); };
+        return;
+      }
+      var any = false;
+      for(var k = 0; k < got.length; k++){ if(got[k] && got[k].data){ any = true; break; } }
+      if(!any){
+        /* البيانات فاضية مش دليل إن التصريح خلص — منقفلش الجلسة ومنرميش المستخدم بره */
+        MEM.mbRows = null;
+        pbtn.disabled = true;
+        box.innerHTML = '';
+        hint.textContent = 'مفيش بيانات رجعت للمرحلة دي بالتصريح اللي معاك. جرّب تدخل باسورد ' + stageLabel() + '.';
+        showGate();
+        return;
+      }
+      MEM.mbRows = got;
+      paint(monthlyData(MEM.mbRows, MEM.mbMonth, null, MEM.mbStage));
+    }, MEM.mbStage);
+  }
+  function paintStage(){ var a = document.getElementById('mbp-s1'), b = document.getElementById('mbp-s2');
+    if(a) a.className = 'btn small' + (MEM.mbStage !== 'prep' ? ' primary' : '');
+    if(b) b.className = 'btn small' + (MEM.mbStage !== 'primary' ? ' primary' : ''); }
+  paintStage();
+  (function(){ var a = document.getElementById('mbp-s1'), b = document.getElementById('mbp-s2');
+    if(a) a.onclick = function(){ MEM.mbStage = 'primary'; MEM.mbRows = null; paintStage(); load(); };
+    if(b) b.onclick = function(){ MEM.mbStage = 'prep'; MEM.mbRows = null; paintStage(); load(); }; })();
+  $('#mbp-m').onchange = load;
+  $('#mbp-y').onchange = function(){
+    var y = $('#mbp-y').value, m = $('#mbp-m').value;
+    if(y === '2026' && m < '12') m = '12';
+    $('#mbp-m').innerHTML = mbMonthOpts(y, m);
+    load();
+  };
+  pbtn.onclick = function(){ printMonthly(MEM.mbMonth || ymv, null, MEM.mbStage); };
+  /* لو المرحلة المختارة معاهاش تصريح، البوابة بتظهر من أول مرة ومنغيرش الجلسة */
+  if(!stageTok(MEM.mbStage)){ showGate(); return; }
+  load();
+}
+
+/* ---------- طباعة تقرير الشهر (من صفحة ملخص الشهر) ---------- */
+function printMonthly(ymv, d, stageKey){
+  var w = null;
+  try{ w = window.open('', '_blank'); }catch(e){ w = null; }
+  if(w){
+    try{
+      w.document.open();
+      w.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>بيتجهّز التقرير…</title><style>body{font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif;background:#f7f4ec;color:#22303f;margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center}.b{padding:26px 20px}.sp{width:34px;height:34px;margin:0 auto 16px;border:4px solid #e2dbc9;border-top-color:#1f4f8b;border-radius:50%;animation:r 1s linear infinite}@keyframes r{to{transform:rotate(360deg)}}p{margin:0;font-size:15px;font-weight:700;line-height:1.9}</style></head><body><div class="b"><div class="sp"></div><p>بيتجهّز التقرير…</p><p style="font-size:12.5px;font-weight:600;color:#6b6353">استنى لحد ما البيانات تجهز، وبعدها هتلاقي زرار الطباعة.</p></div></body></html>');
+      w.document.close();
+    }catch(e){}
+  } else { toast('المتصفح منع فتح النافذة — هنحاول تاني'); }
+  allClassData(function(rows){
+    var rep = monthlyData(rows || [], ymv, null, stageKey);
+    var by = (servant() || {}).name || 'مشرف الموقع';
+    var html = monthlyDocHtml(rep, { by: by, at: new Date() });
+    if(w && !w.closed){ w.document.open(); w.document.write(html); w.document.close(); return; }
+    toast('المتصفح منع فتح صفحة الطباعة');
+  }, stageKey);
+}
+/* ===== MB REPORT END ===== */
+/* اللي بيستخدمه app5 من برّه */
+A.renderAdmin = renderAdmin;
+A.paintAdmin = paintAdmin;
+A.buildReport = buildReport;
+A.allClassData = allClassData;
+A.recountFollowups = recountFollowups;
+A.bkCardHTML = bkCardHTML;
+A.excRepaint = excRepaint;
+A.cairoHuman = cairoHuman;
+A.isSplitCls = isSplitCls;
+A.mbLastWeekly = mbLastWeekly;
+A.okTrue = okTrue;
+A.ADM_CACHE_K = ADM_CACHE_K;
+A.adminReady = true;
+})();
