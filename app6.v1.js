@@ -1589,7 +1589,10 @@ function admLoadBoth(cb){
   var ACD = admACD();
   if(!ACD){ cb(null); return; }
   var out = [], stages = {}, done = 0;
-  ['primary', 'prep'].forEach(function(stg){
+  /* البحث الشامل بيدوّر في كل المراحل — قبل كده كان ابتدائي وإعدادي بس،
+     والشرح فوق كان بيقول «كل المراحل». ثانوي وجامعة بقوا داخلين. */
+  var STGS = ['primary', 'prep', 'sec', 'uni'];
+  STGS.forEach(function(stg){
     ACD(function(rows){
       var miss = 0;
       (rows || []).forEach(function(r){
@@ -1598,7 +1601,7 @@ function admLoadBoth(cb){
       });
       stages[stg] = { total: (rows || []).length, miss: miss };
       done++;
-      if(done === 2){ ADM_ALL.both = { at: Date.now(), rows: out, stages: stages }; cb(ADM_ALL.both); }
+      if(done === STGS.length){ ADM_ALL.both = { at: Date.now(), rows: out, stages: stages }; cb(ADM_ALL.both); }
     }, stg);
   });
 }
@@ -1606,8 +1609,8 @@ function admRender(list, q, failed, stages){
   var box = document.getElementById('adm-qres');
   if(!box) return;
   if(failed){ box.innerHTML = '<div class="muted">مش قادر أجيب بيانات الفصول دلوقتي — جرّب تاني.</div>'; return; }
-  if(!list.length){ box.innerHTML = '<div class="muted">مفيش مخدوم بالاسم أو الرقم ده في المرحلتين.</div>'; return; }
-  var head = '<div class="muted" style="font-size:12px;margin-bottom:6px">لقيته ' + ar(list.length) + ' نتيجة في المرحلتين</div>';
+  if(!list.length){ box.innerHTML = '<div class="muted">مفيش مخدوم بالاسم أو الرقم ده في المراحل اللي عندك تصريح عليها.</div>'; return; }
+  var head = '<div class="muted" style="font-size:12px;margin-bottom:6px">لقيته ' + ar(list.length) + ' نتيجة في كل المراحل</div>';
   try{
     if(stages){
       var unread = [];
