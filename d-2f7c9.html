@@ -1636,7 +1636,17 @@ function rsRender(j, fname, fsize){
 }
 
 try{ demoRestoreMock(); }catch(e){}
-try{ if(/[?&]rs=1/.test(location.search)){ setTimeout(function(){ try{ openRestoreMock(); }catch(e){} }, 900); } }catch(e){}
+try{
+  if(/[?&]rs=1/.test(location.search)){
+    var _rsTries = 0;
+    var _rsT = setInterval(function(){
+      _rsTries++;
+      if(document.getElementById('rs-file')){ clearInterval(_rsT); return; }
+      try{ openRestoreMock(); }catch(e){}
+      if(_rsTries >= 24){ clearInterval(_rsT); }
+    }, 700);
+  }
+}catch(e){}
 render();
 
 
