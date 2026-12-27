@@ -623,7 +623,7 @@ admSeg() +
 '<div class="grid stats" style="margin-top:12px">' +
 '<div class="stat"><b>' + ar(c.servants||0) + '</b><span>خادم مسجّل</span></div>' +
 '<div class="stat"><b id="st-stu" data-n="' + (c.students||0) + '">' + ar(c.students||0) + '</b><span>مخدوم</span></div>' +
-'<div class="stat"><b>' + ar(c.service_month||0) + '</b><span>خدمة الشهر</span></div>' +
+'<div class="stat"><b>' + ar(c.service_month||0) + '</b><span>خدمات مسجّلة الشهر (كل الفصول)</span></div>' +
 '<div class="stat"><b id="st-fu" title="بيتحسب من صفوف الفصول">…</b><span>افتقاد (من التأسيس)</span></div>' +
 '</div>' +
 '<div class="muted" id="adm-health" style="margin-top:10px;font-size:12px;line-height:1.9">' + (window.healthLine ? healthLine() : '') + '</div>' +
@@ -2586,17 +2586,17 @@ function renderMonthPage(){
     });
     if(!nf || !anyRec){
       var head = !nf
-        ? 'الشهر ده لسه مفيش فيه جمعات عدّت.'
+        ? 'الشهر ده لسه مفيش فيه جمعات للمرحلة عدّت.'
         : 'مفيش تسجيل حضور في الشهر ده.';
       var body = !nf
         ? 'التقرير بيحسب الجمعات اللي عدّت لحد النهارده بس. لو الشهر لسه ما بدأش أو الجمعات لسه جاية، مفيش حاجة تتطبع — ارجع للشهر ده بعد أول جمعة.'
-        : 'فيه ' + friCountTxt(nf) + ' عدّت في الشهر ده، بس مفيش أي تسجيل حضور محفوظ فيها. ده مش معناه إن الحضور صفر — معناه إن الجمعات ما اتسجلتش. سجّل حضور جمعة واحدة على الأقل وبعدها التقرير هيطلع كامل.';
+        : 'فيه ' + friCountTxt(nf) + ' للمرحلة عدّت في الشهر ده، بس مفيش أي تسجيل حضور محفوظ فيها. ده مش معناه إن الحضور صفر — معناه إن الجمعات ما اتسجلتش. سجّل حضور جمعة واحدة على الأقل وبعدها التقرير هيطلع كامل.';
       box.innerHTML = '<div class="card empty">' +
         '<div style="margin-bottom:8px"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.2" y="4.6" width="17.6" height="16" rx="2.6" fill="#f4efe2" stroke="#c9bda3" stroke-width="1.4"/><path d="M3.2 9.4h17.6M8 2.8v3.4M16 2.8v3.4" stroke="#c9bda3" stroke-width="1.4" stroke-linecap="round"/><path d="M7.6 13.4h3.2M7.6 17h6.8" stroke="#b5ab98" stroke-width="1.6" stroke-linecap="round"/></svg></div>' +
         '<b>' + head + '</b>' +
         '<div class="muted" style="margin-top:6px;line-height:1.9">' + body + '</div>' +
         '<div class="muted" style="margin-top:8px">الشهر المختار: <b>' + mbEsc(MB_MONTHS[+rep.mo - 1] || '') + ' ' + ar(rep.y) + '</b></div></div>';
-      hint.textContent = !nf ? 'مفيش جمعات عدّت في الشهر ده لحد النهارده، فمفيش تقرير يتطبع.' : 'الشهر ده مفيهوش تسجيل حضور، فمفيش تقرير يتطبع.';
+      hint.textContent = !nf ? 'مفيش جمعات للمرحلة عدّت في الشهر ده لحد النهارده، فمفيش تقرير يتطبع.' : 'الشهر ده مفيهوش تسجيل حضور، فمفيش تقرير يتطبع.';
       pbtn.disabled = true;
       return;
     }
