@@ -1226,7 +1226,7 @@ function demoView(args){
   };
 }
 function demoAdminData(){
-  var sts = (DEMO_DB.students||[]).filter(function(s){ return s.class_code === 'demo'; });
+  var sts = (DEMO_DB.students||[]).filter(function(s){ return s.class_code === 'g34'; });
   return {
     counts: { servants:3, students:sts.length, service_month:36, followups:(DEMO_DB.followups||[]).length },
     servants: [{ id:'demo-sv-1', name:'خادم تجربة', email:'demo@example.com', phone:'01000000000',
@@ -1436,7 +1436,10 @@ rpc = function(fn, args){
 rpcAuth = rpc;
 try{ Object.defineProperty(navigator, 'onLine', { configurable:true, get:function(){ return !window.__DEMO_FAULT; } }); }catch(e){}
 /* ---- تجهيز النسخة التجريبية ---- */
-CFG.classes = [{ code:'demo', name:'أولى وتانية', icon:'📗', hint:'ابتدائي — أولاد وبنات', split:true }];
+CFG.classes = [{ code:'g34', name:'أولى وتانية', icon:'📗', hint:'ابتدائي — أولاد وبنات', split:true }];
+/* الديمو كان بيستخدم كود 'demo'، والتقارير والنسخة الاحتياطية بتستثني الفصل ده على الموقع الحقيقي.
+   في الديمو مفيش فصل حقيقي، فبنستخدم كود فصل عادي عشان النسخة الاحتياطية تشتغل. */
+(function(){ (DEMO_DB.students||[]).forEach(function(x){ if(x.class_code==='demo') x.class_code='g34'; }); DEMO_SV.class_code='g34'; })();
 setServant(DEMO_SV);
 /* الفصل اللي اتفتح بلينك مباشرة: التطبيق بيرسم قبل ما نحط الخادم، فبيحوّل #/class/... للرئيسية.
    بنرجّع اللينك الأصلي بعد ما الخادم بقى موجود. */

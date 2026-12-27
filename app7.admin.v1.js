@@ -302,6 +302,12 @@ function bkCardHTML(){
   '<button class="btn small primary" type="button" id="adm-backup2">\u0646\u0632\u0651\u0644 \u0646\u0633\u062e\u0629 \u062f\u0644\u0648\u0642\u062a\u064a</button></div>';
 }
 /* مسار فشل صريح: مهلة محددة، وبعدها رسالة عربية وزرار «جرّب تاني» — مفيش انتظار مفتوح */
+/* اسم الصفحة من الهاش مع تجاهل أي باراميترات (#/admin?x=1 تبقى admin) */
+function pgSeg(){
+var h = String(location.hash || '#/').replace(/^#\/?/, '');
+h = h.split('?')[0].split('&')[0];
+return h.split('/')[0] || '';
+}
 function admFailCard(msg, retryFn){
 var app = $('#app');
 if(!app) return;
@@ -403,7 +409,7 @@ var _admWatch = setTimeout(function(){
 rpc('admin_data', { p_admin:pass }).then(function(d){
 _admDone = true; clearTimeout(_admWatch);
 /* لو المستخدم ساب صفحة الأدمن قبل ما الرد يوصل: نرمي الرد بدل ما نرسم فوق صفحته */
-var _pgNow = (location.hash || '#/').replace(/^#\/?/, '').split('/')[0] || '';
+var _pgNow = pgSeg();
 if((window.__RT || 0) !== _admRt2 || _pgNow !== 'admin') return;
 if(!d || d.ok === false){
 /* التوكن بقى مرفوض على السيرفر: بنمسحه من الجهاز ومن الذاكرة، وبنمسح أرقام الكاش
@@ -423,7 +429,7 @@ try{ admCacheSet(d); paintAdmin(d); }
 catch(e){ admFailCard('وصل رد من السيرفر بس مش قادر أعرضه — جرّب تاني.', function(){ renderAdmin(); }); }
 }).catch(function(err){
 _admDone = true; clearTimeout(_admWatch);
-var _pgNow2 = (location.hash || '#/').replace(/^#\/?/, '').split('/')[0] || '';
+var _pgNow2 = pgSeg();
 if((window.__RT || 0) !== _admRt2 || _pgNow2 !== 'admin') return;
 app.innerHTML = '<div class="card empty">' + esc(errMsg(err)) + '</div>';
 });
