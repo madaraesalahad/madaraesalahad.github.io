@@ -1157,7 +1157,7 @@ recountFollowups();
 try{ lockCardLoad(); }catch(e){}
 }
 /* ---------- الأرشيف: كل حذف بيتحفظ ٣٠ يوم ---------- */
-var ARCH_KIND = { student:'مخدوم', servant:'خادم', weekly:'متابعة أسبوعية', followup:'افتقاد' };
+var ARCH_KIND = { student:'مخدوم', servant:'خادم', weekly:'متابعة أسبوعية', followup:'افتقاد', attendance:'حضور' };
 function archLoad(){
 var box = document.getElementById('arch-box');
 if(!box) return;
@@ -1177,7 +1177,7 @@ var ex = a && a.expires_at ? new Date(a.expires_at).getTime() : 0;
 var days = ex ? Math.max(0, Math.floor((ex - Date.now()) / 86400000)) : 0;
 return '<div class="archrow">' +
 '<div class="archmain">' +
-'<div class="archtop"><span class="chip">' + esc(ARCH_KIND[a.kind] || a.kind || '') + '</span><b>' + esc(a.label || '—') + '</b></div>' +
+'<div class="archtop"><span class="chip">' + esc(ARCH_KIND[a.kind] || 'عنصر') + '</span><b>' + esc(a.label || '—') + '</b></div>' +
 '<div class="muted archmeta">' + esc(a.class_code ? classInfo(a.class_code).name : '—') + ' — اتشال ' + esc(fmtDT(a.deleted_at)) + ' — ' + (days > 0 ? 'باقي ' + ar(days) + ' يوم' : 'آخر يوم') + '</div>' +
 '</div>' +
 '<button class="btn small" data-arch="' + esc(a.id) + '" data-n="' + esc(a.label || '') + '">رجّعه</button>' +
@@ -2557,7 +2557,7 @@ function renderMonthPage(){
   if(ymv < MB_FIRST_YM) ymv = MB_FIRST_YM;
   var moOpts = mbMonthOpts(ymv.slice(0, 4), ymv.slice(5, 7));
   var ys = '';
-  for(var y = 2026; y <= 2030; y++){ ys += '<option value="' + y + '"' + (String(y) === ymv.slice(0, 4) ? ' selected' : '') + '>' + y + '</option>'; }
+  for(var y = 2026; y <= 2030; y++){ ys += '<option value="' + y + '"' + (String(y) === ymv.slice(0, 4) ? ' selected' : '') + '>' + ar(y) + '</option>'; }
   app.innerHTML =
     '<div class="row between"><h1 style="margin:0">ملخص الشهر</h1>' +
     '<a class="btn small ghost" href="#/admin">رجوع للأدمن</a></div>' +
