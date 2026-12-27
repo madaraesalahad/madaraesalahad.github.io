@@ -1189,11 +1189,25 @@ b.onclick = function(){
 var id = b.getAttribute('data-arch'), nm = b.getAttribute('data-n');
 askConfirm('رجوع من الأرشيف', 'هترجّع ' + nm + ' زي ما كان؟', 'رجّعه', function(){
 b.disabled = true; b.textContent = 'بيرجّع…';
+/* مهلة زي مسار تحميل الأدمن: لو السيرفر سكت خالص، الزر مايفضلش عالق على «بيرجّع…»
+   للأبد — بنرجّعه ونقول للمستخدم إن النداء مارجعش، والصف بيفضل في الأرشيف. */
+var _rsDone = false;
+var _rsWatch = setTimeout(function(){
+  if(_rsDone) return;
+  _rsDone = true;
+  b.disabled = false; b.textContent = 'رجّعه';
+  toast('مش قادر أوصل للموقع — جرّب تاني');
+}, 13000);
 rpc('archive_restore', { p_admin:adminPass(), p_id:Number(id) }).then(function(r){
+if(_rsDone) return;
+_rsDone = true; clearTimeout(_rsWatch);
 if(r && r.ok === true){ toast('رجع'); renderAdmin(); return; }
 b.disabled = false; b.textContent = 'رجّعه';
 toast(srvErr(r, 'ماحصلش — جرّب تاني'));
-}).catch(function(err){ b.disabled = false; b.textContent = 'رجّعه'; toast(errMsg(err)); });
+}).catch(function(err){
+if(_rsDone) return;
+_rsDone = true; clearTimeout(_rsWatch);
+b.disabled = false; b.textContent = 'رجّعه'; toast(errMsg(err)); });
 });
 };
 });

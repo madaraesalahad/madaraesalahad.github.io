@@ -293,7 +293,7 @@ if(f0) setTimeout(function(){ try{ f0.focus(); }catch(e){} }, 40);
 else setTimeout(function(){ try{ var mb = $('#modalbox'); mb.setAttribute('tabindex','-1'); mb.focus(); }catch(e){} }, 40);
 /* نوافذ التأكيد والباسورد مش بتضيف خطوة في الهيستوري: كانت بتخلي زرار الرجوع
    يطلع المستخدم برّه الصفحة اللي هو فيها بدل ما يقفل النافذة. */
-if(!noPush){ try{ history.pushState({ mb:1 }, '', ''); window.addEventListener('popstate', function(){ if($('#modal').classList.contains('on')) closeModal(); }, { once:true }); }catch(e){} }
+if(!noPush){ try{ history.pushState({ mb:1 }, '', ''); window.__mbPushes = (window.__mbPushes || 0) + 1; window.addEventListener('popstate', function(){ if(window.__mbPushes > 0) window.__mbPushes--; if($('#modal').classList.contains('on')) closeModal(); }, { once:true }); }catch(e){} }
 }
 function closeModal(){ $('#modal').classList.remove('on');
 try{ if(window.AndroidHost && AndroidHost.setPullEnabled) AndroidHost.setPullEnabled(true); }catch(e){} }
@@ -874,10 +874,15 @@ if(res === true || (res && res.ok)){ qDel(e.op); return 'ok'; }
 /* السيرفر رفض الحفظ: بنسجّل السبب ونرجّع reject، واللي بينادي بيعرضه.
    قبل كده كان الرفض بيتمسح من الطابور وبيتعرض كإنه «اتحفظ». */
 Q.rejMsg = (res && (res.error || res.message)) ? String(res.error || res.message) : '';
+/* السبب بيتسجل باسم العملية كمان: qSave بيقرا من هنا، ولو مسجّلناهوش هنا بيرجع
+   للرسالة العامة — فسبب السيرفر كان بيضيع في الإضافة (مفيش رقم نسخة للطالب الجديد). */
+Q.rejByOp = Q.rejByOp || {}; Q.rejByOp[e.op] = { code:'', msg: Q.rejMsg };
 qDel(e.op); return 'reject';
 }).catch(function(err){
 if(err && err.status && err.status >= 400 && err.status < 500 && err.status !== 408 && err.status !== 429 && err.status !== 401 && err.status !== 403){
-Q.rejMsg = errMsg(err); qDel(e.op); return 'reject';
+Q.rejMsg = errMsg(err);
+Q.rejByOp = Q.rejByOp || {}; Q.rejByOp[e.op] = { code:'', msg: Q.rejMsg };
+qDel(e.op); return 'reject';
 }
 qFailOp(e.op, err); return 'retry';
 });
@@ -5011,7 +5016,7 @@ function loadAdminMod(cb){
     adminModFallback();
   };
   var s = document.createElement('script');
-  s.src = 'app7.admin.v1.js?v=4';
+  s.src = 'app7.admin.v1.js?v=5';
   s.async = false;
   s.onload = function(){ done(!!(window.__SSA && window.__SSA.adminReady)); };
   s.onerror = function(){ done(false); };
@@ -6456,10 +6461,14 @@ try{ if(document.fonts && document.fonts.ready) document.fonts.ready.then(apply)
       if(typeof window.closeModal !== 'function') return;
       var orig = window.closeModal;
       window.closeModal = function(){
+        /* الخطوة بتتقص بس لو النافذة دي هي اللي ضافت خطوة فعلًا.
+           قبل كده كان بيبص على history.state.mb، وده بيفضل متسجّل بعد أول قفل،
+           فنافذة التأكيد (اللي مش بتضيف خطوة) كانت بتقص خطوة زيادة — والرجوع
+           كان بيطلع المستخدم برّه الفصل للرئيسية. */
         var had = false;
-        try{ had = !!(history.state && history.state.mb); }catch(e){}
+        try{ had = !!(window.__mbPushes && window.__mbPushes > 0); }catch(e){}
         var r = orig.apply(this, arguments);
-        if(had){ try{ history.back(); }catch(e){} }
+        if(had){ try{ window.__mbPushes--; history.back(); }catch(e){} }
         return r;
       };
       window.__fx94CloseWrapped = true;
