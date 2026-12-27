@@ -7,7 +7,7 @@
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
 <meta name="robots" content="noindex,nofollow">
-<meta name="build" content="2026-12-27T04:48 fx128-demo">
+<meta name="build" content="2026-12-27T04:59 fx129-demo">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -187,7 +187,7 @@ document.addEventListener('click', function(e){
 <script>
 /* حاجز التحميل: أي ملف أساسي لو فشل على نت ضعيف، الصفحة تقول للمستخدم يعمل إيه — مش شاشة فاضية. */
 (function(){
-  var CORE=[{n:'app5',src:'app5fx-5703a458.js'},{n:'app6',src:'app6.v1.js',soft:1}];
+  var CORE=[{n:'app5',src:'app5fx-6dd29709.js'},{n:'app6',src:'app6.v1.js',soft:1}];
   var MAX_TRY=2, panelShown=false;
   function retryURL(){ return location.pathname+'?rt='+Date.now()+(location.hash||''); }
   function showPanel(msg){
@@ -1205,6 +1205,7 @@ var DEMO_DB = {"weekly":[{"m":false,"s":true,"t":false,"day":"2026-11-27","sid":
 var DEMO_SV = { id:'demo-sv-1', code:'DEMO01', name:'خادم تجربة', phone:'01000000000', class_code:'demo', email:null, photo:null, blocked:false };
 var DEMO_PASS = 'demo-7k2q-91';
 try{ window.DEMO_DB = DEMO_DB; }catch(e){}   /* المعاينة بتقارن بيه — قراءة بس */
+try{ DEMO_DB.archive = DEMO_DB.archive || []; }catch(e){}   /* كل حذف بيتحفظ هنا ٣٠ يوم زي السيرفر */
 var DEMO_K = 'demo.db.v2';
 (function demoRestore(){
   try{
@@ -1215,6 +1216,7 @@ var DEMO_K = 'demo.db.v2';
       if(v.followups) DEMO_DB.followups = v.followups;
       if(v.weekly) DEMO_DB.weekly = v.weekly;
       if(v.alerts) DEMO_DB.alerts = v.alerts;
+      if(v.archive) DEMO_DB.archive = v.archive;
       if(v.father_msg !== undefined) DEMO_DB.father_msg = v.father_msg;
       if(v.father_at !== undefined) DEMO_DB.father_at = v.father_at;
     }
@@ -1228,11 +1230,34 @@ var DEMO_K = 'demo.db.v2';
 })();
 function demoSvSave(){ demoSave(); }
 function demoSave(){
-  try{ sessionStorage.setItem(DEMO_K, JSON.stringify({ sv:DEMO_SV, students:DEMO_DB.students, attendance:DEMO_DB.attendance, followups:DEMO_DB.followups, weekly:DEMO_DB.weekly, alerts:DEMO_DB.alerts, father_msg:DEMO_DB.father_msg, father_at:DEMO_DB.father_at })); }catch(e){}
+  try{ sessionStorage.setItem(DEMO_K, JSON.stringify({ sv:DEMO_SV, students:DEMO_DB.students, attendance:DEMO_DB.attendance, followups:DEMO_DB.followups, weekly:DEMO_DB.weekly, alerts:DEMO_DB.alerts, archive:DEMO_DB.archive, father_msg:DEMO_DB.father_msg, father_at:DEMO_DB.father_at })); }catch(e){}
 }
 function demoIds(){ var o={}; (DEMO_DB.students||[]).forEach(function(s){ o[s.id]=1; }); return o; }
 function demoKeep(list){ var ids=demoIds(); return (list||[]).filter(function(x){ return ids[x.sid]; }); }
 function demoUid(p){ return (p||'x') + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,7); }
+function demoArchList(){
+  return (DEMO_DB.archive||[]).map(function(a){
+    return { id:a.id, kind:a.kind, label:a.label, class_code:a.class_code, deleted_at:a.deleted_at, expires_at:a.expires_at };
+  });
+}
+function demoArchRestore(aid){
+  aid = Number(aid);
+  var rec = null, ai = -1;
+  for(var z = 0; z < (DEMO_DB.archive||[]).length; z++){ if(Number(DEMO_DB.archive[z].id) === aid){ rec = DEMO_DB.archive[z]; ai = z; break; } }
+  if(!rec) return { ok:false, error:'مفيش حاجة في الأرشيف بالرقم ده' };
+  var d = rec.data || {};
+  if(d.student && d.student.id){
+    var ex = false;
+    for(var q = 0; q < DEMO_DB.students.length; q++){ if(DEMO_DB.students[q].id === d.student.id){ DEMO_DB.students[q] = d.student; ex = true; break; } }
+    if(!ex) DEMO_DB.students.push(d.student);
+  }
+  (d.weekly||[]).forEach(function(r){ DEMO_DB.weekly.push(r); });
+  (d.attendance||[]).forEach(function(r){ DEMO_DB.attendance.push(r); });
+  (d.followups||[]).forEach(function(r){ DEMO_DB.followups.push(r); });
+  DEMO_DB.archive.splice(ai, 1);
+  demoSave();
+  return { ok:true };
+}
 function demoView(args){
   args = args || {};
   var sec = (args.p_section === undefined || args.p_section === null || args.p_section === '') ? null : args.p_section;
@@ -1306,7 +1331,8 @@ rpc = function(fn, args){
     var _fu = (DEMO_DB.followups||[]).filter(function(f){ return _ids[f.sid]; }).length;
     return done({ section:_s, students:_st.length, followups:_fu, attendance:0, weekly:0, present:0 });
   }
-  if(fn === 'archive_list') return done([]);
+  if(fn === 'archive_list') return done(demoArchList());
+  if(fn === 'archive_restore') return done(demoArchRestore(args.p_id));
   if(fn === 'alert_admin_list') return done(DEMO_DB.alerts || []);
   if(fn === 'servant_login') return done({ ok:true, servant:DEMO_SV });
   if(fn === 'servant_google') return done({ ok:true, servant:DEMO_SV });
@@ -1350,6 +1376,20 @@ rpc = function(fn, args){
   }
   if(fn === 'student_delete'){
     var id = args.p_id;
+    var gone = (DEMO_DB.students||[]).filter(function(s){ return s.id === id; })[0] || null;
+    if(gone){
+      DEMO_DB.archive = DEMO_DB.archive || [];
+      var _now = Date.now();
+      DEMO_DB.archive.unshift({
+        id: _now, kind:'student', label: gone.name || '—', class_code: gone.class_code || 'demo',
+        deleted_at: new Date(_now).toISOString(),
+        expires_at: new Date(_now + 30*86400000).toISOString(),
+        data: { student: gone,
+          weekly: (DEMO_DB.weekly||[]).filter(function(x){ return x.sid === id; }),
+          attendance: (DEMO_DB.attendance||[]).filter(function(x){ return x.sid === id; }),
+          followups: (DEMO_DB.followups||[]).filter(function(x){ return x.sid === id; }) }
+      });
+    }
     DEMO_DB.students = DEMO_DB.students.filter(function(s){ return s.id !== id; });
     DEMO_DB.attendance = (DEMO_DB.attendance||[]).filter(function(x){ return x.sid !== id; });
     DEMO_DB.weekly = (DEMO_DB.weekly||[]).filter(function(x){ return x.sid !== id; });
@@ -1433,10 +1473,11 @@ rpc = function(fn, args){
   if(fn === 'admin_data') return done(demoAdminData());
   /* السيرفر بيرجّع قائمة مباشرة (الكود بيفحص Array.isArray) — قبل كده كان بيرجّع {ok,list}
      فالديمو كان بيقول «مش قادر أجيب الأرشيف» بدل «الأرشيف فاضي». */
-  if(fn === 'archive_list') return done([]);
+  if(fn === 'archive_list') return done(demoArchList());
   if(fn === 'admin_set_password' || fn === 'admin_set_master' || fn === 'admin_block' ||
      fn === 'admin_servant_update' || fn === 'admin_servant_delete' || fn === 'admin_servant_photo_clear' ||
-     fn === 'admin_clear_activity' || fn === 'class_set_one' || fn === 'admin_set_one' || fn === 'archive_restore') return done(true);
+     fn === 'admin_clear_activity' || fn === 'class_set_one' || fn === 'admin_set_one') return done(true);
+  if(fn === 'archive_restore') return done(demoArchRestore(args.p_id));
   /* ---- الدوال اللي اتضافت بعد ما الديمو اتفصل عن الموقع (مزامنة ٢٣/١٢/٢٠٢٦) ---- */
   if(fn === 'student_save_safe'){ var a3 = Object.assign({}, args); try{ if(typeof a3.p_student === 'string') a3.p_student = JSON.parse(a3.p_student); }catch(e){} return rpc('student_save', a3); }
   if(fn === 'photo_get') return done('');

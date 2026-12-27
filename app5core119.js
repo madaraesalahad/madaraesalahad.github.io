@@ -2254,8 +2254,11 @@ var _clWatch = setTimeout(function(){
     if(pn && (pn.innerText || '').indexOf('بيحمّل') >= 0){
       pn.innerHTML = '<div class="card empty"><div class="i">📡</div>' +
         '<div style="font-weight:800;margin-bottom:6px">مش قادر أفتح الفصل</div>' +
-        '<div class="muted" style="font-size:12.5px;line-height:1.8;margin-bottom:12px">النت بطيء أو السيرفر مش بيرد. مفيش أي حاجة اتغيرت.</div>' +
+        '<div class="muted" style="font-size:12.5px;line-height:1.8;margin-bottom:12px">النت بطيء أو السيرفر مش بيرد. مفيش حاجة اتسجلت ومفيش حاجة ضاعت — جرّب تاني.</div>' +
         '<button class="btn primary" id="cl-retry">جرّب تاني</button></div>';
+      /* سطر الإحصاءات فوق ميفضلش «بيحمّل…» وهو بيعرض كارت الفشل */
+      var cs = document.getElementById('cls-sub');
+      if(cs) cs.innerHTML = '<span class="chip" style="background:#fdf6f6;color:#8a1f1f;border-color:#e6c9c9">مش متاح دلوقتي</span>';
       var rb = document.getElementById('cl-retry');
       if(rb) rb.onclick = function(){ loadClass(); };
     }
@@ -2595,17 +2598,32 @@ $('#c-edit').onclick = function(){ withEdit(function(){ studentForm(st); }); };
 $('#c-arch').onclick = function(){
 askConfirm('حذف مخدوم', 'هيتشال ' + st.name + ' من القايمة، ومعاه الافتقاد والمتابعة والنقاط بتاعته. هيروح الأرشيف، ولو محتاج ترجّعه كلّم أمين الخدمة.', 'احذف', function(){
 withEdit(function(tok){
+/* الشاشة بتتغيّر في نفس اللحظة: الصف بيتشال والعدد بينزل والتوست بيظهر قبل رد السيرفر.
+   لو السيرفر رفض أو النداء فشل، الصف بيرجع مكانه بالظبط ورسالة الفشل بتظهر. */
+var arr = (MEM.data && MEM.data.students) ? MEM.data.students : null;
+var at = -1, backup = null;
+if(arr){ for(var i = 0; i < arr.length; i++){ if(arr[i] && arr[i].id === st.id){ at = i; backup = arr[i]; break; } } if(at >= 0) arr.splice(at, 1); }
+var repaint = function(){ try{ closeModal(); }catch(e){} try{ renderClassSub(); paintTab(); }catch(e){} };
+var putBack = function(){ if(backup && arr && at >= 0){ arr.splice(Math.min(at, arr.length), 0, backup); } repaint(); };
+cvClear();
+repaint();
+toast('اتحذف — في الأرشيف ٣٠ يوم');
 rpcWithToken('student_delete', { p_code:servant().code, p_class:MEM.cls, p_device:devId(), p_id:st.id }, tok || MEM.edit)
-.then(function(ok){ if(ok===true){ cvClear(); toast('اتحذف — في الأرشيف ٣٠ يوم'); closeModal(); MEM.data=null; loadClass(); }
-else { /* السيرفر بيرجّع سبب الرفض — بنمرّره على rejText بدل رسالة «ماحصلش» العامة */
+.then(function(ok){
+/* السيرفر بيرجّع true في المسار القديم و{ok:true} في الجديد — الاتنين نجاح */
+var good = (ok === true) || !!(ok && ok.ok === true);
+if(good){ MEM.data = null; loadClass(); return; }
+putBack();
 Q.rejCode = (ok && ok.code) ? String(ok.code) : '';
 Q.rejMsg  = (ok && (ok.error || ok.message)) ? String(ok.error || ok.message) : '';
-toast(rejText('ماحصلش الحذف — جرّب تاني')); } })
-.catch(function(err){ toast(errMsg(err)); });
+toast(rejText('ماحصلش الحذف — جرّب تاني'));
+})
+.catch(function(err){ putBack(); toast(errMsg(err)); });
 });
 });
 };
 }
+
 function studentForm(st){
 st = st || {};
 var fields = [
@@ -3049,7 +3067,7 @@ return '<tr><td style="' + nmR + '">' + esc(st.name) + '</td>' + one(c.p) + one(
 }).join('');
 box.innerHTML =
 '<div class="row between" style="align-items:center;margin-bottom:8px">' +
-'<h2 style="margin:0;font-size:15px">تقرير افتقاد ' + MONTH_AR[+ym.slice(5,7) - 1] + ' ' + ym.slice(0,4) + '</h2>' +
+'<h2 style="margin:0;font-size:15px">تقرير افتقاد ' + MONTH_AR[+ym.slice(5,7) - 1] + ' ' + ar(+ym.slice(0,4)) + '</h2>' +
 '</div>' +
 '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;background:#fff">' +
 '<table class="t" style="table-layout:fixed;width:100%;min-width:0;border-collapse:separate;border-spacing:0">' +
@@ -3214,7 +3232,7 @@ function wkYearOpts(ym){
 var sel = +ym.slice(0,4), ys = [];
 for(var y2 = 2026; y2 <= 2030; y2++) ys.push(y2);
 if(ys.indexOf(sel) < 0) sel = 2026;
-return ys.map(function(y2){ return '<option value="' + y2 + '"' + (sel === y2 ? ' selected' : '') + '>' + y2 + '</option>'; }).join('');
+return ys.map(function(y2){ return '<option value="' + y2 + '"' + (sel === y2 ? ' selected' : '') + '>' + ar(y2) + '</option>'; }).join('');
 }
 /* ---------- حفظ علامة أسبوعية (مساعد مشترك: الضغط + «الكل حاضر» + التراجع) ---------- */
 function wkSave(id, d, f, val){
@@ -3491,7 +3509,7 @@ return '<td style="text-align:center;padding:9px 2px;white-space:normal"><b>' + 
 }
 box.innerHTML =
 '<div class="row between" style="align-items:center;margin-bottom:8px">' +
-'<h2 style="margin:0;font-size:15px">تقرير ' + MONTH_AR[+ym.slice(5,7) - 1] + ' ' + ym.slice(0,4) + '</h2>' +
+'<h2 style="margin:0;font-size:15px">تقرير ' + MONTH_AR[+ym.slice(5,7) - 1] + ' ' + ar(+ym.slice(0,4)) + '</h2>' +
 '<span class="muted" style="font-size:11.5px">' + (Nr ? ('على ' + friWord(Nr) + ' متسجلة') : 'لسه مفيش جمع متسجلة') + '</span>' +
 '</div>' +
 '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;background:#fff">' +
@@ -3742,7 +3760,7 @@ MEET_ITEMS.map(function(it){ return '<th scope="col" style="background:#f8f4e9;p
 '<div class="muted" style="margin-top:8px;font-size:11.5px;line-height:1.8">كل بند منفصل: ' + esc(MEET_ITEMS[0].label) + ' و' + esc(MEET_ITEMS[1].label) + ' — ' + ar(MEET_BOXES) + ' مربعات لكل بند في الشهر، والنسبة من ' + ar(MEET_BOXES) + '.</div>';
 }
 function svSummaryHTML(sm, ym){
-var mn = MONTH_AR[+ym.slice(5,7) - 1] + ' ' + ym.slice(0,4);
+var mn = MONTH_AR[+ym.slice(5,7) - 1] + ' ' + ar(+ym.slice(0,4));
 var nmS2 = 'position:sticky;inset-inline-start:0;background:#fff;z-index:3;text-align:right;padding:9px 9px;font-weight:700;font-size:12px;white-space:normal;word-break:break-word';
 function cellHtml(v, p){
 return '<td style="text-align:center;padding:10px 4px;border-top:1px solid var(--line2);white-space:nowrap"><b style="font-size:13px">' + ar(v) + ' من ' + ar(sm.Nr) + '</b><div style="font-size:10.5px;color:#6b6252;margin-top:2px">' + ar(p) + '%</div></td>';
@@ -3771,7 +3789,7 @@ return '<h2 style="margin:24px 0 9px;font-size:15px">ملخص الخدام — '
 '<div class="muted" style="margin-top:8px;font-size:11.5px;line-height:1.8">كل بند بيتحسب لوحده: القداس = اتعلم له «قداس»، الخدمة = اتعلم له «خدمة»، التحضير = اتعلم له «تحضير». النسب من الجمعات المسجّلة في الشهر (' + ar(sm.Nr) + ' من ' + ar(sm.N) + ')، والجمعات اللي مش في التقويم مش محسوبة.</div>';
 }
 function svPrintHtml(sm, ym){
-var mn = MONTH_AR[+ym.slice(5,7) - 1] + ' ' + ym.slice(0,4);
+var mn = MONTH_AR[+ym.slice(5,7) - 1] + ' ' + ar(+ym.slice(0,4));
 var by = (servant() || {}).name || '';
 var stamp = arDate(new Date()) + ' — ' + p2(new Date().getHours()) + ':' + p2(new Date().getMinutes());
 var rows = sm.list.map(function(x, i){
