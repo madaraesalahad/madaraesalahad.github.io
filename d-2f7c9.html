@@ -1204,6 +1204,7 @@ var DEMO_DB = {"weekly":[{"m":false,"s":true,"t":false,"day":"2026-11-27","sid":
 /* ====== نسخة تجريبية: كل البيانات وكل الحفظ محلي في المتصفح ====== */
 var DEMO_SV = { id:'demo-sv-1', code:'DEMO01', name:'خادم تجربة', phone:'01000000000', class_code:'demo', email:null, photo:null, blocked:false };
 var DEMO_PASS = 'demo-7k2q-91';
+try{ window.DEMO_DB = DEMO_DB; }catch(e){}   /* المعاينة بتقارن بيه — قراءة بس */
 var DEMO_K = 'demo.db.v2';
 (function demoRestore(){
   try{
@@ -1527,6 +1528,115 @@ try{
     document.body.insertBefore(bar, document.body.firstChild);
   }
 }catch(e){}
+/* ====== شاشة استرجاع النسخة — معاينة فقط (موك-أب) ======
+   بتقرا ملف النسخة وتوري إيه اللي هيتكتب وإيه اللي مش في الملف. مفيش أي كتابة ولا مسح. */
+function rsAr(n){ return String(n==null?'':n).replace(/[0-9]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'.charAt(+d); }); }
+function rsBytes(n){ return n>1024 ? (rsAr(Math.round(n/1024)) + ' ك.ب') : (rsAr(n) + ' بايت'); }
+function demoRestoreMock(){
+  if(document.getElementById('demo-rs-btn')) return;
+  var wrap = document.createElement('div');
+  wrap.id = 'demo-rs-btn';
+  wrap.setAttribute('style','position:fixed;bottom:56px;left:14px;z-index:99999');
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = '🧪 استرجاع نسخة (معاينة)';
+  b.setAttribute('style','border:0;border-radius:14px;padding:10px 12px;font:800 12px Tahoma,Arial;cursor:pointer;background:#1f4f8b;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.3)');
+  b.onclick = openRestoreMock;
+  wrap.appendChild(b);
+  document.body.appendChild(wrap);
+}
+function openRestoreMock(){
+  var html = '<h2>استرجاع نسخة — معاينة</h2>'
+   + '<p class="lead" style="margin-top:8px">اقرا ملف النسخة الأول. الشاشة دي بتعرض بس — مفيش أي كتابة ولا مسح على البيانات.</p>'
+   + '<div class="field" style="margin-top:10px"><label for="rs-file">ملف النسخة (.json)</label>'
+   + '<input id="rs-file" type="file" accept=".json,application/json"></div>'
+   + '<button type="button" class="btn ghost" id="rs-demo" style="margin-top:8px;font-size:12.5px">جرّب بنسخة تجريبية (من غير ملف)</button>'
+   + '<div id="rs-out" style="margin-top:10px"></div>'
+   + '<div class="row" style="margin-top:14px;gap:9px"><button class="btn ghost" id="rs-close">اقفل</button>'
+   + '<button class="btn primary" id="rs-go" disabled style="opacity:.55">ابدأ الاسترجاع</button></div>'
+   + '<div class="muted" style="margin-top:8px;font-size:11.5px">الزرار مقفول: دي معاينة للعرض بس، والكتابة مش مفعّلة لحد ما كيرلس يوافق.</div>';
+  modal(html);
+  var c = document.getElementById('rs-close'); if(c) c.onclick = closeModal;
+  var f = document.getElementById('rs-file'); if(f) f.onchange = rsReadFile;
+  var d = document.getElementById('rs-demo');
+  if(d) d.onclick = function(){ try{ rsRender(rsDemoFile(), 'نسخة-تجريبية-للعرض.json', 4096); }catch(e){} };
+}
+function rsReadFile(e){
+  var file = e.target.files && e.target.files[0];
+  if(!file){ return; }
+  var rd = new FileReader();
+  rd.onerror = function(){ var o=document.getElementById('rs-out'); if(o) o.innerHTML = '<div class="banner wine"><span>⚠️</span><div>مش قادر أقرا الملف.</div></div>'; };
+  rd.onload = function(ev){
+    var j = null;
+    try{ j = JSON.parse(String(ev.target.result)); }catch(err){ j = null; }
+    rsRender(j, file.name, file.size);
+  };
+  rd.readAsText(file);
+}
+function rsDemoFile(){
+  var db = window.DEMO_DB || {};
+  var st = (db.students||[]).slice(0,9).map(function(x){ return {id:x.id, name:x.name, class_code:'g34', section:x.section}; });
+  st.push({id:'x-1', name:'', class_code:'g34'});
+  return {at:new Date().toISOString(), site:'madaraesalahad', stage:'primary',
+    classes:[{class_code:'g34', section:'boys', students:st,
+      weekly:(db.weekly||[]).slice(0,12), attendance:(db.attendance||[]).slice(0,10), followups:(db.followups||[]).slice(0,1)}],
+    servants:[{code:'DEMO01'}], activity:[], classes_pw:[], master:true, counts:{}, sv_meet:[], archive:[],
+    not_included:['اجتماعات الخدام — محتاجة باسورد أمناء الخدمة في نفس الجلسة']};
+}
+function rsRender(j, fname, fsize){
+  var out = document.getElementById('rs-out');
+  if(!out){ return; }
+  if(!j || !j.classes){ out.innerHTML = '<div class="banner wine"><span>⚠️</span><div>ده مش ملف نسخة من الموقع — الملف لازم يبدأ بـ at و site و classes.</div></div>'; return; }
+    var fs = [], fw = 0, fa = 0, ff = 0, skipped = [];
+    (j.classes||[]).forEach(function(c){
+      (c.students||[]).forEach(function(s){
+        if(!s || !String(s.name||'').trim()){ skipped.push((c.class_code||'')+' / بدون اسم'); return; }
+        fs.push(s);
+      });
+      fw += (c.weekly||[]).length; fa += (c.attendance||[]).length; ff += (c.followups||[]).length;
+    });
+    var cur = (window.DEMO_DB || {});
+    var curS = cur.students || [], curW = cur.weekly || [], curA = cur.attendance || [], curF = cur.followups || [];
+    var ids = {}; fs.forEach(function(s){ if(s.id) ids[String(s.id)] = 1; });
+    var gone = curS.filter(function(s){ return !ids[String(s.id)]; });
+    var inc = (j.not_included||[]);
+    var row = function(lbl, inFile, now, diff){
+      var d = diff === 0 ? '' : (diff > 0 ? ' <span class="chip green">+' + rsAr(diff) + '</span>' : ' <span class="chip gold">' + rsAr(diff) + '</span>');
+      return '<div style="display:flex;align-items:center;gap:6px;padding:7px 2px;border-bottom:1px solid #eee9dd;font-size:12.5px">'
+        + '<span style="flex:1 1 auto;min-width:0">' + lbl + '</span>'
+        + '<span style="flex:0 0 34%;text-align:center"><b>' + rsAr(inFile) + '</b>' + d + '</span>'
+        + '<span style="flex:0 0 24%;text-align:center;color:#6b6252">' + rsAr(now) + '</span></div>';
+    };
+    var row2 = function(lbl, inFile){
+      return '<div style="display:flex;align-items:center;gap:6px;padding:7px 2px;border-bottom:1px solid #eee9dd;font-size:12.5px">'
+        + '<span style="flex:1 1 auto;min-width:0">' + lbl + '</span>'
+        + '<span style="flex:0 0 34%;text-align:center"><b>' + rsAr(inFile) + '</b></span>'
+        + '<span style="flex:0 0 24%;text-align:center"><span class="chip" style="font-size:10.5px;padding:2px 5px;white-space:nowrap">مش مقارن</span></span></div>';
+    };
+    var body =
+      '<div class="card" style="padding:12px 14px">'
+      + '<div class="muted" style="font-size:12px;margin-bottom:8px;word-break:break-all">' + esc(fname) + ' · ' + rsBytes(fsize) + ' · المرحلة: ' + (j.stage === 'prep' ? 'إعدادي' : 'ابتدائي') + ' · ' + rsAr((j.classes||[]).length) + ' قسم</div>'
+      + (inc.length ? ('<div class="banner wine" style="margin-bottom:8px"><div><b>النسخة دي ناقصة:</b> ' + esc(inc.join(' · ')) + '<br>عشان كده الاسترجاع مش هيمسح أي حاجة — هيكتب اللي في الملف بس.</div></div>') : '')
+      + '<div style="display:flex;gap:6px;padding:4px 2px;border-bottom:1px solid #d8d0bf;font-size:11.5px;color:#6b6252;font-weight:800">'
+      + '<span style="flex:1 1 auto">البند</span><span style="flex:0 0 34%;text-align:center">في الملف</span><span style="flex:0 0 24%;text-align:center">الموجود</span></div>'
+      + '<div style="margin-top:2px">'
+      + row('مخدومين', fs.length, curS.length, fs.length - curS.length)
+      + row('علامات متابعة', fw, curW.length, fw - curW.length)
+      + row('حضور', fa, curA.length, fa - curA.length)
+      + row('افتقاد', ff, curF.length, ff - curF.length)
+      + row('اجتماعات الخدام', (j.sv_meet||[]).length, 0, (j.sv_meet||[]).length)
+      + row2('خدام', (j.servants||[]).length)
+      + row2('أرشيف', (j.archive||[]).length)
+      + '</div>'
+      + (gone.length ? ('<div class="banner blue" style="margin-top:10px"><div><b>' + rsAr(gone.length) + ' مخدوم موجودين دلوقتي ومش في الملف</b> (زي: ' + esc(gone.slice(0,3).map(function(x){ return x.name; }).join('، ')) + '). مش هيتشالوا — المسح محتاج علامة صريحة منك.</div></div>') : '')
+      + (skipped.length ? ('<div class="banner wine" style="margin-top:8px"><div>' + rsAr(skipped.length) + ' صف هيتخطى (من غير اسم).</div></div>') : '')
+      + '<label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:12.5px;opacity:.6"><input type="checkbox" disabled> شيل اللي مش في النسخة (' + rsAr(gone.length) + ') — خيار خطر، مقفول في المعاينة</label>'
+      + '</div>';
+    out.innerHTML = body;
+}
+
+try{ demoRestoreMock(); }catch(e){}
+try{ if(/[?&]rs=1/.test(location.search)){ setTimeout(function(){ try{ openRestoreMock(); }catch(e){} }, 900); } }catch(e){}
 render();
 
 
