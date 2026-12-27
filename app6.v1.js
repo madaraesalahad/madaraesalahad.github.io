@@ -902,11 +902,13 @@ function cairoToday(){                         /* تاريخ القاهرة ال
   return { y:t.getFullYear(), m:t.getMonth()+1, d:t.getDate() };
 }
 var CD_EL = null, CD_TXT = '';
+/* أرقام الشريط عربية-هندية زي باقي الواجهة */
+function cAr(n){ return String(n==null?'':n).replace(/[0-9]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'.charAt(+d); }); }
 function paintCoptic(){
   var bar = $('header.site .vbar .in');
   if(!bar) return false;
   var n = cairoToday(), c = copticOf(n.y, n.m, n.d);
-  var txt = c.d + ' ' + c.name + ' ' + c.y;
+  var txt = cAr(c.d) + ' ' + c.name + ' ' + cAr(c.y);
   if(!CD_EL || !CD_EL.parentNode){
     CD_EL = document.createElement('span');
     CD_EL.className = 'cd';
@@ -915,7 +917,7 @@ function paintCoptic(){
   if(CD_TXT !== txt){
     CD_TXT = txt;
     CD_EL.textContent = txt;
-    CD_EL.title = 'النهاردة ' + n.d + '/' + n.m + '/' + n.y + ' ميلادي';
+    CD_EL.title = 'النهاردة ' + cAr(n.d) + '/' + cAr(n.m) + '/' + cAr(n.y) + ' ميلادي';
     CD_EL.setAttribute('aria-label', 'التاريخ القبطي النهاردة: ' + txt);
   }
   return true;

@@ -248,7 +248,7 @@ function excAdminCardHTML(){
     /* يوم متشال من الحساب أصلاً (SKIP_DAYS) — مش «يوم خدمة عادي»، ومش محتاج علامة */
     if(SKIP_DAYS[String(d).slice(0,10)]){
       return '<div class="missrow" style="gap:8px">' +
-        '<span class="mn"><span dir="ltr">' + d.slice(8,10) + '/' + d.slice(5,7) + '</span>' +
+        '<span class="mn"><span dir="ltr">' + ar(d.slice(8,10)) + '/' + ar(d.slice(5,7)) + '</span>' +
         ' <span class="chip">مش يوم خدمة</span></span>' +
         '<span class="muted" style="font-size:11px">مستثناة من الحساب — مش محتاجة علامة</span></div>';
     }
@@ -256,7 +256,7 @@ function excAdminCardHTML(){
     var sel = '<select data-excr="' + d + '" style="padding:6px 8px;border:1px solid var(--line);border-radius:9px;font-family:inherit;font-size:12px;background:#fff"' + (ex ? ' disabled' : '') + '>' +
       EXC_REASONS.map(function(r){ return '<option value="' + r + '"' + (ex && excReason(d) === r ? ' selected' : '') + '>' + r + '</option>'; }).join('') + '</select>';
     return '<div class="missrow" style="gap:8px">' +
-      '<span class="mn"><span dir="ltr">' + d.slice(8,10) + '/' + d.slice(5,7) + '</span>' +
+      '<span class="mn"><span dir="ltr">' + ar(d.slice(8,10)) + '/' + ar(d.slice(5,7)) + '</span>' +
       (ex ? (' <span class="chip gold">معلّمة: ' + esc(excReason(d) || 'استثنائي') + '</span>') : ' <span class="muted" style="font-size:11px">مش معلّمة — يوم خدمة عادي</span>') + '</span>' +
       '<span style="display:flex;gap:6px;align-items:center">' + sel +
       '<button class="btn small ' + (ex ? 'ghost' : 'primary') + '" type="button" data-exc="' + d + '" style="white-space:nowrap">' + (ex ? 'شيل العلامة' : 'علّمها استثنائي') + '</button>' +
@@ -295,10 +295,11 @@ function bkCardHTML(){
   } else {
     line = 'معملتش نسخة من على الجهاز ده قبل كده.';
   }
-  return '<div class="card" style="margin-top:12px;padding:14px 16px;border:1px solid ' + (stale ? '#e6c9c9' : '#bfe3ca') + ';background:' + (stale ? '#fdf6f6' : '#f4fbf6') + '">' +
+  var miss = (r && r.missing && r.missing.length) ? ('<div class="banner wine" style="margin:8px 0 0;font-size:11.5px"><span>\u26a0\ufe0f</span><div>النسخة دي <b>ناقصة</b>: ' + esc(r.missing.join(' · ')) + '</div></div>') : '';
+  return '<div class="card" style="margin-top:12px;padding:14px 16px;border:1px solid ' + ((stale || (r && r.missing && r.missing.length)) ? '#e6c9c9' : '#bfe3ca') + ';background:' + ((stale || (r && r.missing && r.missing.length)) ? '#fdf6f6' : '#f4fbf6') + '">' +
   '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span aria-hidden="true">\ud83d\uddc4\ufe0f</span><b style="font-size:14px">\u0627\u0644\u0646\u0633\u062e\u0629 \u0627\u0644\u0627\u062d\u062a\u064a\u0627\u0637\u064a\u0629</b>' +
-  '<span class="chip gold">' + (stale ? '\u0645\u062d\u062a\u0627\u062c\u0629 \u0646\u0633\u062e\u0629' : '\u0622\u062e\u0631 \u0646\u0633\u062e\u0629 \u0642\u0631\u064a\u0628\u0629') + '</span></div>' +
-  '<div class="muted" style="font-size:12px;margin:6px 0 10px">' + esc(line) + '</div>' +
+  '<span class="chip gold">' + ((stale || (r && r.missing && r.missing.length)) ? '\u0645\u062d\u062a\u0627\u062c\u0629 \u0646\u0633\u062e\u0629' : '\u0622\u062e\u0631 \u0646\u0633\u062e\u0629 \u0642\u0631\u064a\u0628\u0629') + '</span></div>' +
+  '<div class="muted" style="font-size:12px;margin:6px 0 10px">' + esc(line) + '</div>' + miss +
   '<button class="btn small primary" type="button" id="adm-backup2">\u0646\u0632\u0651\u0644 \u0646\u0633\u062e\u0629 \u062f\u0644\u0648\u0642\u062a\u064a</button></div>';
 }
 
@@ -349,7 +350,7 @@ if(_lk){ app.innerHTML = admLockHtml(_lk); return; }
 app.innerHTML = '<h1>صفحة الأدمن</h1>' +
 (window.__ADM_EXPIRED ? '<div class="banner wine" style="margin:10px 0"><span>🔒</span><div><b>التصريح بتاعك انتهى أو اتلغى.</b> اكتب باسورد الأدمن تاني عشان تدخل.</div></div>' : '') +
 admSeg() +
-(ready ? '<p class="lead">اكتب باسورد الأدمن.</p>' : '<div class="banner blue"><span>🔑</span><div><b>أول مرة:</b> اختار باسورد الأدمن. خليه 6 حروف على الأقل، ومتقولهوش لحد.</div></div>') +
+(ready ? '<p class="lead">اكتب باسورد الأدمن.</p>' : '<div class="banner blue"><span>🔑</span><div><b>أول مرة:</b> اختار باسورد الأدمن. خليه ٦ حروف على الأقل، ومتقولهوش لحد.</div></div>') +
 '<div class="card" style="max-width:420px">' +
 '<form id="f-adm" novalidate>' +
 (ready ? '' : '<div class="field" id="a-old"><label>باسورد قديم (سيبها فاضية أول مرة)</label><input id="ad-old" type="password"></div>') +
@@ -704,7 +705,7 @@ if(ADM_STAGE === 'prep'){
       var ppb = document.getElementById('pp-save');
       if(ppb) ppb.onclick = function(){
         var o = ((document.getElementById('pp-old')||{}).value||''), n2 = ((document.getElementById('pp-new')||{}).value||'');
-        if(!o || n2.length < 6){ toast('الباسورد الجديد 6 حروف على الأقل'); return; }
+        if(!o || n2.length < 6){ toast('الباسورد الجديد ٦ حروف على الأقل'); return; }
         ppb.disabled = true; ppb.textContent = 'بيحفظ…';
         rpc('admin_set_prep_password', { p_old:o, p_new:n2 }).then(function(ok){
           ppb.disabled = false; ppb.textContent = 'غيّر باسورد إعدادي';
@@ -795,7 +796,7 @@ var n2 = ((document.querySelector('#as-name') || {}).value || '').trim();
 var p2 = normPhone((document.querySelector('#as-phone') || {}).value || '');
 var c2 = ((document.querySelector('#as-class') || {}).value || '');
 if(n2.length < 2){ toast('اكتب الاسم'); return; }
-if(p2 !== normPhone(ph0) && !phoneOk(p2)){ toast('رقم الموبايل لازم 11 رقم ويبدأ بـ 01'); return; }
+if(p2 !== normPhone(ph0) && !phoneOk(p2)){ toast('رقم الموبايل لازم ١١ رقم ويبدأ بـ ٠١'); return; }
 askConfirm('تأكيد التعديل', 'هتحفظ بيانات ' + n2 + '؟', 'حفظ', function(){
 rpc('admin_servant_update', { p_admin:adminPass(), p_id:id, p_name:n2, p_phone:p2, p_class:c2 }).then(function(r){
 if(okTrue(r)){ toast('اتحفظ'); renderAdmin(); } else toast(srvErr(r, 'ماحصلش — جرّب تاني'));
@@ -840,7 +841,7 @@ adminStagePass(cls, code, function(tok){
 var delArgs = { p_admin:adminPass(), p_id:id };
 delArgs[ADM_DEL_TOKEN_FIELD] = tok || '';
 rpc('admin_servant_delete', delArgs).then(function(ok){
-if(okTrue(ok)){ toast('اتشال — في الأرشيف 30 يوم'); renderAdmin(); }
+if(okTrue(ok)){ toast('اتشال — في الأرشيف ٣٠ يوم'); renderAdmin(); }
 else { toast('الحذف اترفض من السيرفر — جرّب تاني، ولو اتكرر كلّم المسؤول'); renderAdmin(); }
 }).catch(function(err){ toast(errMsg(err)); });
 });
@@ -855,7 +856,7 @@ function pwRow(kind, label, saved){
 return '<div class="field" style="margin-top:10px" data-pw="' + cl.code + '-' + kind + '" data-saved="' + (saved ? '1' : '0') + '">' +
 '<label>' + label + '</label>' +
 '<div class="row" style="gap:8px;align-items:center;flex-wrap:nowrap">' +
-'<input type="password" data-c="' + cl.code + '" data-k="' + kind + '" autocomplete="new-password" placeholder="' + (saved ? '••••••' : '4 حروف على الأقل') + '" style="flex:1;min-width:0">' +
+'<input type="password" data-c="' + cl.code + '" data-k="' + kind + '" autocomplete="new-password" placeholder="' + (saved ? '••••••' : '٤ حروف على الأقل') + '" style="flex:1;min-width:0">' +
 (saved ? '<span class="chip green">محفوظ ✓</span>' : '') +
 '<button class="btn small ' + (saved ? 'ghost' : 'primary') + '" data-chg="' + cl.code + '-' + kind + '">' + (saved ? 'تغيير' : 'حفظ') + '</button>' +
 '</div></div>';
@@ -901,7 +902,7 @@ b.textContent = 'حفظ';
 b.className = 'btn small primary';
 return;
 }
-if(v.length < 4){ toast('الباسورد 4 حروف على الأقل'); return; }
+if(v.length < 4){ toast('الباسورد ٤ حروف على الأقل'); return; }
 var lbl = b.textContent;
 b.disabled = true; b.textContent = 'بيحفظ…';
 rpc('class_set_one', { p_admin:adminPass(), p_class:inp.getAttribute('data-c'), p_kind:inp.getAttribute('data-k'), p_pass:v }).then(function(ok){
@@ -916,7 +917,7 @@ if(__jkb) __jkb.onclick = function(){
 var b = $('#jk-btn'), inp = $('#jk-pass');
 var v = (inp.value || '').trim();
 if(!v){ inp.placeholder = 'باسورد الجوكر الجديد'; inp.focus(); b.textContent = 'حفظ'; b.className = 'btn small primary'; return; }
-if(v.length < 4){ toast('الباسورد 4 حروف على الأقل'); return; }
+if(v.length < 4){ toast('الباسورد ٤ حروف على الأقل'); return; }
 b.disabled = true; b.textContent = 'بيحفظ…';
 rpc('admin_set_master', { p_admin:adminPass(), p_pass:v }).then(function(ok){
 b.disabled = false;
@@ -936,7 +937,7 @@ var __aps = $('#ap-save');
 if(__aps) __aps.onclick = function(){
 var o = ($('#ap-old') || {}).value || '', n1 = ($('#ap-new') || {}).value || '', n2 = ($('#ap-new2') || {}).value || '';
 if(!o){ toast('اكتب الباسورد الحالي'); return; }
-if(n1.length < 6){ toast('الباسورد الجديد 6 حروف على الأقل'); return; }
+if(n1.length < 6){ toast('الباسورد الجديد ٦ حروف على الأقل'); return; }
 if(n1 !== n2){ toast('التأكيد مش مطابق'); return; }
 var b = $('#ap-save'); b.disabled = true; b.textContent = 'بيغيّر…';
 adminSetPassCall(ADM_STAGE, o, n1).then(function(ok){
@@ -954,7 +955,52 @@ if(!A.ADMIN_TOK) renderAdmin();
 }).catch(function(err){ b.disabled = false; b.textContent = 'غيّر باسورد الأدمن'; toast(errMsg(err)); });
 };
 var _bkEl = $('#adm-backup');
-if(_bkEl) _bkEl.onclick = function(){
+if(_bkEl) _bkEl.onclick = function(){ bkStart(); };
+/* ---------- النسخة الاحتياطية: باسورد أمناء الخدمة قبل التنزيل ----------
+   قسم «اجتماعات الخدام» بيتقرأ بباسورد أمناء الخدمة مش بباسورد الأدمن.
+   قبل كده كانت النسخة بتنزل ناقصة القسم ده في صمت لو الصفحة مااتفتحتش في نفس الجلسة. */
+function bkStart(allowPartial){
+if(!MEM.amPass && !allowPartial){ bkAskPass(); return; }
+bkCollect(!!allowPartial);
+}
+function bkCurYM(){ var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); }
+function bkAskPass(){
+modal('<h2>نسخة كاملة محتاجة باسورد أمناء الخدمة</h2>' +
+'<p class="lead" style="margin-top:8px">قسم «اجتماعات الخدام» بيتقرأ بباسورد أمناء الخدمة (الجوكر)، مش بباسورد الأدمن. من غيره النسخة بتنزل ناقصة القسم ده — ومش هتنفع ترجّع بيها الاجتماعات بعدين.</p>' +
+'<div class="field" id="bkp-f"><label for="bkp-p">باسورد أمناء الخدمة</label><input id="bkp-p" type="password" autocomplete="off"><div class="errmsg">الباسورد غلط</div></div>' +
+'<div class="row" style="margin-top:14px;gap:9px;flex-wrap:wrap">' +
+'<button class="btn primary" id="bkp-ok">افتح وكمّل النسخة</button>' +
+'<button class="btn ghost" id="bkp-skip">نسخة من غير القسم ده</button>' +
+'</div>');
+var inp = document.querySelector('#bkp-p'), okb = document.querySelector('#bkp-ok'), sk = document.querySelector('#bkp-skip');
+var fld = document.querySelector('#bkp-f');
+function err(m){ var e = document.querySelector('#bkp-f .errmsg'); if(e) e.textContent = m; if(fld) fld.classList.add('err'); }
+function go(){
+var v = (inp && inp.value || '').trim();
+if(!v){ err('اكتب الباسورد'); return; }
+if(fld) fld.classList.remove('err');
+okb.disabled = true; okb.textContent = 'بيتأكد…';
+adminUnlockCall(ADM_STAGE === 'prep' ? 'prep' : 'primary', v, 8).then(function(res){
+if(!res || !res.ok || !res.token){ okb.disabled = false; okb.textContent = 'افتح وكمّل النسخة'; err((window.__SSA && window.__SSA.gateErr) ? window.__SSA.gateErr(res, 'الباسورد غلط') : 'الباسورد غلط'); return; }
+/* تأكيد إن التصريح بيفتح الاجتماعات فعلًا قبل ما نبني عليه النسخة */
+rpc('sv_meet_get', { p_code: (servant() || {}).code, p_pass: res.token, p_ym: bkCurYM() }).then(function(r){
+if(!r || !r.ok){ okb.disabled = false; okb.textContent = 'افتح وكمّل النسخة'; err('التصريح ده مش بيفتح اجتماعات الخدام'); return; }
+MEM.amPass = res.token;
+try{ if(window.__SSA && window.__SSA.amPassSet) window.__SSA.amPassSet(res.token); }catch(e){}
+closeModal();
+toast('اتفتح — بنجهّز النسخة الكاملة');
+bkCollect(false);
+}).catch(function(){ okb.disabled = false; okb.textContent = 'افتح وكمّل النسخة'; err('مش قادر أتأكد من الباسورد — جرّب تاني'); });
+}).catch(function(){ okb.disabled = false; okb.textContent = 'افتح وكمّل النسخة'; err('مش قادر أتأكد من الباسورد — جرّب تاني'); });
+}
+if(okb) okb.onclick = go;
+if(inp) inp.onkeydown = function(e){ if(e.key === 'Enter'){ e.preventDefault(); go(); } };
+if(sk) sk.onclick = function(){
+closeModal();
+askConfirm('نسخة ناقصة', 'النسخة هتنزل من غير «اجتماعات الخدام» — القسم ده محتاج باسورد أمناء الخدمة. لو محتاج نسخة كاملة، اقفل الرسالة دي وابدأ النسخة من جديد واكتب الباسورد. تكمل ناقصة؟', 'نزّلها ناقصة', function(){ bkCollect(true); });
+};
+}
+function bkCollect(partial){
 var btn = $('#adm-backup');
 if(btn){ btn.disabled = true; btn.textContent = 'بنجهّز نسخة ' + admStageName() + '…'; }
 function done(){ if(btn){ btn.disabled = false; btn.textContent = 'نسخة مرحلة ' + admStageName() + ' (ملف)'; } }
@@ -1026,7 +1072,9 @@ try{
 localStorage.setItem('ss.lastBackup', JSON.stringify({
 at: new Date().toISOString(), stage: ADM_STAGE, classes: read,
 students: (dump.classes || []).reduce(function(a, c){ return a + ((c.students || []).length); }, 0),
-notIncluded: (dump.not_included || []).length
+notIncluded: (dump.not_included || []).length,
+partial: !!(dump.not_included || []).length,
+missing: (dump.not_included || []).slice(0, 4)
 }));
 }catch(e){}
 /* الكارت لازم يتحدّث بعد النسخة — قبل كده كان بيفضل «معملتش نسخة» لحد ما الصفحة تتعاد */
@@ -1047,7 +1095,7 @@ toast(read ? ('نسخة مرحلة ' + admStageName() + ' اتنزّلت — ' +
 });
 }).catch(function(){ done(); toast('مش قادر أجيب النسخة — جرّب تاني'); });
 }, ADM_STAGE);
-};
+}
 $('#adm-report').onclick = function(){ printReport(d); };
 /* رسالة أبونا + تنبيهات الافتقاد: تحميل وأزرار */
 try{ fmAdminLoad(); faAdminLoad(); }catch(e){}
@@ -1121,7 +1169,7 @@ box2.innerHTML = '<div class="banner wine">' + esc(why) + '</div>'; return;
 }
 /* الأرشيف كمان مقصور على مرحلة الأدمن — اللي مالوش فصل خالص بيفضل ظاهر */
 list = list.filter(function(a){ return a && (!a.class_code || admInStage(a.class_code)); });
-if(!list.length){ box2.innerHTML = '<div class="muted">الأرشيف فاضي — مفيش حاجة اتشالت في آخر 30 يوم.</div>'; return; }
+if(!list.length){ box2.innerHTML = '<div class="muted">الأرشيف فاضي — مفيش حاجة اتشالت في آخر ٣٠ يوم.</div>'; return; }
 box2.innerHTML = list.map(function(a){
 var ex = a && a.expires_at ? new Date(a.expires_at).getTime() : 0;
 var days = ex ? Math.max(0, Math.floor((ex - Date.now()) / 86400000)) : 0;
@@ -1133,7 +1181,7 @@ return '<div class="archrow">' +
 '<button class="btn small" data-arch="' + esc(a.id) + '" data-n="' + esc(a.label || '') + '">رجّعه</button>' +
 '</div>';
 }).join('') +
-'<div class="muted" style="margin-top:8px">اللي باقي له «آخر يوم» هيتمسح نهائي بعد آخر 24 ساعة.</div>';
+'<div class="muted" style="margin-top:8px">اللي باقي له «آخر يوم» هيتمسح نهائي بعد آخر ٢٤ ساعة.</div>';
 $$('#arch-box button[data-arch]').forEach(function(b){
 b.onclick = function(){
 var id = b.getAttribute('data-arch'), nm = b.getAttribute('data-n');
@@ -2518,7 +2566,7 @@ function renderMonthPage(){
     '<div class="field" style="margin:0;min-width:110px"><label>السنة</label><select id="mbp-y">' + ys + '</select></div>' +
     '<button class="btn primary" id="mbp-print" disabled>طباعة التقرير</button>' +
     '</div>' +
-    '<div class="muted" style="margin-top:6px;font-size:11.5px">التقارير متاحة من ديسمبر 2026 — بداية الموقع (مفيش بيانات قبل كده).</div>' +
+    '<div class="muted" style="margin-top:6px;font-size:11.5px">التقارير متاحة من ديسمبر ٢٠٢٦ — بداية الموقع (مفيش بيانات قبل كده).</div>' +
 '<div class="muted" id="mbp-hint" style="margin-top:8px">بيحمّل بيانات الشهر…</div>' +
     '</div>' +
     '<div id="mbp" style="margin-top:14px"></div>';

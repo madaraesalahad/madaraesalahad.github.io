@@ -129,7 +129,9 @@ function $$(s, r){ return Array.prototype.slice.call((r||document).querySelector
 function nrm(v){ return String(v==null?'':v).toLowerCase().replace(/[\u0660-\u0669]/g,function(c){return String(c.charCodeAt(0)-0x0660);}).replace(/[\u06F0-\u06F9]/g,function(c){return String(c.charCodeAt(0)-0x06F0);}).replace(/[\u064B-\u0652\u0640\u0670]/g,'').replace(/[\u0623\u0625\u0622\u0671]/g,'\u0627').replace(/\u0649/g,'\u064A').replace(/\u0629/g,'\u0647').replace(/\s+/g,' ').trim(); }
 function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g, function(c){
 return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
-function ar(n){ return String(n==null?'':n); }
+/* كل الأرقام اللي بتتعرض في الواجهة عربية-هندية (٤٥٦). اللاتيني بيفضل في الأكواد والموبايلات وملفات التصدير بس */
+var AR_DIG='٠١٢٣٤٥٦٧٨٩';
+function ar(n){ return String(n==null?'':n).replace(/[0-9]/g, function(d){ return AR_DIG.charAt(+d); }); }
 /* ستايل الخط المحلي — بنقراه من الصفحة نفسها عشان يفضل مصدر واحد،
    والنوافذ اللي بتتفتح (الطباعة والتقارير) تاخد نفس الخط بالظبط. */
 function fontFaceCss(){
@@ -388,7 +390,7 @@ return ar(d.getDate()) + ' ' + (MONTH_AR[d.getMonth()] || '') + ' ' + ar(d.getFu
 function fmtDT(v){
 if(!v) return '—';
 var d = new Date(v); if(isNaN(d)) return String(v);
-return arDate(d)+' — '+p2(d.getHours())+':'+p2(d.getMinutes());
+return arDate(d)+' — '+ar(p2(d.getHours()))+':'+ar(p2(d.getMinutes()));
 }
 var CLASS_NAMES = { demo:'أولى وتانية', nurs:'حضانة', g12:'أولى وتانية', g34:'تالتة ورابعة', g56:'خامسة وسادسة', prep:'إعدادي' };
 /* ---------- مشاركة الكود: نسخ + واتساب ---------- */
@@ -739,6 +741,8 @@ function qRead(){ try{ var v = JSON.parse(localStorage.getItem(K_QUEUE)||'[]'); 
 function qWrite(l){ try{ localStorage.setItem(K_QUEUE, JSON.stringify(l||[])); }catch(e){} qBadge(); }
 function qOpId(){ return 'op-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,8); }
 function qDel(op){ qWrite(qRead().filter(function(x){ return x.op !== op; })); }
+/* عند فتح الصفحة: مفيش حاجة «بتبعت دلوقتي» — أي علامة live قديمة بتتشال عشان الشريط يعدّها */
+(function qUnlive(){ try{ var l = qRead(), ch = 0; l.forEach(function(x){ if(x && x.live){ x.live = 0; ch = 1; } }); if(ch) localStorage.setItem(K_QUEUE, JSON.stringify(l)); }catch(e){} })();
 function qText(n){
 if(n === 1) return 'فيه عملية حفظ واحدة لسه مش مرفوعة على السيرفر';
 return 'فيه ' + ar(n) + ' عمليات حفظ لسه مش مرفوعة على السيرفر';
@@ -749,7 +753,9 @@ function qNoteSet(msg, sub){ try{ localStorage.setItem(K_QNOTE, JSON.stringify({
 function qNoteClear(){ try{ localStorage.removeItem(K_QNOTE); }catch(e){} qBadge(); }
 function qBarFlush(){ Q.tries = 0; qFlush().then(function(n){ qRefreshAfterFlush(n); qDoneToast(n); }); }
 function qBadge(){
-var l = qRead(), n = l.length;
+/* العمليات اللي لسه بتبعت دلوقتي (live) مش بتتحسب في شريط الطابور — قبل كده الشريط
+   كان بيقول «عملية واحدة» لحظة مع كل حفظ ناجح، زي «الكل حاضر» (١٣ وميض ورا بعض). */
+var l = qRead().filter(function(x){ return !(x && x.live); }), n = l.length;
 var chip = document.getElementById('qbadge');
 if(chip){
 if(n > 0){
@@ -1037,7 +1043,7 @@ function qSave(fn, args){
 /* الافتقاد: مفيش منع لتواريخ مستقبلية — folState() هي اللي بتقرر (العمود يفتح السبت اللي قبل الجمعة) */
 var _op = qOpId();
 var _st = qStripSecrets(_op, args);
-var e = { op:_op, fn:fn, args:_st.args, at:Date.now() };
+var e = { op:_op, fn:fn, args:_st.args, at:Date.now(), live:1 };
 if(_st.hadSecret) e.sec = 1;
 cvClear();
 var l = qRead();
@@ -1068,6 +1074,7 @@ function qFailOp(op, err){
     for(var i = 0; i < l.length; i++){
       if(l[i] && l[i].op === op){
         l[i].fails = (l[i].fails || 0) + 1;
+        l[i].live = 0;   /* فشل = مبقى «في الطابور» فعلًا، فيتحسب في الشريط */
         if(err && (err.status === 401 || err.status === 403) && l[i].fails >= 3) l[i].needPass = 1;
         hit = true; break;
       }
@@ -1225,7 +1232,7 @@ var nm=$('#g-name').value.trim(), ph=normPhone($('#g-phone').value), cl=$('#g-cl
 var cp=(($('#g-cpass')||{}).value||'').trim();
 if(nm.length<3 || !cl){ toast('كمّل البيانات'); return; }
 if(!cp){ var i2=$('#g-cpass'); if(i2) i2.focus(); toast('اكتب باسورد الفصل'); return; }
-if(!ph || !phoneOk(ph)){ toast('رقم الموبايل لازم 11 رقم ويبدأ بـ 01'); return; }
+if(!ph || !phoneOk(ph)){ toast('رقم الموبايل لازم ١١ رقم ويبدأ بـ ٠١'); return; }
 var b=$('#g-save'); b.disabled=true; b.textContent='بيحفظ…';
 var gArgs = { p_name:nm, p_phone:ph, p_class:cl };
 gArgs[REG_CPASS_FIELD] = cp;
@@ -1890,7 +1897,7 @@ app.innerHTML =
 '<div class="muted" style="margin-top:6px">انت فتحت لينك فصل' + (pendName && pendName !== 'بدون فصل' ? ' (' + esc(pendName) + ')' : '') +
 ' — سجّل دخولك أو اكتب كودك، وهنرجّعك لنفس الفصل على طول. وباسورد الفصل هيتسأل زي كل مرة.</div></div>' : '') +
 ('<section class="hero slim">' +
-'<div class="hs"><b>مدارس الأحد</b><span>سجّل مرة واحدة وخد كود من 6 حروف وأرقام</span></div>' +
+'<div class="hs"><b>مدارس الأحد</b><span>سجّل مرة واحدة وخد كود من ٦ حروف وأرقام</span></div>' +
 '</section>' +
 frHomeCardHTML()) +
 '<div id="gbox" style="margin-top:16px"></div>' +
@@ -1956,7 +1963,7 @@ if(sel) sel.onchange = syncCpass;
 var inp = $('#r-photo'); if(!inp) return;
 function paint(){ var a=$('#r-ava'); if(a) a.innerHTML = regPhoto ? '<img loading="lazy" decoding="async" src="'+esc(regPhoto)+'" alt="">' : '؟'; var d=$('#r-photo-del'); if(d) d.style.display = regPhoto ? '' : 'none'; var n=$('#r-photo-note'); if(n) n.textContent = regPhoto ? 'الصورة جاهزة وهتتحفظ مع حسابك.' : 'اختياري — لو مفيش صورة هيظهر أول حرف من اسمك.'; }
 paint();
-inp.onchange = function(e){ var f=e.target.files && e.target.files[0]; if(!f) return; var n=$('#r-photo-note'); if(n) n.textContent='بيصغّر الصورة…'; shrinkImage(f, function(d){ if(d==='big'){ inp.value=''; toast('الصورة كبيرة أوي — اختار صورة أقل من 8 ميجا'); paint(); return; } if(d==='type'){ inp.value=''; toast('الملف ده مش صورة — اختار صورة'); paint(); return; } if(!d){ toast('الصورة مش مقروة — جرّب صورة تانية'); return; } regPhoto=d; paint(); }); };
+inp.onchange = function(e){ var f=e.target.files && e.target.files[0]; if(!f) return; var n=$('#r-photo-note'); if(n) n.textContent='بيصغّر الصورة…'; shrinkImage(f, function(d){ if(d==='big'){ inp.value=''; toast('الصورة كبيرة أوي — اختار صورة أقل من ٨ ميجا'); paint(); return; } if(d==='type'){ inp.value=''; toast('الملف ده مش صورة — اختار صورة'); paint(); return; } if(!d){ toast('الصورة مش مقروة — جرّب صورة تانية'); return; } regPhoto=d; paint(); }); };
 var del = $('#r-photo-del'); if(del) del.onclick = function(){ regPhoto=''; inp.value=''; paint(); };
 })();
 var _rnEl = $('#r-name'), _rcEl = $('#r-name-count');
@@ -1965,7 +1972,7 @@ $('#f-reg').onsubmit = function(e){
 e.preventDefault();
 var name = $('#r-name').value.trim(), phone = normPhone($('#r-phone').value), cls = $('#r-class').value;
 var cpass = (($('#r-cpass') || {}).value || '').trim();
-if(!/^01[0-9]{9}$/.test(phone)){ $('#f-phone').classList.add('err'); toast('رقم الموبايل لازم 11 رقم ويبدأ بـ 01'); return; }
+if(!/^01[0-9]{9}$/.test(phone)){ $('#f-phone').classList.add('err'); toast('رقم الموبايل لازم ١١ رقم ويبدأ بـ ٠١'); return; }
 var bad = false;
 if(name.length < 3){ $('#f-name').classList.add('err'); bad = true; } else $('#f-name').classList.remove('err');
 $('#f-phone').classList.remove('err');
@@ -1985,7 +1992,7 @@ if(res && res.exists){
 modal('<h2>الرقم ده متسجل قبل كده</h2><p class="lead">لو الرقم ده بتاعك، ادخل بكودك.</p>' +
 '<div id="ex-a"><button class="btn primary" id="ex-old" style="width:100%">ده أنا — ادخل بكودي</button>' +
 '<button class="btn" id="ex-new" style="width:100%;margin-top:8px">لا، هعمل حساب جديد</button></div>' +
-'<div id="ex-b" style="display:none"><div class="field"><label>كودك (6 حروف وأرقام)</label><input id="ex-code" maxlength="6" dir="ltr" style="text-transform:uppercase" autocomplete="off"></div>' +
+'<div id="ex-b" style="display:none"><div class="field"><label>كودك (٦ حروف وأرقام)</label><input id="ex-code" maxlength="6" dir="ltr" style="text-transform:uppercase" autocomplete="off"></div>' +
 '<button class="btn primary" id="ex-go" style="width:100%">دخول</button>' +
 '<div class="muted" style="margin-top:8px">ضاع الكود؟ كلم أمين الخدمة أو الأدمن — كودك بيبان في صفحة الأدمن، ويقدر يبعتهولك على واتساب.</div></div>' +
 '<div id="ex-c" style="display:none"><p class="lead">هيتعمل حساب تاني جديد بنفس الرقم، والحساب القديم يفضل زي ما هو. متأكد؟</p>' +
@@ -1998,7 +2005,7 @@ $('#ex-yes').onclick = function(){ closeModal(); doReg(true); };
 $('#ex-go').onclick = function(){
 var c = $('#ex-code').value.trim().toUpperCase();
 if(!c){ toast('اكتب الكود'); return; }
-if(c.length !== 6){ toast('الكود لازم 6 حروف أو أرقام'); return; }
+if(c.length !== 6){ toast('الكود لازم ٦ حروف أو أرقام'); return; }
 rpc('servant_login', { p_code:c }).then(function(r2){
 if(!r2 || !r2.ok){ toast(r2 && r2.blocked ? 'الحساب موقوف. كلم المسؤول.' : (srvErr(r2, 'الكود غلط'))); return; }
 closeModal(); setServant(r2.servant); afterLoginGo();
@@ -2039,7 +2046,7 @@ $('#f-login').onsubmit = function(e){
 e.preventDefault();
 var code = $('#l-code').value.trim().toUpperCase();
 if(!code){ $('#f-code').classList.add('err'); toast('اكتب الكود'); return; }
-if(code.length !== 6){ $('#f-code').classList.add('err'); toast('الكود لازم 6 حروف أو أرقام'); return; }
+if(code.length !== 6){ $('#f-code').classList.add('err'); toast('الكود لازم ٦ حروف أو أرقام'); return; }
 var btn = e.target.querySelector('button'); btn.disabled = true; btn.textContent = 'بيدخل…';
 rpc('servant_login', { p_code:code }).then(function(res){
 btn.disabled = false; btn.textContent = 'دخول';
@@ -2384,7 +2391,7 @@ var inp = document.querySelector('#me-photo');
 if(inp) inp.onchange = function(e){
 var f = e.target.files && e.target.files[0]; if(!f) return;
 var note = document.querySelector('#me-note'); if(note) note.textContent = 'بيصغّر الصورة…';
-shrinkImage(f, function(data){ if(data==='big'){ toast('الصورة كبيرة أوي — اختار صورة أقل من 8 ميجا'); return; } if(data==='type'){ toast('الملف ده مش صورة — اختار صورة'); return; }
+shrinkImage(f, function(data){ if(data==='big'){ toast('الصورة كبيرة أوي — اختار صورة أقل من ٨ ميجا'); return; } if(data==='type'){ toast('الملف ده مش صورة — اختار صورة'); return; }
 if(!data){ if(note) note.textContent = 'الصورة مش مقروة — جرّب صورة تانية'; return; }
 rpc('servant_set_photo', { p_code:s.code, p_photo:data }).then(function(r){
 if(r && r.ok){ ME.prof.photo = data; toast('اتحفظت الصورة'); paintMe(document.querySelector('#pane')); }
@@ -2411,7 +2418,7 @@ if(sv) sv.onclick = function(){
 var n2 = ((document.querySelector('#me-name') || {}).value || '').trim();
 var e2 = ((document.querySelector('#me-email') || {}).value || '').trim();
 var b2 = ((document.querySelector('#me-birth') || {}).value || '').trim();
-if(n2.length < 3){ toast('اكتب اسمك (3 حروف على الأقل)'); return; }
+if(n2.length < 3){ toast('اكتب اسمك (٣ حروف على الأقل)'); return; }
 if(b2 && !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(b2)){ toast('تاريخ الميلاد مش صح'); return; }
 if(b2 && b2 > todayISO()){ toast('تاريخ الميلاد مش صح'); return; }
 function done(txt){ sv.disabled = false; sv.textContent = 'حفظ البيانات'; toast(txt); }
@@ -2589,7 +2596,7 @@ $('#c-arch').onclick = function(){
 askConfirm('حذف مخدوم', 'هيتشال ' + st.name + ' من القايمة، ومعاه الافتقاد والمتابعة والنقاط بتاعته. هيروح الأرشيف، ولو محتاج ترجّعه كلّم أمين الخدمة.', 'احذف', function(){
 withEdit(function(tok){
 rpcWithToken('student_delete', { p_code:servant().code, p_class:MEM.cls, p_device:devId(), p_id:st.id }, tok || MEM.edit)
-.then(function(ok){ if(ok===true){ cvClear(); toast('اتحذف — في الأرشيف 30 يوم'); closeModal(); MEM.data=null; loadClass(); }
+.then(function(ok){ if(ok===true){ cvClear(); toast('اتحذف — في الأرشيف ٣٠ يوم'); closeModal(); MEM.data=null; loadClass(); }
 else { /* السيرفر بيرجّع سبب الرفض — بنمرّره على rejText بدل رسالة «ماحصلش» العامة */
 Q.rejCode = (ok && ok.code) ? String(ok.code) : '';
 Q.rejMsg  = (ok && (ok.error || ok.message)) ? String(ok.error || ok.message) : '';
@@ -2675,7 +2682,7 @@ var phIn = $('#s-photo'); if(phIn) phIn.onchange = function(e){
 var f = e.target.files && e.target.files[0];
 if(!f) return;
 var note = $('#s-photo-note'); if(note) note.textContent = 'بيصغّر الصورة…';
-shrinkImage(f, function(data){ if(data==='big'){ toast('الصورة كبيرة أوي — اختار صورة أقل من 8 ميجا'); return; } if(data==='type'){ toast('الملف ده مش صورة — اختار صورة'); return; }
+shrinkImage(f, function(data){ if(data==='big'){ toast('الصورة كبيرة أوي — اختار صورة أقل من ٨ ميجا'); return; } if(data==='type'){ toast('الملف ده مش صورة — اختار صورة'); return; }
 if(!data){ toast('الصورة مش مقروة — جرّب صورة تانية'); paintAva(); return; }
 photoVal = data; photoLoaded = true; photoRemoved = false; paintAva();
 });
@@ -2698,7 +2705,7 @@ var now2 = normPhone(obj[k]);
 obj[k] = now2;
 if(now2 && now2 !== orig && !/^01[0-9]{9}$/.test(now2)) badPh = k;
 });
-if(badPh){ toast('رقم الموبايل لازم 11 رقم ويبدأ بـ 01'); return; }
+if(badPh){ toast('رقم الموبايل لازم ١١ رقم ويبدأ بـ ٠١'); return; }
 /* تنبيه بس — مش منع: لو فيه مخدوم بنفس الاسم في نفس الفصل (نفس اللي الاستيراد بيعمله).
    المستخدم يقدر يكمّل أو يرجع يعدّل، والبيانات اللي كتبها بتفضل زي ما هي. */
 if(!st.id && !dupOK){
@@ -3938,7 +3945,7 @@ var nm = (document.querySelector('#am-n').value || '').trim();
 var ph = normPhone(document.querySelector('#am-ph').value || '');
 var cc = (document.querySelector('#am-c').value || '');
 if(nm.length < 2){ toast('اكتب الاسم'); return; }
-if(!phoneOk(ph)){ toast('رقم الموبايل لازم 11 رقم ويبدأ بـ 01'); return; }
+if(!phoneOk(ph)){ toast('رقم الموبايل لازم ١١ رقم ويبدأ بـ ٠١'); return; }
 var b = document.querySelector('#am-save'); b.disabled = true; b.textContent = 'بيضيف…';
 rpc('sv_add', { p_code:servant().code, p_pass:MEM.amPass, p_name:nm, p_phone:ph, p_class:cc }).then(function(r){
 b.disabled = false; b.textContent = 'ضيف';
@@ -4416,12 +4423,12 @@ modal('<h2>نقاط ' + esc(st.name) + '</h2>' +
 '<div class="kv" style="margin-top:10px">' +
 '<div><span>النقاط</span><input id="p-points" type="number" step="0.5" value="' + esc(st.points === '0.0' ? 0 : (st.points || 0)) + '"></div>' +
 '</div>' +
-'<div class="muted" style="margin-top:8px">النسب (قداس / تونية / خدمة) بتتحسب لوحدها من المتابعة الأسبوعية. لو كتبت 0، النقاط هتتصفّر فعلًا.</div>' +
+'<div class="muted" style="margin-top:8px">النسب (قداس / تونية / خدمة) بتتحسب لوحدها من المتابعة الأسبوعية. لو كتبت ٠، النقاط هتتصفّر فعلًا.</div>' +
 '<div class="row" style="margin-top:14px"><button class="btn primary" id="p-save">حفظ</button>' +
 '<button class="btn ghost" onclick="closeModal()">إلغاء</button></div>');
 $('#p-save').onclick = function(){
 var pv = parseFloat($('#p-points').value);
-if(!isFinite(pv) || pv < 0 || pv > 100){ toast('النقاط لازم رقم من 0 لـ 100'); return; }
+if(!isFinite(pv) || pv < 0 || pv > 100){ toast('النقاط لازم رقم من ٠ لـ ١٠٠'); return; }
 var btn = $('#p-save'); btn.disabled = true; btn.textContent = 'بيحفظ…';
 /* student_save بتدمج: الحقل الغايب بيفضل زي ما هو، والحقل المبعوت فاضي بيتمسح.
    فبنبعت id + points بس، والاسم كمان لو موجود فعلًا (حقل فاضي مش بنبعته خالص). */
@@ -4968,7 +4975,7 @@ function loadAdminMod(cb){
     adminModFallback();
   };
   var s = document.createElement('script');
-  s.src = 'app7.admin.v1.js?v=3';
+  s.src = 'app7.admin.v1.js?v=4';
   s.async = false;
   s.onload = function(){ done(!!(window.__SSA && window.__SSA.adminReady)); };
   s.onerror = function(){ done(false); };
@@ -5001,7 +5008,7 @@ function cairoParts(ms){
 function cairoHuman(ms){
   var p = cairoParts(ms);
   var h12 = p.h % 12; if(h12 === 0) h12 = 12;
-  return (+p.d) + ' ' + (MB_MONTHS[(+p.mo) - 1] || '') + ' ' + p.y + ' — ' + h12 + ':' + p.mi + ' ' + (p.h < 12 ? 'ص' : 'م');
+  return ar(+p.d) + ' ' + (MB_MONTHS[(+p.mo) - 1] || '') + ' ' + ar(p.y) + ' — ' + ar(h12) + ':' + ar(p.mi) + ' ' + (p.h < 12 ? 'ص' : 'م');
 }
 function mbLastWeekly(weekly){
   var seen = {};
@@ -5090,8 +5097,8 @@ function frValidISO(x){
   return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
 }
 function frAdd(iso, n){ var d = new Date(frDay(iso).getTime() + n * 86400000); return d.toISOString().slice(0, 10); }
-function frDateLabel(iso){ var p = iso.split('-'); return (+p[2]) + ' ' + FR_MONTHS[+p[1] - 1] + ' ' + p[0]; }
-function frShortLabel(iso){ var p = iso.split('-'); return (+p[2]) + ' ' + FR_MONTHS[+p[1] - 1]; }
+function frDateLabel(iso){ var p = iso.split('-'); return ar(+p[2]) + ' ' + FR_MONTHS[+p[1] - 1] + ' ' + ar(p[0]); }
+function frShortLabel(iso){ var p = iso.split('-'); return ar(+p[2]) + ' ' + FR_MONTHS[+p[1] - 1]; }
 function frNextFriday(iso){ var d = (5 - frDay(iso).getUTCDay() + 7) % 7; return frAdd(iso, d); }
 /* ---------- التاريخ القبطي ----------
    الجدول مخزّن بمفتاح قبطي (شهر-يوم) لأن قراءات اليوم بتتكرر كل سنة بنفس التاريخ القبطي.
@@ -5787,7 +5794,7 @@ $('#app').innerHTML =
 '<p class="lead">كل اللي محتاج تعرفه عشان تشتغل على الموقع، خطوة بخطوة.</p>' +
 '<div class="card" style="margin-bottom:14px"><h2>١ · التسجيل والدخول</h2><ol>' +
 '<li>افتح الموقع وسجّل: اسمك، رقم الموبايل، والفصل اللي بتخدم فيه. أو ادخل بحساب جوجل.</li>' +
-'<li>الموقع هيديك كود من 6 حروف وأرقام. صوّره أو اكتبه في مكان أمين، لأنه بيدخّلك من أي جهاز.</li>' +
+'<li>الموقع هيديك كود من ٦ حروف وأرقام. صوّره أو اكتبه في مكان أمين، لأنه بيدخّلك من أي جهاز.</li>' +
 '<li>لو رجعت تاني، اكتب الكود في خانة «عندك كود؟» وهتدخل على طول.</li>' +
 '</ol></div>' +
 '<div class="card" style="margin-bottom:14px"><h2>٢ · فتح الفصل واختيار القسم</h2><ol>' +
@@ -5814,7 +5821,7 @@ $('#app').innerHTML =
 '<p><b>البحث والوصول السريع:</b> فوق الشبكة خانة بحث بتدوّر بالاسم أو الموبايل، وجنبها زرار «كمّل من هنا» بينطّك على أول مخدوم لسه من غير افتقاد في الجمعة المفتوحة. والعدّاد جنبهم بيقولك «معروض <bdi dir="ltr">X</bdi> من <bdi dir="ltr">N</bdi>» و«فاضل <bdi dir="ltr">Y</bdi> على الجمعة».</p>' +
 '<p><b>لوحة الافتقاد:</b> فوق الشبكة لوحة بتجمّع اللي محتاج متابعة: «غايب جمعتين ورا بعض»، «من غير موبايل»، «من غير تاريخ ميلاد». ومنها زرار «اطبع ورقة الافتقاد» — ورقة فيها الغايبين على آخر جمعة مسجّلة، وموبايل كل واحد، وعمود «غايب جمعتين»، وعمود ملاحظات فاضي.</p></div>' +
 '<div class="card" style="margin-bottom:14px"><h2>٦ · المتابعة الأسبوعية</h2>' +
-'<p>من فوق اختار الشهر والسنة. الشبكة بتعرض جمعات الشهر أعمدة، وتحت كل جمعة 3 دواير لكل مخدوم: قداس، تونية / إيشارب، وخدمة.</p>' +
+'<p>من فوق اختار الشهر والسنة. الشبكة بتعرض جمعات الشهر أعمدة، وتحت كل جمعة ٣ دواير لكل مخدوم: قداس، تونية / إيشارب، وخدمة.</p>' +
 '<p>دوس على الدايرة عشان تعلّمها؛ الدايرة بتتحول خضرا وعليها علامة صليب سودا. تدوس عليها تاني عشان تشيل العلامة.</p>' +
 '<p>تحت الشبكة تقرير الشهر: عدد كل نوع لكل مخدوم ونسبته، وسطر «إجمالي الفصل». مفيش زرار حساب، النسب بتتحدث لوحدها من اللي علّمته.</p>' +
 '<p>فوق الشبكة خانة بحث بالاسم أو الموبايل، وزرار «كمّل من هنا» بينطّك على أول مخدوم لسه معلّمش عليه في الجمعة المفتوحة، والعدّاد بيقولك معروض كام من كام وفاضل كام على الجمعة.</p></div>' +
@@ -6047,7 +6054,7 @@ try{ if(document.fonts && document.fonts.ready) document.fonts.ready.then(apply)
       d.innerHTML = '<div style="flex:1;min-width:150px">'
         + '<div style="font-weight:800;font-size:14px;margin-bottom:3px">تطبيق مدارس الأحد</div>'
         + '<div style="font-size:12px;color:#6b6353;line-height:1.7">نزّله على موبايل الأندرويد — أسرع من المتصفح وبيشتغل أوفلاين'
-        + (vn ? ' · نسخة ' + vn : '') + (sz ? ' · ' + sz : '') + '</div></div>'
+        + (vn ? ' · نسخة ' + vn : '') + (sz ? ' · ' + ar(sz) : '') + '</div></div>'
         + '<a class="btn primary" style="text-decoration:none;white-space:nowrap" href="' + url + '" download>نزّل التطبيق</a>';
       app.appendChild(d);
       app.setAttribute('data-app-card','1');
@@ -6468,6 +6475,9 @@ try{ __SSA.adminUnlockCall = adminUnlockCall; }catch(e){}
 try{ __SSA.ar = ar; }catch(e){}
 try{ __SSA.arDate = arDate; }catch(e){}
 try{ __SSA.askConfirm = askConfirm; }catch(e){}
+try{ __SSA.gateErr = gateErr; }catch(e){}
+/* فتح تصريح أمناء الخدمة من صفحة الأدمن (النسخة الاحتياطية) — نفس متغيّر الصفحة */
+try{ __SSA.amPassSet = function(t){ MEM.amPass = t; AM_TOK_AT = Date.now(); }; }catch(e){}
 try{ __SSA.avaHTML = avaHTML; }catch(e){}
 try{ __SSA.classInfo = classInfo; }catch(e){}
 try{ __SSA.classPayloadOk = classPayloadOk; }catch(e){}
