@@ -1874,6 +1874,7 @@ window.folPrintSheet = function(){
     });
     if(!rows.length){ toast('مفيش حد غايب على آخر جمعة مسجّلة'); return; }
     var html = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">' +
+      '<meta name="viewport" content="width=device-width,initial-scale=1">' +
       '<title>ورقة افتقاد — ' + esc(ci.name || '') + '</title>' +
       '<style>' + fontFaceCss() + '</style><style>' +
       'body{font-family:Cairo,Tahoma,sans-serif;padding:18px;color:#241f18}' +
@@ -1881,7 +1882,13 @@ window.folPrintSheet = function(){
       'table{width:100%;border-collapse:collapse;font-size:13px}' +
       'th,td{border:1px solid #d8cfbc;padding:7px 8px;text-align:right}' +
       'th{background:#f5efe2;font-weight:800}tr:nth-child(even) td{background:#fcfaf4}' +
+      /* زرار طباعة ظاهر جوه الورقة: الطباعة التلقائية لو فشلت (متصفح بيمنعها أو
+         أبلكيشن) الخادم بيفضل قدام ورقة ليها زرار يدوس عليه. زي تقرير الشهر بالظبط. */
+      '.pbar{margin:0 0 12px}' +
+      '.pbtn{background:#1f4f8b;color:#fff;border:0;border-radius:10px;padding:9px 14px;font:inherit;font-weight:800;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.2)}' +
+      '@media print{.pbar{display:none!important}}' +
       '</style></head><body>' +
+      '<div class="pbar"><button class="pbtn" type="button" onclick="window.print()">طباعة / حفظ PDF</button></div>' +
       '<h1>ورقة افتقاد — ' + esc(ci.name || '') + (MEM.section ? (' — ' + esc(secLabel(MEM.section) || '')) : '') + '</h1>' +
       '<div class="sub">الجمعة ' + esc(last ? (last.slice(8,10) + '/' + last.slice(5,7) + '/' + last.slice(0,4)) : '—') +
       ' · الخادم: ' + esc(s.name || '') + ' · عدد الغايبين: ' + ar(n) + '</div>' +
