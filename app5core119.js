@@ -263,7 +263,7 @@ if(ok){ var tk = document.createElement('i'); tk.className = 'tk'; tk.textConten
 t.classList.add('on');
 clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove('on'); }, ok ? 2500 : 2600);
 }
-function modal(html){
+function modal(html, noPush){
 $('#modalbox').innerHTML = html; $('#modal').classList.add('on');
 try{ if(window.AndroidHost && AndroidHost.setPullEnabled) AndroidHost.setPullEnabled(false); }catch(e){}
 $$('#modalbox input, #modalbox select, #modalbox textarea').forEach(function(el){
@@ -291,7 +291,9 @@ else if(!ev.shiftKey && document.activeElement === last){ ev.preventDefault(); f
 var f0 = $('#modalbox').querySelector('input,select,textarea');
 if(f0) setTimeout(function(){ try{ f0.focus(); }catch(e){} }, 40);
 else setTimeout(function(){ try{ var mb = $('#modalbox'); mb.setAttribute('tabindex','-1'); mb.focus(); }catch(e){} }, 40);
-try{ history.pushState({ mb:1 }, '', ''); window.addEventListener('popstate', function(){ if($('#modal').classList.contains('on')) closeModal(); }, { once:true }); }catch(e){}
+/* نوافذ التأكيد والباسورد مش بتضيف خطوة في الهيستوري: كانت بتخلي زرار الرجوع
+   يطلع المستخدم برّه الصفحة اللي هو فيها بدل ما يقفل النافذة. */
+if(!noPush){ try{ history.pushState({ mb:1 }, '', ''); window.addEventListener('popstate', function(){ if($('#modal').classList.contains('on')) closeModal(); }, { once:true }); }catch(e){} }
 }
 function closeModal(){ $('#modal').classList.remove('on');
 try{ if(window.AndroidHost && AndroidHost.setPullEnabled) AndroidHost.setPullEnabled(true); }catch(e){} }
@@ -579,7 +581,7 @@ d.style.cssText = 'position:fixed;z-index:9998;left:8px;right:8px;bottom:8px;bac
 d.textContent = 'الموقع بيصحى… بنحاول تاني';
 } else {
 d.style.cssText = 'position:fixed;z-index:9998;left:8px;right:8px;bottom:8px;background:#7a1f1f;color:#fff;padding:10px 12px;border-radius:12px;display:flex;gap:8px;align-items:center;font-family:inherit;box-shadow:0 6px 20px rgba(0,0,0,.25)';
-d.innerHTML = '<div style="flex:1;font-size:14px">مش قادر أوصل للسيرفر — يمكن بيدخل سكون.</div>';
+d.innerHTML = '<div style="flex:1;font-size:14px">مش قادر أوصل للموقع — يمكن بيدخل سكون.</div>';
 var b = document.createElement('button');
 b.type='button'; b.id='net-bar-retry';
 b.style.cssText = 'background:#fff;color:#7a1f1f;border:0;border-radius:8px;padding:8px 14px;font-weight:700;font-family:inherit;cursor:pointer';
@@ -707,7 +709,7 @@ return s;
 function errMsg(err){
 if(!err) return 'ماحصلش — جرّب تاني';
 if(err.noToken) return 'الموقع مأكدش الباسورد — العملية اتلغت وماحصلش أي تغيير. اقفل الصفحة وافتحها واكتب الباسورد تاني، ولو المشكلة فضلت كلم الأدمن';
-if(err.network || !err.status) return 'مش قادر أوصل للسيرفر — اتأكد من النت وجرّب تاني';
+if(err.network || !err.status) return 'مش قادر أوصل للموقع — اتأكد من النت وجرّب تاني';
 if(err.status === 401 || err.status === 403) return 'التصريح انتهى أو مش صالح (' + err.status + ') — ادخل بالباسورد اللي كنت شغال بيه تاني (باسورد التعديل بتاع الفصل، أو باسورد الأدمن)';
 if(err.status === 404) return 'الوظيفة «' + (err.fn || '') + '» مش موجودة على الموقع — كلم الأدمن';
 if(err.status >= 500) return 'الموقع فيه مشكلة دلوقتي (' + err.status + ') — جرّب بعد شوية';
@@ -2399,7 +2401,7 @@ if(!data){ if(note) note.textContent = 'الصورة مش مقروة — جرّ�
 rpc('servant_set_photo', { p_code:s.code, p_photo:data }).then(function(r){
 if(r && r.ok){ ME.prof.photo = data; toast('اتحفظت الصورة'); paintMe(document.querySelector('#pane')); }
 else if(note) note.textContent = (r && r.error) ? r.error : 'ماحصلش الحفظ';
-}).catch(function(){ if(note) note.textContent = 'مش قادر أوصل للسيرفر'; });
+}).catch(function(){ if(note) note.textContent = 'مش قادر أوصل للموقع'; });
 });
 };
 var del = document.querySelector('#me-photo-del');
@@ -2449,7 +2451,7 @@ var u = editUnlockGet();
 if(u && u.cls === MEM.cls){ MEM.edit = u.t; paintEditState(); return fn(); }
 modal('<h2>باسورد التعديل</h2><p class="lead">باسورد التعديل بتاع الفصل. هيتكتب مرة واحدة على الجهاز ده، وبعد كده مش هيسألك تاني لمدة ' + ar(EDIT_HOURS) + ' ساعات — ولو الجهاز مش بتاعك اقفليه من زرار «اقفل الإضافة». الباسورد نفسه مش بيتحفظ على الموبايل.</p>' +
 '<div class="field" id="m-f"><label for="m-p">الباسورد</label><input id="m-p" type="password" autocomplete="off"><div class="errmsg">الباسورد غلط</div></div>' +
-'<button class="btn primary" id="m-ok" style="width:100%">تمام</button>');
+'<button class="btn primary" id="m-ok" style="width:100%">تمام</button>', true);
 setTimeout(function(){ var el=$('#m-p'); if(el) el.focus(); }, 60);
 $('#m-ok').onclick = function(){
 var v = ($('#m-p').value || '').trim();
@@ -2603,8 +2605,24 @@ withEdit(function(tok){
 var arr = (MEM.data && MEM.data.students) ? MEM.data.students : null;
 var at = -1, backup = null;
 if(arr){ for(var i = 0; i < arr.length; i++){ if(arr[i] && arr[i].id === st.id){ at = i; backup = arr[i]; break; } } if(at >= 0) arr.splice(at, 1); }
-var repaint = function(){ try{ closeModal(); }catch(e){} try{ renderClassSub(); paintTab(); }catch(e){} };
-var putBack = function(){ if(backup && arr && at >= 0){ arr.splice(Math.min(at, arr.length), 0, backup); } repaint(); };
+/* الإقفال مرة واحدة بس: كل closeModal زيادة كانت بتسيب خطوة في الهيستوري،
+   فالرجوع بعد كده كان بيطلع المستخدم برّه الفصل للرئيسية. */
+var route0 = location.hash;
+var paintList = function(){ try{ renderClassSub(); paintTab(); }catch(e){} };
+var repaint = function(){ try{ closeModal(); }catch(e){} paintList(); };
+var stayInClass = function(){
+  try{
+    if(route0 && route0.indexOf('#/class/') === 0 && location.hash !== route0){
+      history.replaceState(null, '', location.pathname + location.search + route0);
+      paintList();
+    }
+  }catch(e){}
+};
+var putBack = function(){
+  if(backup && arr && at >= 0){ arr.splice(Math.min(at, arr.length), 0, backup); }
+  paintList();          /* مفيش closeModal تاني في مسار الفشل */
+  stayInClass();
+};
 cvClear();
 repaint();
 toast('اتحذف — في الأرشيف ٣٠ يوم');
@@ -2612,7 +2630,7 @@ rpcWithToken('student_delete', { p_code:servant().code, p_class:MEM.cls, p_devic
 .then(function(ok){
 /* السيرفر بيرجّع true في المسار القديم و{ok:true} في الجديد — الاتنين نجاح */
 var good = (ok === true) || !!(ok && ok.ok === true);
-if(good){ MEM.data = null; loadClass(); return; }
+if(good){ MEM.data = null; loadClass(); stayInClass(); return; }
 putBack();
 Q.rejCode = (ok && ok.code) ? String(ok.code) : '';
 Q.rejMsg  = (ok && (ok.error || ok.message)) ? String(ok.error || ok.message) : '';
@@ -2847,13 +2865,13 @@ var alerts;   /* undefined = لسه بيحمّل، [] = مفيش، null = فشل
 modal('<div class="folp">' +
 '<h2>' + esc(name) + '</h2>' +
 '<p class="lead" style="margin-top:4px">' + friLabel(day) + '</p>' +
-'<div class="folp-lbl">1. نوع الافتقاد</div>' +
+'<div class="folp-lbl">١. نوع الافتقاد</div>' +
 '<div class="folp-kind">' +
 '<button type="button" class="folp-k" data-k="phone">' + FOL_IC.phone + 'تليفوني</button>' +
 '<button type="button" class="folp-k" data-k="home">' + FOL_IC.home + 'منزلي</button>' +
 '</div>' +
 '<div id="fp-phone" hidden>' +
-'<div class="folp-lbl">2. النتيجة <span class="folp-hint">اختار واحدة</span></div>' +
+'<div class="folp-lbl">٢. النتيجة <span class="folp-hint">اختار واحدة</span></div>' +
 '<div class="folp-out" id="fp-out">' + FOL_OUT.map(function(o){
 return '<button type="button" class="folp-o" data-o="' + o.k + '">' + o.t + '</button>';
 }).join('') + '</div>' +
@@ -3111,7 +3129,7 @@ modal('<h2>' + esc(title) + '</h2>' +
 '<div class="row" style="margin-top:16px;gap:9px">' +
 '<button class="btn ghost" id="ac-no">إلغاء</button>' +
 '<button class="btn" id="ac-yes" style="background:#a13a3a;border-color:#a13a3a;color:#fff">' + esc(okLabel) + '</button>' +
-'</div>');
+'</div>', true);
 var n = document.querySelector('#ac-no'), y = document.querySelector('#ac-yes');
 /* الزرار بيتقفل بعد أول ضغطة: قبل كده الضغط السريع المتكرر كان بينفّذ العملية
    أكتر من مرة (مثال: ضغط «احذف» ٣ مرات كان بيبعت ٣ طلبات حذف) */
