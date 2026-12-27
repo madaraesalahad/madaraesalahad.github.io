@@ -30,6 +30,91 @@ var d=document.documentElement;
 if(!d.className||d.className.indexOf('sslock-pending')<0) return;
 d.classList.add('sslock-hold');   /* مفيش صفحة بيضا ومفيش موقع مكشوف: شاشة القفل الثابتة بتفضل */
 }catch(e){}},15000);})();</script>
-<script src="lock.v1.js?v=8"></script>
+<script>/* فحص صاحب الحساب جوه صفحة 404 نفسها — نفس منطق index.html بالحرف.
+   لو lock.v1.js ما وصلش (نت وحش، 404، كاش قديم) صاحب الحساب لسه يقدر يدخل،
+   ومش يقفل نفسه برّه موقعه. نفس قاعدة lock.v1.js: موبايل أو إيميل، مقارنة ببصمة SHA-256.
+   الملف ده عام، فمفيش أي بيانات شخصية مكتوبة فيه صريحة. */
+(function(){
+  var OWNER_PHONE_SHA = 'bf96b68859571929032a7c004e10c72a87848c1995f4f73d848df2d947bd3069';
+  var OWNER_EMAIL_SHA = '7ef3276262864fbbba4fa3e5eee3458743e23530788f05f7bc9bf0d684f4f2ca';
+  var unlocked = false;
+function sha256Hex(s){
+    var K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+    var H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+    function rr(x,n){ return (x>>>n)|(x<<(32-n)); }
+    var b=[],i,c,l;
+    for(i=0;i<s.length;i++){
+      c=s.charCodeAt(i);
+      if(c<128){ b.push(c); }
+      else if(c<2048){ b.push(192|(c>>6),128|(c&63)); }
+      else { b.push(224|(c>>12),128|((c>>6)&63),128|(c&63)); }
+    }
+    l=b.length*8;
+    b.push(0x80);
+    while(b.length%64!==56){ b.push(0); }
+    var hi=Math.floor(l/4294967296), lo=l>>>0;
+    b.push((hi>>>24)&255,(hi>>>16)&255,(hi>>>8)&255,hi&255,(lo>>>24)&255,(lo>>>16)&255,(lo>>>8)&255,lo&255);
+    var w=new Array(64),j,t,a,bb,cc,d,e,f,g,h,s0,s1,S0,S1,ch,maj,t1,t2;
+    for(j=0;j<b.length;j+=64){
+      for(t=0;t<16;t++){ w[t]=(b[j+t*4]<<24)|(b[j+t*4+1]<<16)|(b[j+t*4+2]<<8)|b[j+t*4+3]; }
+      for(t=16;t<64;t++){
+        s0=rr(w[t-15],7)^rr(w[t-15],18)^(w[t-15]>>>3);
+        s1=rr(w[t-2],17)^rr(w[t-2],19)^(w[t-2]>>>10);
+        w[t]=(w[t-16]+s0+w[t-7]+s1)|0;
+      }
+      a=H[0];bb=H[1];cc=H[2];d=H[3];e=H[4];f=H[5];g=H[6];h=H[7];
+      for(t=0;t<64;t++){
+        S1=rr(e,6)^rr(e,11)^rr(e,25);
+        ch=(e&f)^(~e&g);
+        t1=(h+S1+ch+K[t]+w[t])|0;
+        S0=rr(a,2)^rr(a,13)^rr(a,22);
+        maj=(a&bb)^(a&cc)^(bb&cc);
+        t2=(S0+maj)|0;
+        h=g;g=f;f=e;e=(d+t1)|0;d=cc;cc=bb;bb=a;a=(t1+t2)|0;
+      }
+      H[0]=(H[0]+a)|0;H[1]=(H[1]+bb)|0;H[2]=(H[2]+cc)|0;H[3]=(H[3]+d)|0;
+      H[4]=(H[4]+e)|0;H[5]=(H[5]+f)|0;H[6]=(H[6]+g)|0;H[7]=(H[7]+h)|0;
+    }
+    var out='';
+    for(i=0;i<8;i++){ out+=('00000000'+(H[i]>>>0).toString(16)).slice(-8); }
+    return out;
+  }
+  try{
+    var raw = null;
+    try{ raw = localStorage.getItem('ss.servant.v1'); }catch(e){}
+    if(!raw) raw = null;
+    var sv = null; try{ sv = JSON.parse(raw); }catch(e){ sv = null; }
+    if(!sv || typeof sv !== 'object') sv = null;
+    var ph = sv ? String(sv.phone || '').replace(/[^0-9]/g, '') : '';
+    if(ph.length > 10) ph = ph.slice(-10);
+    var em = sv ? String(sv.email || '').trim().toLowerCase() : '';
+    var owner = (!!ph && sha256Hex(ph) === OWNER_PHONE_SHA) || (!!em && sha256Hex(em) === OWNER_EMAIL_SHA);
+    if(owner){
+      unlocked = true;
+      document.documentElement.classList.remove('sslock-pending');
+      try{ if(window.__sslockBaseTitle) document.title = window.__sslockBaseTitle; }catch(e){}
+    }
+  }catch(e){}
+  /* لسه مقفول: عنوان التاب يفضل «الموقع مقفول» حتى لو التطبيق حاول يغيّره
+     (بيحصل لما ملف القفل نفسه ما يحمّلش) */
+  if(unlocked) return;
+  try{
+    var LOCKED_TITLE='الصفحة مش موجودة — الموقع مقفول';
+    function keepTitle(){
+      try{
+        if(!document.documentElement.classList.contains('sslock-pending')) return;
+        if(document.title !== LOCKED_TITLE) document.title = LOCKED_TITLE;
+      }catch(e){}
+    }
+    setTimeout(keepTitle, 1500); setTimeout(keepTitle, 5000); setTimeout(keepTitle, 12000);
+    try{
+      var tEl = document.querySelector('title');
+      if(tEl && window.MutationObserver){
+        new MutationObserver(keepTitle).observe(tEl, {childList:true, characterData:true, subtree:true});
+      }
+    }catch(e){}
+  }catch(e){}
+})();</script>
+<script src="lock.v1.js?v=9"></script>
 </body>
 </html>
