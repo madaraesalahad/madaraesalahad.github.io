@@ -1,12 +1,12 @@
 <!doctype html>
-<!-- build 2026-12-27T02:35 fx114 -->
+<!-- build 2026-12-27T02:40 fx115 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
-<meta name="build" content="2026-12-27T02:35 fx114">
+<meta name="build" content="2026-12-27T02:40 fx115">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -199,7 +199,16 @@ document.addEventListener('click', function(e){
       s.async=false;
       s.onload=function(){
         hidePanel();
-        if(i+1<CORE.length) loadCore(i+1);
+        if(i+1<CORE.length){
+          /* الملفات الاختيارية (مساعد الموقع) بتتحمّل بعد ما الصفحة تبقى جاهزة،
+             عشان ماتأخّرش أول رسمة على نت ضعيف. */
+          var nx=CORE[i+1];
+          if(nx && nx.soft){
+            var go=function(){ loadCore(i+1); };
+            if(window.requestIdleCallback) requestIdleCallback(go,{timeout:4000});
+            else setTimeout(go,1200);
+          } else loadCore(i+1);
+        }
       };
       s.onerror=function(){
         if(tries<MAX_TRY){ setTimeout(attempt,900); return; }
