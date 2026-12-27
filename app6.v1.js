@@ -1469,8 +1469,9 @@ function admClsName(code){
 function admLoadAll(cb){
   var st = admCurStage(), c = ADM_ALL[st];
   if(c && (Date.now() - c.at) < 300000){ cb(c.rows); return; }
-  if(typeof allClassData !== 'function'){ cb(null); return; }
-  allClassData(function(rows){ ADM_ALL[st] = { at: Date.now(), rows: rows || [] }; cb(rows || []); }, st);
+  var ACD2 = admACD();
+  if(!ACD2){ cb(null); return; }
+  ACD2(function(rows){ ADM_ALL[st] = { at: Date.now(), rows: rows || [] }; cb(rows || []); }, st);
 }
 /* ---------- كشف المكرر: عرض بس — مفيش دمج ولا حذف ---------- */
 function admNormName(x){
@@ -1572,13 +1573,21 @@ function admDupFind(rows){
   return { pairs: pairs, total: flat.length };
 }
 function admStageLabel(stg){ return stg === 'prep' ? 'إعدادي' : 'ابتدائي'; }
+function admACD(){
+  try{
+    if(window.__SSA && typeof window.__SSA.allClassData === 'function') return window.__SSA.allClassData;
+    if(typeof allClassData === 'function') return allClassData;
+  }catch(e){}
+  return null;
+}
 function admLoadBoth(cb){
   var c = ADM_ALL.both;
   if(c && (Date.now() - c.at) < 300000){ cb(c); return; }
-  if(typeof allClassData !== 'function'){ cb(null); return; }
+  var ACD = admACD();
+  if(!ACD){ cb(null); return; }
   var out = [], stages = {}, done = 0;
   ['primary', 'prep'].forEach(function(stg){
-    allClassData(function(rows){
+    ACD(function(rows){
       var miss = 0;
       (rows || []).forEach(function(r){
         if(r && r.data) out.push({ cls: r.cls, sec: r.sec, data: r.data, stage: stg });
