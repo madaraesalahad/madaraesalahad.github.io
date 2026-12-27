@@ -441,7 +441,9 @@ catch(e){ admFailCard('وصل رد من السيرفر بس مش قادر أعر
 _admDone = true; clearTimeout(_admWatch);
 var _pgNow2 = pgSeg();
 if((window.__RT || 0) !== _admRt2 || _pgNow2 !== 'admin') return;
-app.innerHTML = '<div class="card empty">' + esc(errMsg(err)) + '</div>';
+/* فشل فوري (شبكة/سيرفر) لازم يبان بنفس شكل مسار المهلة: عنوان الصفحة + رسالة + «جرّب تاني».
+   قبل كده كان بيمسح الصفحة كلها ويحطّ رسالة لوحدها في مستطيل، فمفيش زرار ومفيش عنوان. */
+admFailCard(String(errMsg(err) || '').replace(/\s*—\s*اتأكد من النت وجرّب تاني\.?$/, ''), function(){ renderAdmin(); });
 });
 }
 /* تاريخ بصيغة مقروءة بتوقيت الجهاز (مش UTC) */
