@@ -1020,6 +1020,16 @@ function bkProg(pct, txt){
     if(txtEl) txtEl.textContent = txt || '';
   }catch(e){}
 }
+/* فشل: الشرايط بتفضل عند آخر نسبة (مش ١٠٠٪) وبتتحول أحمر، ومفيش كلمة «خلصت» —
+   المؤشر ميقولش نجاح والتوست بيقول فشل في نفس اللحظة. */
+function bkProgFail(msg){
+  try{
+    if(progEl) progEl.hidden = false;
+    if(barEl) barEl.style.background = '#a33a2f';
+    if(txtEl) txtEl.textContent = msg || 'النسخة ما نزلتش';
+    setTimeout(function(){ try{ if(progEl) progEl.hidden = true; if(barEl){ barEl.style.background = '#2f6b46'; } }catch(e){} }, 6000);
+  }catch(e){}
+}
 function bkProgDone(){
   try{
     if(barEl) barEl.style.width = '100%';
@@ -1045,7 +1055,7 @@ weekly:r.data.weekly||[], followups:r.data.followups||[], attendance:r.data.atte
 var badN = 0;
 (rows || []).forEach(function(r){ if(r && !isDemoClass(r.cls) && !r.data) badN++; });
 if(badN){
-  done(); bkProgDone();
+  done(); bkProgFail('النسخة ما نزلتش — ' + clsCountTxt(badN) + ' ما رجعش');
   toast('نسخة ' + admStageName() + ' مش هتتنزّل ناقصة — ' + clsCountTxt(badN) + ' ما رجعش. جرّب تاني.');
   return;
 }
@@ -1060,7 +1070,7 @@ dump.counts = adm.counts||{};
 /* اجتماعات الخدام (sv_meet) والأرشيف: كانوا ناقصين من النسخة خالص.
    sv_meet_get بيتحقق بباسورد أمناء الخدمة (MEM.amPass) مش بباسورد الأدمن،
    وأي فشل لازم يظهر في الرسالة — ممنوع catch فاضي في مسار النسخة. */
-var jx = [], msFail = 0, msMonths = 0, arFail = 0;
+var jx = [], msFail = 0, msMonths = 0, arFail = 0, _msDone = 0;
 function lastMonths(n){
 var out = [], d = new Date();
 for(var i = 0; i < n; i++){ var dd = new Date(d.getFullYear(), d.getMonth() - i, 1); out.push(dd.getFullYear() + '-' + p2(dd.getMonth() + 1)); }
@@ -1071,7 +1081,6 @@ if(amP){
 var months = lastMonths(12);
 msMonths = months.length;
 months.forEach(function(m){
-var _msDone = 0;
 jx.push(rpc('sv_meet_get', { p_code: svc, p_pass: amP, p_ym: m }).then(function(r){
 _msDone++; bkProg(35 + Math.round(35 * _msDone / months.length), 'اجتماعات الخدام ' + ar(_msDone) + ' من ' + ar(months.length) + '…');
 if(r && r.ok && r.rows){
@@ -1081,7 +1090,6 @@ r.rows.forEach(function(x){ dump.sv_meet.push({ ym: m, sid: x.sid, item: x.item,
 }).catch(function(){ msFail++; }));
 });
 }
-bkProg(72, 'بقرأ الأرشيف…');
 jx.push(rpc('archive_list', { p_admin: adminPass() }).then(function(l){
 if(Array.isArray(l)) dump.archive = l; else arFail = 1;
 }).catch(function(){ arFail = 1; }));
@@ -1096,6 +1104,7 @@ if(msFail) dump.not_included.push('اجتماعات الخدام — فشل في
 var _real0 = (rows || []).filter(function(r){ return r && !isDemoClass(r.cls); });
 var _miss0 = _real0.filter(function(r){ return r.failed; }).length;
 if(_miss0) dump.not_included.push('فصول مش اتقرأت: ' + ar(_miss0) + ' من ' + ar(_real0.length));
+bkProg(72, 'الاجتماعات خلصت (' + ar((dump.sv_meet || []).length) + ' علامة) — بجهّز الملف…');
 bkProg(92, 'ببني الملف (' + ar(read) + ' قسم)…');
 download('نسخة-مدارس-الأحد-' + stageName(ADM_STAGE) + '-' + todayISO() + '.json', JSON.stringify(dump, null, 2), 'application/json');
 done(); bkProgDone();
@@ -1124,7 +1133,7 @@ var miss = real.filter(function(r){ return r.failed; }).length;
 toast(read ? ('نسخة مرحلة ' + admStageName() + ' اتنزّلت — ' + ar(read) + ' من ' + ar(tot) + ' قسم' + ex + (miss ? (' — فيه ' + ar(miss) + ' قسم مش اتقرا، جرّب تاني') : '')) : ('نسخة مرحلة ' + admStageName() + ' ما نزلتش — مقدرتش أقرا الفصول، جرّب تاني'));
 }
 });
-}).catch(function(){ done(); bkProgDone(); toast('مش قادر أجيب النسخة — جرّب تاني'); });
+}).catch(function(){ done(); bkProgFail('مش قادر أجيب النسخة — جرّب تاني'); toast('مش قادر أجيب النسخة — جرّب تاني'); });
 }, ADM_STAGE);
 }
 $('#adm-report').onclick = function(){ printReport(d); };
