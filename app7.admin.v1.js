@@ -301,6 +301,18 @@ function bkCardHTML(){
   '<div class="muted" style="font-size:12px;margin:6px 0 10px">' + esc(line) + '</div>' +
   '<button class="btn small primary" type="button" id="adm-backup2">\u0646\u0632\u0651\u0644 \u0646\u0633\u062e\u0629 \u062f\u0644\u0648\u0642\u062a\u064a</button></div>';
 }
+/* مسار فشل صريح: مهلة محددة، وبعدها رسالة عربية وزرار «جرّب تاني» — مفيش انتظار مفتوح */
+function admFailCard(msg, retryFn){
+var app = $('#app');
+if(!app) return;
+app.innerHTML = '<h1>صفحة الأدمن</h1>' +
+'<div class="card empty" style="max-width:520px"><div class="i">📡</div>' +
+'<div style="font-weight:800;margin-bottom:6px">' + esc(msg || 'مش قادر أجيب بيانات الأدمن') + '</div>' +
+'<div class="muted" style="font-size:12.5px;line-height:1.8;margin-bottom:12px">اتأكد من النت وجرّب تاني. مفيش أي حاجة اتغيرت في بيانات الموقع.</div>' +
+'<button class="btn primary" id="adm-retry">جرّب تاني</button></div>';
+var b = document.getElementById('adm-retry');
+if(b) b.onclick = function(){ try{ retryFn ? retryFn() : renderAdmin(); }catch(e){ location.reload(); } };
+}
 function renderAdminInner(){
 var app = $('#app');
 var pass = adminPass();
@@ -378,7 +390,18 @@ var __c = admCacheGet();
 var _admRt2 = window.__RT || 0;
 if(__c){ MEM.admin = __c.d; paintAdmin(__c.d, __c.t || 1); }
 else app.innerHTML = '<h1>صفحة الأدمن</h1><div class="muted">بيحمّل…</div>';
+var _admDone = false;
+var _admWatch = setTimeout(function(){
+  if(_admDone) return;
+  try{
+    var ap = $('#app');
+    if(ap && (ap.innerText || '').indexOf('بيحمّل') >= 0){
+      admFailCard('مش قادر أجيب بيانات الأدمن — النت بطيء أو السيرفر مش بيرد.', function(){ renderAdmin(); });
+    }
+  }catch(e){}
+}, 13000);
 rpc('admin_data', { p_admin:pass }).then(function(d){
+_admDone = true; clearTimeout(_admWatch);
 /* لو المستخدم ساب صفحة الأدمن قبل ما الرد يوصل: نرمي الرد بدل ما نرسم فوق صفحته */
 var _pgNow = (location.hash || '#/').replace(/^#\/?/, '').split('/')[0] || '';
 if((window.__RT || 0) !== _admRt2 || _pgNow !== 'admin') return;
@@ -396,9 +419,10 @@ return;
 }
 window.__ADM_EXPIRED = 0;
 MEM.admin = d;
-admCacheSet(d);
-paintAdmin(d);
+try{ admCacheSet(d); paintAdmin(d); }
+catch(e){ admFailCard('وصل رد من السيرفر بس مش قادر أعرضه — جرّب تاني.', function(){ renderAdmin(); }); }
 }).catch(function(err){
+_admDone = true; clearTimeout(_admWatch);
 var _pgNow2 = (location.hash || '#/').replace(/^#\/?/, '').split('/')[0] || '';
 if((window.__RT || 0) !== _admRt2 || _pgNow2 !== 'admin') return;
 app.innerHTML = '<div class="card empty">' + esc(errMsg(err)) + '</div>';
