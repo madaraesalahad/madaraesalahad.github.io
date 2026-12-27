@@ -68,7 +68,7 @@
   }
   cfgFromCache();
 
-  var timer = null, enriching = {}, done = false, busy = false, cfgTries = 0, cfgOk = false;
+  var timer = null, enriching = {}, done = false, busy = false, cfgTries = 0, cfgOk = false, cfgBusy = false, cfgNext = 0, cfgDelay = 2000;
 
   function digits(x){ return String(x == null ? '' : x).replace(/[^0-9]/g, ''); }
   function phoneKey(x){
@@ -296,12 +296,23 @@
       /* إعداد القفل لازم يوصل من السيرفر حتى على نت بطيء: مش بنعدّ محاولة إلا لما
          ملف التطبيق يكون جاهز فعلًا (window.__ss). قبل كده كنا بنستهلك الـ٣ محاولات
          في أول ٢.٤ ثانية والتطبيق لسه مالنزّلش، فالقراءة عمرها ما كانت بتحصل. */
-      if(!cfgOk && cfgTries < 60){
+      /* محاولة واحدة شغالة بس في نفس الوقت، وبينها تباعد متزايد (٢ث ← ٥ث ← ١٠ث).
+         قبل كده كان كل تِك ٨٠٠ ملّي بيفتح نداء جديد من غير ما يستنى اللي شغال،
+         فالمتصفح بيحجز كل اتصالات السيرفر (٦) والصفحة بتتخنق على نت ضعيف. */
+      if(!cfgOk && !cfgBusy && Date.now() >= cfgNext && cfgTries < 40){
         var S = window.__ss;
         if(S && typeof S.rpc === 'function'){
-          cfgTries++;
+          cfgTries++; cfgBusy = true;
           var pr = cfgFromServer();
-          if(pr && pr.then){ pr.then(function(){ try{ apply(); }catch(e){} }).catch(function(){}); }
+          var _done = function(ok){
+            cfgBusy = false;
+            if(ok && cfgOk) return;
+            cfgDelay = cfgDelay < 5000 ? 5000 : 10000;
+            cfgNext = Date.now() + cfgDelay;
+            if(ok){ try{ apply(); }catch(e){} }
+          };
+          if(pr && pr.then){ pr.then(function(){ _done(true); }).catch(function(){ _done(false); }); }
+          else { cfgBusy = false; cfgNext = Date.now() + cfgDelay; }
         }
       }
       if(!inWindow()){
@@ -320,6 +331,10 @@
         try{
           var de = document.querySelector('#' + ID + ' .lk-date');
           if(de){ var tx = untilText(); if(tx && de.getAttribute('data-ut') !== tx){ de.setAttribute('data-ut', tx); de.innerHTML = '📅 هيفتح تاني <b>' + tx + '</b> بتوقيت مصر'; } }
+          try{
+            var sd = document.querySelector('#sslock-static .lk-date');
+            if(sd){ var stx = untilText(); if(stx && sd.getAttribute('data-ut') !== stx){ sd.setAttribute('data-ut', stx); sd.innerHTML = '📅 هيفتح تاني <b>' + stx + '</b> بتوقيت مصر'; } }
+          }catch(e){}
           var me = document.querySelector('#' + ID + ' .lk-msg');
           if(me && CFG.msg && me.textContent !== CFG.msg){ me.textContent = CFG.msg; }
         }catch(e){}

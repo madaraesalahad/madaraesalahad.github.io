@@ -1,12 +1,12 @@
 <!doctype html>
-<!-- build 2026-12-27T01:52 fx110 -->
+<!-- build 2026-12-27T02:05 fx111 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
-<meta name="build" content="2026-12-27T01:52 fx110">
+<meta name="build" content="2026-12-27T02:05 fx111">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -50,11 +50,21 @@
 (function(){setTimeout(function(){try{
 var d=document.documentElement;
 if(!d.className||d.className.indexOf('sslock-pending')<0) return;
-d.classList.remove('sslock-pending');
+d.classList.add('sslock-hold');   /* مفيش صفحة بيضا ومفيش موقع مكشوف: شاشة القفل الثابتة بتفضل */
 }catch(e){}},15000);})();</script>
-<script src="lock.v1.js?v=5"></script>
+<script src="lock.v1.js?v=6"></script>
 </head>
 <body>
+<div id="sslock-static" role="dialog" aria-modal="true" aria-label="الموقع مقفول">
+<div>
+<div style="font-size:40px;line-height:1">🔒</div>
+<h1 style="font-size:19px;margin:12px 0 8px;color:#1c437a">الموقع مقفول دلوقتي</h1>
+<p style="font-size:14px;line-height:1.9;margin:0 0 10px;color:#4a4438">الموقع مقفول مؤقتًا للإصلاحات والتطوير — هيفتح تاني قريب.</p>
+<p class="lk-date" style="font-size:13.5px;margin:0;color:#6b6252">📅 هيفتح تاني <b>السبت، 9 يناير 2027 في 12:00 ص</b> بتوقيت مصر</p>
+</div>
+</div>
+<style>#sslock-static{display:none}html.sslock-pending #sslock-static{display:flex;position:fixed;inset:0;z-index:2147483000;align-items:center;justify-content:center;background:#fbf8f0;padding:24px;text-align:center;font-family:Cairo,Tahoma,system-ui,sans-serif;color:#2b2620}html.sslock-pending #sslock-static,html.sslock-pending #sslock-static *{visibility:visible!important}html.sslock-on #sslock-static{display:none!important}</style>
+
 <div id="mv-splash" aria-hidden="true"><div><div class="mv-lw"><img decoding="async" class="mv-lg" src="logo-128.webp" srcset="logo-128.webp 1x, logo-256.webp 2x" width="84" height="84" alt=""><i class="mv-sh"></i></div><div class="mv-n">مدارس الأحد</div><div class="mv-s">كنيسة العذراء مريم برك الخيام</div><div class="mv-b"><i></i></div></div></div>
 <script>/* شاشة الفتح: مرة واحدة عند الفتح، وبتختفي أول ما الصفحة تجهز — مش قبل ٢ ثانية ومش بعد ٢.٥ */
 (function(){
