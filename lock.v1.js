@@ -184,7 +184,7 @@
   /* سطر «هيفتح تاني» بيتولد من الإعداد الحالي (توقيت القاهرة + أرقام غربية) */
   function untilText(){
     try{
-      var f = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone:'Africa/Cairo', weekday:'long', day:'numeric', month:'long', year:'numeric', hour:'numeric', minute:'2-digit', hour12:true });
+      var f = new Intl.DateTimeFormat('ar-EG', { timeZone:'Africa/Cairo', weekday:'long', day:'numeric', month:'long', year:'numeric', hour:'numeric', minute:'2-digit', hour12:true });
       return f.format(new Date(CFG.until));
     }catch(e){
       try{ return new Date(CFG.until).toLocaleString('ar-EG'); }catch(_e){ return ''; }
@@ -203,7 +203,7 @@
       '<div class="lk-card">' +
         '<p class="lk-msg">' + (CFG.msg || MSG) + '</p>' +
         '<div class="lk-sep" aria-hidden="true"></div>' +
-        '<p class="lk-date">📅 هيفتح تاني <b>' + (untilText() || 'السبت 9 يناير 2027 الساعة 12:00 ص') + '</b> بتوقيت مصر</p>' +
+        '<p class="lk-date">📅 هيفتح تاني <b>' + (untilText() || 'السبت ٩ يناير ٢٠٢٧ الساعة ١٢:٠٠ ص') + '</b> بتوقيت مصر</p>' +
         '<div class="lk-login" id="lk-login">' +
           '<div class="lk-row">' +
             '<label class="lk-lbl" for="lk-code">كود الدخول (٦ حروف أو أرقام)</label>' +
