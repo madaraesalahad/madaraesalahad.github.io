@@ -1893,8 +1893,14 @@ window.folPrintSheet = function(){
       '</style></head><body>' +
       '<div class="pbar"><button class="pbtn" type="button" onclick="window.print()">طباعة / حفظ PDF</button></div>' +
       '<h1>ورقة افتقاد — ' + esc(ci.name || '') + (MEM.section ? (' — ' + esc(secLabel(MEM.section) || '')) : '') + '</h1>' +
-      '<div class="sub">الجمعة ' + esc(last ? (last.slice(8,10) + '/' + last.slice(5,7) + '/' + last.slice(0,4)) : '—') +
-      ' · الخادم: ' + esc(s.name || '') + ' · عدد الغايبين: ' + ar(n) + '</div>' +
+      /* الفواصل بتتحط بين الأجزاء الموجودة بس: مفيش «·» في آخر السطر ولا «الخادم: » فاضي */
+      '<div class="sub">' + (function(){
+        var _p = ['الجمعة ' + (last ? (last.slice(8,10) + '/' + last.slice(5,7) + '/' + last.slice(0,4)) : '—')];
+        var _nm = String(s.name || '').trim();
+        if(_nm) _p.push('الخادم: ' + esc(_nm));
+        _p.push('عدد الغايبين: ' + ar(n));
+        return _p.join(' · ');
+      })() + '</div>' +
       '<table><thead><tr><th>م</th><th>الاسم</th><th>الموبايل</th><th>غايب جمعتين</th><th>ملاحظات الافتقاد</th></tr></thead>' +
       '<tbody>' + rows.join('') + '</tbody></table>' +
       '<div class="sub" style="margin-top:12px">العمود الأخير للكتابة باليد بعد المكالمة.</div>' +
