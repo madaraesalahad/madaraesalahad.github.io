@@ -1,7 +1,7 @@
 /* lock.v1.js — قفل الموقع المؤقت
    من ٢٦ ديسمبر ٢٠٢٦ لحد ٩ يناير ٢٠٢٧ الساعة ١٢ بالليل بتوقيت مصر.
    بعد الميعاد الموقع بيفتح لوحده، مفيش أي حاجة يدوية.
-   الاستثناء الوحيد: حساب كيرلس عاطف نفسه (الموبايل أو الإيميل المسجل).
+   الاستثناء الوحيد: حساب صاحب الموقع نفسه (الموبايل أو الإيميل المسجل، مقارنة ببصمة SHA-256).
    أي حد تاني — حتى لو معاه كود الخادم أو الجوكر — بيفضل شايف شاشة القفل.
    القفل مابيتشالش من الصفحة غير لما يتأكد إن اللي داخل هو صاحب الحساب.
    الإعدادات بقت قابلة للتحكم من صفحة الأدمن (مفتاح قفل/صيانة): القفل/الفتح + تاريخ الفتح + نص الشاشة،
@@ -16,10 +16,10 @@
   var UNTIL = Date.parse('2027-01-09T00:00:00+02:00');   /* ٩ يناير ٢٠٢٧ — ١٢ بالليل بتوقيت مصر */
   var MSG = '\u{1F916}\u062a\u0639\u0628\u062a \u0645\u0646\u0643\u0645 \u0641 \u0648\u0627\u062e\u062f \u0627\u062c\u0627\u0632\u0647. \u0627\u0644\u0645\u0648\u0642\u0639 \u0647\u064a\u0641\u062a\u062d \u062a\u0627\u0646\u064a \u064a\u0648\u0645 \u0669 \u064a\u0646\u0627\u064a\u0631 \u0648\u062f\u0644\u0648\u0642\u062a\u064a \u0645\u0642\u0641\u0648\u0644 \u0645\u0633\u062a\u0631\u064a\u062d \u0644\u0644\u0625\u0635\u0644\u0627\u062d\u0627\u062a \u0648\u0627\u0644\u062a\u0637\u0648\u064a\u0631\u{1F90D}';
 
-  /* حساب كيرلس عاطف */
-  var OWNER_PHONE = '1206720833';                  /* 01206720833 بعد التطبيع */
-  var OWNER_EMAIL = 'kerolloesatef7@gmail.com';
-  var OWNER_NAME  = '\u0643\u064a\u0631\u0644\u0633 \u0639\u0627\u0637\u0641';
+  /* بصمات حساب صاحب الموقع (SHA-256) — الملف عام، فمفيش موبايل ولا إيميل ولا اسم مكتوب صريح.
+     الموبايل بعد التطبيع (آخر ١٠ أرقام)، والإيميل lowercase. */
+  var OWNER_PHONE_SHA = 'bf96b68859571929032a7c004e10c72a87848c1995f4f73d848df2d947bd3069';
+  var OWNER_EMAIL_SHA = '7ef3276262864fbbba4fa3e5eee3458743e23530788f05f7bc9bf0d684f4f2ca';
 
   var K_SERVANT = 'ss.servant.v1';
   var K_CACHE   = 'sslock.who.v1';
@@ -79,6 +79,48 @@
   function normName(x){
     return String(x == null ? '' : x).replace(/[\u0640\u064B-\u0652]/g, '').replace(/\s+/g, ' ').trim();
   }
+function sha256Hex(s){
+  var K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  var H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  function rr(x,n){ return (x>>>n)|(x<<(32-n)); }
+  var b=[],i,c,l;
+  for(i=0;i<s.length;i++){
+    c=s.charCodeAt(i);
+    if(c<128){ b.push(c); }
+    else if(c<2048){ b.push(192|(c>>6),128|(c&63)); }
+    else { b.push(224|(c>>12),128|((c>>6)&63),128|(c&63)); }
+  }
+  l=b.length*8;
+  b.push(0x80);
+  while(b.length%64!==56){ b.push(0); }
+  var hi=Math.floor(l/4294967296), lo=l>>>0;
+  b.push((hi>>>24)&255,(hi>>>16)&255,(hi>>>8)&255,hi&255,(lo>>>24)&255,(lo>>>16)&255,(lo>>>8)&255,lo&255);
+  var w=new Array(64),j,t,a,bb,cc,d,e,f,g,h,s0,s1,S0,S1,ch,maj,t1,t2;
+  for(j=0;j<b.length;j+=64){
+    for(t=0;t<16;t++){ w[t]=(b[j+t*4]<<24)|(b[j+t*4+1]<<16)|(b[j+t*4+2]<<8)|b[j+t*4+3]; }
+    for(t=16;t<64;t++){
+      s0=rr(w[t-15],7)^rr(w[t-15],18)^(w[t-15]>>>3);
+      s1=rr(w[t-2],17)^rr(w[t-2],19)^(w[t-2]>>>10);
+      w[t]=(w[t-16]+s0+w[t-7]+s1)|0;
+    }
+    a=H[0];bb=H[1];cc=H[2];d=H[3];e=H[4];f=H[5];g=H[6];h=H[7];
+    for(t=0;t<64;t++){
+      S1=rr(e,6)^rr(e,11)^rr(e,25);
+      ch=(e&f)^(~e&g);
+      t1=(h+S1+ch+K[t]+w[t])|0;
+      S0=rr(a,2)^rr(a,13)^rr(a,22);
+      maj=(a&bb)^(a&cc)^(bb&cc);
+      t2=(S0+maj)|0;
+      h=g;g=f;f=e;e=(d+t1)|0;d=cc;cc=bb;bb=a;a=(t1+t2)|0;
+    }
+    H[0]=(H[0]+a)|0;H[1]=(H[1]+bb)|0;H[2]=(H[2]+cc)|0;H[3]=(H[3]+d)|0;
+    H[4]=(H[4]+e)|0;H[5]=(H[5]+f)|0;H[6]=(H[6]+g)|0;H[7]=(H[7]+h)|0;
+  }
+  var out='';
+  for(i=0;i<8;i++){ out+=('00000000'+(H[i]>>>0).toString(16)).slice(-8); }
+  return out;
+}
+
   function ls(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 
   function readServant(){
@@ -99,10 +141,8 @@
 
   function isOwnerRec(r){
     if(!r) return false;
-    if(r.phone && phoneKey(r.phone) === OWNER_PHONE) return true;
-    if(r.email && String(r.email).trim().toLowerCase() === OWNER_EMAIL) return true;
-    /* آخر حل: سجل من غير موبايل ومن غير إيميل، والاسم بالظبط اسمه */
-    if(!r.phone && !r.email && normName(r.name) === OWNER_NAME) return true;
+    if(r.phone && sha256Hex(phoneKey(r.phone)) === OWNER_PHONE_SHA) return true;
+    if(r.email && sha256Hex(String(r.email).trim().toLowerCase()) === OWNER_EMAIL_SHA) return true;
     return false;
   }
 
