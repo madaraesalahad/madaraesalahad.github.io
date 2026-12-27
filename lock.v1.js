@@ -150,13 +150,14 @@
     var st = document.createElement('style');
     st.id = K_CSS;
     st.textContent =
-      'html.sslock-on body > *:not(#' + ID + '){display:none !important}' +
+      'html.sslock-on body > *:not(#' + ID + '):not(#sslock-static){display:none !important}' +
       '#' + ID + '{position:fixed;inset:0;z-index:2147483000;background:#f7f3ea;display:flex;align-items:center;justify-content:center;' +
         'padding:22px 16px;box-sizing:border-box;font-family:Cairo,"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji","Segoe UI Symbol",system-ui,-apple-system,Tahoma,sans-serif;color:#242424;overflow:auto}' +
       '#' + ID + ' *{box-sizing:border-box}' +
       '#' + ID + ' .lk-card{width:100%;max-width:430px;background:#fff;border:1px solid #e8e1d2;border-radius:22px;' +
         'padding:32px 22px 20px;text-align:center;box-shadow:0 14px 40px rgba(31,79,139,.10),0 2px 6px rgba(0,0,0,.04);' +
         'animation:lk-in .45s ease both}' +
+      '#' + ID + ' .lk-h1{margin:0 0 10px;font-size:19px;line-height:1.6;font-weight:800;color:#1f4f8b}' +
       '#' + ID + ' .lk-msg{margin:0;font-size:17px;line-height:2.05;font-weight:600;color:#1f2a24;overflow-wrap:break-word}' +
       '#' + ID + ' .lk-sep{height:1px;margin:20px 0 14px;background:repeating-linear-gradient(to left,#e6dfd0 0 6px,transparent 6px 12px)}' +
       '#' + ID + ' .lk-date{margin:0;font-size:13.5px;line-height:1.95;color:#6f6858;font-weight:600}' +
@@ -172,6 +173,7 @@
       '#' + ID + ' .lk-code:focus{outline:2px solid #1f4f8b;outline-offset:1px}' +
       '#' + ID + ' .lk-show{margin-top:8px;background:none;border:0;padding:8px 6px;min-height:40px;font:inherit;font-size:12.5px;color:#1f4f8b;text-decoration:underline;cursor:pointer}' +
       '#' + ID + ' .lk-sub{display:block;font-size:11.5px;color:#8a8272;font-weight:500;margin-top:4px;line-height:1.8}' +
+      '#' + ID + ' .lk-cancel{margin-top:8px;display:block;width:100%;min-height:44px;padding:10px 14px;border:0;border-radius:12px;background:#f2efe6;color:#4a4237;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}' +
       '#' + ID + ' .lk-go{padding:11px 20px;min-height:44px;border:0;border-radius:12px;background:#2f6b46;color:#fff;font:inherit;font-size:14.5px;' +
         'font-weight:600;cursor:pointer}' +
       '#' + ID + ' .lk-go[disabled]{opacity:.6;cursor:default}' +
@@ -185,13 +187,23 @@
   function untilText(){
     try{
       var f = new Intl.DateTimeFormat('ar-EG', { timeZone:'Africa/Cairo', weekday:'long', day:'numeric', month:'long', year:'numeric', hour:'numeric', minute:'2-digit', hour12:true });
-      return f.format(new Date(CFG.until));
+      /* بعض إصدارات المتصفح بترجّع «٩يناير» و«١٢:٠٠ص» ملزوقين — بنفصل بين الرقم والحرف
+         وبين الوقت و«ص/م» عشان السطر يبان مظبوط في كل المتصفحات */
+      return f.format(new Date(CFG.until))
+        .replace(/([\u0660-\u0669\u06F0-\u06F9])([^\s\u0660-\u0669\u06F0-\u06F9:،,.])/g, '$1 $2')
+        .replace(/([\u0660-\u0669\u06F0-\u06F9])(ص|م)(?![\u0621-\u064A])/g, '$1 $2')
+        .replace(/\s+/g, ' ')
+        .trim();
     }catch(e){
       try{ return new Date(CFG.until).toLocaleString('ar-EG'); }catch(_e){ return ''; }
     }
   }
   function mount(){
     if(document.getElementById(ID)) return;
+    /* صفحة 404 عندها كارت موحّد (مش موجود + مقفول + رجوع) — مش بنستبدله بكارت القفل
+       العادي، عشان الرسالتين يفضلوا مع بعض. */
+    var uni = document.querySelector('#sslock-static[data-unified="1"]');
+    if(uni){ try{ document.documentElement.classList.add('sslock-on'); lockTitle(); }catch(e){} return; }
     injectCss();
     var d = document.createElement('div');
     d.id = ID;
@@ -201,6 +213,7 @@
     d.setAttribute('aria-label', '\u0627\u0644\u0645\u0648\u0642\u0639 \u0645\u0642\u0641\u0648\u0644');
     d.innerHTML =
       '<div class="lk-card">' +
+        '<h1 class="lk-h1">الموقع مقفول</h1>' +
         '<p class="lk-msg">' + (CFG.msg || MSG) + '</p>' +
         '<div class="lk-sep" aria-hidden="true"></div>' +
         '<p class="lk-date">📅 هيفتح تاني <b>' + (untilText() || 'السبت ٩ يناير ٢٠٢٧ الساعة ١٢:٠٠ ص') + '</b> بتوقيت مصر</p>' +
@@ -211,6 +224,7 @@
             '<button type="button" class="lk-go" id="lk-go">\u062f\u062e\u0648\u0644</button>' +
           '</div>' +
           '<button type="button" class="lk-show" id="lk-show" aria-pressed="false">إظهار الكود</button>' +
+          '<button type="button" class="lk-cancel" id="lk-cancel">إلغاء</button>' +
           '<div class="lk-err" id="lk-err" role="status" aria-live="polite"></div>' +
         '</div>' +
         '<button type="button" class="lk-in" id="lk-in">\u062f\u062e\u0648\u0644</button>' +
@@ -266,13 +280,32 @@
       try{ code.focus(); }catch(e){}
     };
     if(go) go.onclick = submit;
-    if(code) code.onkeydown = function(e){ if(e && e.key === 'Enter'){ e.preventDefault(); submit(); } };
+    /* إلغاء: يقفل خانة الكود ويرجّع زرار «دخول» — القفل نفسه بيفضل (مش بنكشف الموقع) */
+    var cancel = document.getElementById('lk-cancel');
+    function closeLogin(){
+      if(!box) return;
+      box.classList.remove('on');
+      if(open) open.style.display = '';
+      if(code) code.value = '';
+      fail('');
+      try{ if(open) open.focus(); }catch(e){}
+    }
+    if(cancel) cancel.onclick = closeLogin;
+    if(code) code.onkeydown = function(e){
+      if(!e) return;
+      if(e.key === 'Enter'){ e.preventDefault(); submit(); return; }
+      if(e.key === 'Escape' || e.key === 'Esc'){ e.preventDefault(); e.stopPropagation(); closeLogin(); }
+    };
+    /* Escape من أي مكان في الشاشة بيقفل خانة الكود لو مفتوحة */
+    d.addEventListener('keydown', function(e){
+      if(e && (e.key === 'Escape' || e.key === 'Esc') && box && box.classList.contains('on')){ e.preventDefault(); closeLogin(); }
+    });
     clearPending();
   }
 
   function lockTitle(){
     try{
-      if(!window.__sslockTitle){ window.__sslockTitle = document.title || ''; }
+      if(!window.__sslockTitle){ window.__sslockTitle = window.__sslockBaseTitle || document.title || ''; }
       if(document.title !== 'الموقع مقفول — مدارس الأحد') document.title = 'الموقع مقفول — مدارس الأحد';
     }catch(e){}
   }
@@ -281,7 +314,7 @@
   function clearPending(){ try{ document.documentElement.classList.remove('sslock-pending'); }catch(e){} }
 
   function unmount(){
-    try{ if(window.__sslockTitle){ document.title = window.__sslockTitle; window.__sslockTitle = null; } }catch(e){}
+    try{ var _bt = window.__sslockBaseTitle || window.__sslockTitle; if(_bt){ document.title = _bt; } window.__sslockTitle = null; }catch(e){}
     var d = document.getElementById(ID);
     if(d && d.parentNode) d.parentNode.removeChild(d);
     try{ document.documentElement.classList.remove('sslock-on'); }catch(e){}

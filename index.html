@@ -1,12 +1,12 @@
 <!doctype html>
 <!-- build 2026-12-27T03:30 fx120 -->
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" class="sslock-pending">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
-<meta name="build" content="2026-12-27T09:38 fx148">
+<meta name="build" content="2026-12-28T00:22 fx149">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -44,15 +44,19 @@
 
 
 
-<style>html.sslock-pending body,html.sslock-pending body *{visibility:hidden!important}html.sslock-pending #sslock,html.sslock-pending #sslock *{visibility:visible!important}</style>
-<script>try{document.documentElement.className+=" sslock-pending";}catch(e){}</script>
+<style>html.sslock-pending body,html.sslock-pending body *{visibility:hidden!important}html.sslock-pending #sslock,html.sslock-pending #sslock *,html.sslock-pending #sslock-static,html.sslock-pending #sslock-static *{visibility:visible!important}</style>
+<script>/* القفل من أول لحظة: الصفحة مخفية، كارت القفل الثابت ظاهر، وعنوان التاب مقفول من الـHTML
+   نفسه — مش مستنيين ملف القفل ولا التطبيق. */
+try{if(document.documentElement.className.indexOf("sslock-pending")<0) document.documentElement.className+=" sslock-pending";
+window.__sslockBaseTitle=document.title;
+document.title='الموقع مقفول — مدارس الأحد';}catch(e){}</script>
 <script>/* حارس: لو ملف القفل ماجاش أو ماشتغلش، الصفحة ترجع تظهر بعد ١٥ ثانية — مفيش صفحة بيضا */
 (function(){setTimeout(function(){try{
 var d=document.documentElement;
 if(!d.className||d.className.indexOf('sslock-pending')<0) return;
 d.classList.add('sslock-hold');   /* مفيش صفحة بيضا ومفيش موقع مكشوف: شاشة القفل الثابتة بتفضل */
 }catch(e){}},15000);})();</script>
-<script src="lock.v1.js?v=7"></script>
+<script src="lock.v1.js?v=8"></script>
 </head>
 <body>
 <div id="sslock-static" role="dialog" aria-modal="true" aria-label="الموقع مقفول">
