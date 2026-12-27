@@ -2001,6 +2001,51 @@ function installedVer(){
     return { code:code, name:name };
   }catch(e){ return null; }
 }
+/* ---------- تنبيه «فيه تحديث» للموقع نفسه ----------
+   كل نشر بيغيّر <meta name="build"> في index.html. الصفحة بتقرا الوسم اللي شغالة بيه،
+   وبعد شوية بتسأل السيرفر عن الوسم الحالي — لو اتغيّر يبقى فيه نسخة أحدث على السيرفر.
+   التنبيه بيظهر مرة واحدة لكل نسخة في نفس التاب، وبيختفي لو المستخدم قفله. */
+(function(){
+  try{
+    function myBuild(){
+      var m=document.querySelector('meta[name="build"]');
+      return m ? String(m.getAttribute('content')||'').trim() : '';
+    }
+    function key(){ return 'ss.upd.seen.' + myBuild(); }
+    function bar(txt, build){
+      if(document.getElementById('ss-upd-bar')) return;
+      var d=document.createElement('div');
+      d.id='ss-upd-bar';
+      d.setAttribute('role','status');
+      d.setAttribute('style','position:fixed;inset-inline:0;bottom:0;z-index:9998;background:#1f4f8b;color:#fff;padding:10px 14px;font-size:13.5px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;font-family:Cairo,Tahoma,system-ui,sans-serif;box-shadow:0 -4px 14px rgba(0,0,0,.15)');
+      d.innerHTML='<span>'+txt+'</span>'+
+        '<button type="button" id="ss-upd-go" style="background:#ffd76a;border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:800;color:#26316f;cursor:pointer">حدّث دلوقتي</button>'+
+        '<button type="button" id="ss-upd-no" aria-label="إغلاق" style="background:transparent;border:0;color:#fff;font-size:18px;cursor:pointer">×</button>';
+      document.body.appendChild(d);
+      var go=document.getElementById('ss-upd-go'), no=document.getElementById('ss-upd-no');
+      if(go) go.onclick=function(){
+        try{ sessionStorage.setItem(key(), build||'1'); }catch(e){}
+        /* إعادة تحميل بتتخطى الكاش: نفس المسار مع بارامتر جديد */
+        try{ var u=location.pathname+'?_u='+Date.now()+(location.hash||''); location.replace(u); }
+        catch(e){ location.reload(); }
+      };
+      if(no) no.onclick=function(){ try{ sessionStorage.setItem(key(), build||'1'); }catch(e){} d.remove(); };
+    }
+    function check(){
+      var mine=myBuild(); if(!mine) return;
+      try{ if(sessionStorage.getItem(key())) return; }catch(e){}
+      fetch('index.html?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(h){
+        if(!h) return;
+        var m=h.match(/<meta name="build" content="([^"]+)"/);
+        var srv=m?String(m[1]).trim():'';
+        if(srv && srv!==mine){ bar('فيه تحديث للموقع ('+srv+')', srv); }
+      }).catch(function(){});
+    }
+    /* بعد ما الصفحة تستقر، وبعدها كل ربع ساعة لو التاب مفتوح */
+    setTimeout(check, 6000);
+    setInterval(function(){ if(document.visibilityState==='visible') check(); }, 15*60*1000);
+  }catch(e){}
+})();
 try{
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(v){
     if(!v || !v.apkUrl) return;
