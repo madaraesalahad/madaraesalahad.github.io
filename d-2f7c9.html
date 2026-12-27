@@ -187,7 +187,7 @@ document.addEventListener('click', function(e){
 <script>
 /* حاجز التحميل: أي ملف أساسي لو فشل على نت ضعيف، الصفحة تقول للمستخدم يعمل إيه — مش شاشة فاضية. */
 (function(){
-  var CORE=[{n:'app5',src:'app5fx95.js?v=95'},{n:'app6',src:'app6.v1.js',soft:1}];
+  var CORE=[{n:'app5',src:'app5.demo.v1.js?v=1'},{n:'app6',src:'app6.v1.js',soft:1}];
   var MAX_TRY=2, panelShown=false;
   function retryURL(){ return location.pathname+'?rt='+Date.now()+(location.hash||''); }
   function showPanel(msg){
@@ -1254,6 +1254,18 @@ rpc = function(fn, args){
       return { ok:true, rev:(Date.now() % 1000000) };
     });
   }
+  /* دوال البناء الحالي — من غيرها شاشة الأدمن بتفضل «بيحمّل…» */
+  if(fn === 'ss_setting') return done('');
+  if(fn === 'admin_ready') return done({ ok:true, ready:true });
+  if(fn === 'admin_class_stats'){
+    var _c = String(args.p_class||''), _s = args.p_section || null;
+    var _st = (DEMO_DB.students||[]).filter(function(x){ return x.class_code === _c && (!_s || x.section === _s); });
+    var _ids = {}; _st.forEach(function(x){ _ids[x.id]=1; });
+    var _fu = (DEMO_DB.followups||[]).filter(function(f){ return _ids[f.sid]; }).length;
+    return done({ section:_s, students:_st.length, followups:_fu, attendance:0, weekly:0, present:0 });
+  }
+  if(fn === 'archive_list') return done([]);
+  if(fn === 'alert_admin_list') return done(DEMO_DB.alerts || []);
   if(fn === 'servant_login') return done({ ok:true, servant:DEMO_SV });
   if(fn === 'servant_google') return done({ ok:true, servant:DEMO_SV });
   if(fn === 'servant_profile') return done({ ok:true, servant:DEMO_SV });
