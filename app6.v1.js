@@ -1872,13 +1872,16 @@ window.folPrintSheet = function(){
         '<td>' + (two.some(function(x){ return x.st.id === st.id; }) ? '✔' : '') + '</td>' +
         '<td style="width:22%"></td></tr>');
     });
-    if(!rows.length){ toast('مفيش حد غايب على آخر جمعة مسجّلة'); return; }
+    /* مفيش جمعة مسجّلة خالص: مفيش ورقة تتطبع (مفيش تاريخ ولا أسماء) */
+    if(!last){ toast('مفيش جمعة مسجّلة في الشهر ده — سجّل المتابعة الأسبوعية الأول'); return; }
+    /* مفيش غياب: بنفتح ورقة فاضية بالعناوين بدل ما نقفل — الخادم بيكمّلها باليد */
+    if(!rows.length){ rows.push('<tr><td colspan="5" style="text-align:center;color:#736a5a;padding:16px">مفيش حد غايب على الجمعة دي — اكتب الأسماء باليد لو محتاج</td></tr>'); }
     var html = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">' +
       '<meta name="viewport" content="width=device-width,initial-scale=1">' +
       '<title>ورقة افتقاد — ' + esc(ci.name || '') + '</title>' +
       '<style>' + fontFaceCss() + '</style><style>' +
       'body{font-family:Cairo,Tahoma,sans-serif;padding:18px;color:#241f18}' +
-      'h1{font-size:19px;margin:0 0 4px}.sub{color:#736a5a;font-size:12px;margin-bottom:14px}' +
+      'h1{font-size:19px;margin:0 0 4px}.sub{color:#736a5a;font-size:12px;margin-top:6px;margin-bottom:14px}' +
       'table{width:100%;border-collapse:collapse;font-size:13px}' +
       'th,td{border:1px solid #d8cfbc;padding:7px 8px;text-align:right}' +
       'th{background:#f5efe2;font-weight:800}tr:nth-child(even) td{background:#fcfaf4}' +
