@@ -638,6 +638,9 @@ admSeg() +
 '<button class="btn" id="adm-report">تقرير الشهر للطباعة</button>' +
 '<button class="btn" id="adm-backup" title="ملف فيه كل بيانات المرحلة — خده قبل أي تعديل كبير">نسخة مرحلة ' + admStageName() + ' (ملف)</button></div>' +
 '<div id="adm-bk">' + bkCardHTML() + '</div>' +
+'<div id="adm-bk-prog" role="status" aria-live="polite" hidden style="margin:10px 0 0">' +
+  '<div style="height:8px;border-radius:6px;background:#ece6d8;overflow:hidden"><i id="adm-bk-bar" style="display:block;height:100%;width:0%;background:#2f6b46;transition:width .3s ease"></i></div>' +
+  '<div class="muted" id="adm-bk-txt" style="font-size:12px;margin-top:6px;line-height:1.8"></div></div>' +
 '<h2 style="margin:20px 0 8px">الأرشيف — اللي اتشال في آخر ٣٠ يوم</h2>' +
 '<div class="card" style="padding:14px 16px">' +
 '<div class="muted" style="font-size:12px;line-height:1.8">أي حذف (مخدوم، خادم، متابعة أسبوعية، حضور، افتقاد) بيتحفظ هنا ٣٠ يوم بدل ما يضيع، وتقدر ترجّعه بزرار واحد.</div>' +
@@ -1004,6 +1007,27 @@ askConfirm('نسخة ناقصة', 'النسخة هتنزل من غير «اجت�
 }
 function bkCollect(partial){
 var btn = $('#adm-backup');
+/* مؤشر تقدّم: التصدير بياخد لحد دقيقة على البيانات الحقيقية، فمن غير مؤشر بيبان واقف.
+   الأرقام تقديرية على مراحل معروفة (فصول → اجتماعات → أرشيف → بناء الملف)، مش وهمية:
+   كل خطوة بتتحدّث لما الخطوة اللي قبلها تخلص فعلًا. */
+var progEl = document.getElementById('adm-bk-prog');
+var barEl = document.getElementById('adm-bk-bar');
+var txtEl = document.getElementById('adm-bk-txt');
+function bkProg(pct, txt){
+  try{
+    if(progEl) progEl.hidden = false;
+    if(barEl) barEl.style.width = Math.max(0, Math.min(100, pct)) + '%';
+    if(txtEl) txtEl.textContent = txt || '';
+  }catch(e){}
+}
+function bkProgDone(){
+  try{
+    if(barEl) barEl.style.width = '100%';
+    if(txtEl) txtEl.textContent = 'خلصت';
+    setTimeout(function(){ try{ if(progEl) progEl.hidden = true; if(barEl) barEl.style.width='0%'; }catch(e){} }, 1600);
+  }catch(e){}
+}
+bkProg(5, 'بجهّز النسخة…');
 if(btn){ btn.disabled = true; btn.textContent = 'بنجهّز نسخة ' + admStageName() + '…'; }
 function done(){ if(btn){ btn.disabled = false; btn.textContent = 'نسخة مرحلة ' + admStageName() + ' (ملف)'; } }
 allClassData(function(rows){
@@ -1021,10 +1045,11 @@ weekly:r.data.weekly||[], followups:r.data.followups||[], attendance:r.data.atte
 var badN = 0;
 (rows || []).forEach(function(r){ if(r && !isDemoClass(r.cls) && !r.data) badN++; });
 if(badN){
-  done();
+  done(); bkProgDone();
   toast('نسخة ' + admStageName() + ' مش هتتنزّل ناقصة — ' + clsCountTxt(badN) + ' ما رجعش. جرّب تاني.');
   return;
 }
+bkProg(35, 'اتقرأ ' + ar(read) + ' قسم — بقرأ الخدام والسجل…');
 if(adm){
 dump.servants = (adm.servants||[]).filter(function(s){ return !isDemoClass(s.class_code) && String(s.code||'').toUpperCase() !== 'DEMO01'; });
 dump.activity = adm.activity||[];
@@ -1046,7 +1071,9 @@ if(amP){
 var months = lastMonths(12);
 msMonths = months.length;
 months.forEach(function(m){
+var _msDone = 0;
 jx.push(rpc('sv_meet_get', { p_code: svc, p_pass: amP, p_ym: m }).then(function(r){
+_msDone++; bkProg(35 + Math.round(35 * _msDone / months.length), 'اجتماعات الخدام ' + ar(_msDone) + ' من ' + ar(months.length) + '…');
 if(r && r.ok && r.rows){
 dump.sv_meet = dump.sv_meet || [];
 r.rows.forEach(function(x){ dump.sv_meet.push({ ym: m, sid: x.sid, item: x.item, box: x.box }); });
@@ -1054,6 +1081,7 @@ r.rows.forEach(function(x){ dump.sv_meet.push({ ym: m, sid: x.sid, item: x.item,
 }).catch(function(){ msFail++; }));
 });
 }
+bkProg(72, 'بقرأ الأرشيف…');
 jx.push(rpc('archive_list', { p_admin: adminPass() }).then(function(l){
 if(Array.isArray(l)) dump.archive = l; else arFail = 1;
 }).catch(function(){ arFail = 1; }));
@@ -1068,8 +1096,9 @@ if(msFail) dump.not_included.push('اجتماعات الخدام — فشل في
 var _real0 = (rows || []).filter(function(r){ return r && !isDemoClass(r.cls); });
 var _miss0 = _real0.filter(function(r){ return r.failed; }).length;
 if(_miss0) dump.not_included.push('فصول مش اتقرأت: ' + ar(_miss0) + ' من ' + ar(_real0.length));
+bkProg(92, 'ببني الملف (' + ar(read) + ' قسم)…');
 download('نسخة-مدارس-الأحد-' + stageName(ADM_STAGE) + '-' + todayISO() + '.json', JSON.stringify(dump, null, 2), 'application/json');
-done();
+done(); bkProgDone();
 try{
 localStorage.setItem('ss.lastBackup', JSON.stringify({
 at: new Date().toISOString(), stage: ADM_STAGE, classes: read,
@@ -1095,7 +1124,7 @@ var miss = real.filter(function(r){ return r.failed; }).length;
 toast(read ? ('نسخة مرحلة ' + admStageName() + ' اتنزّلت — ' + ar(read) + ' من ' + ar(tot) + ' قسم' + ex + (miss ? (' — فيه ' + ar(miss) + ' قسم مش اتقرا، جرّب تاني') : '')) : ('نسخة مرحلة ' + admStageName() + ' ما نزلتش — مقدرتش أقرا الفصول، جرّب تاني'));
 }
 });
-}).catch(function(){ done(); toast('مش قادر أجيب النسخة — جرّب تاني'); });
+}).catch(function(){ done(); bkProgDone(); toast('مش قادر أجيب النسخة — جرّب تاني'); });
 }, ADM_STAGE);
 }
 $('#adm-report').onclick = function(){ printReport(d); };
