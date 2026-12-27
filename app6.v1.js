@@ -1667,7 +1667,7 @@ window.frReviewRun = function(){
         } else { st = 'مفيش سجل'; col = '#8a6a1e'; none++; }
         rows.push('<tr><td dir="ltr" style="text-align:right">' + cur + '</td>' +
           '<td style="color:' + col + ';font-weight:800">' + st + '</td>' +
-          '<td>' + (f && f.coptic ? esc(f.coptic) : '—') + '</td></tr>');
+          '<td>' + (f && f.coptic ? esc(ar(f.coptic)) : '—') + '</td></tr>');
         cur = frAdd(cur, 7);
       }
       box.innerHTML = '<div class="muted" style="font-size:12px;margin-bottom:8px">' +

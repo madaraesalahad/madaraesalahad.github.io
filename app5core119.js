@@ -5487,7 +5487,8 @@ function frHolyWeekPrev(iso){ return frAdd(frHolyWeekNext(iso), isFridayISO(iso)
 function frSubLine(r){
   if(!r) return '—';
   if(r.rite) return esc(r.rite) + ' · طقس الساعات';
-  var cp = esc(r.coptic || '—');
+  /* التاريخ القبطي بيتطبّع وقت العرض بس (عربي-هندي) — السورس بيفضل زي ما هو */
+  var cp = esc(ar(r.coptic || '—'));
   return (r.readings && (r.readings.paul || r.readings.gospel)) ? cp + ' · القداس' : cp;
 }
 /* شارة «جديد»: تظهر أول مرة تفتح فيها الصفحة والقراءات الجديدة لسه ما ابتدتش (قبل سبتها)،
