@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
-<meta name="build" content="2026-12-28T00:56 fx155">
+<meta name="build" content="2026-12-28T01:35 fx156">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -50,6 +50,50 @@
 try{if(document.documentElement.className.indexOf("sslock-pending")<0) document.documentElement.className+=" sslock-pending";
 window.__sslockBaseTitle=document.title;
 document.title='الموقع مقفول — مدارس الأحد';}catch(e){}</script>
+<script>/* فحص صاحب الحساب جوه الصفحة نفسها — مش في ملف منفصل.
+   لو lock.v1.js ما وصلش (نت وحش، 404، كاش قديم) صاحب الحساب لسه يقدر يدخل،
+   ومش يقفل نفسه برّه موقعه. نفس قاعدة lock.v1.js بالحرف: موبايل أو إيميل أو الاسم بالظبط. */
+(function(){
+  var unlocked = false;
+  try{
+    var raw = null;
+    try{ raw = localStorage.getItem('ss.servant.v1'); }catch(e){}
+    if(!raw) raw = null;
+    var sv = null; try{ sv = JSON.parse(raw); }catch(e){ sv = null; }
+    if(!sv || typeof sv !== 'object') sv = null;
+    var ph = sv ? String(sv.phone || '').replace(/[^0-9]/g, '') : '';
+    if(/^0020[0-9]{10}$/.test(ph)) ph = ph.slice(4);
+    else if(/^20[0-9]{10}$/.test(ph)) ph = ph.slice(2);
+    if(/^0[0-9]{10}$/.test(ph)) ph = ph.slice(1);
+    var em = sv ? String(sv.email || '').trim().toLowerCase() : '';
+    var nm = sv ? String(sv.name || '').trim() : '';
+    var owner = (ph === '1206720833') || (em === 'kerolloesatef7@gmail.com') || (nm === '\u0643\u064a\u0631\u0644\u0633 \u0639\u0627\u0637\u0641');
+    if(owner){
+      unlocked = true;
+      document.documentElement.classList.remove('sslock-pending');
+      try{ if(window.__sslockBaseTitle) document.title = window.__sslockBaseTitle; }catch(e){}
+    }
+  }catch(e){}
+  /* لسه مقفول: عنوان التاب يفضل «الموقع مقفول» حتى لو التطبيق حاول يغيّره
+     (بيحصل لما ملف القفل نفسه ما يحمّلش) */
+  if(unlocked) return;
+  try{
+    var LOCKED_TITLE='الموقع مقفول — مدارس الأحد';
+    function keepTitle(){
+      try{
+        if(!document.documentElement.classList.contains('sslock-pending')) return;
+        if(document.title !== LOCKED_TITLE) document.title = LOCKED_TITLE;
+      }catch(e){}
+    }
+    setTimeout(keepTitle, 1500); setTimeout(keepTitle, 5000); setTimeout(keepTitle, 12000);
+    try{
+      var tEl = document.querySelector('title');
+      if(tEl && window.MutationObserver){
+        new MutationObserver(keepTitle).observe(tEl, {childList:true, characterData:true, subtree:true});
+      }
+    }catch(e){}
+  }catch(e){}
+})();</script>
 <script>/* حارس: لو ملف القفل ماجاش أو ماشتغلش، الصفحة ترجع تظهر بعد ١٥ ثانية — مفيش صفحة بيضا */
 (function(){setTimeout(function(){try{
 var d=document.documentElement;
