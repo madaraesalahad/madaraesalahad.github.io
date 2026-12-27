@@ -233,7 +233,7 @@ function lockCardWire(){
       } else if(res === 'denied'){
         if(note) note.textContent = 'مرفوض — لازم باسورد الأدمن.';
       } else {
-        if(note) note.textContent = 'القيمة مرفوضة من السيرفر — جرّب تاني.';
+        if(note) note.textContent = 'القيمة مرفوضة من الموقع — جرّب تاني.';
       }
     }).catch(function(err){
       b.disabled = false; b.textContent = 'حفظ إعدادات القفل';
@@ -412,7 +412,7 @@ var _admWatch = setTimeout(function(){
   try{
     var ap = $('#app');
     if(ap && (ap.innerText || '').indexOf('بيحمّل') >= 0){
-      admFailCard('مش قادر أجيب بيانات الأدمن — النت بطيء أو السيرفر مش بيرد.', function(){ renderAdmin(); });
+      admFailCard('مش قادر أجيب بيانات الأدمن — النت بطيء أو الموقع مش بيرد.', function(){ renderAdmin(); });
     }
   }catch(e){}
 }, 13000);
@@ -436,7 +436,7 @@ return;
 window.__ADM_EXPIRED = 0;
 MEM.admin = d;
 try{ admCacheSet(d); paintAdmin(d); }
-catch(e){ admFailCard('وصل رد من السيرفر بس مش قادر أعرضه — جرّب تاني.', function(){ renderAdmin(); }); }
+catch(e){ admFailCard('وصل رد من الموقع بس مش قادر أعرضه — جرّب تاني.', function(){ renderAdmin(); }); }
 }).catch(function(err){
 _admDone = true; clearTimeout(_admWatch);
 var _pgNow2 = pgSeg();
@@ -790,7 +790,7 @@ modal('<h2>تعديل بيانات خادم</h2>' +
 admStageClasses().map(function(cl){ return '<option value="' + esc(cl.code) + '"' + (cl.code === cl0 ? ' selected' : '') + '>' + esc(cl.name) + '</option>'; }).join('') +
 '</select></div>' +
 '</div>' +
-'<div class="muted" style="margin-top:8px">لو غيّرت الفصل هنا، بيتغيّر فعلًا على السيرفر. الكود مش بيتغير من هنا.</div>' +
+'<div class="muted" style="margin-top:8px">لو غيّرت الفصل هنا، بيتغيّر فعلًا على الموقع. الكود مش بيتغير من هنا.</div>' +
 '<div class="row" style="margin-top:14px;gap:9px"><button class="btn" id="as-save">حفظ</button><button class="btn ghost" id="as-cancel">إلغاء</button></div>');
 document.querySelector('#as-cancel').onclick = function(){ closeModal(); };
 document.querySelector('#as-save').onclick = function(){
@@ -809,7 +809,7 @@ if(okTrue(r)){ toast('اتحفظ'); renderAdmin(); } else toast(srvErr(r, 'ما�
 });
 function adminStagePass(cls, code, cb){
 if(!cls){ cb(''); return; }
-modal('<h2>باسورد الإضافة والتعديل</h2><p class="lead">الحذف بيطلب باسورد الإضافة والتعديل بتاع مرحلة «' + esc(classInfo(cls).name) + '» كل مرة، والتحقق بيحصل على السيرفر.</p>' +
+modal('<h2>باسورد الإضافة والتعديل</h2><p class="lead">الحذف بيطلب باسورد الإضافة والتعديل بتاع مرحلة «' + esc(classInfo(cls).name) + '» كل مرة، والتحقق بيحصل على الموقع.</p>' +
 '<div class="field" id="ap-f"><label for="ap-p">الباسورد</label><input id="ap-p" type="password" autocomplete="off"><div class="errmsg">الباسورد غلط</div></div>' +
 '<button class="btn primary" id="ap-ok" style="width:100%">تمام</button>');
 setTimeout(function(){ var el=$('#ap-p'); if(el) el.focus(); }, 60);
@@ -844,7 +844,7 @@ var delArgs = { p_admin:adminPass(), p_id:id };
 delArgs[ADM_DEL_TOKEN_FIELD] = tok || '';
 rpc('admin_servant_delete', delArgs).then(function(ok){
 if(okTrue(ok)){ toast('اتشال — في الأرشيف ٣٠ يوم'); renderAdmin(); }
-else { toast('الحذف اترفض من السيرفر — جرّب تاني، ولو اتكرر كلّم المسؤول'); renderAdmin(); }
+else { toast('الحذف اترفض من الموقع — جرّب تاني، ولو اتكرر كلّم المسؤول'); renderAdmin(); }
 }).catch(function(err){ toast(errMsg(err)); });
 });
 });
@@ -1136,7 +1136,7 @@ try{
     excSet(d, wasEx ? null : r).then(function(res){
       b.disabled = false;
       if(res === 'ok'){ toast(wasEx ? 'اتشالت العلامة — النسب رجعت' : ('اتعلّمت استثنائي (' + r + ') — مش هتتحسب في النسب')); }
-      else { toast('ماحصلش — لازم باسورد الأدمن أو النت فصل'); }
+      else { toast('ماحصلش — اتأكد من باسورد الأدمن والنت'); }
       excRepaint();
       try{ renderClassSub(); }catch(e){}
     });
