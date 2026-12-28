@@ -1797,6 +1797,15 @@ function recFridays(){
   });
   return out;
 }
+/* اسم شهر المتابعة الأسبوعية اللي الغياب بيتحسب منه فعلًا — عشان الورقة واللوحة ما يلتبسوش
+   مع شهر تاب «الافتقاد» (اللي بيتغير لوحده من خانة الشهر هناك). عرض بس: مفيش أي تغيير في الحساب. */
+function wkMonthName(){
+  var ym = (typeof MEM !== 'undefined' && MEM.weekMonth) ? MEM.weekMonth : todayISO().slice(0,7);
+  var M = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  var i = parseInt(ym.slice(5,7), 10) - 1;
+  if(!(i >= 0 && i < 12)) return ym;
+  return M[i] + ' ' + ym.slice(0,4);
+}
 function absentTwo(){
   var f = recFridays();
   if(f.length < 2) return [];
@@ -1834,6 +1843,7 @@ window.folNeedPanel = function(){
     '<div class="row between" style="gap:8px;flex-wrap:wrap;align-items:center">' +
     '<b style="font-size:14px">لوحة الافتقاد</b>' +
     '<button class="btn small" type="button" id="fol-sheet">اطبع ورقة الافتقاد</button></div>' +
+    '<div class="muted" style="font-size:12px;margin-top:6px;line-height:1.7">الغياب وورقة الطباعة بيتحسبوا من متابعة شهر <b>' + esc(wkMonthName()) + '</b>. لو محتاج شهر تاني، غيّره من تاب «المتابعة الأسبوعية».</div>' +
     '<div class="kv" style="margin-top:8px">' +
     '<div><span>غايب جمعتين ورا بعض</span><b>' + ar(two.length) + '</b></div>' +
     '<div><span>من غير موبايل</span><b>' + ar(miss.noPhone.length) + '</b></div>' +
@@ -1881,7 +1891,7 @@ window.folPrintSheet = function(){
     if(!rows.length){ rows.push('<tr><td colspan="5" style="text-align:center;color:#736a5a;padding:16px">مفيش حد غايب على الجمعة دي — اكتب الأسماء باليد لو محتاج</td></tr>'); }
     var html = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">' +
       '<meta name="viewport" content="width=device-width,initial-scale=1">' +
-      '<title>ورقة افتقاد — ' + esc(ci.name || '') + '</title>' +
+      '<title>ورقة افتقاد — ' + esc(ci.name || '') + ' — غياب ' + esc(wkMonthName()) + '</title>' +
       '<style>' + fontFaceCss() + '</style><style>' +
       'body{font-family:Cairo,Tahoma,sans-serif;padding:18px;color:#241f18}' +
       'h1{font-size:19px;margin:0 0 4px}.sub{color:#736a5a;font-size:12px;margin-top:6px;margin-bottom:14px}' +
@@ -1904,6 +1914,7 @@ window.folPrintSheet = function(){
         _p.push('عدد الغايبين: ' + ar(n));
         return _p.join(' · ');
       })() + '</div>' +
+      '<div style="font-size:15px;font-weight:800;color:#1f4f8b;margin:2px 0 10px">غياب شهر ' + esc(wkMonthName()) + '</div>' +
       '<table><thead><tr><th>م</th><th>الاسم</th><th>الموبايل</th><th>غايب جمعتين</th><th>ملاحظات الافتقاد</th></tr></thead>' +
       '<tbody>' + rows.join('') + '</tbody></table>' +
       '<div class="sub" style="margin-top:12px">العمود الأخير للكتابة باليد بعد المكالمة.</div>' +
