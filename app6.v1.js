@@ -1804,7 +1804,7 @@ function wkMonthName(){
   var M = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
   var i = parseInt(ym.slice(5,7), 10) - 1;
   if(!(i >= 0 && i < 12)) return ym;
-  return M[i] + ' ' + ym.slice(0,4);
+  return M[i] + ' ' + arDigits(ym.slice(0,4));
 }
 function absentTwo(){
   var f = recFridays();
@@ -1869,6 +1869,8 @@ window.folNeedPanel = function(){
   if(b) b.onclick = function(){ folPrintSheet(); };
 };
 
+/* أرقام عربية في الورقة المطبوعة — الموقع كله بيعرض ٠١٢٣٤٥٦٧٨٩، والورقة كانت بتطلع 25/12/2026 */
+function arDigits(x){ return String(x == null ? '' : x).replace(/[0-9]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'[+d]; }); }
 window.folPrintSheet = function(){
   try{
     var s = servant() || {}, ci = classInfo(MEM.cls) || {};
@@ -1908,7 +1910,7 @@ window.folPrintSheet = function(){
       '<h1>ورقة افتقاد — ' + esc(ci.name || '') + (MEM.section ? (' — ' + esc(secLabel(MEM.section) || '')) : '') + '</h1>' +
       /* الفواصل بتتحط بين الأجزاء الموجودة بس: مفيش «·» في آخر السطر ولا «الخادم: » فاضي */
       '<div class="sub">' + (function(){
-        var _p = ['الجمعة ' + (last ? (last.slice(8,10) + '/' + last.slice(5,7) + '/' + last.slice(0,4)) : '—')];
+        var _p = ['الجمعة ' + (last ? arDigits(last.slice(8,10) + '/' + last.slice(5,7) + '/' + last.slice(0,4)) : '—')];
         var _nm = String(s.name || '').trim();
         if(_nm) _p.push('الخادم: ' + esc(_nm));
         _p.push('عدد الغايبين: ' + ar(n));
