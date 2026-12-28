@@ -268,7 +268,7 @@ function sha256Hex(s){
         '<h1 class="lk-h1">الموقع مقفول</h1>' +
         '<p class="lk-msg">' + (CFG.msg || MSG) + '</p>' +
         '<div class="lk-sep" aria-hidden="true"></div>' +
-        '<p class="lk-date">📅 هيفتح تاني <b>' + (untilText() || 'منتصف الليل بتوقيت مصر، يوم السبت ٩ يناير ٢٠٢٧') + '</b></p>' +
+        '<p class="lk-date">هيفتح تاني <b>' + (untilText() || 'منتصف الليل بتوقيت مصر، يوم السبت ٩ يناير ٢٠٢٧') + '</b></p>' +
         '<p class="lk-note">' + NOTE + '</p>' +
         '<div class="lk-login" id="lk-login">' +
           '<div class="lk-row">' +
@@ -416,10 +416,10 @@ function sha256Hex(s){
         /* الشاشة ممكن تكون اترسمت قبل ما إعداد السيرفر يوصل — نحدّث النص */
         try{
           var de = document.querySelector('#' + ID + ' .lk-date');
-          if(de){ var tx = untilText(); if(tx && de.getAttribute('data-ut') !== tx){ de.setAttribute('data-ut', tx); de.innerHTML = '📅 هيفتح تاني <b>' + tx + '</b>'; } }
+          if(de){ var tx = untilText(); if(tx && de.getAttribute('data-ut') !== tx){ de.setAttribute('data-ut', tx); de.innerHTML = 'هيفتح تاني <b>' + tx + '</b>'; } }
           try{
             var sd = document.querySelector('#sslock-static .lk-date');
-            if(sd){ var stx = untilText(); if(stx && sd.getAttribute('data-ut') !== stx){ sd.setAttribute('data-ut', stx); sd.innerHTML = '📅 هيفتح تاني <b>' + stx + '</b>'; } }
+            if(sd){ var stx = untilText(); if(stx && sd.getAttribute('data-ut') !== stx){ sd.setAttribute('data-ut', stx); sd.innerHTML = 'هيفتح تاني <b>' + stx + '</b>'; } }
           }catch(e){}
           var me = document.querySelector('#' + ID + ' .lk-msg');
           if(me && CFG.msg && me.textContent !== CFG.msg){ me.textContent = CFG.msg; }
