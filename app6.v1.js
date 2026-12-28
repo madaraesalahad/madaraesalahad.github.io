@@ -1914,7 +1914,7 @@ window.folPrintSheet = function(){
         _p.push('عدد الغايبين: ' + ar(n));
         return _p.join(' · ');
       })() + '</div>' +
-      '<div style="font-size:15px;font-weight:800;color:#1f4f8b;margin:2px 0 10px">غياب شهر ' + esc(wkMonthName()) + '</div>' +
+      '<div style="font-size:15px;font-weight:800;color:#1f4f8b;text-align:center;margin:18px 0 16px;line-height:1.9">غياب شهر ' + esc(wkMonthName()) + '</div>' +
       '<table><thead><tr><th>م</th><th>الاسم</th><th>الموبايل</th><th>غايب جمعتين</th><th>ملاحظات الافتقاد</th></tr></thead>' +
       '<tbody>' + rows.join('') + '</tbody></table>' +
       '<div class="sub" style="margin-top:12px">العمود الأخير للكتابة باليد بعد المكالمة.</div>' +
