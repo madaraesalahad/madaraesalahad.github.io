@@ -1779,10 +1779,12 @@ function phTxt(st){
   var p = (st && (st.phone || st.phone_father || st.phone_mother)) || '';
   return String(p || '—');
 }
-function recFridays(){
+function recFridays(ymOpt){
   /* الجمعات اللي اتسجل فيها علامة فعلًا، من أول الشهر لآخره */
-  /* مصدر الغياب هو المتابعة الأسبوعية (فيها 11/12 كمان) — مش الافتقاد */
-  var ym = (typeof MEM !== 'undefined' && MEM.weekMonth) ? MEM.weekMonth : todayISO().slice(0,7);
+  /* مصدر العلامات هو المتابعة الأسبوعية (فيها 11/12 كمان) — مش الافتقاد.
+     الشهر بقى شهر تاب «الافتقاد» نفسه (قرار كيرلس ٢٩ ديسمبر): اللي واقف عليه هو اللي بيطبع.
+     بيانات المتابعة الأسبوعية محمّلة لكل الشهور أصلًا، فمفيش أي تحميل زيادة. */
+  var ym = ymOpt || ((typeof MEM !== 'undefined' && (MEM.folMonth || MEM.weekMonth)) ? (MEM.folMonth || MEM.weekMonth) : todayISO().slice(0,7));
   var days = monthFridays(ym);
   var cs = classStart(MEM.cls);
   if(cs) days = days.filter(function(x){ return x >= cs; });
@@ -1799,15 +1801,15 @@ function recFridays(){
 }
 /* اسم شهر المتابعة الأسبوعية اللي الغياب بيتحسب منه فعلًا — عشان الورقة واللوحة ما يلتبسوش
    مع شهر تاب «الافتقاد» (اللي بيتغير لوحده من خانة الشهر هناك). عرض بس: مفيش أي تغيير في الحساب. */
-function wkMonthName(){
-  var ym = (typeof MEM !== 'undefined' && MEM.weekMonth) ? MEM.weekMonth : todayISO().slice(0,7);
+function monthName(ymOpt){
+  var ym = ymOpt || ((typeof MEM !== 'undefined' && (MEM.folMonth || MEM.weekMonth)) ? (MEM.folMonth || MEM.weekMonth) : todayISO().slice(0,7));
   var M = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
   var i = parseInt(ym.slice(5,7), 10) - 1;
   if(!(i >= 0 && i < 12)) return ym;
   return M[i] + ' ' + arDigits(ym.slice(0,4));
 }
-function absentTwo(){
-  var f = recFridays();
+function absentTwo(ymOpt){
+  var f = recFridays(ymOpt);
   if(f.length < 2) return [];
   var a = f[f.length - 1], b = f[f.length - 2];
   var mm = weeklyMap(), out = [];
@@ -1837,13 +1839,13 @@ function nmList(arr, n){
 window.folNeedPanel = function(){
   var box = document.getElementById('fol-need');
   if(!box || !MEM || !MEM.data) return;
-  var two = absentTwo(), miss = missingData(), f = recFridays();
+  var two = absentTwo(MEM.folMonth), miss = missingData(), f = recFridays(MEM.folMonth);
   var bits = [];
   bits.push('<div class="card" style="margin-bottom:10px;border:1px solid var(--line)">' +
     '<div class="row between" style="gap:8px;flex-wrap:wrap;align-items:center">' +
     '<b style="font-size:14px">لوحة الافتقاد</b>' +
     '<button class="btn small" type="button" id="fol-sheet">اطبع ورقة الافتقاد</button></div>' +
-    '<div class="muted" style="font-size:12px;margin-top:6px;line-height:1.7">الغياب وورقة الطباعة بيتحسبوا من متابعة شهر <b>' + esc(wkMonthName()) + '</b>. لو محتاج شهر تاني، غيّره من تاب «المتابعة الأسبوعية».</div>' +
+    '<div class="muted" style="font-size:12px;margin-top:6px;line-height:1.7">الغياب وورقة الطباعة بيتحسبوا من متابعة الشهر اللي فوق: <b>' + esc(monthName(MEM.folMonth)) + '</b>. غيّر الشهر من خانة «الشهر» هنا.</div>' +
     '<div class="kv" style="margin-top:8px">' +
     '<div><span>غايب جمعتين ورا بعض</span><b>' + ar(two.length) + '</b></div>' +
     '<div><span>من غير موبايل</span><b>' + ar(miss.noPhone.length) + '</b></div>' +
@@ -1874,7 +1876,7 @@ function arDigits(x){ return String(x == null ? '' : x).replace(/[0-9]/g, functi
 window.folPrintSheet = function(){
   try{
     var s = servant() || {}, ci = classInfo(MEM.cls) || {};
-    var two = absentTwo(), f = recFridays(), mm = weeklyMap();
+    var two = absentTwo(MEM.folMonth), f = recFridays(MEM.folMonth), mm = weeklyMap();
     var last = f.length ? f[f.length - 1] : '';
     var rows = [], n = 0;
     (MEM.data.students || []).forEach(function(st){
@@ -1888,12 +1890,12 @@ window.folPrintSheet = function(){
         '<td style="width:22%"></td></tr>');
     });
     /* مفيش جمعة مسجّلة خالص: مفيش ورقة تتطبع (مفيش تاريخ ولا أسماء) */
-    if(!last){ toast('مفيش جمعة مسجّلة في الشهر ده — سجّل المتابعة الأسبوعية الأول'); return; }
+    if(!last){ toast('مفيش جمعة مسجّلة في ' + monthName(MEM.folMonth) + ' — سجّل المتابعة الأسبوعية الأول'); return; }
     /* مفيش غياب: بنفتح ورقة فاضية بالعناوين بدل ما نقفل — الخادم بيكمّلها باليد */
     if(!rows.length){ rows.push('<tr><td colspan="5" style="text-align:center;color:#736a5a;padding:16px">مفيش حد غايب على الجمعة دي — اكتب الأسماء باليد لو محتاج</td></tr>'); }
     var html = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">' +
       '<meta name="viewport" content="width=device-width,initial-scale=1">' +
-      '<title>ورقة افتقاد — ' + esc(ci.name || '') + ' — غياب ' + esc(wkMonthName()) + '</title>' +
+      '<title>ورقة افتقاد — ' + esc(ci.name || '') + ' — غياب ' + esc(monthName(MEM.folMonth)) + '</title>' +
       '<style>' + fontFaceCss() + '</style><style>' +
       'body{font-family:Cairo,Tahoma,sans-serif;padding:18px;color:#241f18}' +
       'h1{font-size:19px;margin:0 0 4px}.sub{color:#736a5a;font-size:12px;margin-top:6px;margin-bottom:14px}' +
@@ -1916,7 +1918,7 @@ window.folPrintSheet = function(){
         _p.push('عدد الغايبين: ' + ar(n));
         return _p.join(' · ');
       })() + '</div>' +
-      '<div style="font-size:15px;font-weight:800;color:#1f4f8b;text-align:center;margin:18px 0 16px;line-height:1.9">غياب شهر ' + esc(wkMonthName()) + '</div>' +
+      '<div style="font-size:15px;font-weight:800;color:#1f4f8b;text-align:center;margin:18px 0 16px;line-height:1.9">غياب شهر ' + esc(monthName(MEM.folMonth)) + '</div>' +
       '<table><thead><tr><th>م</th><th>الاسم</th><th>الموبايل</th><th>غايب جمعتين</th><th>ملاحظات الافتقاد</th></tr></thead>' +
       '<tbody>' + rows.join('') + '</tbody></table>' +
       '<div class="sub" style="margin-top:12px">العمود الأخير للكتابة باليد بعد المكالمة.</div>' +
