@@ -635,7 +635,7 @@ admSeg() +
 
 '<h2 style="margin:20px 0 8px">أدوات</h2>' +
 '<div class="row adm-tools"><button class="btn primary" id="adm-month">ملخص الشهر</button>' +
-'<button class="btn" id="adm-report">تقرير الشهر للطباعة</button>' +
+'<button class="btn" id="adm-report" title="التقرير بيطلع لمرحلة ' + admStageName() + ' بس">تقرير شهر ' + admStageName() + ' للطباعة</button>' +
 '<button class="btn" id="adm-backup" title="ملف فيه كل بيانات المرحلة — خده قبل أي تعديل كبير">نسخة مرحلة ' + admStageName() + ' (ملف)</button></div>' +
 '<div id="adm-bk">' + bkCardHTML() + '</div>' +
 '<div id="adm-bk-prog" role="status" aria-live="polite" hidden style="margin:10px 0 0">' +
