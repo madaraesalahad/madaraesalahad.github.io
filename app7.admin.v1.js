@@ -300,7 +300,9 @@ function bkCardHTML(){
   '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span aria-hidden="true">\ud83d\uddc4\ufe0f</span><b style="font-size:14px">\u0627\u0644\u0646\u0633\u062e\u0629 \u0627\u0644\u0627\u062d\u062a\u064a\u0627\u0637\u064a\u0629</b>' +
   '<span class="chip gold">' + ((stale || (r && r.missing && r.missing.length)) ? '\u0645\u062d\u062a\u0627\u062c\u0629 \u0646\u0633\u062e\u0629' : '\u0622\u062e\u0631 \u0646\u0633\u062e\u0629 \u0642\u0631\u064a\u0628\u0629') + '</span></div>' +
   '<div class="muted" style="font-size:12px;margin:6px 0 10px">' + esc(line) + '</div>' + miss +
-  '<button class="btn small primary" type="button" id="adm-backup2">\u0646\u0632\u0651\u0644 \u0646\u0633\u062e\u0629 \u062f\u0644\u0648\u0642\u062a\u064a</button></div>';
+  '<button class="btn small primary" type="button" id="adm-backup2">\u0646\u0632\u0651\u0644 \u0646\u0633\u062e\u0629 \u062f\u0644\u0648\u0642\u062a\u064a</button>' +
+  '<button class="btn small ghost" type="button" id="adm-restore">استرجاع من ملف نسخة</button>' +
+  '<input type="file" id="adm-rst-file" accept=".json,application/json" style="display:none"></div>';
 }
 
 /* الكارت بيتحدّث بعد أي نسخة ناجحة — من غير reload */
@@ -310,7 +312,155 @@ if(!host) return;
 host.innerHTML = bkCardHTML();
 var b = document.getElementById('adm-backup2');
 if(b) b.onclick = function(){ var b1 = $('#adm-backup'); if(b1 && b1.onclick) b1.onclick(); };
+if(document.getElementById('adm-restore')) rstWire();
 }
+
+/* ================= استرجاع نسخة احتياطية (الأدمن) =================
+   قواعد الأمان:
+   - مفيش أي كتابة قبل ما الأدمن يختار الفصول ويكتب باسورد الفصل بنفسه وقت الاسترجاع.
+   - النسخة اللي مرحلتها مش مرحلة الأدمن المفتوحة بتترفض من غير ما تتعرض أي بيانات منها.
+   - الاسترجاع بيمشي بالمخدومين بس دلوقتي (الباقي في الخطوة اللي بعدها) وبيلغي أي صف مش موجود في النسخة؟
+     لا: بيضيف/يحدّث اللي في النسخة وبس، ومابيمسحش أي حاجة مش موجودة فيها. */
+var _rstDump = null;
+
+function rstWire(){
+  var b = document.getElementById('adm-restore');
+  var f = document.getElementById('adm-rst-file');
+  if(!b || !f) return;
+  b.onclick = function(){ try{ f.value = ''; }catch(e){} f.click(); };
+  f.onchange = function(){
+    var file = f.files && f.files[0];
+    if(!file) return;
+    var fr = new FileReader();
+    fr.onload = function(){
+      var dump = null;
+      try{ dump = JSON.parse(String(fr.result || '')); }catch(e){ toast('الملف مش نسخة صالحة — مش JSON'); return; }
+      rstPreview(dump);
+    };
+    fr.onerror = function(){ toast('مش قادر أقرا الملف'); };
+    fr.readAsText(file);
+  };
+}
+
+function rstCounts(dump){
+  var c = { classes:0, students:0, weekly:0, followups:0, attendance:0, servants:(dump && dump.servants ? dump.servants.length : 0) };
+  ((dump && dump.classes) || []).forEach(function(x){
+    if(!x || !x.class_code) return;
+    c.classes++;
+    c.students += (x.students || []).length;
+    c.weekly += (x.weekly || []).length;
+    c.followups += (x.followups || []).length;
+    c.attendance += (x.attendance || []).length;
+  });
+  return c;
+}
+
+function rstPreview(dump){
+  if(!dump || dump.site !== 'madaraesalahad'){ toast('الملف ده مش نسخة من موقع مدارس الأحد'); return; }
+  if(String(dump.stage || '') !== String(ADM_STAGE || '')){
+    toast('النسخة دي لمدرسة تانية — مش هتتفتح من هنا');
+    return;
+  }
+  _rstDump = dump;
+  var c = rstCounts(dump);
+  var when = dump.at ? new Date(dump.at) : null;
+  var whenTxt = when ? (when.toLocaleDateString('ar-EG') + ' — ' + when.toLocaleTimeString('ar-EG')) : 'مش مكتوب';
+  var rows = (dump.classes || []).filter(function(x){ return x && x.class_code; }).map(function(x, i){
+    var nm = (classInfo(x.class_code) || {}).name || x.class_code;
+    return '<label class="row" style="gap:8px;align-items:center;padding:6px 0;border-top:1px solid #eee">' +
+      '<input type="checkbox" class="rst-cls" value="' + i + '" checked>' +
+      '<span style="flex:1">' + esc(nm) + (x.section && x.section !== 'all' ? (' — ' + esc(x.section === 'boys' ? 'أولاد' : 'بنات')) : '') + '</span>' +
+      '<span class="muted" style="font-size:12px">' + ar((x.students || []).length) + ' مخدوم · ' + ar((x.weekly || []).length) + ' علامة · ' + ar((x.followups || []).length) + ' افتقاد</span>' +
+      '</label>';
+  }).join('');
+  modal('<h2>استرجاع نسخة — معاينة</h2>' +
+    '<p class="lead" style="margin-top:8px">النسخة من: <b>' + esc(whenTxt) + '</b> · مرحلة <b>' + esc(admStageName()) + '</b></p>' +
+    '<div class="muted" style="font-size:12.5px;margin:6px 0 10px;line-height:1.9">' + ar(c.classes) + ' فصل · ' + ar(c.students) + ' مخدوم · ' + ar(c.weekly) + ' علامة أسبوعية · ' + ar(c.followups) + ' افتقاد</div>' +
+    '<div class="banner wine" style="font-size:12px"><span>⚠️</span><div>الاسترجاع بيكتب على الموقع. هيطلب <b>باسورد كل فصل</b> تختاره، ومش بيحذف أي حاجة مش موجودة في النسخة.</div></div>' +
+    '<div style="max-height:240px;overflow:auto;margin-top:10px">' + rows + '</div>' +
+    '<div class="row" style="margin-top:14px;gap:9px"><button class="btn ghost" id="rst-no">إلغاء</button>' +
+    '<button class="btn primary" id="rst-go">ابدأ استرجاع المخدومين</button></div>', true);
+  var no = document.getElementById('rst-no'), go = document.getElementById('rst-go');
+  if(no) no.onclick = function(){ closeModal(); };
+  if(go) go.onclick = function(){ rstStart(); };
+}
+
+function rstSelected(){
+  var out = [];
+  Array.prototype.forEach.call(document.querySelectorAll('.rst-cls'), function(el){
+    if(!el.checked) return;
+    var i = +el.value;
+    var x = (_rstDump.classes || []).filter(function(y){ return y && y.class_code; })[i];
+    if(x) out.push(x);
+  });
+  return out;
+}
+
+function rstStart(){
+  var cls = rstSelected();
+  if(!cls.length){ toast('اختار فصل واحد على الأقل'); return; }
+  closeModal();
+  var state = { done:0, ok:0, fail:0, classes:0, skipped:0, log:[] };
+  modal('<h2>استرجاع المخدومين</h2>' +
+    '<p class="lead" style="margin-top:8px" id="rst-status">ببدأ…</p>' +
+    '<div id="rst-body" class="muted" style="font-size:12.5px;line-height:1.9;max-height:220px;overflow:auto;margin-top:8px"></div>' +
+    '<div class="row" style="margin-top:14px"><button class="btn ghost" id="rst-close">إلغاء الباقي</button></div>', true);
+  var stop = false;
+  var cb = document.getElementById('rst-close');
+  if(cb) cb.onclick = function(){ stop = true; toast('هيقف بعد الفصل الحالي'); };
+  var status = function(t){ var el = document.getElementById('rst-status'); if(el) el.textContent = t; };
+  var line = function(t){ var el = document.getElementById('rst-body'); if(el) el.innerHTML += '<div>' + esc(t) + '</div>'; };
+
+  var idx = 0;
+  function nextClass(){
+    if(stop || idx >= cls.length){ rstFinish(state); return; }
+    var c = cls[idx++];
+    var nm = (classInfo(c.class_code) || {}).name || c.class_code;
+    rstAskPass(nm, function(pass){
+      if(pass === null){ line(nm + ': اتخطى'); state.skipped++; nextClass(); return; }
+      rpc('edit_unlock', { p_code:(servant() || {}).code, p_class:c.class_code, p_pass:pass, p_device:devId() }).then(function(res){
+        if(!res || res.ok !== true){ line(nm + ': باسورد غلط — الفصل اتخطى'); state.skipped++; nextClass(); return; }
+        var token = res.token;
+        var list = (c.students || []).slice();
+        var j = 0;
+        (function one(){
+          if(stop || j >= list.length){ state.classes++; line(nm + ': خلص — ' + ar(j) + ' مخدوم'); nextClass(); return; }
+          var st = list[j++];
+          status('بسترجع ' + nm + ' — ' + ar(j) + ' من ' + ar(list.length));
+          rpc('student_save', secArg({ p_code:(servant() || {}).code, p_class:c.class_code, p_edit:'', p_token:token, p_device:devId(), p_student:st, p_section:(c.section || 'all') })).then(function(r){
+            if(r === 'conflict' || r === 'reject' || r === 'retry'){ state.fail++; line(nm + ': فشل حفظ ' + (st.name || '') + ' (' + r + ')'); }
+            else { state.ok++; }
+            state.done++;
+            one();
+          }).catch(function(){ state.fail++; line(nm + ': خطأ في ' + (st.name || '')); one(); });
+        })();
+      }).catch(function(){ line(nm + ': مش قادر أفتح الفصل'); state.skipped++; nextClass(); });
+    });
+  }
+  nextClass();
+}
+
+function rstAskPass(clsName, cb){
+  modal('<h2>باسورد فصل ' + esc(clsName) + '</h2>' +
+    '<p class="lead" style="margin-top:8px">الاسترجاع بيكتب على الموقع — اكتب باسورد الفصل ده عشان يفتح للتعديل.</p>' +
+    '<div class="field"><label for="rst-p">باسورد الفصل</label><input id="rst-p" type="password" autocomplete="off"><div class="errmsg">الباسورد غلط</div></div>' +
+    '<div class="row" style="margin-top:12px;gap:9px"><button class="btn ghost" id="rst-pc">تخطي الفصل</button><button class="btn primary" id="rst-pok">تمام</button></div>', true);
+  var i = document.getElementById('rst-p');
+  var ok = document.getElementById('rst-pok'), cancel = document.getElementById('rst-pc');
+  if(cancel) cancel.onclick = function(){ closeModal(); cb(null); };
+  if(ok) ok.onclick = function(){ var v = (i && i.value || '').trim(); if(!v){ toast('اكتب الباسورد'); return; } closeModal(); cb(v); };
+  if(i) setTimeout(function(){ try{ i.focus(); }catch(e){} }, 80);
+}
+
+function rstFinish(state){
+  modal('<h2>الاسترجاع خلص</h2>' +
+    '<p class="lead" style="margin-top:8px">اتحفظ ' + ar(state.ok) + ' مخدوم · فشل ' + ar(state.fail) + ' · فصول اتخطّت ' + ar(state.skipped) + '</p>' +
+    '<div class="muted" style="font-size:12.5px;margin-top:8px;line-height:1.9">اللي فشل مكتوب تحت. الاسترجاع مابيحذفش أي حاجة.</div>' +
+    '<div class="row" style="margin-top:14px"><button class="btn primary" id="rst-end">تمام</button></div>', true);
+  var b = document.getElementById('rst-end');
+  if(b) b.onclick = function(){ closeModal(); try{ loadClass && loadClass(); }catch(e){} };
+}
+
 /* مسار فشل صريح: مهلة محددة، وبعدها رسالة عربية وزرار «جرّب تاني» — مفيش انتظار مفتوح */
 /* اسم الصفحة من الهاش مع تجاهل أي باراميترات (#/admin?x=1 تبقى admin) */
 function pgSeg(){
@@ -1182,6 +1332,7 @@ try{
   }
 }catch(e){}
 if($('#adm-backup2')) $('#adm-backup2').onclick = function(){ var b1 = $('#adm-backup'); if(b1 && b1.onclick) b1.onclick(); };
+if($('#adm-restore')) rstWire();
 if($('#adm-month')) $('#adm-month').onclick = function(){ location.hash = '#/admin/month'; };
 /* الأرشيف: الصندوق بقى موجود في الصفحة، والقراءة بتتم أول ما المستخدم يفتحه — مش نداء زيادة في كل زيارة */
 var _archOpen = $('#arch-open');
