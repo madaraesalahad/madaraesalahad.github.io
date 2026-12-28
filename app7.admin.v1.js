@@ -421,18 +421,34 @@ function rstStart(){
       rpc('edit_unlock', { p_code:(servant() || {}).code, p_class:c.class_code, p_pass:pass, p_device:devId() }).then(function(res){
         if(!res || res.ok !== true){ line(nm + ': باسورد غلط — الفصل اتخطى'); state.skipped++; nextClass(); return; }
         var token = res.token;
-        var list = (c.students || []).slice();
+        /* طابور شغل واحد للفصل: مخدومين → علامات أسبوعية → افتقاد.
+           الحضور مش بيتسترجع: مفيش RPC كتابة للحضور (بيتحسب من المتابعة الأسبوعية). */
+        var jobs = [];
+        (c.students || []).forEach(function(st){ jobs.push({ t:'stu', st:st }); });
+        (c.weekly || []).forEach(function(w){
+          if(!w || !w.sid || !w.day) return;
+          ['m','t','s'].forEach(function(f){ if(w[f]) jobs.push({ t:'wk', w:w, f:f }); });
+        });
+        (c.followups || []).forEach(function(fu){ if(fu && fu.sid && fu.week) jobs.push({ t:'fu', fu:fu }); });
         var j = 0;
         (function one(){
-          if(stop || j >= list.length){ state.classes++; line(nm + ': خلص — ' + ar(j) + ' مخدوم'); nextClass(); return; }
-          var st = list[j++];
-          status('بسترجع ' + nm + ' — ' + ar(j) + ' من ' + ar(list.length));
-          rpc('student_save', secArg({ p_code:(servant() || {}).code, p_class:c.class_code, p_edit:'', p_token:token, p_device:devId(), p_student:st, p_section:(c.section || 'all') })).then(function(r){
-            if(r === 'conflict' || r === 'reject' || r === 'retry'){ state.fail++; line(nm + ': فشل حفظ ' + (st.name || '') + ' (' + r + ')'); }
+          if(stop || j >= jobs.length){ state.classes++; line(nm + ': خلص — ' + ar(j) + ' عملية'); nextClass(); return; }
+          var job = jobs[j++];
+          status('بسترجع ' + nm + ' — ' + ar(j) + ' من ' + ar(jobs.length));
+          var pr;
+          if(job.t === 'stu'){
+            pr = rpc('student_save', secArg({ p_code:(servant() || {}).code, p_class:c.class_code, p_edit:'', p_token:token, p_device:devId(), p_student:job.st, p_section:(c.section || 'all') }));
+          } else if(job.t === 'wk'){
+            pr = rpc('weekly_set', { p_code:(servant() || {}).code, p_class:c.class_code, p_entry:'', p_id:job.w.sid, p_day:String(job.w.day).slice(0,10), p_field:job.f, p_val:true, p_admin:null });
+          } else {
+            pr = rpc('followup_set', { p_code:(servant() || {}).code, p_class:c.class_code, p_entry:'', p_id:job.fu.sid, p_week:String(job.fu.week).slice(0,10), p_kind:job.fu.kind || '', p_note:job.fu.note || '', p_outcome:job.fu.outcome || '', p_alerts:[], p_admin:null });
+          }
+          pr.then(function(r){
+            if(r === 'conflict' || r === 'reject' || r === 'retry'){ state.fail++; line(nm + ': فشل (' + (job.t === 'stu' ? (job.st.name || '') : job.t) + ') — ' + r); }
             else { state.ok++; }
             state.done++;
             one();
-          }).catch(function(){ state.fail++; line(nm + ': خطأ في ' + (st.name || '')); one(); });
+          }).catch(function(){ state.fail++; line(nm + ': خطأ (' + job.t + ')'); one(); });
         })();
       }).catch(function(){ line(nm + ': مش قادر أفتح الفصل'); state.skipped++; nextClass(); });
     });
