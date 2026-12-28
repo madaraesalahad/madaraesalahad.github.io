@@ -16,7 +16,7 @@
   var UNTIL = Date.parse('2027-01-09T00:00:00+02:00');   /* ٩ يناير ٢٠٢٧ — ١٢ بالليل بتوقيت مصر */
   /* النص من ملف مشترك واحد (locktext.v1.js) — أي موقع تاني بياخد نفس الملف */
   var TXT = (window.SS_LOCK_TEXT && typeof window.SS_LOCK_TEXT === 'object') ? window.SS_LOCK_TEXT : {};
-  var MSG = TXT.msg || 'أخدت أجازة قصيرة عشان أرتّب الموقع 🤍';
+  var MSG = TXT.msg || 'أخدت أجازة قصيرة عشان أرتّب الموقع';
   var NOTE = TXT.note || 'مفيش حاجة محتاج تعملها — ارجع في الميعاد.';
 
   /* بصمات حساب صاحب الموقع (SHA-256) — الملف عام، فمفيش موبايل ولا إيميل ولا اسم مكتوب صريح.
@@ -312,7 +312,7 @@ function sha256Hex(s){
         busy = false;
         if(go){ go.disabled = false; go.textContent = '\u062f\u062e\u0648\u0644'; }
         var sv = res && res.ok ? res.servant : null;
-        if(!sv){ fail((res && res.blocked) ? '\u0627\u0644\u062d\u0633\u0627\u0628 \u0645\u0648\u0642\u0648\u0641' : '\u0627\u0644\u0643\u0648\u062f \u063a\u0644\u0637'); return; }
+        if(!sv){ fail((res && res.locked) ? '\u0645\u062d\u0627\u0648\u0644\u0627\u062a \u0643\u062a\u064a\u0631 \u2014 \u0627\u0633\u062a\u0646\u0649 \u0661\u0660 \u062f\u0642\u0627\u064a\u0642 \u0648\u062c\u0631\u0651\u0628 \u062a\u0627\u0646\u064a' : ((res && res.blocked) ? '\u0627\u0644\u062d\u0633\u0627\u0628 \u0645\u0648\u0642\u0648\u0641' : '\u0627\u0644\u0643\u0648\u062f \u063a\u0644\u0637')); return; }
         if(!isOwner(sv)){ fail('\u0627\u0644\u0645\u0648\u0642\u0639 \u0645\u0642\u0641\u0648\u0644 \u0644\u062d\u062f \u0669 \u064a\u0646\u0627\u064a\u0631 \u0662\u0660\u0662\u0667'); return; }
         try{ localStorage.setItem(K_SERVANT, JSON.stringify(sv)); }catch(e){}
         cacheSet({ code: String(sv.code || ''), owner: 1, phone: sv.phone || '', email: sv.email || '', name: sv.name || '' });
