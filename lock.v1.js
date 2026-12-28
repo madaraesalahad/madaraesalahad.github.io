@@ -14,7 +14,10 @@
 
   var START = Date.parse('2026-12-26T00:00:00+02:00');   /* بداية القفل */
   var UNTIL = Date.parse('2027-01-09T00:00:00+02:00');   /* ٩ يناير ٢٠٢٧ — ١٢ بالليل بتوقيت مصر */
-  var MSG = '\u{1F916}\u062a\u0639\u0628\u062a \u0645\u0646\u0643\u0645 \u0641 \u0648\u0627\u062e\u062f \u0627\u062c\u0627\u0632\u0647. \u0627\u0644\u0645\u0648\u0642\u0639 \u0647\u064a\u0641\u062a\u062d \u062a\u0627\u0646\u064a \u064a\u0648\u0645 \u0669 \u064a\u0646\u0627\u064a\u0631 \u0648\u062f\u0644\u0648\u0642\u062a\u064a \u0645\u0642\u0641\u0648\u0644 \u0645\u0633\u062a\u0631\u064a\u062d \u0644\u0644\u0625\u0635\u0644\u0627\u062d\u0627\u062a \u0648\u0627\u0644\u062a\u0637\u0648\u064a\u0631\u{1F90D}';
+  /* النص من ملف مشترك واحد (locktext.v1.js) — أي موقع تاني بياخد نفس الملف */
+  var TXT = (window.SS_LOCK_TEXT && typeof window.SS_LOCK_TEXT === 'object') ? window.SS_LOCK_TEXT : {};
+  var MSG = TXT.msg || 'أخدت أجازة قصيرة عشان أرتّب الموقع 🤍';
+  var NOTE = TXT.note || 'مفيش حاجة محتاج تعملها — ارجع في الميعاد.';
 
   /* بصمات حساب صاحب الموقع (SHA-256) — الملف عام، فمفيش موبايل ولا إيميل ولا اسم مكتوب صريح.
      الموبايل بعد التطبيع (آخر ١٠ أرقام)، والإيميل lowercase. */
@@ -200,7 +203,8 @@ function sha256Hex(s){
       '#' + ID + ' .lk-h1{margin:0 0 10px;font-size:19px;line-height:1.6;font-weight:800;color:#1f4f8b}' +
       '#' + ID + ' .lk-msg{margin:0;font-size:17px;line-height:2.05;font-weight:600;color:#1f2a24;overflow-wrap:break-word}' +
       '#' + ID + ' .lk-sep{height:1px;margin:20px 0 14px;background:repeating-linear-gradient(to left,#e6dfd0 0 6px,transparent 6px 12px)}' +
-      '#' + ID + ' .lk-date{margin:0;font-size:13.5px;line-height:1.95;color:#6f6858;font-weight:600}' +
+      '#' + ID + ' .lk-date{margin:0 0 6px;font-size:13.5px;line-height:1.95;color:#6f6858;font-weight:600}' +
+      '#' + ID + ' .lk-note{margin:0;font-size:13px;line-height:1.9;color:#6f6858}' +
       '#' + ID + ' .lk-in{margin:18px auto 0;display:block;min-height:44px;padding:11px 26px;font:inherit;font-size:14.5px;font-weight:700;' +
         'color:#1f4f8b;background:#fff;border:1.5px solid #1f4f8b;border-radius:12px;cursor:pointer}' +
       '#' + ID + ' .lk-in:hover{background:#f2f6fc}' +
@@ -225,15 +229,23 @@ function sha256Hex(s){
 
   /* سطر «هيفتح تاني» بيتولد من الإعداد الحالي (توقيت القاهرة + أرقام غربية) */
   function untilText(){
+    /* الميعاد بالكلام: «منتصف الليل بتوقيت مصر، يوم السبت ٩ يناير ٢٠٢٧» — أرقام عربية موحّدة.
+       لو الميعاد مش منتصف الليل بالظبط بنكتب الساعة كمان. */
     try{
-      var f = new Intl.DateTimeFormat('ar-EG', { timeZone:'Africa/Cairo', weekday:'long', day:'numeric', month:'long', year:'numeric', hour:'numeric', minute:'2-digit', hour12:true });
-      /* بعض إصدارات المتصفح بترجّع «٩يناير» و«١٢:٠٠ص» ملزوقين — بنفصل بين الرقم والحرف
-         وبين الوقت و«ص/م» عشان السطر يبان مظبوط في كل المتصفحات */
-      return f.format(new Date(CFG.until))
+      var d = new Date(CFG.until);
+      var dateTxt = new Intl.DateTimeFormat('ar-EG', { timeZone:'Africa/Cairo', weekday:'long', day:'numeric', month:'long', year:'numeric' })
+        .format(d)
         .replace(/([\u0660-\u0669\u06F0-\u06F9])([^\s\u0660-\u0669\u06F0-\u06F9:،,.])/g, '$1 $2')
-        .replace(/([\u0660-\u0669\u06F0-\u06F9])(ص|م)(?![\u0621-\u064A])/g, '$1 $2')
+        .replace(/،/g, ' ')
         .replace(/\s+/g, ' ')
         .trim();
+      var hm = '';
+      try{ hm = new Intl.DateTimeFormat('en-GB', { timeZone:'Africa/Cairo', hour:'2-digit', minute:'2-digit', hour12:false }).format(d); }catch(_e){}
+      if(!hm || hm === '00:00' || hm === '24:00') return 'منتصف الليل بتوقيت مصر، يوم ' + dateTxt;
+      var t = new Intl.DateTimeFormat('ar-EG', { timeZone:'Africa/Cairo', hour:'numeric', minute:'2-digit' })
+        .format(d)
+        .replace(/([\u0660-\u0669\u06F0-\u06F9])(ص|م)(?![\u0621-\u064A])/g, '$1 $2');
+      return dateTxt + ' الساعة ' + t + ' بتوقيت مصر';
     }catch(e){
       try{ return new Date(CFG.until).toLocaleString('ar-EG'); }catch(_e){ return ''; }
     }
@@ -256,7 +268,8 @@ function sha256Hex(s){
         '<h1 class="lk-h1">الموقع مقفول</h1>' +
         '<p class="lk-msg">' + (CFG.msg || MSG) + '</p>' +
         '<div class="lk-sep" aria-hidden="true"></div>' +
-        '<p class="lk-date">📅 هيفتح تاني <b>' + (untilText() || 'السبت ٩ يناير ٢٠٢٧ الساعة ١٢:٠٠ ص') + '</b> بتوقيت مصر</p>' +
+        '<p class="lk-date">📅 هيفتح تاني <b>' + (untilText() || 'منتصف الليل بتوقيت مصر، يوم السبت ٩ يناير ٢٠٢٧') + '</b></p>' +
+        '<p class="lk-note">' + NOTE + '</p>' +
         '<div class="lk-login" id="lk-login">' +
           '<div class="lk-row">' +
             '<label class="lk-lbl" for="lk-code">كود الدخول (٦ حروف أو أرقام)</label>' +
@@ -403,10 +416,10 @@ function sha256Hex(s){
         /* الشاشة ممكن تكون اترسمت قبل ما إعداد السيرفر يوصل — نحدّث النص */
         try{
           var de = document.querySelector('#' + ID + ' .lk-date');
-          if(de){ var tx = untilText(); if(tx && de.getAttribute('data-ut') !== tx){ de.setAttribute('data-ut', tx); de.innerHTML = '📅 هيفتح تاني <b>' + tx + '</b> بتوقيت مصر'; } }
+          if(de){ var tx = untilText(); if(tx && de.getAttribute('data-ut') !== tx){ de.setAttribute('data-ut', tx); de.innerHTML = '📅 هيفتح تاني <b>' + tx + '</b>'; } }
           try{
             var sd = document.querySelector('#sslock-static .lk-date');
-            if(sd){ var stx = untilText(); if(stx && sd.getAttribute('data-ut') !== stx){ sd.setAttribute('data-ut', stx); sd.innerHTML = '📅 هيفتح تاني <b>' + stx + '</b> بتوقيت مصر'; } }
+            if(sd){ var stx = untilText(); if(stx && sd.getAttribute('data-ut') !== stx){ sd.setAttribute('data-ut', stx); sd.innerHTML = '📅 هيفتح تاني <b>' + stx + '</b>'; } }
           }catch(e){}
           var me = document.querySelector('#' + ID + ' .lk-msg');
           if(me && CFG.msg && me.textContent !== CFG.msg){ me.textContent = CFG.msg; }

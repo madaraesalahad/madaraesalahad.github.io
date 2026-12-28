@@ -25,7 +25,7 @@ var MS_APP_CACHE = _cv('ms-app-v2');
 /* ملف القفل: لازم يتكاش عشان يفضل شغال أوفلاين. من غيره الصفحة كانت بتفتح من كاش المتصفح
    والقفل مايحمّلش خالص، فالزائر يشوف شاشة الدخول بدل شاشة القفل. */
 var MS_LOCK_CACHE = _cv('ms-lock-v1');
-var MS_LOCK_ASSET = 'lock.v1.js?v=9';
+var MS_LOCK_ASSET = 'lock.v1.js?v=10';
 var MS_IMGS = ['logo-44.webp', 'logo-88.webp', 'logo-132.webp', 'logo-128.webp', 'logo-256.webp', 'logo-384.webp', 'hero-logo.webp', 'favicon-16.png', 'favicon-32.png', 'favicon-48.png'];
 
 self.addEventListener('install', function(e){
