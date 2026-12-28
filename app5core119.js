@@ -4435,6 +4435,15 @@ return out;
 function pctTxt(v){ return (v === null || v === undefined) ? '—' : (ar(v) + '%'); }
 function paintHonor(p){
 if(!MEM.data) return;
+/* لوحة الشرف للمسجلين بس (قرار كيرلس ٢٩ ديسمبر): أسماء المخدومين ما تظهرش لأي حد
+   داخل بباسورد الفصل بس من غير حساب. اللي مش مسجل بيشوف رسالة، مش الأسماء. */
+if(!servant()){
+p.innerHTML = '<div class="card empty"><div class="i">🏆</div>' +
+'<b>لوحة الشرف للمسجلين</b>' +
+'<div class="muted" style="margin-top:8px;line-height:1.9">سجّل دخولك (أو اعمل حساب بالكود) عشان تشوف ترتيب المخدومين بالنقاط.</div>' +
+'</div>';
+return;
+}
 var list = (MEM.data.students||[]).slice();
 var hs = honorStats();
 list.sort(function(a,b){
