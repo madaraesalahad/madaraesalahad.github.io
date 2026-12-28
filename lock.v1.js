@@ -241,11 +241,11 @@ function sha256Hex(s){
         .trim();
       var hm = '';
       try{ hm = new Intl.DateTimeFormat('en-GB', { timeZone:'Africa/Cairo', hour:'2-digit', minute:'2-digit', hour12:false }).format(d); }catch(_e){}
-      if(!hm || hm === '00:00' || hm === '24:00') return 'منتصف الليل بتوقيت مصر، يوم ' + dateTxt;
+      if(!hm || hm === '00:00' || hm === '24:00') return 'منتصف الليل بتوقيت مصر،<br>يوم ' + dateTxt;
       var t = new Intl.DateTimeFormat('ar-EG', { timeZone:'Africa/Cairo', hour:'numeric', minute:'2-digit' })
         .format(d)
         .replace(/([\u0660-\u0669\u06F0-\u06F9])(ص|م)(?![\u0621-\u064A])/g, '$1 $2');
-      return dateTxt + ' الساعة ' + t + ' بتوقيت مصر';
+      return dateTxt + '،<br>الساعة ' + t + ' بتوقيت مصر';
     }catch(e){
       try{ return new Date(CFG.until).toLocaleString('ar-EG'); }catch(_e){ return ''; }
     }
