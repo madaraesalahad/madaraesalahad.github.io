@@ -408,7 +408,7 @@ function sha256Hex(s){
   function lockTitle(){
     try{
       if(!window.__sslockTitle){ window.__sslockTitle = window.__sslockBaseTitle || document.title || ''; }
-      if(document.title !== 'الموقع مقفول — مدارس الأحد') document.title = 'الموقع مقفول — مدارس الأحد';
+      if(document.title !== 'الموقع مقفول — مدارس الأحد · كنيسة العذراء مريم برك الخيام') document.title = 'الموقع مقفول — مدارس الأحد · كنيسة العذراء مريم برك الخيام';
     }catch(e){}
   }
   /* الصفحة بتتخفي من HTML نفسه قبل ما الملف ده يتحمّل. بنشيل الإخفاء ده بس
