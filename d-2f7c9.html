@@ -7,7 +7,7 @@
 <title>مدارس الأحد — كنيسة العذراء مريم برك الخيام</title>
 <meta name="theme-color" content="#2f6b46">
 <meta name="robots" content="noindex,nofollow">
-<meta name="build" content="2026-12-29T04:37 fx178-demo">
+<meta name="build" content="2026-12-29T04:41 fx179-demo">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -187,7 +187,7 @@ document.addEventListener('click', function(e){
 <script>
 /* حاجز التحميل: أي ملف أساسي لو فشل على نت ضعيف، الصفحة تقول للمستخدم يعمل إيه — مش شاشة فاضية. */
 (function(){
-  var CORE=[{n:'app5',src:'app5core119.js?v=19'},{n:'app6',src:'app6.v1.js?v=98',soft:1}];
+  var CORE=[{n:'app5',src:'app5core119.js?v=20'},{n:'app6',src:'app6.v1.js?v=98',soft:1}];
   var MAX_TRY=2, panelShown=false;
   function retryURL(){ return location.pathname+'?rt='+Date.now()+(location.hash||''); }
   function showPanel(msg){
@@ -619,7 +619,7 @@ document.addEventListener('click', function(e){
    "خروج من الاضافه"
   ],
   "steps": [],
-  "answer": "زرار «🔒 اقفل الإضافة» بيلغي صلاحية الإضافة والتعديل على الجهاز ده.\nبعد ما تدوسه، أي إضافة أو تعديل هيطلب باسورد الإضافة والتعديل تاني.\nمفيد لو سبت الموبايل أو الجهاز مع حد تاني."
+  "answer": "زرار «اقفل الإضافة» بيلغي صلاحية الإضافة والتعديل على الجهاز ده.\nبعد ما تدوسه، أي إضافة أو تعديل هيطلب باسورد الإضافة والتعديل تاني.\nمفيد لو سبت الموبايل أو الجهاز مع حد تاني."
  },
  {
   "id": "kb-18",
@@ -1519,7 +1519,7 @@ rpc = function(fn, args){
 rpcAuth = rpc;
 try{ Object.defineProperty(navigator, 'onLine', { configurable:true, get:function(){ return !window.__DEMO_FAULT; } }); }catch(e){}
 /* ---- تجهيز النسخة التجريبية ---- */
-CFG.classes = [{ code:'g34', name:'أولى وتانية', icon:'📗', hint:'ابتدائي — أولاد وبنات', split:true }];
+CFG.classes = [{ code:'g34', name:'أولى وتانية', icon:'', hint:'ابتدائي — أولاد وبنات', split:true }];
 /* الديمو كان بيستخدم كود 'demo'، والتقارير والنسخة الاحتياطية بتستثني الفصل ده على الموقع الحقيقي.
    في الديمو مفيش فصل حقيقي، فبنستخدم كود فصل عادي عشان النسخة الاحتياطية تشتغل. */
 (function(){ (DEMO_DB.students||[]).forEach(function(x){ if(x.class_code==='demo') x.class_code='g34'; }); DEMO_SV.class_code='g34'; })();

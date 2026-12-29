@@ -4,18 +4,18 @@ url: 'https://mpmtnnxhotiuornzlhnz.supabase.co',
 key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1wbXRubnhob3RpdW9ybnpsaG56Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MjY1NTEsImV4cCI6MjExMjAwMjU1MX0.TtwVCWqbjRfcULcWbVLl9-qNZ4_zib7BxWO94s3Y7_g',
 wa: '201206720833',
 classes: [
-{ code:'nurs', name:'حضانة',        icon:'🌱', split:false, stage:'primary' },
-{ code:'g12',  name:'أولى وتانية',  icon:'📗', hint:'ابتدائي — أولاد وبنات', split:true, stage:'primary' },
-{ code:'g34',  name:'تالتة ورابعة', icon:'📘', hint:'ابتدائي — أولاد وبنات', split:true, stage:'primary' },
-{ code:'g56',  name:'خامسة وسادسة', icon:'📙', hint:'ابتدائي — أولاد وبنات', split:true, stage:'primary' },
-{ code:'prep', name:'إعدادي',       icon:'🎒', hint:'إعدادي — أولاد وبنات',  split:true, stage:'prep', start:'2026-12-18' },
-{ code:'sec',  name:'ثانوي',        icon:'📚', hint:'ثانوي — أولاد وبنات',   split:true, stage:'sec', start:'2026-12-25' },
-{ code:'uni',  name:'جامعة وخريجين', icon:'🎓', hint:'جامعة / خريجين — أولاد وبنات', split:true, mixReports:true, stage:'uni', start:'2026-12-25' }
+{ code:'nurs', name:'حضانة',        icon:'', split:false, stage:'primary' },
+{ code:'g12',  name:'أولى وتانية',  icon:'', hint:'ابتدائي — أولاد وبنات', split:true, stage:'primary' },
+{ code:'g34',  name:'تالتة ورابعة', icon:'', hint:'ابتدائي — أولاد وبنات', split:true, stage:'primary' },
+{ code:'g56',  name:'خامسة وسادسة', icon:'', hint:'ابتدائي — أولاد وبنات', split:true, stage:'primary' },
+{ code:'prep', name:'إعدادي',       icon:'', hint:'إعدادي — أولاد وبنات',  split:true, stage:'prep', start:'2026-12-18' },
+{ code:'sec',  name:'ثانوي',        icon:'', hint:'ثانوي — أولاد وبنات',   split:true, stage:'sec', start:'2026-12-25' },
+{ code:'uni',  name:'جامعة وخريجين', icon:'', hint:'جامعة / خريجين — أولاد وبنات', split:true, mixReports:true, stage:'uni', start:'2026-12-25' }
 ]
 };
 var SECTIONS = [
-{ code:'boys',  name:'أولاد', icon:'👦', hint:'قسم الأولاد' },
-{ code:'girls', name:'بنات', icon:'👧', hint:'قسم البنات' }
+{ code:'boys',  name:'أولاد', icon:'', hint:'قسم الأولاد' },
+{ code:'girls', name:'بنات', icon:'', hint:'قسم البنات' }
 ];
 /* المراحل: كل مرحلة ليها فصولها وأقسامها وباسورد أدمنها. الترتيب هو ترتيب العرض. */
 var STAGES = [
@@ -1690,7 +1690,7 @@ bds.sort(function(a, b){ return a.day < b.day ? -1 : (a.day > b.day ? 1 : 0); })
 
 var h = '<div class="card smartc">';
 h += '<div class="sc-h"><div>' +
-'<div class="sc-n">' + ci.icon + ' ' + esc(ci.name) + ' <span class="chip gold">فصلك</span></div>' +
+'<div class="sc-n">' + esc(ci.name) + ' <span class="chip gold">فصلك</span></div>' +
 '<div class="muted" style="margin-top:5px">' + kidN(list.length) + ' في الفصل كله (القسمين)</div>' +
 '</div>' +
 '<a class="btn small ghost" href="#/class/' + esc(code) + '" style="text-decoration:none">افتح الفصل</a></div>';
@@ -1703,7 +1703,7 @@ h += '<div class="fri">' +
 : '<div class="fri-s">لسه مفيش حضور مسجّل للفصل' + (nf ? ' — أول جمعة هتتحسب ' + esc(friLabel(nf)) : '') + '.</div>') +
 '</div>';
 
-h += '<div class="smartsec"><div class="smartsec-h">☎️ محتاج افتقاد</div>';
+h += '<div class="smartsec"><div class="smartsec-h">محتاج افتقاد</div>';
 if(!list.length){
 h += '<div class="muted">الفصل لسه مفيش فيه مخدومين.</div>';
 } else if(!last){
@@ -1736,7 +1736,7 @@ function show(d, why){
 if(!document.querySelector('#smart')) return;
 if(!d){
 box.innerHTML = '<div class="card smartc"><div class="sc-h"><div>' +
-'<div class="sc-n">' + ci.icon + ' ' + esc(ci.name) + ' <span class="chip gold">فصلك</span></div>' +
+'<div class="sc-n">' + esc(ci.name) + ' <span class="chip gold">فصلك</span></div>' +
 '<div class="muted" style="margin-top:5px">' +
 (why === 'locked' ? 'افتح فصلك مرة واحدة عشان تشوف حضر الجمعة والافتقاد وأعياد الميلاد.' : 'مش قادر أجيب أرقام فصلك دلوقتي — اتأكد من النت وجرّب تاني.') +
 '</div></div></div>' +
@@ -1829,7 +1829,7 @@ if(hasCls){
 var others = CFG.classes.filter(function(c){ return c.code !== s.class_code; });
 h += '<h2 class="sec">باقي الفصول</h2><div class="acc">' + others.map(function(c){
 return '<div>' +
-'<button type="button" class="acch" data-acc="' + c.code + '"><span>' + c.icon + '</span><b>' + esc(c.name) + '</b><i>›</i></button>' +
+'<button type="button" class="acch" data-acc="' + c.code + '"><b>' + esc(c.name) + '</b><i>›</i></button>' +
 '<div class="accb" id="acc-' + c.code + '" style="display:none">' +
 '<div class="muted" style="padding-top:10px">' + esc(c.hint || 'باسورد الفصل مطلوب عشان تفتحه.') + '</div>' +
 '<button class="btn small primary" type="button" data-open="' + c.code + '" style="margin-top:10px">افتح ' + esc(c.name) + '</button>' +
@@ -1846,7 +1846,7 @@ if(!hasCls){
 var box = $('#classes');
 box.innerHTML = CFG.classes.map(function(c){
 return '<button type="button" class="classcard" data-c="' + c.code + '">' +
-'<div class="ico">' + c.icon + '</div><b>' + esc(c.name) + '</b>' +
+'<b>' + esc(c.name) + '</b>' +
 '<small>' + esc(c.hint) + '</small></button>';
 }).join('');
 $$('.classcard', box).forEach(function(el){
@@ -2032,7 +2032,7 @@ modal('<h2>كودك جاهز 🎉</h2>' +
 '</div>' +
 '<div class="card" style="margin-bottom:10px">' +
 '<div class="muted">فصلك</div>' +
-'<div style="font-weight:800;margin:6px 0 12px">' + esc(classInfo(cls).icon + ' ' + classInfo(cls).name) + '</div>' +
+'<div style="font-weight:800;margin:6px 0 12px">' + esc(classInfo(cls).name) + '</div>' +
 '<div class="muted">رابط الموقع</div>' +
 '<div dir="ltr" style="margin:6px 0 10px;font-size:13px;color:#1f4f8b;overflow-wrap:anywhere">' + SITE_URL + '</div>' +
 '<button class="btn small ghost" id="m-copy-link">انسخ الرابط</button>' +
@@ -2078,14 +2078,14 @@ gb.innerHTML = '<a class="btn primary" id="g-btn" style="width:100%;display:bloc
 function renderSectionPick(code, ci){
 var app = $('#app');
 app.innerHTML =
-'<h1>' + ci.icon + ' ' + esc(ci.name) + '</h1>' +
+'<h1>' + esc(ci.name) + '</h1>' +
 '<p class="lead">اختار القسم اللي هتشتغل فيه. المخدومين والحضور والافتقاد ولوحة الشرف بيتفصلوا حسب القسم.</p>' +
 '<div class="grid g2" id="secbox"></div>' +
 '<div class="muted" style="margin-top:12px">باسورد الفصل واحد للقسمين، وتقدر تبدّل القسم في أي وقت من غير باسورد.</div>';
 var box = $('#secbox');
 box.innerHTML = SECTIONS.map(function(x){
 return '<button type="button" class="classcard" data-s="' + x.code + '">' +
-'<div class="ico">' + x.icon + '</div><b>' + esc(x.name) + '</b><small>' + esc(x.hint) + '</small></button>';
+'<b>' + esc(x.name) + '</b><small>' + esc(x.hint) + '</small></button>';
 }).join('');
 $$('.classcard', box).forEach(function(el){
 el.onclick = function(){
@@ -2108,7 +2108,7 @@ var ci = classInfo(code);
 var sp = (MEM.cls === code && MEM.entry) ? MEM.entry : sharePass(code);
 if(sp && (MEM.cls !== code || !MEM.entry) && MEM.opening !== code){
 MEM.opening = code;
-app.innerHTML = '<h1>' + ci.icon + ' ' + esc(ci.name) + '</h1>' +
+app.innerHTML = '<h1>' + esc(ci.name) + '</h1>' +
 '<div class="card empty"><div class="i">🔓</div>بيفتح الفصل…</div>';
 rpc('class_open', { p_code:s.code, p_class:code, p_pass:sp }).then(function(ok){
 MEM.opening = null;
@@ -2124,7 +2124,7 @@ _clDone = true; clearTimeout(_clWatch);
 /* لو الشبكة قطعت: ما نعملش إعادة محاولة تلقائية — كل فشل كان بيرجّع يعيد النداء
    على طول ويفضل يلف. بنوقف وندّي زرار «جرّب تاني». */
 MEM.opening = null;
-app.innerHTML = '<h1>' + ci.icon + ' ' + esc(ci.name) + '</h1>' +
+app.innerHTML = '<h1>' + esc(ci.name) + '</h1>' +
 '<div class="card empty"><div class="i">⚠️</div><div style="margin-top:8px">مش قادر أفتح الفصل دلوقتي — اتأكد من النت وجرّب تاني.</div>' +
 '<button class="btn primary" id="cl-try" style="margin-top:12px">جرّب تاني</button></div>';
 var tb = $('#cl-try');
@@ -2134,7 +2134,7 @@ return;
 }
 if(MEM.cls !== code || !MEM.entry){
 app.innerHTML =
-'<h1>' + ci.icon + ' ' + esc(ci.name) + '</h1>' +
+'<h1>' + esc(ci.name) + '</h1>' +
 '<p class="lead">اكتب باسورد الفصل عشان تفتحه.</p>' +
 '<div class="card" style="max-width:420px">' +
 '<form id="f-cls" novalidate>' +
@@ -2180,7 +2180,7 @@ if(ci.split && !MEM.section){ renderSectionPick(code, ci); return; }
 app.innerHTML =
 '<div class="row between" style="margin-top:14px">' +
 '<div><h1 style="margin:0">' + ci.icon + ' ' + esc(ci.name) +
-(ci.split ? ' <span class="chip green">' + esc(secInfo(MEM.section).icon + ' ' + secInfo(MEM.section).name) + '</span>' : '') +
+(ci.split ? ' <span class="chip green">' + esc(secInfo(MEM.section).name) + '</span>' : '') +
 '</h1>' +
 '<div class="chips" id="cls-sub">بيحمّل…</div>' +
 '<div class="chips" id="edit-state"></div></div>' +
@@ -2537,7 +2537,7 @@ var list = MEM.data.students || [];
 var ciP = classInfo(MEM.cls) || {};
 if(!ciP.split){ var gord = { boys:0, girls:1 }; list = list.slice().sort(function(a, b){ var x = gord[a.section] == null ? 2 : gord[a.section], y = gord[b.section] == null ? 2 : gord[b.section]; return x - y; }); }
 if(!list.length){
-p.innerHTML = '<div class="card empty"><div class="i">🧒</div><b>لسه مفيش مخدومين</b><div>ضيف أول مخدوم من زرار «+ ضيف مخدوم».</div></div>';
+p.innerHTML = '<div class="card empty"><b>لسه مفيش مخدومين</b><div>ضيف أول مخدوم من زرار «+ ضيف مخدوم».</div></div>';
 return;
 }
 p.innerHTML = '<div class="field" style="margin-bottom:8px"><input id="q" maxlength="40" placeholder="دوّر بالاسم أو الموبايل…"></div>' +
@@ -2982,7 +2982,7 @@ function paintFollow(p){
    بدل ما الصفحة ترمي استثناء في الفاضي (كان بيطلع Uncaught in promise) */
 if(!MEM.data) return;
 var list = MEM.data.students || [];
-if(!list.length){ p.innerHTML = '<div class="card empty"><div class="i">🧒</div>مفيش مخدومين</div>'; return; }
+if(!list.length){ p.innerHTML = '<div class="card empty">مفيش مخدومين</div>'; return; }
 /* fx6: الغايبين اللي لسه محتاجين افتقاد بيطلعوا فوق أوتوماتيك */
 if(typeof folSortList === 'function') list = folSortList(list);
 var ym = MEM.folMonth || ((typeof folTargetDay === 'function' && folTargetDay()) ? String(folTargetDay()).slice(0,7) : ymPage('fol'));   /* fx5: بنفتح على شهر الجمعة اللي بتتكتب دلوقتي، وإلا الشهر الحالي */
@@ -3023,7 +3023,7 @@ wkYearOpts(ym) +
  '<div class="field" style="flex:1;margin:0"><input id="fol-q" type="search" maxlength="60" value="' + esc(MEM.folQ||'') + '" placeholder="دوّر على مخدوم بالاسم أو الموبايل…" autocomplete="off"></div>' +
  '<button class="btn small ghost" id="fol-go" type="button" title="ينط على أول مخدوم لسه من غير افتقاد">كمّل من هنا</button></div>' +
  '<div class="muted" id="fol-left" style="font-size:12px;margin:-4px 0 8px"></div>') : '') +
-(N ? grid : '<div class="card empty"><div class="i">📅</div>مفيش جمعات في الشهر ده</div>') +
+(N ? grid : '<div class="card empty">مفيش جمعات في الشهر ده</div>') +
 '<div id="fol-rep" style="margin-top:16px"></div>';
 function cell(sid, d){
 var f = (folMap()[sid] || {})[d] || {};
@@ -3269,7 +3269,7 @@ function wkLocal(id, d, f, val){
 function paintWeekly(p){
 if(!MEM.data) return;
 var list = MEM.data.students || [];
-if(!list.length){ p.innerHTML = '<div class="card empty"><div class="i">🧒</div>مفيش مخدومين</div>'; return; }
+if(!list.length){ p.innerHTML = '<div class="card empty">مفيش مخدومين</div>'; return; }
 var ym = MEM.weekMonth || ymPage('week');
 MEM.weekMonth = ym;
 /* المرحلة اللي لسه بادئة (إعدادي) مالهاش جمعات قبل تاريخ بدايتها — نفس قاعدة الافتقاد */
@@ -3319,7 +3319,7 @@ wkYearOpts(ym) +
  '<button class="btn small ghost" id="wk-go" type="button" title="ينط على أول مخدوم لسه معلّمش عليه">كمّل من هنا</button>' +
  '<button class="btn small primary" id="wk-all" type="button" title="يعلّم القداس لكل مخدومين الفصل على الجمعة المفتوحة، وبعدين تشيل الغياب">الكل حاضر</button></div>' +
  '<div class="muted" id="wk-left" style="font-size:12px;margin:-4px 0 8px"></div>') : '') +
-(N ? grid : '<div class="card empty"><div class="i">📅</div>مفيش جمعات في الشهر ده</div>') +
+(N ? grid : '<div class="card empty">مفيش جمعات في الشهر ده</div>') +
 '<div id="wk-miss" style="margin-top:14px"></div>' +
 '<div id="wk-rep" style="margin-top:16px"></div>';
 function cellHTML(id, d, f, on){
@@ -4172,7 +4172,7 @@ AM_SORTS.map(function(s2){ return '<option value="' + s2[0] + '"' + (amSortGet()
 '</select>' +
 '<span class="muted">' + friCountTxt(N) + ' في الشهر</span>' +
 '</div>' +
-(days.length ? grid : '<div class="card empty"><div class="i">📅</div>مفيش جمعات في الشهر ده</div>') +
+(days.length ? grid : '<div class="card empty">مفيش جمعات في الشهر ده</div>') +
 '<div class="row" style="margin-top:14px;gap:8px;flex-wrap:wrap">' +
 '<button class="btn small primary" id="am-add">+ ضيف خادم</button>' +
 '<button class="btn small ghost" id="am-ex">تصدير الشهر (CSV)</button>' +
@@ -4451,7 +4451,7 @@ return (effPoints(b,hs) - effPoints(a,hs)) ||
 ((hs[b.id]?hs[b.id].m:0) - (hs[a.id]?hs[a.id].m:0)) ||
 ((hs[b.id]?hs[b.id].t:0) - (hs[a.id]?hs[a.id].t:0));
 });
-if(!list.length){ p.innerHTML = '<div class="card empty"><div class="i">🧒</div>مفيش مخدومين</div>'; return; }
+if(!list.length){ p.innerHTML = '<div class="card empty">مفيش مخدومين</div>'; return; }
 p.innerHTML = '<div class="banner blue"><span>🏆</span><div>الترتيب بالنقاط، وبعدها نسبة القداس وتونية / إيشارب والخدمة. النسب بتتحسب أوتوماتيك من «المتابعة الأسبوعية».</div></div>' +
 '<div class="podium">' + list.map(function(st, i){
 return '<div class="rankrow">' +
@@ -4673,7 +4673,7 @@ p.innerHTML =
 (impSplit ?
 '<div class="field" id="imp-sec-f" style="margin-bottom:10px"><label for="imp-sec">القسم <span style="color:#a13a3a">*</span></label>' +
 '<select id="imp-sec"><option value="">— اختار القسم —</option>' +
-SECTIONS.map(function(s){ return '<option value="' + s.code + '">' + s.icon + ' ' + s.name + '</option>'; }).join('') +
+SECTIONS.map(function(s){ return '<option value="' + s.code + '">' + s.name + '</option>'; }).join('') +
 '</select>' +
 '<div class="muted" id="imp-gate">مش هينفع ترفع الملف غير لما تختار القسم.</div></div>' :
 '<div class="banner green"><span>✓</span><div>الفصل ده مش مقسّم أقسام، فالاستيراد بيدخل على الفصل كله.</div></div>') +
@@ -5000,11 +5000,11 @@ var lk = window.__sslock;
 if(lk && lk.until){
 var untilD = new Date(lk.until);
 var locked = lk.lockedAt ? lk.lockedAt() : false;
-rows.push(stRow('🔒', 'حالة القفل', locked ? 'مقفول' : 'مفتوح', locked ? 'warn' : 'ok', locked ? ('هيفتح تاني ' + cairoHuman(untilD)) : 'الموقع مفتوح للخدام دلوقتي.'));
+rows.push(stRow('', 'حالة القفل', locked ? 'مقفول' : 'مفتوح', locked ? 'warn' : 'ok', locked ? ('هيفتح تاني ' + cairoHuman(untilD)) : 'الموقع مفتوح للخدام دلوقتي.'));
 } else {
-rows.push(stRow('🔒', 'حالة القفل', 'مش معروفة', 'warn', 'ملف القفل ماشتغلش في الصفحة دي.'));
+rows.push(stRow('', 'حالة القفل', 'مش معروفة', 'warn', 'ملف القفل ماشتغلش في الصفحة دي.'));
 }
-}catch(e){ rows.push(stRow('🔒', 'حالة القفل', 'مش معروفة', 'warn', '')); }
+}catch(e){ rows.push(stRow('', 'حالة القفل', 'مش معروفة', 'warn', '')); }
 /* ٣) الكاش */
 try{
 var swOn = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
@@ -5710,7 +5710,7 @@ function renderReadingsPage(){
       '<div class="fr-window"><div class="t">تاريخ غير صحيح</div><div class="d">مفيش يوم بالتاريخ ده</div><div class="t">اختار جمعة من الصفحة</div></div>' +
       '</section>' +
       '<div class="card" style="margin-top:14px;text-align:center;padding:24px 18px">' +
-      '<div style="font-size:26px;margin-bottom:6px" aria-hidden="true">📅</div>' +
+      '<div aria-hidden="true" style="margin-bottom:6px"></div>' +
       '<div class="muted" style="margin-top:6px;font-size:13px;line-height:1.7">الرابط اللي فتحته فيه تاريخ مش صحيح.<br>اختار جمعة من صفحة القراءات.</div>' +
       '<div class="row" style="justify-content:center;margin-top:14px;gap:8px"><a class="btn primary" href="#/readings" style="text-decoration:none">قراءات الجمعة</a><a class="btn ghost" href="#/" style="text-decoration:none">الرئيسية</a></div>' +
       '</div>';
@@ -6467,7 +6467,7 @@ try{ if(document.fonts && document.fonts.ready) document.fonts.ready.then(apply)
         var el = bs[i];
         if((el.textContent || '').indexOf('الترتيب بالنقاط، وبعدها نسبة القداس') >= 0 && !el.getAttribute('data-fx94-honor')){
           el.setAttribute('data-fx94-honor','1');
-          el.innerHTML = '<span>🏆</span><div>الترتيب بالنقاط، وبعدها عدد القداس وتونية / إيشارب والخدمة. النسب المعروضة بتتحسب أوتوماتيك من «المتابعة الأسبوعية».</div>';
+          el.innerHTML = '<div>الترتيب بالنقاط، وبعدها عدد القداس وتونية / إيشارب والخدمة. النسب المعروضة بتتحسب أوتوماتيك من «المتابعة الأسبوعية».</div>';
         }
       }
     }catch(e){}
