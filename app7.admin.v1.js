@@ -288,11 +288,12 @@ function admTotalsTable(stage, cnt){
       rows += '<tr><td>' + esc(c.name) + '</td><td>أولاد</td><td>' + ar(x.boys) + '</td></tr>';
       rows += '<tr><td></td><td>بنات</td><td>' + ar(x.girls) + '</td></tr>';
       rows += '<tr class="rsub"><td></td><td><b>الإجمالي</b></td><td><b>' + ar(x.all) + '</b></td></tr>';
+      /* إجمالي المرحلة = مجموع الفصول المقسمة بس (أولاد + بنات) — الحضانة برّه الحساب ده */
       tBoys += x.boys; tGirls += x.girls; tAll += x.all;
     } else {
-      /* القسم بيبقى فاضي (مش أولاد ولا بنات) — سطر واحد بالعدد الكلي */
+      /* القسم بيبقى فاضي (مش أولاد ولا بنات) — سطر واحد بالعدد الكلي، وبيتحسب لوحده */
       rows += '<tr><td>' + esc(c.name) + '</td><td class="muted">—</td><td>' + ar(x.all) + '</td></tr>';
-      kgAll += x.all; tAll += x.all;
+      kgAll += x.all;
       if(!kgN){ kgName = c.name; kgN++; }
     }
   });
@@ -311,11 +312,12 @@ function admTotalsTable(stage, cnt){
   }
   return '<div class="card" style="margin-top:12px;padding:14px 16px">' +
     '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:14px">إجمالي الأعداد</b>' +
-    '<span class="chip">' + esc(stageName(stage)) + '</span></div>' +
+    '<span class="chip">' + esc(stageName(stage)) + (kgN ? ' ' + ar(tAll) + ' · ' + esc(kgName) + ' ' + ar(kgAll) : ' ' + ar(tAll)) + '</span></div>' +
     '<div class="muted" style="font-size:11.5px;margin:6px 0 10px">عدد المخدومين في كل فصل وقسم — من نفس بيانات الفصول، مش حساب تاني.</div>' +
     '<div style="overflow-x:auto"><table class="t tot-tbl"><thead><tr><th>المرحلة</th><th>القسم</th><th>العدد</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
     lines + '</div>';
 }
+try{ window.__admTotals = { table: admTotalsTable, counts: admCountsByClass }; }catch(e){}
 function admTotalsPaint(){
   var box = document.getElementById('adm-totals');
   if(!box) return;

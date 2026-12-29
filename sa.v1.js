@@ -146,10 +146,11 @@ function saTotalsHTML(cnt, stages){
         rows += '<tr><td>' + esc(c.name) + '</td><td>أولاد</td><td>' + ar(x.boys) + '</td></tr>';
         rows += '<tr><td></td><td>بنات</td><td>' + ar(x.girls) + '</td></tr>';
         rows += '<tr class="rsub"><td></td><td><b>الإجمالي</b></td><td><b>' + ar(x.all) + '</b></td></tr>';
+        /* إجمالي المرحلة = الفصول المقسمة بس (أولاد + بنات)؛ الحضانة بتتحسب لوحدها */
         tBoys += x.boys; tGirls += x.girls; tAll += x.all;
       } else {
         rows += '<tr><td>' + esc(c.name) + '</td><td class="muted">—</td><td>' + ar(x.all) + '</td></tr>';
-        kgAll += x.all; tAll += x.all; if(!kgN){ kgName = c.name; kgN++; }
+        kgAll += x.all; if(!kgN){ kgName = c.name; kgN++; }
       }
     });
     var lines = '';
@@ -169,7 +170,7 @@ function saTotalsHTML(cnt, stages){
     if(st.code === 'primary') grand.primaryAll = tAll;
     out += '<div class="card" style="margin-top:12px;padding:14px 16px">' +
       '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:14px">' + esc(st.name) + '</b>' +
-      '<span class="chip">' + ar(tAll) + ' مخدوم</span></div>' +
+      '<span class="chip">' + (kgN ? (ar(tAll) + ' ' + esc(st.name) + ' · ' + ar(kgAll) + ' ' + esc(kgName)) : (ar(tAll) + ' مخدوم')) + '</span></div>' +
       '<div style="overflow-x:auto;margin-top:10px"><table class="t tot-tbl"><thead><tr><th>الفصل</th><th>القسم</th><th>العدد</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
       lines + '</div>';
   });
@@ -177,7 +178,7 @@ function saTotalsHTML(cnt, stages){
     '<div class="tot-line"><span>إجمالي عدد الأولاد (كل المراحل)</span><b>' + ar(grand.boys) + '</b></div>' +
     '<div class="tot-line"><span>إجمالي عدد البنات (كل المراحل)</span><b>' + ar(grand.girls) + '</b></div>' +
     (grand.kg ? '<div class="tot-line"><span>إجمالي عدد ' + esc(grand.kgName) + '</span><b>' + ar(grand.kg) + '</b></div>' : '') +
-    '<div class="tot-line big"><span>إجمالي عدد المخدومين (كل المراحل)</span><b>' + ar(grand.all) + '</b></div></div>';
+    '<div class="tot-line big"><span>إجمالي عدد المخدومين (كل المراحل)</span><b>' + ar(grand.all + grand.kg) + '</b></div></div>';
   return '<h2 class="sec">إجمالي الأعداد</h2>' + out + all;
 }
 try{ window.__saTotals = { html: saTotalsHTML, count: saTotalsCount }; }catch(e){}
