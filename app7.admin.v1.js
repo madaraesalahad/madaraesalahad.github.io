@@ -788,7 +788,7 @@ if(Array.isArray(d.servants)) c.servants = d.servants.length;
 app.innerHTML =
 '<div class="row between"><h1 style="margin:0">صفحة الأدمن</h1>' +
 '<button class="btn small ghost" id="adm-out">خروج من الأدمن</button></div>' +
-(_staleAt ? '<div class="banner wine" style="margin-top:10px"><span>⏳</span><div><b>أرقام قديمة</b> — دي بيانات محفوظة من آخر زيارة لصفحة الأدمن' + admAgo(_staleAt) + '، ولسه بتتحدّث. متعتمدش على الأرقام اللي تحت لحد ما الرسالة دي تختفي.</div></div>' : '') +
+(_staleAt ? '<div class="banner wine" style="margin-top:10px"><div><b>أرقام قديمة</b> — دي بيانات محفوظة من آخر زيارة لصفحة الأدمن' + admAgo(_staleAt) + '، ولسه بتتحدّث. متعتمدش على الأرقام اللي تحت لحد ما الرسالة دي تختفي.</div></div>' : '') +
 admSeg() +
 '<div class="grid stats" style="margin-top:12px">' +
 '<div class="stat"><b>' + ar(c.servants||0) + '</b><span>خادم مسجّل</span></div>' +

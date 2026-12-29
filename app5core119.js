@@ -1441,7 +1441,7 @@ function renderSA(sub, arg){
   if(window.__saLoading) return;
   window.__saLoading = true;
   var sc = document.createElement('script');
-  sc.src = 'sa.v1.js?v=61';
+  sc.src = 'sa.v1.js?v=62';
   sc.onload = function(){ window.__saLoading = false; if(window.__saRender) window.__saRender(sub, arg); };
   sc.onerror = function(){ window.__saLoading = false; app.innerHTML = '<div class="sa-wrap"><div class="muted" style="padding:30px 12px;text-align:center">مش قادر أحمّل الصفحة — جرّب تاني بعد شوية.</div></div>'; };
   document.head.appendChild(sc);
@@ -1731,7 +1731,7 @@ return h;
 function paintSmart(s, ci){
 var box = document.querySelector('#smart');
 if(!box) return;
-box.innerHTML = '<div class="card empty"><div class="i">⏳</div>بنجيب أرقام فصلك…</div>';
+box.innerHTML = '<div class="card empty">بنجيب أرقام فصلك…</div>';
 function show(d, why){
 if(!document.querySelector('#smart')) return;
 if(!d){
@@ -2250,7 +2250,7 @@ return d;
 }
 function loadClass(){
 var s = servant();
-$('#pane').innerHTML = '<div class="card empty"><div class="i">⏳</div>بيحمّل بيانات الفصل…' +
+$('#pane').innerHTML = '<div class="card empty">بيحمّل بيانات الفصل…' +
 '<div class="skl" aria-hidden="true"><i></i><i></i><i></i></div></div>';
 /* مسار فشل صريح: لو الرد ماوصلش في ١٣ ثانية، رسالة وزرار بدل انتظار مفتوح */
 var _clDone = false;
@@ -2347,7 +2347,7 @@ function paintMe(p){
 var s = servant();
 if(!s){ p.innerHTML = '<div class="card empty">سجّل دخول الأول.</div>'; return; }
 if(ME.prof && ME.prof.id){ meCard(p); return; }
-p.innerHTML = '<div class="card empty"><div class="i">⏳</div>بيحمّل صفحتك…</div>';
+p.innerHTML = '<div class="card empty">بيحمّل صفحتك…</div>';
 rpc('servant_profile', { p_code:s.code }).then(function(d){
 /* أي كائن بيرجع (حتى كائن خطأ) كان بيتعرض كإنه بيانات — والفورم بيطلع فاضي،
    ولو المستخدم حفظ بعدها كان الإيميل بيتمسح. بنرفض رد الخطأ بس، والبروفايل اللي
@@ -2528,7 +2528,7 @@ if(p.students.length) bits.push(ar(p.students.length) + (p.students.length === 1
 if(p.marks) bits.push(ar(p.marks) + (p.marks === 1 ? ' علامة حضور' : ' علامات حضور'));
 if(p.follows) bits.push(ar(p.follows) + (p.follows === 1 ? ' افتقاد' : ' افتقاد'));
 if(!bits.length) return '';
-return '<div class="banner blue qpending" style="margin-bottom:10px"><span>⏳</span><div><b>لسه ما اترفعش للسيرفر</b> (النت كان مقطوع): ' +
+return '<div class="banner blue qpending" style="margin-bottom:10px"><div><b>لسه ما اترفعش للسيرفر</b> (النت كان مقطوع): ' +
 esc(bits.join(' · ')) +
 '<div class="muted" style="margin-top:6px">متكررهاش — هتتحفظ لوحدها أول ما النت يرجع، والشاشة هتتحدّث بعدها.</div></div></div>';
 }
@@ -3929,7 +3929,7 @@ MEET_ITEMS[1].label = meetLbl2();
 if(!p) return;
 var ym = MEM.amMonth || ymPage('am');
 MEM.amMonth = ym;
-p.innerHTML = '<div class="card empty"><div class="i">⏳</div>بيحمّل…</div>';
+p.innerHTML = '<div class="card empty">بيحمّل…</div>';
 var wasExp = amTokExpired();
 function amUse(d){
 if(!d || !d.ok){ MEM.amPass = null; AM_TOK_AT = 0; if(wasExp) toast('التصريح خلص بعد ٨ ساعات — اكتب باسورد الجوكر تاني'); amGate(p); return false; }
@@ -5088,7 +5088,7 @@ function loadAdminMod(cb){
     adminModFallback();
   };
   var s = document.createElement('script');
-  s.src = 'app7.admin.v1.js?v=18';
+  s.src = 'app7.admin.v1.js?v=19';
   s.async = false;
   s.onload = function(){ done(!!(window.__SSA && window.__SSA.adminReady)); };
   s.onerror = function(){ done(false); };
@@ -5835,7 +5835,7 @@ function renderReadingsPage(){
         '<div>ملف المحرك اللي بيولّد قراءات أي يوم مش وصل. جرّب تحديث الصفحة، أو اضغط الزرار تحت.</div>' +
         '<div style="margin-top:12px"><button class="btn primary" type="button" onclick="frRetryEngine()">جرّب تاني</button></div></div>';
     } else if(!frEngLoaded(frEngNeed(_want))){
-      h += '<div class="card empty" style="margin-top:14px"><div class="i">⏳</div><b>بنحمّل قراءات اليوم…</b>' +
+      h += '<div class="card empty" style="margin-top:14px"><b>بنحمّل قراءات اليوم…</b>' +
         '<div>ثانية واحدة، بنجيب قراءات الجمعة ' + esc(frDateLabel(a.date)) + '.</div></div>';
     } else {
       var _tdy = todayISO();
@@ -5850,7 +5850,7 @@ function renderReadingsPage(){
   }
   if(r.pending){
     h += '<div class="fr-draft" style="background:#fdf3e7;border-color:#e6c88a;color:#7a5a1e;margin-top:14px">' +
-      '<b>⏳ قراءات الجمعة دي لسه تحت المراجعة ومش منشورة.</b>' +
+      '<b>قراءات الجمعة دي لسه تحت المراجعة ومش منشورة.</b>' +
       '<div style="margin-top:6px">' +
       esc(r.dispute || r.note || 'في فرق بين المصادر على القراءات، فبنراجعها قبل ما تتنشر. اللي تحت هو اللي عندنا لحد دلوقتي وممكن يتغيّر.') +
       '</div></div>';

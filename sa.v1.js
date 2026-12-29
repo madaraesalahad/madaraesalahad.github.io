@@ -26,7 +26,7 @@ var b = document.getElementById('sa-body'); if(!b) return;
 saEmailGate(okTrue(ready));
 }).catch(function(e){
 var b = document.getElementById('sa-body'); if(!b) return;
-b.innerHTML = '<div class="banner blue" style="margin-bottom:10px"><span>⚠️</span><div>مش قادر أوصل للسيرفر دلوقتي. اتأكد من النت وجرّب تاني.</div></div>' +
+b.innerHTML = '<div class="banner blue" style="margin-bottom:10px"><span>⚠</span><div>مش قادر أوصل للسيرفر دلوقتي. اتأكد من النت وجرّب تاني.</div></div>' +
 '<button class="btn primary" id="sa-retry" style="width:100%">جرّب تاني</button>';
 var rb = document.getElementById('sa-retry');
 if(rb) rb.onclick = function(){ try{ render(); }catch(_e){} };
@@ -37,7 +37,7 @@ if(rb) rb.onclick = function(){ try{ render(); }catch(_e){} };
 function saEmailGate(ready){
 var body = document.getElementById('sa-body'); if(!body) return;
 if(!ready){
-body.innerHTML = '<div class="banner blue" style="margin-bottom:12px"><span>🔐</span><div>أول مرة: اختار باسورد المشرف العام (٨ حروف على الأقل).</div></div>' +
+body.innerHTML = '<div class="banner blue" style="margin-bottom:12px"><span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10" width="15" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><div>أول مرة: اختار باسورد المشرف العام (٨ حروف على الأقل).</div></div>' +
 '<div class="field"><label>الباسورد الجديد</label><input id="sa-pw1" type="password" autocomplete="new-password"></div>' +
 '<div class="field"><label>تأكيد الباسورد</label><input id="sa-pw2" type="password" autocomplete="new-password"></div>' +
 '<button class="btn primary" id="sa-set" style="width:100%">حفظ الباسورد والدخول</button>';
@@ -123,7 +123,7 @@ function saStageScreen(app, stage){
 var list = CFG.classes.filter(function(c){ return (c.stage || 'primary') === stage; });
 app.innerHTML = '<div class="sa-wrap">' + saHero(stageName(stage), '#/sa') + '<div class="grid g2">' +
 list.map(function(c){
-return '<button class="sa-cls" data-sa-cls="' + c.code + '"><span class="ico">' + (c.icon || '📁') + '</span><b>' + esc(c.name) + '</b><small>' + esc(c.hint || '') + '</small></button>';
+return '<button class="sa-cls" data-sa-cls="' + c.code + '"><span class="ico">' + (c.icon || '') + '</span><b>' + esc(c.name) + '</b><small>' + esc(c.hint || '') + '</small></button>';
 }).join('') + '</div></div>';
 saWire(app);
 $$('[data-sa-cls]').forEach(function(b){ b.onclick = function(){ location.hash = '#/sa/c/' + b.getAttribute('data-sa-cls'); }; });
@@ -251,7 +251,7 @@ document.getElementById('sa-show').click();
 }
 function saLogScreen(app){
 app.innerHTML = '<div class="sa-wrap">' + saHero('السجل والأرشيف') + saNav('l') +
-'<div class="banner blue" style="margin-bottom:10px"><span>🔒</span><div>سجل النشاط مقفول — مينفعش يتمسح ولا يتعدّل، حتى من المشرف العام.</div></div>' +
+'<div class="banner blue" style="margin-bottom:10px"><span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10" width="15" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><div>سجل النشاط مقفول — مينفعش يتمسح ولا يتعدّل، حتى من المشرف العام.</div></div>' +
 '<div id="sa-log"><div class="muted" style="padding:14px 4px">جاري التحميل…</div></div>' +
 '<h2 class="sec">سلة المحذوفات</h2><div id="sa-arc"><div class="muted" style="padding:14px 4px">جاري التحميل…</div></div>' +
 '<h2 class="sec">مسح شامل</h2>' +
