@@ -3331,7 +3331,7 @@ var wst = folState(d), fut = (wst !== 'open');
 var wt = wst === 'soon' ? 'العمود يفتح السبت اللي قبل الجمعة' : (wst === 'closed' ? 'الجمعة دي اتقفلت — كلّم أمين الخدمة' : '');
 return '<td style="padding:2px 1px;text-align:center;border-top:1px solid var(--line2)">' +
 '<button class="pill' + (on ? ' p' : '') + '" data-f="' + f + '" data-id="' + id + '" data-d="' + d + '" ' + (fut ? 'disabled aria-disabled="true" title="' + wt + '" ' : '') +
-'style="display:flex;align-items:center;justify-content:center;margin:0 auto;box-sizing:border-box;width:100%;max-width:33px;aspect-ratio:1/1;height:auto;min-height:0;padding:0;border-radius:50%;font-size:13px;font-weight:900;line-height:1;' +
+'style="display:flex;align-items:center;justify-content:center;margin:0 auto;box-sizing:border-box;width:100%;max-width:44px;min-width:44px;aspect-ratio:1/1;height:44px;min-height:44px;padding:0;border-radius:50%;font-size:13px;font-weight:900;line-height:1;' +
 (on ? 'background:#e8f5ec;border-color:#bfe3ca;color:#1f6b3b;' : (fut ? 'background:#f4f1ea;border-color:#e6dfd0;color:#d8d2c4;cursor:not-allowed;' : 'background:#fff;border-color:var(--gold);color:#8a7f6a;')) +
 '" aria-label="' + (f==='m'?'قداس':f==='t'?'تونية / إيشارب':'خدمة') + '">' + (on ? '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" style="display:block"><path d="M12 3.2v17.6M7.2 8.6h9.6" stroke="#111" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>' : '') + '</button></td>';
 }
@@ -6041,10 +6041,10 @@ try{ if(document.fonts && document.fonts.ready) document.fonts.ready.then(apply)
   var CSS = '#wk-grid thead th{white-space:nowrap!important}'
     + '#wk-grid thead tr:nth-child(2) th{font-size:9.5px!important;line-height:1.2!important}'
     + '#wk-grid thead tr:nth-child(2) th:nth-child(3n+2){white-space:normal!important;max-width:40px!important}'
-    + '#wk-grid tbody td:not(:first-child){min-width:34px!important;padding-left:2px!important;padding-right:2px!important}'
+    + '#wk-grid tbody td:not(:first-child){min-width:46px!important;padding-left:1px!important;padding-right:1px!important}'
     + '#wk-grid table tbody tr td:first-child{position:sticky!important;inset-inline-start:0!important;background:#fff!important;z-index:6!important}'
     + '#wk-grid table thead tr:first-child th:first-child{position:sticky!important;inset-inline-start:0!important;background:#fff!important;z-index:40!important}';
-  var SIZE = '30px';
+  var SIZE = '44px';
   function styleNode(){
     var s = document.getElementById('ms-fx88');
     if(!s){ s = document.createElement('style'); s.id = 'ms-fx88'; (document.head||document.body).appendChild(s); }
