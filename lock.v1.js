@@ -315,12 +315,10 @@ function sha256Hex(s){
     d.innerHTML =
       '<div class="lk-card">' +
         '<h1 class="lk-h1">الموقع مقفول</h1>' +
-        (FULL
-          ? ('<p class="lk-msg">' + FULL + '</p>')
-          : ('<p class="lk-msg">' + (CFG.msg || MSG) + '</p>' +
-             '<div class="lk-sep" aria-hidden="true"></div>' +
-             '<p class="lk-date">هيفتح تاني <b>' + (untilText() || 'منتصف الليل بتوقيت مصر، يوم السبت ٩ يناير ٢٠٢٧') + '</b></p>' +
-             '<p class="lk-note">' + NOTE + '</p>')) +
+        '<p class="lk-msg">' + (FULL || CFG.msg || MSG) + '</p>' +
+        '<div class="lk-sep" aria-hidden="true"></div>' +
+        '<p class="lk-date">هيفتح تاني <b>' + (untilText() || 'منتصف الليل بتوقيت مصر، يوم السبت ٩ يناير ٢٠٢٧') + '</b></p>' +
+        (FULL ? '' : ('<p class="lk-note">' + NOTE + '</p>')) +
         '<div class="lk-login" id="lk-login">' +
           '<div class="lk-row">' +
             '<label class="lk-lbl" for="lk-code">كود الدخول (٦ حروف أو أرقام)</label>' +
@@ -491,7 +489,8 @@ function sha256Hex(s){
             if(sd){ var stx = untilText(); if(stx && sd.getAttribute('data-ut') !== stx){ sd.setAttribute('data-ut', stx); sd.innerHTML = 'هيفتح تاني <b>' + stx + '</b>'; } }
           }catch(e){}
           var me = document.querySelector('#' + ID + ' .lk-msg');
-          if(me && CFG.msg && me.textContent !== CFG.msg){ me.textContent = CFG.msg; }
+          /* fx226: نص كيرلس (FULL) هو اللي يظهر دايمًا — إعداد maintenance.msg مايمسحوش */
+          if(me && !FULL && CFG.msg && me.textContent !== CFG.msg){ me.textContent = CFG.msg; }
         }catch(e){}
       }
     }catch(e){
