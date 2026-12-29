@@ -89,9 +89,33 @@ toast(errMsg(e));
 }
 /* fx220: كارت «نسخة الموقع الكاملة» — بتصريح الإدارة نفسه (SA_TOK)، الأربع مراحل كلها.
    مفيش طلب جوكر ولا باسورد مرحلة هنا. أي قسم ما رجعش بيتكتب بالاسم في الملف وعلى الشاشة. */
+function saBkAgo(iso){
+  try{
+    var d = (Date.now() - new Date(iso).getTime()) / 60000;
+    if(!(d >= 0)) return '';
+    if(d < 1) return 'من شوية';
+    if(d < 60) return 'من ' + ar(Math.round(d)) + ' دقيقة';
+    var h = d / 60;
+    if(h < 24) return 'من ' + ar(Math.round(h)) + ' ساعة';
+    return 'من ' + ar(Math.round(h / 24)) + ' يوم';
+  }catch(e){ return ''; }
+}
+/* fx224: لو مفيش نسخة معروفة على الجهاز (زي بعد خروج الأدمن اللي بيمسح الكاش) نقول الحقيقة */
+function saBkLastLine(){
+  var r = null;
+  try{ r = JSON.parse(localStorage.getItem('ss.lastBackup') || 'null'); }catch(e){ r = null; }
+  if(!r || !r.at) return 'مفيش نسخة معروفة على الجهاز ده — اعمل نسخة.';
+  var when = saBkAgo(r.at);
+  var extra = '';
+  if(r.mb) extra = ' — ' + r.mb + ' ميجا';
+  else if(r.classes) extra = ' — ' + ar(r.classes) + ' قسم، ' + ar(r.students || 0) + ' مخدوم';
+  var miss = (r.missing && r.missing.length) ? (' · ناقص ' + ar(r.missing.length)) : '';
+  return 'آخر نسخة على الجهاز ده: ' + when + extra + miss;
+}
 function saBkAllHTML(){
   return '<div class="card" id="bk-all-card" style="padding:14px 16px">' +
     '<div style="font-size:15px;font-weight:800;margin-bottom:6px">نسخة الموقع الكاملة</div>' +
+    '<div class="muted" id="bk-all-last" style="font-size:12px;margin-bottom:8px">' + esc(saBkLastLine()) + '</div>' +
     '<div class="muted" style="font-size:12px;line-height:1.8">نسخة واحدة فيها الأربع مراحل: الفصول والمخدومين والمتابعة والافتقاد والحضور والخدام، ومعاهم أمناء الخدمة والأرشيف وإعدادات الموقع. الصور مش جوه النسخة — مساراتها بس.</div>' +
     '<div id="bk-all-prog" hidden style="margin-top:10px"><div style="height:8px;background:#e8e2d4;border-radius:99px;overflow:hidden"><div id="bk-all-bar" style="height:8px;width:0%;background:#2f6b46;transition:width .2s"></div></div><div class="muted" id="bk-all-txt" style="font-size:12px;margin-top:6px"></div></div>' +
     '<button class="btn primary" id="bk-all-go" type="button" style="margin-top:10px;width:100%">نزّل نسخة الموقع الكاملة</button>' +
@@ -184,6 +208,8 @@ function saBkAllRun(host){
         var missNames = [];
         (dump.missing || []).forEach(function(x){ var n = String(x).split(' — ')[0]; if(n && missNames.indexOf(n) < 0) missNames.push(n); });
         var mb = Math.round(body.length / 1048576 * 10) / 10;
+        try{ localStorage.setItem('ss.lastBackup', JSON.stringify({ at: new Date().toISOString(), kind: 'site', mb: mb, bytes: body.length, missing: missNames })); }catch(e){}
+        try{ var ll = document.getElementById('bk-all-last'); if(ll) ll.textContent = saBkLastLine(); }catch(e){}
         if(msg) msg.textContent = 'النسخة اتنزّلت — ' + mb + ' ميجا' + (missNames.length ? (' — ناقص: ' + missNames.join(' · ')) : '');
         saBkAllPaint(host, 100, 'خلصت');
         toast('نسخة الموقع الكامل اتنزّلت' + (missNames.length ? (' — ناقص: ' + missNames.join(' · ')) : ''));
