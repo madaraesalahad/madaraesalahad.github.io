@@ -353,14 +353,10 @@ return false;
 function classGateAdm(pass, code){
 var stg = 'primary';
 try{ var ci = classInfo(code); if(ci && stageKnown(ci.stage)) stg = ci.stage; }catch(e){}
-var old = ADMIN_TOKS[stg] || null;
-if(old){
-ADMIN_TOKS[stg] = null;
-var other = null; for(var _i=0;_i<STAGES.length;_i++){ if(STAGES[_i].code !== stg && ADMIN_TOKS[STAGES[_i].code]) other = ADMIN_TOKS[STAGES[_i].code]; }
-ADMIN_TOK = other;
-if(!other){ ADMIN_TOK_AT = 0; adminTokStop(); }
-admSave(); admCacheClear(); tokLock(old);
-}
+/* fx193 (قرار كيرلس ٢٩/١٢): تصريح الأدمن بيفضل شغال ساعتين في المتصفح، ويفضل معاه
+   حتى لو فتح الفصل بباسورد الفصل — الصفحة مابتنزلش لصلاحية فصل وهي شايفة تصريح أدمن سليم.
+   (اللي كان هنا — مسح تصريح الأدمن أول ما فصل يتفتح بباسورد الفصل — اتشال بقراره النهاردة.) */
+if(ADMIN_TOKS[stg]) return Promise.resolve(true);
 return admProbe(pass, stg);
 }
 function folState(d){ var t = todayISO(), dd = String(d).slice(0,10); if(folIsAdmin()) return 'open'; if(t < folOpenFrom(dd)) return 'soon'; if(t > dd) return 'closed'; return 'open'; }
@@ -3412,7 +3408,16 @@ var wst = folState(d);
 if(wst !== 'open'){ toast(wst === 'soon' ? 'العمود يفتح السبت اللي قبل الجمعة' : 'الجمعة دي اتقفلت — كلّم أمين الخدمة'); return; }
 wkSave(id, d, f, !cur)
 .then(function(r){
-if(r === 'reject'){ toast(rejText('ماحصلش الحفظ — جرّب تاني', r)); return; }
+if(r === 'reject'){
+/* fx193: لو السيرفر رفض بـ«تاريخ لسه مجاش» واليوم اللي بنحفظ عليه عدّى خلاص،
+   الرسالة لازم تقول الحقيقة — مش تقول للخادم إن التاريخ لسه مجاش. */
+var _rc = String((Q && Q.rejCode) || '').toLowerCase();
+var _dd = String(d).slice(0,10);
+if(_rc === 'future' && _dd && _dd < todayISO()){
+  toast('الموقع رفض تعديل الجمعة ' + _dd.slice(8,10) + '/' + _dd.slice(5,7) + ' — التصريح اللي معاك مش مسموح له بالتعديل على جمعات قديمة. كلّم أمين الخدمة.');
+  return;
+}
+toast(rejText('ماحصلش الحفظ — جرّب تاني', r)); return; }
 if(r === 'conflict'){ conflictReload(); return; }
 if(r === 'retry') toast('اتسجل على الجهاز — هيترفع لوحده لما النت يرجع');
 else if(r === 'reject') toast(rejText('ماحصلش الحفظ — جرّب تاني', r));
