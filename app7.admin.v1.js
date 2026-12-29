@@ -2267,18 +2267,39 @@ reportFallback(html);
 }, ADM_STAGE);
 });
 }
-/* لو النافذة اتقفلت أو المتصفح منعها: نحتفظ بالتقرير ونعرض زرار يفتحه بضغطة جديدة */
+/* fx207: لو المتصفح منع النافذة الجديدة، التقرير بيتفتح **في نفس التاب** —
+   بلينك blob (تاريخ المتصفح بيرجع بيه للموقع) ولو ده اتمنع برضه، document.write.
+   قبل كده كان الزرار بيحاول window.open تاني، فالمستخدم كان بيقف على «المتصفح منع». */
 var _rptHtml = '';
-function reportFallback(html){
-_rptHtml = html;
-modal('<h2>التقرير جاهز</h2><p class="lead">نافذة الطباعة اتقفلت قبل ما التقرير يجهز. دوس الزرار عشان تفتحه.</p><div class="row" style="margin-top:14px"><button class="btn primary" id="rp-open">افتح التقرير للطباعة</button><button class="btn ghost" onclick="closeModal()">إلغاء</button></div>');
-var b = $('#rp-open');
-if(b) b.onclick = function(){
-var nw = window.open('', '_blank');
-if(!nw){ toast('المتصفح منع فتح صفحة الطباعة'); return; }
-nw.document.open(); nw.document.write(_rptHtml); nw.document.close();
-closeModal();
-};
+function rptSameTab(html){
+  try{
+    var b = new Blob([html], { type: 'text/html;charset=utf-8' });
+    var u = URL.createObjectURL(b);
+    location.href = u;
+    setTimeout(function(){ try{ URL.revokeObjectURL(u); }catch(e){} }, 120000);
+    return true;
+  }catch(e){}
+  try{ document.open(); document.write(html); document.close(); return true; }catch(e2){ return false; }
+}
+function reportFallback(html, title){
+  _rptHtml = html;
+  modal('<h2>' + esc(title || 'التقرير جاهز') + '</h2>' +
+    '<p class="lead" style="margin-top:8px">المتصفح منع فتح نافذة الطباعة. التقرير جاهز — دوس الزرار وهيتفتح هنا في نفس الصفحة، وتقدر تطبعه أو تحفظه PDF من زرار الطباعة اللي جواه.</p>' +
+    '<div class="row" style="margin-top:16px;gap:9px;flex-wrap:wrap"><button class="btn primary" id="rp-same">افتح التقرير هنا</button>' +
+    '<button class="btn ghost" id="rp-open">جرّب نافذة جديدة</button>' +
+    '<button class="btn ghost" id="rp-cancel">إلغاء</button></div>');
+  var sb = $('#rp-same'), ob = $('#rp-open'), cb = $('#rp-cancel');
+  if(sb) sb.onclick = function(){
+    closeModal();
+    if(!rptSameTab(_rptHtml)) toast('مش قادر أفتح التقرير هنا — جرّب من متصفح تاني');
+  };
+  if(ob) ob.onclick = function(){
+    var nw = null;
+    try{ nw = window.open('', '_blank'); }catch(e){ nw = null; }
+    if(!nw){ toast('المتصفح منع النافذة — استخدم «افتح التقرير هنا»'); return; }
+    try{ nw.document.open(); nw.document.write(_rptHtml); nw.document.close(); closeModal(); }catch(e){ toast('مش قادر أكتب في النافذة — استخدم «افتح التقرير هنا»'); }
+  };
+  if(cb) cb.onclick = function(){ closeModal(); };
 }
 
 
@@ -3235,13 +3256,14 @@ function printMonthly(ymv, d, stageKey){
       w.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>بيتجهّز التقرير…</title><style>body{font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif;background:#f7f4ec;color:#22303f;margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center}.b{padding:26px 20px}.sp{width:34px;height:34px;margin:0 auto 16px;border:4px solid #e2dbc9;border-top-color:#1f4f8b;border-radius:50%;animation:r 1s linear infinite}@keyframes r{to{transform:rotate(360deg)}}p{margin:0;font-size:15px;font-weight:700;line-height:1.9}</style></head><body><div class="b"><div class="sp"></div><p>بيتجهّز التقرير…</p><p style="font-size:12.5px;font-weight:600;color:#6b6353">استنى لحد ما البيانات تجهز، وبعدها هتلاقي زرار الطباعة.</p></div></body></html>');
       w.document.close();
     }catch(e){}
-  } else { toast('المتصفح منع فتح النافذة — هنحاول تاني'); }
+  } else { toast('المتصفح منع فتح النافذة — التقرير هيتفتح هنا'); }
   allClassData(function(rows){
     var rep = monthlyData(rows || [], ymv, null, stageKey);
     var by = (servant() || {}).name || 'مشرف الموقع';
     var html = monthlyDocHtml(rep, { by: by, at: new Date() });
     if(w && !w.closed){ w.document.open(); w.document.write(html); w.document.close(); return; }
-    toast('المتصفح منع فتح صفحة الطباعة');
+    /* fx207: النافذة اتمنعت — التقرير بيتفتح في نفس التاب بدل رسالة وخلاص */
+    reportFallback(html, 'ملخص الشهر جاهز');
   }, stageKey);
 }
 /* ===== MB REPORT END ===== */
