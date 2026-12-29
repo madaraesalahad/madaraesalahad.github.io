@@ -18,7 +18,7 @@ body{
     radial-gradient(760px 400px at 2% 0%, rgba(193,154,43,.16), transparent 62%),
     var(--bg);
   color:var(--ink);
-  font-family:'Cairo',"Segoe UI",Tahoma,system-ui,-apple-system,sans-serif;
+  font-family:'Cairo',"Segoe UI",Tahoma,system-ui,-apple-system,'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif;
   font-size:15.5px; line-height:1.75; min-height:100vh; display:flex; flex-direction:column;
   -webkit-font-smoothing:antialiased;
 }
@@ -137,7 +137,9 @@ li{margin-bottom:7px}
 .chip.wine{background:#fbf0f1;color:var(--wine)}
 .chip.gold{background:var(--gold-soft);color:#8a6a1e}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-.tabs .ti{font-size:13px;margin-inline-end:4px}
+.tabs .ti{display:inline-flex;align-items:center;justify-content:center;margin-inline-end:5px;vertical-align:-3px}
+.tabs .ti svg{width:16px;height:16px;display:block}
+.tabs button .ti+svg{margin:0}
 .tabs button.on .ti{filter:grayscale(1) brightness(2)}
 
 /* ---------- tabs ---------- */

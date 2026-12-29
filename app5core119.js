@@ -2186,15 +2186,15 @@ app.innerHTML =
 '<div class="chips" id="edit-state"></div></div>' +
 '<div class="row">' +
 (ci.split ? '<button class="btn small ghost" id="btn-sec">تغيير القسم</button>' : '') +
-'<button class="btn small ghost" id="btn-lock" style="display:none">🔒 اقفل الإضافة</button>' +
+'<button class="btn small ghost" id="btn-lock" style="display:none"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4.5" y="10" width="15" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg> اقفل الإضافة</button>' +
 '<button class="btn small ghost" id="btn-add">+ ضيف مخدوم</button>' +
 '</div>' +
 '</div>' +
 '<div class="tabs" id="tabs">' +
-'<button data-t="students"><span class="ti">👥</span> المخدومين</button>' +
-'<button data-t="follow"><span class="ti">☎️</span> الافتقاد</button>' +
-'<button data-t="weekly"><span class="ti">📅</span> المتابعة الأسبوعية</button>' +
-'<button data-t="honor"><span class="ti">🏆</span> لوحة الشرف</button>' +
+'<button data-t="students"><span class="ti"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 19v-1.5a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V19"/><circle cx="8.5" cy="7" r="3.2"/><path d="M22 19v-1.5a4 4 0 0 0-3-3.87"/><path d="M16 4.2a4 4 0 0 1 0 7.6"/></svg></span> المخدومين</button>' +
+'<button data-t="follow"><span class="ti"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15.5 21A13.5 13.5 0 0 1 3 8.5V6a2 2 0 0 1 2-2h2l1.5 4-2 1.5a11 11 0 0 0 5 5l1.5-2 4 1.5v2a2 2 0 0 1-2 2z"/></svg></span> الافتقاد</button>' +
+'<button data-t="weekly"><span class="ti"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span> المتابعة الأسبوعية</button>' +
+'<button data-t="honor"><span class="ti"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 5H5v2a3 3 0 0 0 3 3M16 5h3v2a3 3 0 0 1-3 3"/><path d="M12 13v4M9 21h6"/></svg></span> لوحة الشرف</button>' +
 '<button data-t="io"><span class="ti">⇅</span> استيراد وتصدير</button>' +
 '</div>' +
 '<div class="muted" id="cls-hint" style="margin:-6px 0 10px;display:none">لو الجدول أعرض من الشاشة، اسحبه جانبيًا عشان تشوف باقي الأعمدة.</div>' +
