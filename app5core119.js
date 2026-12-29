@@ -1441,7 +1441,7 @@ function renderSA(sub, arg){
   if(window.__saLoading) return;
   window.__saLoading = true;
   var sc = document.createElement('script');
-  sc.src = 'sa.v1.js?v=62';
+  sc.src = 'sa.v1.js?v=63';
   sc.onload = function(){ window.__saLoading = false; if(window.__saRender) window.__saRender(sub, arg); };
   sc.onerror = function(){ window.__saLoading = false; app.innerHTML = '<div class="sa-wrap"><div class="muted" style="padding:30px 12px;text-align:center">مش قادر أحمّل الصفحة — جرّب تاني بعد شوية.</div></div>'; };
   document.head.appendChild(sc);
@@ -1466,7 +1466,7 @@ var ap = document.getElementById('app');
 if(!ap || document.getElementById('lastday')) return;
 ap.insertAdjacentHTML('afterbegin',
 '<div class="lastday" id="lastday" role="status">' +
-'<div class="ld-ic">\u23f3</div>' +
+'<div class="ld-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></svg></div>' +
 '<div class="ld-tx"><b>آخر ميعاد لتسجيل الحضور والغياب والافتقاد والمتابعة الأسبوعية هو النهاردة.</b>' +
 '<span>بعد ١١:٥٩ بالليل الموقع هيقفل، ومحدش هيعرف يسجل أي حاجة.</span></div>' +
 '<button class="ld-ok" type="button" id="lastday-ok">تم</button></div>');
@@ -1943,7 +1943,7 @@ frHomeCardHTML()) +
 '<div class="grid g3">' +
 '<div class="tip"><div class="n"></div><b>افتقاد ومتابعة</b><div class="muted">ملاحظات أسبوعية لكل مخدوم.</div></div>' +
 '<div class="tip"><div class="n"></div><b>لوحة شرف</b><div class="muted">ترتيب بالنقاط ونسب القداس وتونية / إيشارب.</div></div>' +
-'<div class="tip"><div class="n">⇅</div><b>استيراد من إكسل</b><div class="muted">ترفع شيت الأسماء مرة واحدة.</div></div>' +
+'<div class="tip"><div class="n"></div><b>استيراد من إكسل</b><div class="muted">ترفع شيت الأسماء مرة واحدة.</div></div>' +
 '</div></details>');
 var regPhoto = '';
 (function(){
@@ -2195,7 +2195,7 @@ app.innerHTML =
 '<button data-t="follow"><span class="ti"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15.5 21A13.5 13.5 0 0 1 3 8.5V6a2 2 0 0 1 2-2h2l1.5 4-2 1.5a11 11 0 0 0 5 5l1.5-2 4 1.5v2a2 2 0 0 1-2 2z"/></svg></span> الافتقاد</button>' +
 '<button data-t="weekly"><span class="ti"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span> المتابعة الأسبوعية</button>' +
 '<button data-t="honor"><span class="ti"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 5H5v2a3 3 0 0 0 3 3M16 5h3v2a3 3 0 0 1-3 3"/><path d="M12 13v4M9 21h6"/></svg></span> لوحة الشرف</button>' +
-'<button data-t="io"><span class="ti">⇅</span> استيراد وتصدير</button>' +
+'<button data-t="io"><span class="ti"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4v16M8 4L5 7.5M8 4l3 3.5M16 20V4M16 20l-3-3.5M16 20l3-3.5"/></svg></span> استيراد وتصدير</button>' +
 '</div>' +
 '<div class="muted" id="cls-hint" style="margin:-6px 0 10px;display:none">لو الجدول أعرض من الشاشة، اسحبه جانبيًا عشان تشوف باقي الأعمدة.</div>' +
 '<div id="pane"></div>';
@@ -5088,7 +5088,7 @@ function loadAdminMod(cb){
     adminModFallback();
   };
   var s = document.createElement('script');
-  s.src = 'app7.admin.v1.js?v=19';
+  s.src = 'app7.admin.v1.js?v=20';
   s.async = false;
   s.onload = function(){ done(!!(window.__SSA && window.__SSA.adminReady)); };
   s.onerror = function(){ done(false); };

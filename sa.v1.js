@@ -26,7 +26,7 @@ var b = document.getElementById('sa-body'); if(!b) return;
 saEmailGate(okTrue(ready));
 }).catch(function(e){
 var b = document.getElementById('sa-body'); if(!b) return;
-b.innerHTML = '<div class="banner blue" style="margin-bottom:10px"><span>⚠</span><div>مش قادر أوصل للسيرفر دلوقتي. اتأكد من النت وجرّب تاني.</div></div>' +
+b.innerHTML = '<div class="banner blue" style="margin-bottom:10px"><span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.5 20h19z"/><path d="M12 10v4M12 17h.01"/></svg></span><div>مش قادر أوصل للسيرفر دلوقتي. اتأكد من النت وجرّب تاني.</div></div>' +
 '<button class="btn primary" id="sa-retry" style="width:100%">جرّب تاني</button>';
 var rb = document.getElementById('sa-retry');
 if(rb) rb.onclick = function(){ try{ render(); }catch(_e){} };
