@@ -2143,7 +2143,9 @@ var docScript = '(function(){var UNITS=' + unitsJson + ';var RPT=' + pagSrc + ';
 'root.innerHTML=pages.map(function(inner,i){return \'<section class="rpg"><div class="rbody">\'+inner+\'</div>' +
 '<div class="rfoot"><span>تقرير آلي من موقع مدارس الأحد — كنيسة العذراء مريم برك الخيام</span>' +
 '<span>صفحة \'+(i+1)+\' من \'+pages.length+\'</span></div></section>\';}).join("");' +
-'window.addEventListener("load",function(){setTimeout(function(){try{if(!window.AndroidHost)window.print()}catch(e){}},450)});})();';
+'function rPrint(){try{ if(window.AndroidHost && typeof window.AndroidHost.print==="function"){ window.AndroidHost.print(); return; } }catch(e){} try{ window.print(); }catch(e){} }' +
+'window.rPrint=rPrint;' +
+'window.addEventListener("load",function(){setTimeout(function(){try{if(!(window.AndroidHost && typeof window.AndroidHost.print==="function"))window.print()}catch(e){}},450)});})();';
 var css = ''
 + '@page{size:A4;margin:0}'
 + '*{box-sizing:border-box}'
@@ -2192,7 +2194,7 @@ return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">' +
 '<title>تقرير الحضور والغياب — ' + esc(arDate(rep.from)) + ' إلى ' + esc(arDate(rep.to)) + '</title>' +
 '<style>' + fontFaceCss() + '</style>' +
 '<style>' + css + '</style></head><body>' +
-'<button class="rbtn" onclick="window.print()">طباعة / حفظ PDF</button>' +
+'<button class="rbtn" type="button" onclick="rPrint()">طباعة / حفظ PDF</button>' +
 '<div class="rwrap" id="rroot"></div>' +
 '<script>' + docScript + '<\/script>' +
 '</body></html>';
@@ -2888,7 +2890,9 @@ function monthlyDocHtml(rep, meta){
     'function done(){' +
     'var over=false; try{ over = ratio()>1.004; }catch(e){ over=false; }' +
     'if(over){ try{var _w=document.createElement("div");_w.className="mb-overflow";_w.setAttribute("style","position:fixed;top:0;left:0;right:0;z-index:99999;background:#a13a3a;color:#fff;padding:8px 12px;font:700 13px Cairo,Tahoma,sans-serif;text-align:center");_w.textContent="فيه محتوى زيادة عن الصفحة — التقرير مطبوع ناقص. قلّل عدد المخدومين أو اطبع على جزئين.";document.body.appendChild(_w);}catch(e){} }' +
-    (meta.noAutoPrint ? '' : 'try{if(!window.AndroidHost)setTimeout(function(){window.print()},80)}catch(e){}') +
+    'function mPrint(){try{ if(window.AndroidHost && typeof window.AndroidHost.print==="function"){ window.AndroidHost.print(); return; } }catch(e){} try{ window.print(); }catch(e){ try{ if(window.AndroidHost && window.AndroidHost.toast){ window.AndroidHost.toast("الطباعة مش متاحة هنا — استخدم زرار المشاركة وحفظ PDF"); } }catch(e2){} } }' +
+    'window.mPrint=mPrint;' +
+    (meta.noAutoPrint ? '' : 'setTimeout(function(){try{ if(!(window.AndroidHost && typeof window.AndroidHost.print==="function")) { window.print(); } }catch(e){}},80)') +
     '}' +
     'function step(n){ paint(); setTimeout(function(){ var r=ratio();' +
     'if(r>1.004 && n<4){ F=F*Math.min(1.5,r+0.01); step(n+1); } else { done(); } }, 320); }' +
@@ -2900,6 +2904,10 @@ function monthlyDocHtml(rep, meta){
     '})();';
   var css = ''
     + '@page{size:A4;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0}@media print{.mb-overflow{display:none!important}}'
+    /* fx209: زرار طباعة ظاهر جوه الصفحة — قبل كده الصفحة كانت بتطبع لوحدها بس، وجوه الـAPK مكنتش بتطبع خالص */
+    + '.mbtn{position:fixed;inset-block-start:6mm;inset-inline-start:6mm;z-index:9;background:#1f4f8b;color:#fff;border:0;border-radius:3mm;padding:3mm 5mm;font:700 13px Cairo,system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25)}'
+    + '@media screen and (max-width:820px){.mbtn{position:sticky;top:0;margin:8px auto;display:block;width:calc(100% - 24px)}}'
+    + '@media print{.mbtn{display:none!important}}'
     + 'body{background:#e9edf2;color:#1f1b16;font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif;direction:rtl}'
     + '.mbwrap{padding:8mm 0}'
     + '.mbpg{position:relative;width:210mm;height:297mm;padding:13mm 12mm 19mm;background:#fff;margin:0 auto 8mm;box-shadow:0 2px 12px rgba(0,0,0,.14);overflow:hidden}'
@@ -2971,7 +2979,9 @@ function monthlyDocHtml(rep, meta){
     '<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">' +
     '<title>التقرير الشهري الشامل — ' + mbEsc(mbMonthLabel(rep)) + '</title>' +
     '<style>' + fontFaceCss() + '</style>' +
-    '<style>' + css + '</style></head><body><div class="mbwrap" id="rroot"></div>' +
+    '<style>' + css + '</style></head><body>' +
+    '<button class="mbtn" type="button" onclick="mPrint()">طباعة / حفظ PDF</button>' +
+    '<div class="mbwrap" id="rroot"></div>' +
     '<script>' + docScript + '<\/script></body></html>';
 }
 
