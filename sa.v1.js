@@ -149,11 +149,8 @@ function saTotalsHTML(cnt, stages){
         /* إجمالي المرحلة = الفصول المقسمة بس (أولاد + بنات)؛ الحضانة بتتحسب لوحدها */
         tBoys += x.boys; tGirls += x.girls; tAll += x.all;
       } else {
-        /* الحضانة بتتقسم أولاد/بنات، واللي من غير نوع في سطر «غير محدد» (بيظهر لو > ٠) */
-        rows += '<tr><td>' + esc(c.name) + '</td><td>أولاد</td><td>' + ar(x.boys) + '</td></tr>';
-        rows += '<tr><td></td><td>بنات</td><td>' + ar(x.girls) + '</td></tr>';
-        rows += '<tr class="rsub"><td></td><td><b>الإجمالي</b></td><td><b>' + ar(x.all) + '</b></td></tr>';
-        if(x.unk > 0) rows += '<tr><td></td><td class="muted">غير محدد</td><td class="muted">' + ar(x.unk) + '</td></tr>';
+        /* رجعنا لحالة fx197: الحضانة سطر واحد بالإجمالي — مفيش «غير محدد» (قرار كيرلس ٢٩/١٢) */
+        rows += '<tr><td>' + esc(c.name) + '</td><td class="muted">—</td><td>' + ar(x.all) + '</td></tr>';
         kgAll += x.all; if(!kgN){ kgName = c.name; kgN++; }
       }
     });

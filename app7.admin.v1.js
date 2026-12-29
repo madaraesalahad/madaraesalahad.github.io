@@ -291,13 +291,10 @@ function admTotalsTable(stage, cnt){
       /* إجمالي المرحلة = مجموع الفصول المقسمة بس (أولاد + بنات) — الحضانة برّه الحساب ده */
       tBoys += x.boys; tGirls += x.girls; tAll += x.all;
     } else {
-      /* fx198: الحضانة بتتقسم أولاد/بنات كمان (النوع متسجل في بيانات المخدوم).
-         اللي من غير نوع بيتحسب في «غير محدد» — والسطر ده بيظهر بس لو عدده أكبر من صفر. */
-      rows += '<tr><td>' + esc(c.name) + '</td><td>أولاد</td><td>' + ar(x.boys) + '</td></tr>';
-      rows += '<tr><td></td><td>بنات</td><td>' + ar(x.girls) + '</td></tr>';
-      rows += '<tr class="rsub"><td></td><td><b>الإجمالي</b></td><td><b>' + ar(x.all) + '</b></td></tr>';
-      if(x.unk > 0) rows += '<tr><td></td><td class="muted">غير محدد</td><td class="muted">' + ar(x.unk) + '</td></tr>';
-      kgAll += x.all; kgBoys += x.boys; kgGirls += x.girls;
+      /* رجعنا لحالة fx197 (قرار كيرلس ٢٩/١٢): الحضانة سطر واحد بالقسم «—» — مفيش «غير محدد».
+         التقسيم أولاد/بنات هيرجع لما يكون النوع متسجل فعلًا لكل أطفال الحضانة. */
+      rows += '<tr><td>' + esc(c.name) + '</td><td class="muted">—</td><td>' + ar(x.all) + '</td></tr>';
+      kgAll += x.all;
       if(!kgN){ kgName = c.name; kgN++; }
     }
   });
