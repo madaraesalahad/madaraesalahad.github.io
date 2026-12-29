@@ -117,7 +117,7 @@ function paintEditState(){
 var box = $('#edit-state');
 if(box){
 box.innerHTML = MEM.edit
-? '<span class="chip gold">🔓 الإضافة مفتوحة على الجهاز ده — ' + ar(EDIT_HOURS) + ' ساعات</span>'
+? '<span class="chip gold">الإضافة مفتوحة على الجهاز ده — ' + ar(EDIT_HOURS) + ' ساعات</span>'
 : '';
 }
 var lb = $('#btn-lock');
@@ -761,7 +761,7 @@ var l = qRead().filter(function(x){ return !(x && x.live); }), n = l.length;
 var chip = document.getElementById('qbadge');
 if(chip){
 if(n > 0){
-chip.textContent = '⚠ ' + ar(n);
+chip.textContent = '' + ar(n);
 chip.title = qText(n);
 chip.style.display = ''; chip.style.background = '#8a5a00'; chip.style.color = '#fff'; chip.style.whiteSpace = 'nowrap';
 chip.className = 'chip qp';
@@ -2109,7 +2109,7 @@ var sp = (MEM.cls === code && MEM.entry) ? MEM.entry : sharePass(code);
 if(sp && (MEM.cls !== code || !MEM.entry) && MEM.opening !== code){
 MEM.opening = code;
 app.innerHTML = '<h1>' + esc(ci.name) + '</h1>' +
-'<div class="card empty"><div class="i">🔓</div>بيفتح الفصل…</div>';
+'<div class="card empty">بيفتح الفصل…</div>';
 rpc('class_open', { p_code:s.code, p_class:code, p_pass:sp }).then(function(ok){
 MEM.opening = null;
 if(ok === true){
@@ -2125,7 +2125,7 @@ _clDone = true; clearTimeout(_clWatch);
    على طول ويفضل يلف. بنوقف وندّي زرار «جرّب تاني». */
 MEM.opening = null;
 app.innerHTML = '<h1>' + esc(ci.name) + '</h1>' +
-'<div class="card empty"><div class="i">⚠️</div><div style="margin-top:8px">مش قادر أفتح الفصل دلوقتي — اتأكد من النت وجرّب تاني.</div>' +
+'<div class="card empty"><div style="margin-top:8px">مش قادر أفتح الفصل دلوقتي — اتأكد من النت وجرّب تاني.</div>' +
 '<button class="btn primary" id="cl-try" style="margin-top:12px">جرّب تاني</button></div>';
 var tb = $('#cl-try');
 if(tb) tb.onclick = function(){ tb.disabled = true; tb.textContent = 'بيحاول…'; renderClass(code); };
@@ -2259,7 +2259,7 @@ var _clWatch = setTimeout(function(){
   try{
     var pn = document.querySelector('#pane');
     if(pn && (pn.innerText || '').indexOf('بيحمّل') >= 0){
-      pn.innerHTML = '<div class="card empty"><div class="i">📡</div>' +
+      pn.innerHTML = '<div class="card empty">' +
         '<div style="font-weight:800;margin-bottom:6px">مش قادر أفتح الفصل</div>' +
         '<div class="muted" style="font-size:12.5px;line-height:1.8;margin-bottom:12px">النت بطيء أو الموقع مش بيرد. مفيش حاجة اتسجلت ومفيش حاجة ضاعت — جرّب تاني.</div>' +
         '<button class="btn primary" id="cl-retry">جرّب تاني</button></div>';
@@ -2290,7 +2290,7 @@ renderClassSub();
 paintTab();
 try{ if(window.ssIntegrityBanner) ssIntegrityBanner(); }catch(e){}
 }).catch(function(err){
-$('#pane').innerHTML = '<div class="card empty"><div class="i">⚠️</div><div style="margin-top:8px">' + esc(errMsg(err)) + '</div>' +
+$('#pane').innerHTML = '<div class="card empty"><div style="margin-top:8px">' + esc(errMsg(err)) + '</div>' +
 '<div class="row" style="margin-top:12px"><button class="btn primary" id="cl-retry">جرّب تاني</button><button class="btn ghost" id="cl-back">رجوع</button></div></div>';
 var rb = $('#cl-retry'); if(rb) rb.onclick = function(){ loadClass(); };
 var bb = $('#cl-back'); if(bb) bb.onclick = function(){ MEM.entry = null; renderClass(MEM.cls); };
@@ -3003,8 +3003,8 @@ var grid =
 days.map(function(d){ return '<th scope="col" style="' + hdS + '">' + '<span dir="ltr">' + d.slice(8,10) + '/' + d.slice(5,7) + '</span>' + '</th>'; }).join('') +
 '</tr></thead><tbody id="folb"></tbody></table></div>';
 p.innerHTML =
-(MEM.folErr ? '<div class="banner wine" id="fol-err"><span>⚠️</span><div><b>مش قادر أجيب متابعة الشهر من الموقع.</b> الجدول والتقرير اللي تحت ناقصين — متعتمدهمش. جرّب تحديث الصفحة أو شوف النت.</div></div>' : '') +
-'<div class="banner blue"><span>☎️</span><div>علّم الافتقاد لكل جمعة: اختار تليفوني أو منزلي، وبعدها النتيجة — وتنبيهات الأسبوع تحت لو فيه.</div></div>' +
+(MEM.folErr ? '<div class="banner wine" id="fol-err"><div><b>مش قادر أجيب متابعة الشهر من الموقع.</b> الجدول والتقرير اللي تحت ناقصين — متعتمدهمش. جرّب تحديث الصفحة أو شوف النت.</div></div>' : '') +
+'<div class="banner blue"><div>علّم الافتقاد لكل جمعة: اختار تليفوني أو منزلي، وبعدها النتيجة — وتنبيهات الأسبوع تحت لو فيه.</div></div>' +
 '<div id="fol-need"></div>' +
 '<div class="row" style="margin-bottom:10px;align-items:center;gap:8px">' +
 '<label class="muted">الشهر</label>' +
@@ -4161,7 +4161,7 @@ days.map(function(dd){ return '<th scope="col" colspan="' + F.length + '" style=
 days.map(function(){ return F.map(function(x){ return '<th scope="col" style="' + sbS + '">' + x[1] + '</th>'; }).join(''); }).join('') +
 '</tr></thead><tbody id="amb"></tbody></table></div>';
 p.innerHTML =
-'<div class="banner blue"><span>🙋</span><div>علّم لكل خادم في كل جمعة تلات حاجات منفصلة: قداس، خدمة، تحضير الدرس — وكل واحدة بتتحسب لوحدها في الملخص اللي تحت.</div></div>' +
+'<div class="banner blue"><div>علّم لكل خادم في كل جمعة تلات حاجات منفصلة: قداس، خدمة، تحضير الدرس — وكل واحدة بتتحسب لوحدها في الملخص اللي تحت.</div></div>' +
 '<div class="row" style="margin-bottom:10px;align-items:center;gap:8px;flex-wrap:wrap">' +
 '<select id="am-m" style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit;background:#fff">' +
 MONTH_AR.map(function(nm2, i2){ return '<option value="' + p2(i2 + 1) + '"' + (+ym.slice(5, 7) === i2 + 1 ? ' selected' : '') + '>' + nm2 + '</option>'; }).join('') +
@@ -4438,7 +4438,7 @@ if(!MEM.data) return;
 /* لوحة الشرف للمسجلين بس (قرار كيرلس ٢٩ ديسمبر): أسماء المخدومين ما تظهرش لأي حد
    داخل بباسورد الفصل بس من غير حساب. اللي مش مسجل بيشوف رسالة، مش الأسماء. */
 if(!servant()){
-p.innerHTML = '<div class="card empty"><div class="i">🏆</div>' +
+p.innerHTML = '<div class="card empty">' +
 '<b>لوحة الشرف للمسجلين</b>' +
 '<div class="muted" style="margin-top:8px;line-height:1.9">سجّل دخولك (أو اعمل حساب بالكود) عشان تشوف ترتيب المخدومين بالنقاط.</div>' +
 '</div>';
@@ -4452,7 +4452,7 @@ return (effPoints(b,hs) - effPoints(a,hs)) ||
 ((hs[b.id]?hs[b.id].t:0) - (hs[a.id]?hs[a.id].t:0));
 });
 if(!list.length){ p.innerHTML = '<div class="card empty">مفيش مخدومين</div>'; return; }
-p.innerHTML = '<div class="banner blue"><span>🏆</span><div>الترتيب بالنقاط، وبعدها نسبة القداس وتونية / إيشارب والخدمة. النسب بتتحسب أوتوماتيك من «المتابعة الأسبوعية».</div></div>' +
+p.innerHTML = '<div class="banner blue"><div>الترتيب بالنقاط، وبعدها نسبة القداس وتونية / إيشارب والخدمة. النسب بتتحسب أوتوماتيك من «المتابعة الأسبوعية».</div></div>' +
 '<div class="podium">' + list.map(function(st, i){
 return '<div class="rankrow">' +
 '<div class="n' + (i===0?' g1':'') + '">' + ar(i+1) + '</div>' +
