@@ -116,18 +116,34 @@ renderAdminInner();
 /* ---------- كارت النسخة الاحتياطية: آخر نسخة اتعملت من الجهاز ده ---------- */
 /* ---------- كارت «جمعة استثنائية» في الأدمن ---------- */
 var EXC_REASONS = ['رحلة', 'عيد', 'إلغاء', 'أخرى'];
-function excFridays(){
-  var now = new Date(), out = [];
-  [0, 1].forEach(function(k){
-    var y = now.getFullYear(), m = now.getMonth() + k;
-    var last = new Date(y, m + 1, 0).getDate();
-    for(var i = 1; i <= last; i++){
-      var dd = new Date(y, m, i);
-      if(dd.getDay() === 5) out.push(dd.getFullYear() + '-' + p2(dd.getMonth() + 1) + '-' + p2(dd.getDate()));
-    }
-  });
+/* fx194: الشهور كلها متاحة — الكارت بيعرض جمعات الشهر اللي تختاره (يناير…ديسمبر). */
+var EXC_YM = '';
+function excYmNow(){ var n = new Date(); return n.getFullYear() + '-' + p2(n.getMonth() + 1); }
+function excFridaysOf(ym){
+  var y = +String(ym).slice(0, 4), m = +String(ym).slice(5, 7), out = [];
+  if(!(y > 2000) || !(m >= 1 && m <= 12)) return out;
+  var last = new Date(y, m, 0).getDate();
+  for(var i = 1; i <= last; i++){
+    var dd = new Date(y, m - 1, i);
+    if(dd.getDay() === 5) out.push(y + '-' + p2(m) + '-' + p2(i));
+  }
   return out;
 }
+function excFridays(){ return excFridaysOf(EXC_YM || excYmNow()); }
+function excYmOpts(){
+  var cur = EXC_YM || excYmNow(), y0 = +excYmNow().slice(0, 4), out = [];
+  var names = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  /* السنة الحالية والسنة الجاية كلها — عشان يقدر يعلّم جمعات يناير اللي جاية وهو لسه في ديسمبر */
+  for(var yy = y0; yy <= y0 + 1; yy++){
+    for(var m = 1; m <= 12; m++){
+      var v = yy + '-' + p2(m);
+      out.push('<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + names[m - 1] + ' ' + ar(yy) + '</option>');
+    }
+  }
+  return out.join('');
+}
+function excPick(v){ EXC_YM = String(v || ''); try{ excRepaint(); }catch(e){} }
+try{ window.__excPick = excPick; }catch(e){}
 /* ---------- مفتاح قفل/صيانة الموقع: تحكم من الأدمن بدل تاريخ محفور في الكود ---------- */
 var LOCK_KEY = 'maintenance';
 var LOCK_DEF_UNTIL = '2027-01-09T00:00:00+02:00';
@@ -262,9 +278,10 @@ function excAdminCardHTML(){
       '<button class="btn small ' + (ex ? 'ghost' : 'primary') + '" type="button" data-exc="' + d + '" style="white-space:nowrap">' + (ex ? 'شيل العلامة' : 'علّمها استثنائي') + '</button>' +
       '</span></div>';
   }).join('');
+  var mSel = '<select id="exc-m" aria-label="الشهر" onchange="window.__excPick&&window.__excPick(this.value)" style="max-width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit;font-size:12.5px;background:#fff;font-weight:700">' + excYmOpts() + '</select>';
   return '<div class="card" style="margin-top:12px;padding:14px 16px;border:1px solid ' + (n ? '#e9c86a' : 'var(--line)') + '">' +
     '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span aria-hidden="true"></span><b style="font-size:14px">جمعة استثنائية</b>' +
-    (n ? ('<span class="chip gold">' + ar(n) + ' معلّمة</span>') : '') + '</div>' +
+    (n ? ('<span class="chip gold">' + ar(n) + ' معلّمة</span>') : '') + mSel + '</div>' +
     '<div class="muted" style="font-size:11.5px;margin:6px 0 10px">الجمعة المعلّمة استثنائي (رحلة/عيد/إلغاء) بتخرج من حساب النسب ومن «الغياب المتكرر»، وبتفضل ظاهرة في الجدول بعلامة. العلامة قابلة للشيل والنسب بترجع زي ما كانت.</div>' +
     '<div style="border:1px solid var(--line2);border-radius:12px;background:#fff;overflow:hidden">' + rows + '</div></div>';
 }
