@@ -406,6 +406,37 @@ function admAskPass(host, stage, msg, onOk){
     }).catch(function(e){ go.disabled = false; go.textContent = 'ادخل وكمّل'; if(mm) mm.textContent = errMsg(e); });
   };
 }
+/* fx213: كود أمناء الخدمة (الجوكر) مختلف عن باسورد الأدمن — قسم «اجتماعات الخدام» بيتقرأ بيه.
+   قبل كده لو التصريح اللي في الجلسة مش بيفتحه، النداءات كانت بترجع مرفوضة والكارت يقول «فشل في ١٢ من ١٢»
+   وكيرلس مش فاهم إيه الناقص. دلوقتي بنطلبه في نفس المكان ونكمّل. */
+function admAskAmeen(host, msg, onOk){
+  if(!host) return;
+  host.innerHTML = '<div class="card" style="padding:14px 16px;border:1px solid #e6c9c9;background:#fdf6f6">' +
+    '<b style="font-size:14px">' + esc(msg || 'اجتماعات الخدام محتاجة كود أمناء الخدمة') + '</b>' +
+    '<div class="muted" style="font-size:12px;margin:6px 0 10px">قسم «اجتماعات الخدام» بيتقرأ بكود أمناء الخدمة (الجوكر) — مش باسورد الأدمن. اكتبه وهنكمّل التنزيل لوحدنا.</div>' +
+    '<div class="field" style="margin:0"><label for="adm-ameen">كود أمناء الخدمة</label>' +
+    '<input id="adm-ameen" type="password" autocomplete="off" style="width:100%"></div>' +
+    '<button class="btn primary" id="adm-ameen-go" type="button" style="margin-top:10px;width:100%">ادخل وكمّل</button>' +
+    '<div class="muted" id="adm-ameen-msg" style="font-size:12px;margin-top:8px"></div></div>';
+  var inp = document.getElementById('adm-ameen'), go = document.getElementById('adm-ameen-go'), mm = document.getElementById('adm-ameen-msg');
+  if(inp) try{ inp.focus(); }catch(e){}
+  if(!go) return;
+  go.onclick = function(){
+    var v = ((inp || {}).value || '').trim();
+    if(!v){ if(mm) mm.textContent = 'اكتب الكود'; return; }
+    go.disabled = true; go.textContent = 'بيتأكد…';
+    adminUnlockCall(ADM_STAGE === 'prep' ? 'prep' : 'primary', v, 8).then(function(res){
+      if(!res || !res.ok || !res.token){ go.disabled = false; go.textContent = 'ادخل وكمّل'; if(mm) mm.textContent = 'الكود غلط'; return; }
+      rpc('sv_meet_get', { p_code: (servant() || {}).code, p_pass: res.token, p_ym: bkCurYM() }).then(function(r){
+        if(!r || !r.ok){ go.disabled = false; go.textContent = 'ادخل وكمّل'; if(mm) mm.textContent = 'الكود ده مش بيفتح اجتماعات الخدام'; return; }
+        MEM.amPass = res.token;
+        try{ if(window.__SSA && window.__SSA.amPassSet) window.__SSA.amPassSet(res.token); }catch(e){}
+        try{ host.innerHTML = ''; }catch(e){}
+        onOk && onOk();
+      }).catch(function(){ go.disabled = false; go.textContent = 'ادخل وكمّل'; if(mm) mm.textContent = 'مش قادر أتأكد — جرّب تاني'; });
+    }).catch(function(e){ go.disabled = false; go.textContent = 'ادخل وكمّل'; if(mm) mm.textContent = errMsg(e); });
+  };
+}
 function admTotalsShell(txt, btn){
   return '<div class="card" style="margin-top:12px;padding:14px 16px"><b style="font-size:14px">إجمالي الأعداد</b>' +
     '<div class="muted" style="font-size:12px;margin-top:6px">' + txt + '</div>' +
@@ -708,10 +739,70 @@ function rstAskPass(clsName, cb){
   if(i) setTimeout(function(){ try{ i.focus(); }catch(e){} }, 80);
 }
 
+/* fx213: اجتماعات الخدام في الملف بتترجع بكود أمناء الخدمة — بنطلبه وقت الاسترجاع نفسه.
+   لو المستخدم اختار «من غير الاجتماعات» بنقول كده في الملخص (اختيار، مش عطل). */
+function rstMeet(rows, state){
+  if(state.meetDone){ rstFinishCard(state); return; }
+  modal('<h2>اجتماعات الخدام</h2>' +
+    '<p class="lead" style="margin-top:8px">النسخة فيها <b>' + ar(rows.length) + '</b> علامة اجتماعات خدام. القسم ده بيتكتب بكود أمناء الخدمة (الجوكر) — مش باسورد الأدمن.</p>' +
+    '<div class="field"><label for="rst-am">كود أمناء الخدمة</label><input id="rst-am" type="password" autocomplete="off"></div>' +
+    '<div class="row" style="margin-top:14px;gap:9px;flex-wrap:wrap"><button class="btn primary" id="rst-am-go">استرجع الاجتماعات</button>' +
+    '<button class="btn ghost" id="rst-am-skip">من غير الاجتماعات</button></div>' +
+    '<div class="muted" id="rst-am-msg" style="font-size:12px;margin-top:8px;line-height:1.9"></div>', true);
+  var inp = document.getElementById('rst-am'), go = document.getElementById('rst-am-go'), sk = document.getElementById('rst-am-skip'), mm = document.getElementById('rst-am-msg');
+  if(sk) sk.onclick = function(){ state.meetDone = true; state.meetSkipped = true; closeModal(); rstFinishCard(state); };
+  if(!go) return;
+  go.onclick = function(){
+    var v = ((inp || {}).value || '').trim();
+    if(!v){ if(mm) mm.textContent = 'اكتب الكود'; return; }
+    go.disabled = true; go.textContent = 'بيتأكد…';
+    var svc = (servant() || {}).code;
+    adminUnlockCall(ADM_STAGE === 'prep' ? 'prep' : 'primary', v, 8).then(function(res){
+      if(!res || !res.ok || !res.token){ go.disabled = false; go.textContent = 'استرجع الاجتماعات'; if(mm) mm.textContent = 'الكود غلط'; return; }
+      var pass = res.token;
+      rpc('sv_meet_get', { p_code: svc, p_pass: pass, p_ym: bkCurYM() }).then(function(r0){
+        if(!r0 || !r0.ok){ go.disabled = false; go.textContent = 'استرجع الاجتماعات'; if(mm) mm.textContent = 'الكود ده مش بيفتح اجتماعات الخدام'; return; }
+        MEM.amPass = pass;
+        try{ if(window.__SSA && window.__SSA.amPassSet) window.__SSA.amPassSet(pass); }catch(e){}
+        var byM = {};
+        rows.forEach(function(x){ if(!x || !x.ym) return; (byM[x.ym] = byM[x.ym] || []).push(x); });
+        var months = Object.keys(byM).sort(), mi = 0, ok = 0, fail = 0;
+        if(mm) mm.textContent = 'بسترجع ' + ar(months.length) + ' شهر…';
+        function nextMonth(){
+          if(mi >= months.length){ state.meetDone = true; state.meetOk = ok; state.meetFail = fail; closeModal(); rstFinishCard(state); return; }
+          var ym = months[mi++];
+          rpc('sv_meet_get', { p_code: svc, p_pass: pass, p_ym: ym }).then(function(rr){
+            if(!rr || !rr.ok || !rr.tok){ fail += byM[ym].length; nextMonth(); return; }
+            var tok = rr.tok, exp = rr.exp, k = 0;
+            function nextRow(){
+              if(k >= byM[ym].length){ if(mm) mm.textContent = 'خلص ' + ar(mi) + ' من ' + ar(months.length) + ' شهر…'; nextMonth(); return; }
+              var x = byM[ym][k++];
+              rpc('sv_meet_set', { p_code: svc, p_ym: ym, p_sid: x.sid, p_item: x.item, p_box: x.box, p_val: true, p_exp: exp, p_tok: tok })
+                .then(function(res){ if(res && res.ok !== false) ok++; else fail++; })
+                .catch(function(){ fail++; })
+                .then(nextRow);
+            }
+            nextRow();
+          }).catch(function(){ fail += byM[ym].length; nextMonth(); });
+        }
+        nextMonth();
+      }).catch(function(){ go.disabled = false; go.textContent = 'استرجع الاجتماعات'; if(mm) mm.textContent = 'مش قادر أتأكد — جرّب تاني'; });
+    }).catch(function(e){ go.disabled = false; go.textContent = 'استرجع الاجتماعات'; if(mm) mm.textContent = errMsg(e); });
+  };
+}
 function rstFinish(state){
+  var meetRows = (_rstDump && _rstDump.sv_meet) ? _rstDump.sv_meet : [];
+  if(meetRows.length && !state.meetDone){ rstMeet(meetRows, state); return; }
+  rstFinishCard(state);
+}
+function rstFinishCard(state){
   modal('<h2>الاسترجاع خلص</h2>' +
     '<p class="lead" style="margin-top:8px">اتحفظ ' + ar(state.stu) + ' مخدوم · ' + ar(state.wk) + ' علامة أسبوعية · ' + ar(state.fu) + ' افتقاد</p>' +
     '<p class="muted" style="font-size:12.5px;margin-top:6px">فشل ' + ar(state.fail) + ' · فصول اتخطّت ' + ar(state.skipped) + '</p>' +
+    (state.meetOk || state.meetFail || state.meetSkipped
+      ? ('<p class="muted" style="font-size:12.5px;margin-top:6px">اجتماعات الخدام: ' +
+          (state.meetSkipped ? 'اتخطّت (اختيار)' : (ar(state.meetOk || 0) + ' علامة اترجعت' + (state.meetFail ? (' · ' + ar(state.meetFail) + ' فشلت') : ''))) + '</p>')
+      : '') +
     '<div class="muted" style="font-size:12.5px;margin-top:8px;line-height:1.9">اللي فشل مكتوب تحت. الاسترجاع مابيحذفش أي حاجة.</div>' +
     '<div class="row" style="margin-top:14px"><button class="btn primary" id="rst-end">تمام</button></div>', true);
   var b = document.getElementById('rst-end');
@@ -1505,30 +1596,46 @@ for(var i = 0; i < n; i++){ var dd = new Date(d.getFullYear(), d.getMonth() - i,
 return out;
 }
 var svc = (servant() || {}).code, amP = MEM.amPass || '';
+var needAmeen = false;
+/* fx213: التصريح بيتجدد كل ساعة (exp بيرجع من السيرفر)، فتصريح قديم في الذاكرة بيخلّي
+   الـ١٢ شهر كلهم يرفضوا والكارت يقول «فشل». بنجرّب نداء واحد الأول، ولو مش صالح
+   بنطلب كود أمناء الخدمة على طول بدل ١٢ نداء فاشل. */
 if(amP){
 var months = lastMonths(12);
 msMonths = months.length;
-months.forEach(function(m){
-jx.push(rpc('sv_meet_get', { p_code: svc, p_pass: amP, p_ym: m }).then(function(r){
+jx.push(rpc('sv_meet_get', { p_code: svc, p_pass: amP, p_ym: bkCurYM() }).then(function(pr){
+if(!pr || !pr.ok || !pr.tok){ amP = ''; MEM.amPass = ''; msMonths = 0; needAmeen = true; return; }
+return Promise.all(months.map(function(m){
+return rpc('sv_meet_get', { p_code: svc, p_pass: amP, p_ym: m }).then(function(r){
 _msDone++; bkProg(35 + Math.round(35 * _msDone / months.length), 'اجتماعات الخدام ' + ar(_msDone) + ' من ' + ar(months.length) + '…');
 if(r && r.ok && r.rows){
 dump.sv_meet = dump.sv_meet || [];
 r.rows.forEach(function(x){ dump.sv_meet.push({ ym: m, sid: x.sid, item: x.item, box: x.box }); });
 } else { msFail++; }
-}).catch(function(){ msFail++; }));
-});
+}).catch(function(){ msFail++; });
+}));
+}).catch(function(){ amP = ''; MEM.amPass = ''; msMonths = 0; needAmeen = true; }));
 }
 jx.push(rpc('archive_list', { p_admin: adminPass() }).then(function(l){
 if(Array.isArray(l)) dump.archive = l; else arFail = 1;
 }).catch(function(){ arFail = 1; }));
 
 return Promise.all(jx).then(function(){
+/* fx213: كل شهور الاجتماعات مرفوضة = الكود اللي في الجلسة مش بيفتح القسم ده.
+   بنطلبه ونعيد في نفس الضغطة، بدل «فشل في ١٢ من ١٢ شهر» اللي مش مفهومة. */
+if((needAmeen || (amP && msMonths && msFail >= msMonths)) && !partial){
+  MEM.amPass = '';
+  done();
+  bkProgFail('النسخة ما نزلتش — اجتماعات الخدام محتاجة كود أمناء الخدمة');
+  admAskAmeen(admAuthHost('adm-bk'), 'اجتماعات الخدام محتاجة كود أمناء الخدمة', function(){ bkCollect(partial); });
+  return;
+}
 /* الملف لازم يقول بنفسه إيه اللي مش جواه — عشان محدش يفتكره نسخة كاملة.
    (قبل كده كان بيتكتب بعد ما الملف اتنزّل، فكان بيطلع من غير القسم ده خالص) */
 dump.not_included = [];
-if(!amP) dump.not_included.push('اجتماعات الخدام — محتاجة باسورد أمناء الخدمة في نفس الجلسة');
+if(!amP) dump.not_included.push('النسخة نزلت بدون اجتماعات الخدام (محتاجة كود أمناء الخدمة)');
 if(arFail) dump.not_included.push('الأرشيف — النداء فشل وقت التصدير');
-if(msFail) dump.not_included.push('اجتماعات الخدام — فشل في ' + ar(msFail) + ' من ' + ar(msMonths) + ' شهر');
+if(msFail) dump.not_included.push('اجتماعات الخدام — ' + ar(msFail) + ' من ' + ar(msMonths) + ' شهر مش اتقرأوا (محتاج كود أمناء الخدمة)');
 var _real0 = (rows || []).filter(function(r){ return r && !isDemoClass(r.cls); });
 var _miss0 = _real0.filter(function(r){ return r.failed; }).length;
 if(_miss0) dump.not_included.push('فصول مش اتقرأت: ' + ar(_miss0) + ' من ' + ar(_real0.length));
