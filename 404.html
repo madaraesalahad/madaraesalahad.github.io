@@ -102,7 +102,7 @@ function sha256Hex(s){
      (بيحصل لما ملف القفل نفسه ما يحمّلش) */
   if(unlocked) return;
   try{
-    var LOCKED_TITLE='الصفحة مش موجودة — الموقع مقفول';
+    var LOCKED_TITLE=window.__sslockBaseTitle || 'الصفحة مش موجودة — مدارس الأحد · كنيسة العذراء مريم برك الخيام';
     function keepTitle(){
       try{
         if(!document.documentElement.classList.contains('sslock-pending')) return;
@@ -118,7 +118,7 @@ function sha256Hex(s){
     }catch(e){}
   }catch(e){}
 })();</script>
-<script src="locktext.v1.js?v=2"></script>
-<script src="lock.v1.js?v=12"></script>
+<script src="locktext.v1.js?v=3"></script>
+<script src="lock.v1.js?v=17"></script>
 </body>
 </html>
