@@ -371,7 +371,10 @@ function rstPreview(dump){
       '<input type="checkbox" class="rst-cls" value="' + i + '" checked>' +
       '<span style="flex:1">' + esc(nm) + (x.section && x.section !== 'all' ? (' — ' + esc(x.section === 'boys' ? 'أولاد' : 'بنات')) : '') + '</span>' +
       '<span class="muted" style="font-size:12px">' + ar((x.students || []).length) + ' مخدوم · ' + ar((x.weekly || []).length) + ' علامة · ' + ar((x.followups || []).length) + ' افتقاد</span>' +
-      '</label>';
+      '</label>' +
+      (((classInfo(x.class_code) || {}).split && (!x.section || x.section === 'all'))
+        ? '<div class="muted" style="font-size:11.5px;line-height:1.7;color:#8a5a00;padding:0 0 6px 26px">الفصل ده مقسوم أولاد/بنات والنسخة مفيهاش قسم — المخدوم هيتحفظ على قسم «all» ومش هيظهر في قسم أولاد ولا بنات.</div>'
+        : '');
   }).join('');
   modal('<h2>استرجاع نسخة — معاينة</h2>' +
     '<p class="lead" style="margin-top:8px">النسخة من: <b>' + esc(whenTxt) + '</b> · مرحلة <b>' + esc(admStageName()) + '</b></p>' +
@@ -400,7 +403,7 @@ function rstStart(){
   var cls = rstSelected();
   if(!cls.length){ toast('اختار فصل واحد على الأقل'); return; }
   closeModal();
-  var state = { done:0, ok:0, fail:0, classes:0, skipped:0, log:[] };
+  var state = { done:0, ok:0, fail:0, classes:0, skipped:0, log:[], stu:0, wk:0, fu:0 };
   modal('<h2>استرجاع المخدومين</h2>' +
     '<p class="lead" style="margin-top:8px" id="rst-status">ببدأ…</p>' +
     '<div id="rst-body" class="muted" style="font-size:12.5px;line-height:1.9;max-height:220px;overflow:auto;margin-top:8px"></div>' +
@@ -445,7 +448,7 @@ function rstStart(){
           }
           pr.then(function(r){
             if(r === 'conflict' || r === 'reject' || r === 'retry'){ state.fail++; line(nm + ': فشل (' + (job.t === 'stu' ? (job.st.name || '') : job.t) + ') — ' + r); }
-            else { state.ok++; }
+            else { state.ok++; if(job.t === 'stu') state.stu++; else if(job.t === 'wk') state.wk++; else state.fu++; }
             state.done++;
             one();
           }).catch(function(){ state.fail++; line(nm + ': خطأ (' + job.t + ')'); one(); });
@@ -470,7 +473,8 @@ function rstAskPass(clsName, cb){
 
 function rstFinish(state){
   modal('<h2>الاسترجاع خلص</h2>' +
-    '<p class="lead" style="margin-top:8px">اتحفظ ' + ar(state.ok) + ' مخدوم · فشل ' + ar(state.fail) + ' · فصول اتخطّت ' + ar(state.skipped) + '</p>' +
+    '<p class="lead" style="margin-top:8px">اتحفظ ' + ar(state.stu) + ' مخدوم · ' + ar(state.wk) + ' علامة أسبوعية · ' + ar(state.fu) + ' افتقاد</p>' +
+    '<p class="muted" style="font-size:12.5px;margin-top:6px">فشل ' + ar(state.fail) + ' · فصول اتخطّت ' + ar(state.skipped) + '</p>' +
     '<div class="muted" style="font-size:12.5px;margin-top:8px;line-height:1.9">اللي فشل مكتوب تحت. الاسترجاع مابيحذفش أي حاجة.</div>' +
     '<div class="row" style="margin-top:14px"><button class="btn primary" id="rst-end">تمام</button></div>', true);
   var b = document.getElementById('rst-end');
