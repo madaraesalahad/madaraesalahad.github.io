@@ -252,10 +252,10 @@ function sha256Hex(s){
       '#' + ID + ' .lk-h1{margin:0 0 10px;font-size:19px;line-height:1.6;font-weight:800;color:#1f4f8b}' +
       '#' + ID + ' .lk-msg{margin:0;font-size:17px;line-height:2.05;font-weight:600;color:#1f2a24;overflow-wrap:break-word}' +
       '#' + ID + ' .lk-sep{height:1px;margin:20px 0 14px;background:repeating-linear-gradient(to left,#e6dfd0 0 6px,transparent 6px 12px)}' +
-      '#' + ID + ' .lk-date{margin:0 0 6px;font-size:13.5px;line-height:1.95;color:#6f6858;font-weight:600}' +
+      '#' + ID + ' .lk-date{margin:0 0 6px;font-size:13.5px;line-height:1.95;color:#5a5346;font-weight:600}' +
       '#' + ID + ' .lk-note{margin:0;font-size:13px;line-height:1.9;color:#6f6858}' +
       '#' + ID + ' .lk-in{margin:18px auto 0;display:block;min-height:44px;padding:11px 26px;font:inherit;font-size:14.5px;font-weight:700;' +
-        'color:#1f4f8b;background:#fff;border:1.5px solid #1f4f8b;border-radius:12px;cursor:pointer}' +
+        'color:#123a6b;background:#fff;border:2px solid #1c437a;border-radius:12px;cursor:pointer}' +
       '#' + ID + ' .lk-in:hover{background:#f2f6fc}' +
       '#' + ID + ' .lk-login{margin-top:14px;display:none}' +
       '#' + ID + ' .lk-login.on{display:block}' +
@@ -290,7 +290,7 @@ function sha256Hex(s){
         .trim();
       var hm = '';
       try{ hm = new Intl.DateTimeFormat('en-GB', { timeZone:'Africa/Cairo', hour:'2-digit', minute:'2-digit', hour12:false }).format(d); }catch(_e){}
-      if(!hm || hm === '00:00' || hm === '24:00') return 'منتصف الليل بتوقيت مصر،<br>يوم ' + dateTxt;
+      if(!hm || hm === '00:00' || hm === '24:00') return '١٢:٠٠ ص بتوقيت مصر،<br>أول يوم ' + dateTxt;
       var t = new Intl.DateTimeFormat('ar-EG', { timeZone:'Africa/Cairo', hour:'numeric', minute:'2-digit' })
         .format(d)
         .replace(/([\u0660-\u0669\u06F0-\u06F9])(ص|م)(?![\u0621-\u064A])/g, '$1 $2');
@@ -317,7 +317,7 @@ function sha256Hex(s){
         '<h1 class="lk-h1">الموقع مقفول</h1>' +
         '<p class="lk-msg">' + (FULL || CFG.msg || MSG) + '</p>' +
         '<div class="lk-sep" aria-hidden="true"></div>' +
-        '<p class="lk-date">هيفتح تاني <b>' + (untilText() || 'منتصف الليل بتوقيت مصر، يوم السبت ٩ يناير ٢٠٢٧') + '</b></p>' +
+        '<p class="lk-date">هيفتح تاني <b>' + (untilText() || '١٢:٠٠ ص بتوقيت مصر، أول يوم السبت ٩ يناير ٢٠٢٧') + '</b></p>' +
         (FULL ? '' : ('<p class="lk-note">' + NOTE + '</p>')) +
         '<div class="lk-login" id="lk-login">' +
           '<div class="lk-row">' +
