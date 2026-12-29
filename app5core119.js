@@ -259,7 +259,7 @@ img.src = url;
 }
 function toast(msg, ok){
 var t = $('#toast'); t.textContent = msg;
-if(ok){ var tk = document.createElement('i'); tk.className = 'tk'; tk.textContent = '✓'; t.insertBefore(tk, t.firstChild); }
+if(ok){ var tk = document.createElement('i'); tk.className = 'tk'; tk.textContent = ''; t.insertBefore(tk, t.firstChild); }
 t.classList.add('on');
 clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove('on'); }, ok ? 2500 : 2600);
 }
@@ -401,7 +401,7 @@ function copyTxt(t, msg){
   t = String(t == null ? '' : t);
   /* مفيش حاجة تنسخها: ممنوع نقول «اتنسخ» والفاضي ده اللي اتنسخ */
   if(!t.trim()){ toast('مفيش كود أنسخه — كلم الأدمن'); return; }
-  function ok(){ toast(msg || 'اتنسخ ✓'); }
+  function ok(){ toast(msg || 'اتنسخ '); }
   function fb(){
     try{
       var ta = document.createElement('textarea');
@@ -440,9 +440,9 @@ function clearSharePasses(){ try{ var ks=[]; for(var i=0;i<sessionStorage.length
 function waText(sv){
   var ci = classInfo(sv.class_code || '');
   var pw = notePass(sv.class_code || '');
-  var L = ['📩 رسالة جاهزة من موقع مدارس الأحد',
+  var L = [' رسالة جاهزة من موقع مدارس الأحد',
           '',
-          'أهلاً ' + (sv.name || '') + ' 👋',
+          'أهلاً ' + (sv.name || '') + ' ',
           '',
           'فصلك: ' + ((ci && ci.code) ? ci.name : '—'),
           'كود الدخول: ' + (sv.code || '')];
@@ -483,8 +483,8 @@ function refreshWa(){
 /* ---------- نهاية مشاركة الكود ---------- */
 function classInfo(code){
 for(var i=0;i<CFG.classes.length;i++) if(CFG.classes[i].code===code) return CFG.classes[i];
-if(code && CLASS_NAMES[code]) return { code:code, name:CLASS_NAMES[code], icon:'📁', split:(code!=='nurs') };
-return { code:code||'', name:'بدون فصل', icon:'📁', split:false };
+if(code && CLASS_NAMES[code]) return { code:code, name:CLASS_NAMES[code], icon:'', split:(code!=='nurs') };
+return { code:code||'', name:'بدون فصل', icon:'', split:false };
 }
 function classStage(code){ var c = classInfo(code); return (c && c.stage) ? c.stage : 'primary'; }
 function classStart(code){ var c = classInfo(code); return (c && c.start) ? c.start : LAUNCH_DATE; }
@@ -1579,11 +1579,11 @@ d.id = 'birth-nudge';
 d.className = 'banner blue';
 d.setAttribute('role', 'status');
 d.style.cssText = 'margin:0 0 14px;align-items:center';
-d.innerHTML = '<span aria-hidden="true">🎂</span>' +
+d.innerHTML = '<span aria-hidden="true"></span>' +
 '<div style="flex:1;min-width:0"><b>من فضلك ادخل تاريخ ميلادك</b>' +
 '<div style="margin-top:2px;font-size:12.5px">من صفحة «صفحتي» — بيظهر في قايمة أعياد ميلاد الخدام عند أمناء الخدمة.</div></div>' +
 '<button class="btn small primary" type="button" id="birth-go">صفحتي</button>' +
-'<button class="btn small ghost" type="button" id="birth-x" aria-label="إغلاق التنبيه" style="padding:6px 10px">✕</button>';
+'<button class="btn small ghost" type="button" id="birth-x" aria-label="إغلاق التنبيه" style="padding:6px 10px"></button>';
 host.insertBefore(d, host.firstChild);
 var go = document.getElementById('birth-go');
 if(go) go.onclick = function(){ location.hash = '#/me'; };
@@ -1602,7 +1602,7 @@ return v;
 /* ================= الرئيسية ================= */
 function bdayHTML(l){
 if(!l || !l.length) return '';
-return '<h2 class="sec">مواليد الشهر 🎂</h2><div class="grid g3">' + l.map(function(x){
+return '<h2 class="sec">مواليد الشهر </h2><div class="grid g3">' + l.map(function(x){
 var d = x.in_days;
 var dw = function(n){ n = Math.abs(n); return n === 1 ? 'يوم' : (n === 2 ? 'يومين' : (n <= 10 ? ar(n) + ' أيام' : ar(n) + ' يوم')); };
 var when = d === 0 ? 'النهارده' : (d > 0 ? 'بعد ' + dw(d) : 'عدّى ' + dw(d));
@@ -1650,7 +1650,7 @@ return String((st && (st.phone || st.phone_father || st.phone_mother)) || '').re
 function callBtn(st){
 var ph = stPhone(st);
 if(!ph) return '<span class="muted" style="font-size:11px">مفيش رقم</span>';
-return '<a class="btn small" href="tel:' + ph + '" style="text-decoration:none;padding:6px 12px;font-size:12px;white-space:nowrap">📞 اتصل</a>';
+return '<a class="btn small" href="tel:' + ph + '" style="text-decoration:none;padding:6px 12px;font-size:12px;white-space:nowrap"> اتصل</a>';
 }
 function smartCardHTML(d, ci, code){
 var list = (d && d.students) || [], weekly = (d && d.weekly) || [];
@@ -1709,7 +1709,7 @@ h += '<div class="muted">الفصل لسه مفيش فيه مخدومين.</div>
 } else if(!last){
 h += '<div class="muted">مفيش جمعة مسجّلة عشان نحسب منها مين غاب. علّم حضور جمعة الأول.</div>';
 } else if(!absent.length){
-h += '<div class="okmsg">كل الفصل حضر ' + esc(friLabel(last)) + ' ✓</div>';
+h += '<div class="okmsg">كل الفصل حضر ' + esc(friLabel(last)) + ' </div>';
 } else {
 h += '<div class="muted" style="margin-bottom:7px">اللي غاب ' + esc(friLabel(last)) + ' — ' + kidN(absent.length) + '</div>' +
 '<div class="misslist">' + absent.map(function(st){
@@ -1719,7 +1719,7 @@ return '<div class="missrow"><span class="mn">' + esc(st.name) + '</span>' + cal
 h += '</div>';
 
 if(bds.length){
-h += '<div class="smartsec"><div class="smartsec-h">🎂 أعياد ميلاد الأسبوع</div>' +
+h += '<div class="smartsec"><div class="smartsec-h"> أعياد ميلاد الأسبوع</div>' +
 '<div class="misslist">' + bds.map(function(x){
 return '<div class="missrow"><span class="mn">' + esc(x.st.name) +
 '<span class="bd">' + esc(String(x.day).slice(8, 10) + '/' + String(x.day).slice(5, 7)) + '</span></span>' + callBtn(x.st) + '</div>';
@@ -1816,7 +1816,7 @@ var app = $('#app');
 var ci = classInfo(s.class_code);
 var hasCls = !!(ci && ci.name !== 'بدون فصل');
 var h = '<section class="hero">' +
-'<div><h1 style="margin:0 0 4px">أهلًا ' + esc(s.name) + ' 👋</h1>' +
+'<div><h1 style="margin:0 0 4px">أهلًا ' + esc(s.name) + ' </h1>' +
 '<p class="lead" style="margin:0">' + (hasCls ? 'دي صفحتك — فصلك وأرقامه أول حاجة.' : 'اختار فصلك، وهيتطلب منك باسورد الفصل.') + '</p>' +
 '<div class="codechip">كودك: <code>' + esc(s.code) + '</code></div>' +
 (hasCls ? '<span class="chip gold" style="margin-inline-start:8px">فصلك: ' + esc(ci.name) + '</span>' : '') + '</div>' +
@@ -1839,7 +1839,7 @@ return '<div>' +
 h += '<h2 class="sec">الفصول</h2><div class="grid g4" id="classes"></div>';
 }
 h += '<div id="bday">' + bdayHTML(window.__bd) + '</div>' +
-'<div class="banner blue" style="margin-top:16px"><span>ℹ️</span><div>باسوردات الفصول بيحطها الأدمن. لو الفصل لسه مقفول، كلم المسؤول.</div></div>';
+'<div class="banner blue" style="margin-top:16px"><span>ℹ</span><div>باسوردات الفصول بيحطها الأدمن. لو الفصل لسه مقفول، كلم المسؤول.</div></div>';
 app.innerHTML = h;
 
 if(!hasCls){
@@ -1872,17 +1872,17 @@ paintSmart(s, ci);
 if(MEM.bd && MEM.bdFor === s.code){
 var bx0 = $('#bday'); if(bx0) bx0.innerHTML = bdayHTML(MEM.bd);
 } else if(MEM.bdBusy === s.code){
-var bx1 = $('#bday'); if(bx1) bx1.innerHTML = '<div class="card empty"><div class="i">🎂</div>بيحمّل…</div>';
+var bx1 = $('#bday'); if(bx1) bx1.innerHTML = '<div class="card empty"><div class="i"></div>بيحمّل…</div>';
 } else {
 MEM.bdBusy = s.code;
 rpc('birthdays_month', { p_code: s.code }).then(function(res){
 MEM.bdBusy = null;
-if(!res || !res.ok){ var bxe = $('#bday'); if(bxe) bxe.innerHTML = '<div class="card empty"><div class="i">🎂</div>مش قادر أجيب أعياد الشهر دلوقتي — جرّب تحديث الصفحة.</div>'; return; }
+if(!res || !res.ok){ var bxe = $('#bday'); if(bxe) bxe.innerHTML = '<div class="card empty"><div class="i"></div>مش قادر أجيب أعياد الشهر دلوقتي — جرّب تحديث الصفحة.</div>'; return; }
 MEM.bd = res.list || [];
 MEM.bdFor = s.code;
 window.__bd = MEM.bd;
 var bx = $('#bday'); if(bx) bx.innerHTML = bdayHTML(MEM.bd);
-}).catch(function(){ MEM.bdBusy = null; var bxf = $('#bday'); if(bxf) bxf.innerHTML = '<div class="card empty"><div class="i">🎂</div>مش قادر أجيب أعياد الشهر دلوقتي — جرّب تحديث الصفحة.</div>'; });
+}).catch(function(){ MEM.bdBusy = null; var bxf = $('#bday'); if(bxf) bxf.innerHTML = '<div class="card empty"><div class="i"></div>مش قادر أجيب أعياد الشهر دلوقتي — جرّب تحديث الصفحة.</div>'; });
 }
 try{ paintServantWeek(s); }catch(e){}
 }
@@ -1924,7 +1924,7 @@ frHomeCardHTML()) +
 '</select><div class="errmsg">اختار الفصل</div></div>' +
 '<div class="field" id="f-cpass" style="display:none"><label for="r-cpass">باسورد الفصل</label><input id="r-cpass" type="password" autocomplete="off" maxlength="64"><div class="errmsg">اكتب باسورد الفصل</div>' +
 '<div class="muted" style="margin-top:6px;font-size:11.5px">ده الباسورد اللي أمين الفصل اداهولك — باسورد الفصل اللي بتخدم فيه، مش باسورد حسابك.</div></div>' +
-'<div class="ph"><span class="ava lg" id="r-ava"></span><div class="ph-b"><label class="btn small ghost" for="r-photo">📷 صورة الخادم</label><input type="file" id="r-photo" aria-label="صورة الخادم" accept="image/*" class="filehide"><button class="btn small ghost" type="button" id="r-photo-del">شيل الصورة</button></div></div>' +
+'<div class="ph"><span class="ava lg" id="r-ava"></span><div class="ph-b"><label class="btn small ghost" for="r-photo"> صورة الخادم</label><input type="file" id="r-photo" aria-label="صورة الخادم" accept="image/*" class="filehide"><button class="btn small ghost" type="button" id="r-photo-del">شيل الصورة</button></div></div>' +
 '<div class="muted" id="r-photo-note" style="margin:6px 0 10px">اختياري — لو مفيش صورة هيظهر أول حرف من اسمك.</div>' +
 '<button class="btn primary" type="submit" style="width:100%">سجّل وخد الكود</button>' +
 '</form>' +
@@ -1941,8 +1941,8 @@ frHomeCardHTML()) +
 '</div>' +
 ('<details class="more"><summary>المزيد عن الموقع</summary>' +
 '<div class="grid g3">' +
-'<div class="tip"><div class="n">☎</div><b>افتقاد ومتابعة</b><div class="muted">ملاحظات أسبوعية لكل مخدوم.</div></div>' +
-'<div class="tip"><div class="n">★</div><b>لوحة شرف</b><div class="muted">ترتيب بالنقاط ونسب القداس وتونية / إيشارب.</div></div>' +
+'<div class="tip"><div class="n"></div><b>افتقاد ومتابعة</b><div class="muted">ملاحظات أسبوعية لكل مخدوم.</div></div>' +
+'<div class="tip"><div class="n"></div><b>لوحة شرف</b><div class="muted">ترتيب بالنقاط ونسب القداس وتونية / إيشارب.</div></div>' +
 '<div class="tip"><div class="n">⇅</div><b>استيراد من إكسل</b><div class="muted">ترفع شيت الأسماء مرة واحدة.</div></div>' +
 '</div></details>');
 var regPhoto = '';
@@ -2023,7 +2023,7 @@ return;
 toast(srvErr(res, 'التسجيل ماحصلش — جرّب تاني'));
 return;
 }
-modal('<h2>كودك جاهز 🎉</h2>' +
+modal('<h2>كودك جاهز </h2>' +
 '<p class="lead">احفظ الكود ده — هو مفتاحك على الموقع من أي جهاز.</p>' +
 '<div class="card" style="text-align:center;margin-bottom:10px">' +
 '<div class="muted">كودك</div>' +
@@ -2039,8 +2039,8 @@ modal('<h2>كودك جاهز 🎉</h2>' +
 '</div>' +
 '<div class="muted" style="margin-bottom:12px">الكود اللي فوق بيفتح صفحتك انت بس. ومحتاج باسورد فصلك؟ كلّم أمين الخدمة أو الأدمن.</div>' +
 '<button class="btn primary" id="m-go" style="width:100%">تمام، دخلني</button>');
-$('#m-copy-code').onclick = function(){ copyTxt(res.code, 'اتنسخ الكود ✓'); };
-$('#m-copy-link').onclick = function(){ copyTxt(SITE_URL, 'اتنسخ الرابط ✓'); };
+$('#m-copy-code').onclick = function(){ copyTxt(res.code, 'اتنسخ الكود '); };
+$('#m-copy-link').onclick = function(){ copyTxt(SITE_URL, 'اتنسخ الرابط '); };
 $('#m-go').onclick = function(){
 setServant({ code:res.code, name:name, phone:phone, class_code:cls });
 closeModal(); afterLoginGo();
@@ -2367,7 +2367,7 @@ p.innerHTML =
 '<div style="display:flex;align-items:center;gap:14px">' +
 '<span class="ava lg" id="me-ava">' + (ph ? avaImg(ph, String(nm).trim().charAt(0)) : esc(String(nm).trim().charAt(0) || '؟')) + '</span>' +
 '<div class="ph-b">' +
-'<label class="btn small ghost" for="me-photo">📷 غيّر الصورة</label>' +
+'<label class="btn small ghost" for="me-photo"> غيّر الصورة</label>' +
 '<input type="file" id="me-photo" aria-label="صورتي" accept="image/*" class="filehide">' +
 (ph ? '<button class="btn small ghost" type="button" id="me-photo-del">شيل الصورة</button>' : '') +
 '</div>' +
@@ -2420,9 +2420,9 @@ if(r && r.ok){ ME.prof.photo = ''; toast('اتمسحت'); paintMe(document.query
 var mout = document.querySelector('#me-out');
 if(mout) mout.onclick = function(){ askLogout(function(){ localStorage.removeItem(K_SERVANT); setAuthTok(null); MEM.cls=null; afterLoginSet(''); location.hash='#/'; render(); }); };
 var cc = document.querySelector('#me-copy-code');
-if(cc) cc.onclick = function(){ copyTxt(d.code || s.code || '', 'اتنسخ الكود ✓'); };
+if(cc) cc.onclick = function(){ copyTxt(d.code || s.code || '', 'اتنسخ الكود '); };
 var clk = document.querySelector('#me-copy-link');
-if(clk) clk.onclick = function(){ copyTxt(SITE_URL, 'اتنسخ الرابط ✓'); };
+if(clk) clk.onclick = function(){ copyTxt(SITE_URL, 'اتنسخ الرابط '); };
 var sv = document.querySelector('#me-save');
 if(sv) sv.onclick = function(){
 var n2 = ((document.querySelector('#me-name') || {}).value || '').trim();
@@ -2683,7 +2683,7 @@ modal('<h2>' + (st.id ? 'تعديل بيانات' : 'مخدوم جديد') + '</
 '<div class="ph">' +
 '<span class="ava lg" id="s-ava"></span>' +
 '<div class="ph-b">' +
-'<label class="btn small ghost" for="s-photo">📷 صورة المخدوم</label>' +
+'<label class="btn small ghost" for="s-photo"> صورة المخدوم</label>' +
 '<input type="file" id="s-photo" aria-label="صورة المخدوم" accept="image/*" class="filehide">' +
 '<button class="btn small ghost" type="button" id="s-photo-del">شيل الصورة</button>' +
 '</div>' +
@@ -3569,7 +3569,7 @@ paintAmanah(p);
 function amGate(p){
 p.innerHTML =
 '<div class="row" style="gap:8px;margin:10px 0;flex-wrap:wrap">' + STAGES.map(function(x){ return '<button class="btn small' + (AM_STAGE === x.code ? ' primary' : '') + '" type="button" onclick="amSwitch(\'' + x.code + '\')">' + esc(x.name) + '</button>'; }).join('') + '<button class="btn small' + (AM_STAGE === 'prep' ? ' primary' : '') + '" type="button" onclick="amSwitch(\'prep\')">إعدادي</button></div>' +
-'<div class="banner blue"><span>🔐</span><div>' + (AM_STAGE === 'primary' ? 'الصفحة دي بتتفتح بالجوكر (باسورد أمناء الخدمة).' : ('الصفحة دي بتتفتح بباسورد ' + stageInfo(AM_STAGE).amanah + '.')) + '</div></div>' +
+'<div class="banner blue"><span></span><div>' + (AM_STAGE === 'primary' ? 'الصفحة دي بتتفتح بالجوكر (باسورد أمناء الخدمة).' : ('الصفحة دي بتتفتح بباسورد ' + stageInfo(AM_STAGE).amanah + '.')) + '</div></div>' +
 '<div class="card" style="max-width:420px">' +
 '<div class="field" id="am-f"><label for="am-p">' + (AM_STAGE === 'primary' ? 'باسورد الجوكر' : ('باسورد ' + stageInfo(AM_STAGE).amanah)) + '</label><input id="am-p" type="password" autocomplete="off"><div class="errmsg">الباسورد غلط</div></div>' +
 '<button class="btn primary" id="am-ok" style="width:100%">فتح</button>' +
@@ -3795,7 +3795,7 @@ cellHtml(x.m, x.mPct) + cellHtml(x.s, x.sPct) + cellHtml(x.p, x.pPct) + '</tr>';
 }).join('');
 var nt = svNotice(sm, ym);
 return '<h2 style="margin:24px 0 9px;font-size:15px">ملخص الخدام — ' + esc(mn) + '</h2>' +
-(nt ? '<div class="banner blue" style="margin-bottom:10px"><span>ℹ️</span><div>' + esc(nt) + '</div></div>' : '') +
+(nt ? '<div class="banner blue" style="margin-bottom:10px"><span>ℹ</span><div>' + esc(nt) + '</div></div>' : '') +
 '<div class="row" style="gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:10px">' +
 '<span class="chip">الخدام: ' + ar(sm.list.length) + '</span>' +
 '<span class="chip">الجمعات: ' + ar(sm.N) + ' · مسجّلة: ' + ar(sm.Nr) + '</span>' +
@@ -4080,10 +4080,10 @@ var mine = null;
 list.forEach(function(x){ if(x.is_me === true) mine = x; });
 var h = '<div class="card" style="margin-top:16px;padding:14px 16px">';
 if(mine){
-h += '<div class="banner blue" style="margin:0 0 12px"><span aria-hidden="true">🎉</span><div>' +
+h += '<div class="banner blue" style="margin:0 0 12px"><span aria-hidden="true"></span><div>' +
 '<b>كل سنه وانت طيب</b><div style="margin-top:2px;font-size:13px">' + esc(mine.name) + '</div></div></div>';
 }
-h += '<div style="display:flex;align-items:center;gap:8px;margin:0 0 4px"><span aria-hidden="true">🎂</span>' +
+h += '<div style="display:flex;align-items:center;gap:8px;margin:0 0 4px"><span aria-hidden="true"></span>' +
 '<b style="font-size:14px">أعياد ميلاد الخدام الأسبوع ده</b></div>' +
 '<div class="muted" style="font-size:11.5px;margin:0 0 8px">من السبت للجمعة — ابعتله «كل سنه وانت طيب» على واتساب.</div>' +
 '<div style="border:1px solid var(--line2);border-radius:12px;background:#fff;overflow:hidden">' + list.map(function(x){
@@ -4219,7 +4219,7 @@ if(!list.length){ box.innerHTML = ''; return; }
 var nmM = 'position:sticky;inset-inline-start:0;background:#fff;z-index:3;text-align:right;padding:9px 9px;font-weight:700;font-size:12px;white-space:normal;word-break:break-word';
 function sq(sid, key, on){
 return '<button class="pill" data-msid="' + sid + '" data-mkey="' + key + '" type="button" style="display:inline-flex;align-items:center;justify-content:center;margin:0 2px;box-sizing:border-box;width:30px;height:30px;padding:0;border-radius:8px;font-size:13px;font-weight:900;line-height:1;' +
-(on ? 'background:#e8f5ec;border-color:#bfe3ca;color:#1f6b3b;' : 'background:#fff;color:#c9c1b2;') + '">' + (on ? '✔' : '') + '</button>';
+(on ? 'background:#e8f5ec;border-color:#bfe3ca;color:#1f6b3b;' : 'background:#fff;color:#c9c1b2;') + '">' + (on ? '' : '') + '</button>';
 }
 var body = amSorted(list).map(function(sv){
 return '<tr><td style="' + nmM + '">' + esc(sv.name) + '</td>' + MEET_ITEMS.map(function(it){
@@ -4315,10 +4315,10 @@ list.forEach(function(sv){
 var r = [sv.name, sv.code || '', sv.phone || ''];
 all.forEach(function(dd){
 var rr = (map[sv.id] || {})[dd] || {};
-F.forEach(function(x){ r.push(rr[x[0]] ? '✔' : ''); });
+F.forEach(function(x){ r.push(rr[x[0]] ? '' : ''); });
 });
-for(var mi = 1; mi <= MEET_BOXES; mi++) r.push(meetGet(ym, sv.id, MEET_ITEMS[0].k + mi) ? '✔' : '');
-for(var mj = 1; mj <= MEET_BOXES; mj++) r.push(meetGet(ym, sv.id, MEET_ITEMS[1].k + mj) ? '✔' : '');
+for(var mi = 1; mi <= MEET_BOXES; mi++) r.push(meetGet(ym, sv.id, MEET_ITEMS[0].k + mi) ? '' : '');
+for(var mj = 1; mj <= MEET_BOXES; mj++) r.push(meetGet(ym, sv.id, MEET_ITEMS[1].k + mj) ? '' : '');
 out.push(r);
 });
 download('أمناء-الخدمة-' + ym + '.csv', '\ufeff' + out.map(function(r){ return r.map(csvEsc).join(','); }).join('\r\n'));
@@ -4669,16 +4669,16 @@ IMP_SEC = '';
 p.innerHTML =
 '<div class="grid g2">' +
 '<div class="card"><h2>استيراد من إكسل</h2>' +
-'<div class="banner blue"><span>📥</span><div>أول خطوة: <b>اختار القسم</b>. الصفوف اللي في الملف عمود «القسم» بتاعها فيه قسم واضح بتروح قسمها زي ما هو مكتوب، والصفوف اللي من غير قسم بتروح القسم اللي هتختاره هنا. مفيش قسم افتراضي ومفيش تخمين.</div></div>' +
+'<div class="banner blue"><span></span><div>أول خطوة: <b>اختار القسم</b>. الصفوف اللي في الملف عمود «القسم» بتاعها فيه قسم واضح بتروح قسمها زي ما هو مكتوب، والصفوف اللي من غير قسم بتروح القسم اللي هتختاره هنا. مفيش قسم افتراضي ومفيش تخمين.</div></div>' +
 (impSplit ?
 '<div class="field" id="imp-sec-f" style="margin-bottom:10px"><label for="imp-sec">القسم <span style="color:#a13a3a">*</span></label>' +
 '<select id="imp-sec"><option value="">— اختار القسم —</option>' +
 SECTIONS.map(function(s){ return '<option value="' + s.code + '">' + s.name + '</option>'; }).join('') +
 '</select>' +
 '<div class="muted" id="imp-gate">مش هينفع ترفع الملف غير لما تختار القسم.</div></div>' :
-'<div class="banner green"><span>✓</span><div>الفصل ده مش مقسّم أقسام، فالاستيراد بيدخل على الفصل كله.</div></div>') +
+'<div class="banner green"><span></span><div>الفصل ده مش مقسّم أقسام، فالاستيراد بيدخل على الفصل كله.</div></div>') +
 '<p class="lead">ارفع ملف .xlsx أو .csv. البيانات بتتعرض قبل الحفظ، ومش بيتحفظ حاجة غير لما توافق.</p>' +
-'<label class="filebox' + (impSplit ? ' off' : '') + '" id="imp-box" for="imp-file"><span class="fb-ic">📄</span>' +
+'<label class="filebox' + (impSplit ? ' off' : '') + '" id="imp-box" for="imp-file"><span class="fb-ic"></span>' +
 '<span id="imp-name">اختار ملف من جهازك <span dir="ltr">(.xlsx / .csv)</span></span></label>' +
 '<input type="file" id="imp-file" aria-label="ملف المخدومين" accept=".xlsx,.xls,.csv" class="filehide"' + (impSplit ? ' disabled' : '') + '>' +
 '<div id="imp-prev" style="margin-top:12px"></div></div>' +
@@ -4751,7 +4751,7 @@ function impDupCheck(students, box){
     var d = document.createElement('div');
     d.id = 'imp-dup';
     d.className = 'banner ' + (skip ? 'wine' : 'blue');
-    d.innerHTML = '<span>' + (skip ? '⚠️' : 'ℹ️') + '</span><div>'
+    d.innerHTML = '<span>' + (skip ? '' : 'ℹ') + '</span><div>'
       + (skip ? ('<b>' + ar(skip) + ' أسماء موجودة بالفعل — هتتخطى</b>. ') : 'مفيش أسماء موجودة بالفعل. ')
       + (look ? ('و<b>' + ar(look) + '</b> اسم متشابه بموبايل مختلف — دول هيتحفظوا، راجعهم بنفسك. ') : '')
       + ('هيدخل <b>' + ar(addN) + '</b> من <b>' + ar(students.length) + '</b>.') + '</div>';
@@ -4772,7 +4772,7 @@ var f = e.target.files && e.target.files[0];
 if(!f) return;
 if(classInfo(MEM.cls).split && !IMP_SEC){
 var b0 = $('#imp-prev');
-if(b0) b0.innerHTML = '<div class="banner wine"><span>⚠️</span><div>اختار القسم الأول من فوق، وبعد كده ارفع الملف. مش هستورد من غير ما أعرف الصفوف دي بتاعة قسم إيه.</div></div>';
+if(b0) b0.innerHTML = '<div class="banner wine"><span></span><div>اختار القسم الأول من فوق، وبعد كده ارفع الملف. مش هستورد من غير ما أعرف الصفوف دي بتاعة قسم إيه.</div></div>';
 try{ e.target.value = ''; }catch(err0){}
 var nm0 = document.getElementById('imp-name');
 if(nm0) nm0.innerHTML = 'اختار ملف من جهازك <span dir="ltr">(.xlsx / .csv)</span>';
@@ -4886,10 +4886,10 @@ if(k) secCount[k] = (secCount[k] || 0) + 1; else noSec++;
 });
 var secLine = Object.keys(secCount).map(function(k){ return (secInfo(k).name || k) + ': ' + ar(secCount[k]); }).join(' — ');
 box.innerHTML =
-'<div class="banner green"><span>✓</span><div>اتقري <b>' + ar(students.length) + '</b> مخدوم.' + (secLine ? ' التوزيع: <b>' + esc(secLine) + '</b>.' : '') + ' راجعهم قبل الحفظ.</div></div>' +
-(otherSec ? '<div class="banner blue"><span>📥</span><div>فيه <b>' + ar(otherSec) + '</b> صف قسمهم في الملف مختلف عن القسم اللي اخترته (' + esc(secInfo(IMP_SEC).name) + ') — دول هيتحفظوا في القسم اللي مكتوب في الملف، مش في قسمك. شوف عمود «القسم» تحت.</div></div>' : '') +
-(noSec ? '<div class="banner wine"><span>⚠️</span><div>فيه <b>' + ar(noSec) + '</b> صف من غير قسم خالص، ومش هيتحفظوا. ضيف عمود «القسم» في الملف أو راجع الصفوف دي.</div></div>' : '') +
-(warns.length ? '<div class="banner wine"><span>⚠️</span><div>' + warns.map(esc).join('<br>') + '</div></div>' : '') +
+'<div class="banner green"><span></span><div>اتقري <b>' + ar(students.length) + '</b> مخدوم.' + (secLine ? ' التوزيع: <b>' + esc(secLine) + '</b>.' : '') + ' راجعهم قبل الحفظ.</div></div>' +
+(otherSec ? '<div class="banner blue"><span></span><div>فيه <b>' + ar(otherSec) + '</b> صف قسمهم في الملف مختلف عن القسم اللي اخترته (' + esc(secInfo(IMP_SEC).name) + ') — دول هيتحفظوا في القسم اللي مكتوب في الملف، مش في قسمك. شوف عمود «القسم» تحت.</div></div>' : '') +
+(noSec ? '<div class="banner wine"><span></span><div>فيه <b>' + ar(noSec) + '</b> صف من غير قسم خالص، ومش هيتحفظوا. ضيف عمود «القسم» في الملف أو راجع الصفوف دي.</div></div>' : '') +
+(warns.length ? '<div class="banner wine"><span></span><div>' + warns.map(esc).join('<br>') + '</div></div>' : '') +
 '<div style="max-height:260px;overflow:auto"><table class="t"><thead><tr><th scope="col">الاسم</th><th scope="col">القسم</th><th scope="col">الموبايل</th><th scope="col">الميلاد</th><th scope="col">السنة</th><th scope="col">نقاط</th></tr></thead><tbody>' +
 students.map(function(st){
 var effSec = isSplitCls() ? (st.section || IMP_SEC || '') : 'all';
@@ -4993,7 +4993,7 @@ box.innerHTML = rows.join('');
 var rows = [];
 /* ١) النسخة */
 var bmeta = document.querySelector('meta[name="build"]');
-rows.push(stRow('📦', 'نسخة الموقع', (bmeta && bmeta.content) ? String(bmeta.content).replace(/\s+fx/, ' · fx') : 'مش معروفة', 'ok', 'بتتغير مع كل تحديث — لو الرقم قديم اعمل تحديث للصفحة.'));
+rows.push(stRow('', 'نسخة الموقع', (bmeta && bmeta.content) ? String(bmeta.content).replace(/\s+fx/, ' · fx') : 'مش معروفة', 'ok', 'بتتغير مع كل تحديث — لو الرقم قديم اعمل تحديث للصفحة.'));
 /* ٢) القفل */
 try{
 var lk = window.__sslock;
@@ -5008,24 +5008,24 @@ rows.push(stRow('', 'حالة القفل', 'مش معروفة', 'warn', 'ملف 
 /* ٣) الكاش */
 try{
 var swOn = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
-rows.push(stRow('💾', 'الكاش (أوفلاين)', swOn ? 'شغال' : 'مش شغال', swOn ? 'ok' : 'warn', swOn ? 'الموقع بيفتح من غير نت بعد أول زيارة.' : 'افتح الصفحة تاني بالنت مرة واحدة عشان الكاش يشتغل.'));
+rows.push(stRow('', 'الكاش (أوفلاين)', swOn ? 'شغال' : 'مش شغال', swOn ? 'ok' : 'warn', swOn ? 'الموقع بيفتح من غير نت بعد أول زيارة.' : 'افتح الصفحة تاني بالنت مرة واحدة عشان الكاش يشتغل.'));
 }catch(e){}
 /* ٤) الطابور */
 try{
 var ql = qRead(), np = 0;
 ql.forEach(function(x){ if(x && x.needPass) np++; });
-rows.push(stRow('📤', 'حفظ مستني الرفع', ql.length ? (ar(ql.length) + ' عملية') : 'مفيش', ql.length ? (np ? 'warn' : 'ok') : 'ok', np ? (ar(np) + ' منها محتاجة باسورد — افتح الفصل واكتبه تاني.') : 'كل حاجة اترفعت.'));
+rows.push(stRow('', 'حفظ مستني الرفع', ql.length ? (ar(ql.length) + ' عملية') : 'مفيش', ql.length ? (np ? 'warn' : 'ok') : 'ok', np ? (ar(np) + ' منها محتاجة باسورد — افتح الفصل واكتبه تاني.') : 'كل حاجة اترفعت.'));
 }catch(e){}
 paint(rows);
 /* ٥) السيرفر — بنسأل مرة واحدة */
 var t0 = Date.now();
 rpc('ss_setting', { p_key:'site_ui_v1' }).then(function(){
 var ms = Date.now() - t0;
-rows.push(stRow('🌐', 'الموقع', 'متصل', 'ok', 'رد في ' + ar(ms) + ' مللي ثانية.'));
+rows.push(stRow('', 'الموقع', 'متصل', 'ok', 'رد في ' + ar(ms) + ' مللي ثانية.'));
 paint(rows);
 }).catch(function(err){
 var msg = (err && err.status) ? ('الموقع رفض (' + err.status + ')') : 'مش قادر أوصل';
-rows.push(stRow('🌐', 'الموقع', msg, 'bad', 'اتأكد من النت وجرّب «افحص تاني».'));
+rows.push(stRow('', 'الموقع', msg, 'bad', 'اتأكد من النت وجرّب «افحص تاني».'));
 paint(rows);
 });
 /* ٦) مساحة الجهاز */
@@ -5038,7 +5038,7 @@ function sizeTxt(mb){
 if(mb >= 1024){ var g = Math.round(mb / 1024 * 10) / 10; return ar(g) + ' جيجا'; }
 return ar(mb) + ' م.ب';
 }
-rows.push(stRow('📱', 'مساحة الجهاز', sizeTxt(usedMB) + ' من ' + sizeTxt(quotaMB), 'ok', 'المساحة اللي الموقع مستخدمها على الجهاز من المساحة المتاحة له.'));
+rows.push(stRow('', 'مساحة الجهاز', sizeTxt(usedMB) + ' من ' + sizeTxt(quotaMB), 'ok', 'المساحة اللي الموقع مستخدمها على الجهاز من المساحة المتاحة له.'));
 paint(rows);
 }).catch(function(){});
 }
@@ -5088,7 +5088,7 @@ function loadAdminMod(cb){
     adminModFallback();
   };
   var s = document.createElement('script');
-  s.src = 'app7.admin.v1.js?v=16';
+  s.src = 'app7.admin.v1.js?v=17';
   s.async = false;
   s.onload = function(){ done(!!(window.__SSA && window.__SSA.adminReady)); };
   s.onerror = function(){ done(false); };
@@ -5759,14 +5759,14 @@ function renderReadingsPage(){
   var a = frActive(_r[1]);
   if(!a){
     if(FR_DATA_FAILED){
-      app.innerHTML = '<h1>قراءات الجمعة</h1><div class="card empty"><div class="i">📖</div>' +
+      app.innerHTML = '<h1>قراءات الجمعة</h1><div class="card empty"><div class="i"></div>' +
         '<b>مش قادر أحمل القراءات</b>' +
         '<div>النت قطع لحظة تحميل ملف القراءات. جرّب تحديث الصفحة، أو اضغط الزرار تحت.</div>' +
         '<div style="margin-top:12px"><button class="btn primary" type="button" onclick="frRetryData()">جرّب تاني</button></div></div>';
       return;
     }
     frLoadData(function(){ render(); });
-    app.innerHTML = '<h1>قراءات الجمعة</h1><div class="card empty"><div class="i">📖</div><b>بنحمّل قراءات الجمعة…</b><div>ثانية واحدة.</div></div>';
+    app.innerHTML = '<h1>قراءات الجمعة</h1><div class="card empty"><div class="i"></div><b>بنحمّل قراءات الجمعة…</b><div>ثانية واحدة.</div></div>';
     return;
   }
   try{ setPageTitle('readings', a.date); }catch(e){}
@@ -5816,7 +5816,7 @@ function renderReadingsPage(){
   '</section>' +
   frNavHTML(a);
   if(_frState === 'preview'){
-    h += '<div class="card empty" style="margin-top:14px"><div class="i">🗓️</div><b>القراءات لسه معاينة مبكرة</b>' +
+    h += '<div class="card empty" style="margin-top:14px"><div class="i"></div><b>القراءات لسه معاينة مبكرة</b>' +
       '<div>القراءات الرسمية للجمعة دي بتتاح من السبت ' + esc(frShortLabel(a.opens)) + '. تعالى في ميعادها، أو اختار جمعة متاحة من اللي تحت.</div></div>' +
       frNavHTML(a);
     app.innerHTML = h;
@@ -5831,7 +5831,7 @@ function renderReadingsPage(){
   }
   if(!r){
     if(FR_ENG_FAILED){
-      h += '<div class="card empty" style="margin-top:14px"><div class="i">📖</div><b>مش قادر أحمل قراءات اليوم</b>' +
+      h += '<div class="card empty" style="margin-top:14px"><div class="i"></div><b>مش قادر أحمل قراءات اليوم</b>' +
         '<div>ملف المحرك اللي بيولّد قراءات أي يوم مش وصل. جرّب تحديث الصفحة، أو اضغط الزرار تحت.</div>' +
         '<div style="margin-top:12px"><button class="btn primary" type="button" onclick="frRetryEngine()">جرّب تاني</button></div></div>';
     } else if(!frEngLoaded(frEngNeed(_want))){
@@ -5842,7 +5842,7 @@ function renderReadingsPage(){
       var _why = (a.opens && _tdy && _tdy < a.opens)
         ? 'القراءات الرسمية للجمعة دي بتتاح من السبت ' + esc(frShortLabel(a.opens)) + '، والنص لسه مش منزّل.'
         : 'مفيش سجل للجمعة ' + esc(frDateLabel(a.date)) + ' في ملف القراءات لحد دلوقتي.';
-      h += '<div class="card empty" style="margin-top:14px"><div class="i">📖</div><b>قراءات الجمعة دي لسه مش منزّلة</b>' +
+      h += '<div class="card empty" style="margin-top:14px"><div class="i"></div><b>قراءات الجمعة دي لسه مش منزّلة</b>' +
         '<div>' + _why + '</div></div>';
     }
     app.innerHTML = h;
@@ -5883,7 +5883,7 @@ function renderReadingsPage(){
   if(r.thread){
     var _th = String(r.thread);
     try{ if(a.date !== frCairoToday()) _th = _th.replace(/النهاردة/g, 'في الجمعة دي'); }catch(e){}
-    h += '<section class="fr-thread"><b>✚ الخيط اللي رابطهم</b><p>' + esc(_th) + '</p></section>';
+    h += '<section class="fr-thread"><b> الخيط اللي رابطهم</b><p>' + esc(_th) + '</p></section>';
   }
   h += '<div class="fr-note">القراءات بتتنزل من السبت اللي قبل الجمعة وتفضل لحد آخر يوم الجمعة، وبعدها بتتغيّر لوحدها لقراءات الجمعة اللي بعدها — مفيش أي تعديل يدوي أسبوعي.' +
     (data.source && data.source.name ? ' المصدر الأساسي: ' + latIso(data.source.name) + '.' : '') + '</div>';
@@ -6235,7 +6235,7 @@ try{ if(document.fonts && document.fonts.ready) document.fonts.ready.then(apply)
       var _keepLogin = null;
       try{ _keepLogin = document.querySelector('.login-card'); }catch(e){}
       app.innerHTML = '<div class="card" style="max-width:520px;margin:40px auto;text-align:center;padding:26px 18px">'
-        + '<div style="font-size:38px;margin-bottom:10px" aria-hidden="true">🛠️</div>'
+        + '<div style="font-size:38px;margin-bottom:10px" aria-hidden="true"></div>'
         + '<h1 style="font-size:19px;margin:0 0 8px">الموقع متوقف للصيانة</h1>'
         + '<p class="muted" style="font-size:13.5px;line-height:1.9;margin:0">' + esc(maintMsg()) + '</p>'
         + '</div>';

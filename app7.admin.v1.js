@@ -99,7 +99,7 @@ function admLockTime(ts){ try{ var d = new Date(ts); return p2(d.getHours()) + '
 function admLockHtml(v){
 return '<h1>صفحة الأدمن</h1>' +
 '<div class="card" style="max-width:560px">' +
-'<div class="banner wine"><span>🔒</span><div><b>البوابة مقفولة مؤقتًا.</b> دخلت باسورد غلط ' + ar(ADM_LOCK_N) + ' مرات من الجهاز ده، فقفلنا المحاولة ' + ar(ADM_LOCK_MIN) + ' دقيقة.' +
+'<div class="banner wine"><span></span><div><b>البوابة مقفولة مؤقتًا.</b> دخلت باسورد غلط ' + ar(ADM_LOCK_N) + ' مرات من الجهاز ده، فقفلنا المحاولة ' + ar(ADM_LOCK_MIN) + ' دقيقة.' +
 (v && v.until ? '<div style="margin-top:6px">هترجع تفتح لوحدها الساعة <b>' + esc(admLockTime(v.until)) + '</b>.</div>' : '') +
 '<div style="margin-top:6px">مفيش أي حاجة اتغيرت في بيانات الموقع، والباسورد الصح هيفتح عادي بعد ما القفل يخلص.</div>' +
 '</div></div>' +
@@ -175,7 +175,7 @@ function lockCardHTML(cfg, loading){
   var when = '';
   try{ when = cairoHuman(cfg.until); }catch(e){ when = '—'; }
   return '<div class="card" style="padding:14px 16px;border:1px solid ' + (cfg.on ? '#e9c86a' : 'var(--line)') + '">' +
-    '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span aria-hidden="true">' + (cfg.on ? '🔒' : '🔓') + '</span>' +
+    '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span aria-hidden="true">' + (cfg.on ? '' : '') + '</span>' +
     '<b style="font-size:14px">حالة الموقع</b>' +
     '<span class="chip ' + (cfg.on ? 'gold' : '') + '">' + (cfg.on ? ('مقفول لحد ' + esc(when)) : 'مفتوح للكل') + '</span></div>' +
     '<div class="muted" style="font-size:11.5px;margin:6px 0 10px">القفل بيظهر لأي زائر في كل صفحات الموقع، وحسابك إنت بس بيدخل. التغيير هنا بيسري على كل الأجهزة فورًا.</div>' +
@@ -228,7 +228,7 @@ function lockCardWire(){
     rpc('ss_setting', { p_key: LOCK_KEY, p_val: payload, p_admin: adminPass() }).then(function(res){
       b.disabled = false; b.textContent = 'حفظ إعدادات القفل';
       if(res === 'ok'){
-        toast('اتحفظ ✓ — القفل بقى زي ما اخترت على كل الأجهزة');
+        toast('اتحفظ  — القفل بقى زي ما اخترت على كل الأجهزة');
         lockCardLoad();
       } else if(res === 'denied'){
         if(note) note.textContent = 'مرفوض — لازم باسورد الأدمن.';
@@ -263,7 +263,7 @@ function excAdminCardHTML(){
       '</span></div>';
   }).join('');
   return '<div class="card" style="margin-top:12px;padding:14px 16px;border:1px solid ' + (n ? '#e9c86a' : 'var(--line)') + '">' +
-    '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span aria-hidden="true">📌</span><b style="font-size:14px">جمعة استثنائية</b>' +
+    '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span aria-hidden="true"></span><b style="font-size:14px">جمعة استثنائية</b>' +
     (n ? ('<span class="chip gold">' + ar(n) + ' معلّمة</span>') : '') + '</div>' +
     '<div class="muted" style="font-size:11.5px;margin:6px 0 10px">الجمعة المعلّمة استثنائي (رحلة/عيد/إلغاء) بتخرج من حساب النسب ومن «الغياب المتكرر»، وبتفضل ظاهرة في الجدول بعلامة. العلامة قابلة للشيل والنسب بترجع زي ما كانت.</div>' +
     '<div style="border:1px solid var(--line2);border-radius:12px;background:#fff;overflow:hidden">' + rows + '</div></div>';
@@ -379,7 +379,7 @@ function rstPreview(dump){
   modal('<h2>استرجاع نسخة — معاينة</h2>' +
     '<p class="lead" style="margin-top:8px">النسخة من: <b>' + esc(whenTxt) + '</b> · مرحلة <b>' + esc(admStageName()) + '</b></p>' +
     '<div class="muted" style="font-size:12.5px;margin:6px 0 10px;line-height:1.9">' + ar(c.classes) + ' فصل · ' + ar(c.students) + ' مخدوم · ' + ar(c.weekly) + ' علامة أسبوعية · ' + ar(c.followups) + ' افتقاد</div>' +
-    '<div class="banner wine" style="font-size:12px"><span>⚠️</span><div>الاسترجاع بيكتب على الموقع. هيطلب <b>باسورد كل فصل</b> تختاره، ومش بيحذف أي حاجة مش موجودة في النسخة.</div></div>' +
+    '<div class="banner wine" style="font-size:12px"><span></span><div>الاسترجاع بيكتب على الموقع. هيطلب <b>باسورد كل فصل</b> تختاره، ومش بيحذف أي حاجة مش موجودة في النسخة.</div></div>' +
     '<div style="max-height:240px;overflow:auto;margin-top:10px">' + rows + '</div>' +
     '<div class="row" style="margin-top:14px;gap:9px"><button class="btn ghost" id="rst-no">إلغاء</button>' +
     '<button class="btn primary" id="rst-go">ابدأ استرجاع المخدومين</button></div>', true);
@@ -492,7 +492,7 @@ function admFailCard(msg, retryFn){
 var app = $('#app');
 if(!app) return;
 app.innerHTML = '<h1>صفحة الأدمن</h1>' +
-'<div class="card empty" style="max-width:520px"><div class="i">📡</div>' +
+'<div class="card empty" style="max-width:520px"><div class="i"></div>' +
 '<div style="font-weight:800;margin-bottom:6px">' + esc(msg || 'مش قادر أجيب بيانات الأدمن') + '</div>' +
 '<div class="muted" style="font-size:12.5px;line-height:1.8;margin-bottom:12px">اتأكد من النت وجرّب تاني. مفيش أي حاجة اتغيرت في بيانات الموقع.</div>' +
 '<button class="btn primary" id="adm-retry">جرّب تاني</button></div>';
@@ -511,16 +511,16 @@ if(!ready && !servant()){
 /* أول مرة ولسه مفيش باسورد أدمن: مفيش حد يبقى «أول أدمن» من غير ما يكون داخل بحسابه */
 app.innerHTML = '<h1>صفحة الأدمن</h1>' +
 '<div class="card" style="max-width:560px">' +
-'<div class="banner wine"><span>🔒</span><div><b>الصفحة مش متاحة لسه.</b> مفيش باسورد أدمن متعيّن لحد دلوقتي، وأول باسورد بيتحط من حساب خادم داخل. سجّل دخولك الأول وبعدها افتح صفحة الأدمن.</div></div>' +
+'<div class="banner wine"><span></span><div><b>الصفحة مش متاحة لسه.</b> مفيش باسورد أدمن متعيّن لحد دلوقتي، وأول باسورد بيتحط من حساب خادم داخل. سجّل دخولك الأول وبعدها افتح صفحة الأدمن.</div></div>' +
 '<a class="btn primary" href="#/">رجوع للرئيسية</a></div>';
 return;
 }
 var _lk = admLockActive();
 if(_lk){ app.innerHTML = admLockHtml(_lk); return; }
 app.innerHTML = '<h1>صفحة الأدمن</h1>' +
-(window.__ADM_EXPIRED ? '<div class="banner wine" style="margin:10px 0"><span>🔒</span><div><b>التصريح بتاعك انتهى أو اتلغى.</b> اكتب باسورد الأدمن تاني عشان تدخل.</div></div>' : '') +
+(window.__ADM_EXPIRED ? '<div class="banner wine" style="margin:10px 0"><span></span><div><b>التصريح بتاعك انتهى أو اتلغى.</b> اكتب باسورد الأدمن تاني عشان تدخل.</div></div>' : '') +
 admSeg() +
-(ready ? '<p class="lead">اكتب باسورد الأدمن.</p>' : '<div class="banner blue"><span>🔑</span><div><b>أول مرة:</b> اختار باسورد الأدمن. خليه ٦ حروف على الأقل، ومتقولهوش لحد.</div></div>') +
+(ready ? '<p class="lead">اكتب باسورد الأدمن.</p>' : '<div class="banner blue"><span></span><div><b>أول مرة:</b> اختار باسورد الأدمن. خليه ٦ حروف على الأقل، ومتقولهوش لحد.</div></div>') +
 '<div class="card" style="max-width:420px">' +
 '<form id="f-adm" novalidate>' +
 (ready ? '' : '<div class="field" id="a-old"><label>باسورد قديم (سيبها فاضية أول مرة)</label><input id="ad-old" type="password"></div>') +
@@ -818,7 +818,7 @@ admSeg() +
 '<button class="btn small" type="button" id="arch-open" style="margin-top:10px">اعرض الأرشيف</button>' +
 '</div>' +
 '<div class="card" id="arch-purge-card" style="display:none;margin-top:12px;padding:14px 16px;border:1px solid #e6c9c9;background:#fdf6f6">' +
-'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span aria-hidden="true">🗑️</span><b style="font-size:14px">تفريغ الأرشيف نهائيًا</b></div>' +
+'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span aria-hidden="true"></span><b style="font-size:14px">تفريغ الأرشيف نهائيًا</b></div>' +
 '<div class="muted" id="arch-purge-info" style="font-size:12px;margin:6px 0 10px">بيحسب الأعداد…</div>' +
 '<button class="btn small" type="button" id="arch-purge-btn" disabled>امسح نهائي</button>' +
 '</div>' +
@@ -1032,7 +1032,7 @@ return '<div class="field" style="margin-top:10px" data-pw="' + cl.code + '-' + 
 '<label>' + label + '</label>' +
 '<div class="row" style="gap:8px;align-items:center;flex-wrap:nowrap">' +
 '<input type="password" data-c="' + cl.code + '" data-k="' + kind + '" autocomplete="new-password" placeholder="' + (saved ? '••••••' : '٤ حروف على الأقل') + '" style="flex:1;min-width:0">' +
-(saved ? '<span class="chip green">محفوظ ✓</span>' : '') +
+(saved ? '<span class="chip green">محفوظ </span>' : '') +
 '<button class="btn small ' + (saved ? 'ghost' : 'primary') + '" data-chg="' + cl.code + '-' + kind + '">' + (saved ? 'تغيير' : 'حفظ') + '</button>' +
 '</div></div>';
 }
@@ -1061,7 +1061,7 @@ var code = b.getAttribute('data-note-save');
 var inp = b.parentNode.querySelector('input[data-note]');
 var v = ((inp && inp.value) || '').trim();
 setNotePass(code, v);
-toast(v ? 'اتحفظت الملاحظة على جهازك ✓' : 'الملاحظة اتمسحت');
+toast(v ? 'اتحفظت الملاحظة على جهازك ' : 'الملاحظة اتمسحت');
 renderAdmin();
 };
 });
@@ -1816,7 +1816,7 @@ return '<tr><td class="rn">' + esc(a.name) + '</td><td>' + esc(glabel(a.class_co
 }) });
 units.push({ t:'block', html: '<p class="rnote">أعلى ' + ar(rep.absentees.length) + ' حالات من إجمالي ' + kidN(rep.absentTotal) + ' عندهم غياب في الفترة.</p>' });
 } else {
-units.push({ t:'block', html: '<p class="rnote">مفيش غياب متسجل في الفترة دي 👌</p>' });
+units.push({ t:'block', html: '<p class="rnote">مفيش غياب متسجل في الفترة دي </p>' });
 }
 
 units.push({ t:'block', html: '<h2 class="rh2">أفضل المخدومين</h2>' });
@@ -2755,7 +2755,7 @@ function monthlyScreenHtml(rep, meta){
       return !((c.days || []).some(function(x){ return x.attRec; }));
     });
     if(noRec.length){
-      out.push('<div class="banner wine" style="margin:10px 0"><span>⚠️</span><div><b>قبل ما تطبع:</b> ' +
+      out.push('<div class="banner wine" style="margin:10px 0"><span></span><div><b>قبل ما تطبع:</b> ' +
         noRec.map(function(c){ return esc(mbClassName(c.code)); }).join(' · ') +
         ' مفيهوش أي تسجيل حضور في الشهر ده — هيطلع «—» في التقرير. لو المفروض يتسجل، سجّله الأول وافتح الصفحة تاني.</div></div>');
     }
