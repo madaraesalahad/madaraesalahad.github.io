@@ -432,8 +432,10 @@ function admAskAmeen(host, msg, onOk){
         MEM.amPass = res.token;
         try{ if(window.__SSA && window.__SSA.amPassSet) window.__SSA.amPassSet(res.token); }catch(e){}
         try{ host.innerHTML = ''; }catch(e){}
-        onOk && onOk();
-      }).catch(function(){ go.disabled = false; go.textContent = 'ادخل وكمّل'; if(mm) mm.textContent = 'مش قادر أتأكد — جرّب تاني'; });
+        /* fx213: أي خطأ في الخطوة اللي بعد الدخول بيتقال بنصه — مش رسالة «النت» المضلّلة */
+        try{ onOk && onOk(); }
+        catch(e){ go.disabled = false; go.textContent = 'ادخل وكمّل'; if(mm) mm.textContent = 'حصل خطأ بعد الدخول (' + String((e && e.message) || e).slice(0, 70) + ') — جرّب تاني'; try{ console.error('[ameen-onok]', e); }catch(e2){} }
+      }).catch(function(e){ go.disabled = false; go.textContent = 'ادخل وكمّل'; if(mm) mm.textContent = 'مش قادر أتأكد (' + String((e && (e.message || e.status)) || e).slice(0, 60) + ') — جرّب تاني'; });
     }).catch(function(e){ go.disabled = false; go.textContent = 'ادخل وكمّل'; if(mm) mm.textContent = errMsg(e); });
   };
 }
