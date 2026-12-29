@@ -3397,6 +3397,132 @@ function printMonthly(ymv, d, stageKey){
   }, stageKey);
 }
 /* ===== MB REPORT END ===== */
+/* ===== fx218: النسخة الكاملة للموقع — بتتبني من صفحة «الإدارة» =====
+   نسخة واحدة فيها كل المراحل (اللي ليها تصريح في الجلسة) + الخدام + اجتماعات الخدام
+   + الأرشيف + إعدادات الموقع. الصور مش جوه النسخة — مساراتها بس.
+   أي مرحلة مقفولة بتتكتب بالاسم في الشاشة وفي الملف، والملف ينزل بالباقي. */
+var BK_ALL_RUN = false;
+var BK_ALL_KEYS = ['maintenance', 'student_gender_v1', 'exceptional_fridays', 'site_ui_v1'];
+function bkAllTok(){
+  try{ return (ADMIN_TOKS && (ADMIN_TOKS[ADM_STAGE] || ADMIN_TOKS.primary)) || MEM.amPass || null; }
+  catch(e){ return null; }
+}
+function bkAllPaint(host, pct, txt){
+  try{
+    var pr = host.querySelector('#bk-all-prog'), bar = host.querySelector('#bk-all-bar'), t = host.querySelector('#bk-all-txt');
+    if(pr) pr.hidden = false;
+    if(bar) bar.style.width = Math.max(0, Math.min(100, pct)) + '%';
+    if(t) t.textContent = txt || '';
+  }catch(e){}
+}
+function bkAllCard(host){
+  if(!host) return;
+  host.innerHTML =
+    '<div class="card" id="bk-all-card" style="padding:14px 16px">' +
+    '<div style="font-size:15px;font-weight:800;margin-bottom:6px">نسخة الموقع الكاملة</div>' +
+    '<div class="muted" style="font-size:12px;line-height:1.8">نسخة واحدة فيها كل المراحل والفصول والمخدومين والمتابعة والافتقار والحضور والخدام، ومعاهم أمناء الخدمة واجتماعاتهم والأرشيف وإعدادات الموقع. الصور مش جوه النسخة — مساراتها بس.</div>' +
+    '<div id="bk-all-prog" hidden style="margin-top:10px"><div style="height:8px;background:#e8e2d4;border-radius:99px;overflow:hidden"><div id="bk-all-bar" style="height:8px;width:0%;background:#2f6b46;transition:width .2s"></div></div><div class="muted" id="bk-all-txt" style="font-size:12px;margin-top:6px"></div></div>' +
+    '<button class="btn primary" id="bk-all-go" type="button" style="margin-top:10px;width:100%">نزّل نسخة الموقع الكاملة</button>' +
+    '<div class="muted" id="bk-all-msg" style="font-size:12px;margin-top:8px"></div>' +
+    '</div>';
+  var go = host.querySelector('#bk-all-go');
+  if(go) go.onclick = function(){ bkAllGo(host); };
+}
+function bkAllGo(host){
+  if(!host || BK_ALL_RUN) return;
+  var tok = bkAllTok();
+  if(!tok){
+    admAskAmeen(host, 'النسخة الكاملة محتاجة باسورد أمناء الخدمة', function(){ bkAllCard(host); bkAllGo(host); });
+    return;
+  }
+  BK_ALL_RUN = true;
+  var go = host.querySelector('#bk-all-go'), msg = host.querySelector('#bk-all-msg');
+  if(go){ go.disabled = true; go.textContent = 'بجمع البيانات…'; }
+  if(msg) msg.textContent = '';
+  var dump = { app: 'madaraesalahad', kind: 'site-backup', v: 1, at: new Date().toISOString(),
+    stages: {}, meetings: {}, archive: [], settings: {}, missing: [] };
+  var stages = (typeof STAGES !== 'undefined' && STAGES) ? STAGES : [];
+  var totalSteps = stages.length + 2;
+  var step = 0;
+  function nextStep(txt){ step++; bkAllPaint(host, Math.round(step * 90 / totalSteps), txt); }
+  function fail(){ BK_ALL_RUN = false; if(go){ go.disabled = false; go.textContent = 'نزّل نسخة الموقع الكاملة'; } }
+  function finish(){
+    try{
+      var body = JSON.stringify(dump, null, 2);
+      download('نسخة-الموقع-الكامل-' + todayISO() + '.json', body, 'application/json');
+      bkAllPaint(host, 100, 'خلصت');
+      var missTxt = dump.missing.length ? (' — ناقص: ' + dump.missing.length) : '';
+      if(msg) msg.textContent = 'النسخة اتنزّلت — ' + Math.round(body.length / 1048576 * 10) / 10 + ' ميجا' + missTxt;
+      try{ console.info('site-backup', { bytes: body.length, missing: dump.missing }); }catch(_e){}
+      toast('نسخة الموقع الكامل اتنزّلت' + missTxt);
+    }catch(e){ try{ console.warn('bkAll finish', e); }catch(_e){} }
+    fail();
+  }
+  /* ١) إعدادات الموقع */
+  var setP = Promise.resolve();
+  BK_ALL_KEYS.forEach(function(k){
+    setP = setP.then(function(){
+      return rpc('ss_setting', { p_key: k }).then(function(v){ dump.settings[k] = v; },
+        function(){ dump.missing.push('إعداد ' + k + ' ما رجعش'); });
+    });
+  });
+  setP.then(function(){
+    nextStep('الإعدادات خلصت');
+    /* ٢) المراحل واحدة ورا التانية */
+    var p = Promise.resolve();
+    stages.forEach(function(s){
+      p = p.then(function(){
+        var t = null; try{ t = ADMIN_TOKS[s.code]; }catch(e){ t = null; }
+        if(!t){ dump.missing.push(s.name + ' — مقفولة: محتاجة باسورد المرحلة'); nextStep(s.name + ': مقفولة'); return; }
+        bkAllPaint(host, Math.round(step * 90 / totalSteps), 'بجمع ' + s.name + '…');
+        return rpc('admin_data', { p_admin: t }).then(function(d){
+          if(!d){ dump.missing.push(s.name + ' — بيانات المرحلة ما رجعتش'); nextStep(s.name + ': فشلت'); return; }
+          var st = { name: s.name, meta: d, classes: [] };
+          dump.stages[s.code] = st;
+          var combos = [];
+          (CFG.classes || []).forEach(function(c){
+            if((c.stage || 'primary') !== s.code) return;
+            if(c.split && !c.mixReports){ (SECTIONS || []).forEach(function(sec){ combos.push([c.code, sec.code]); }); }
+            else combos.push([c.code, null]);
+          });
+          var q = Promise.resolve();
+          combos.forEach(function(pair){
+            q = q.then(function(){
+              return rpc('admin_class_view', secArg({ p_atok: t, p_class: pair[0], p_section: pair[1] })).then(function(d2){
+                if(classPayloadOk(d2)) st.classes.push({ cls: pair[0], sec: pair[1], data: d2 });
+                else dump.missing.push(s.name + ' / ' + pair[0] + (pair[1] ? (' ' + pair[1]) : '') + ' — ما رجعش');
+              }, function(){ dump.missing.push(s.name + ' / ' + pair[0] + ' — النداء فشل'); });
+            });
+          });
+          return q.then(function(){ nextStep(s.name + ': ' + st.classes.length + ' قسم'); });
+        }, function(){ dump.missing.push(s.name + ' — بيانات المرحلة فشلت'); nextStep(s.name + ': فشلت'); });
+      });
+    });
+    /* ٣) اجتماعات الخدام + الأرشيف */
+    p = p.then(function(){
+      var t = null; try{ t = ADMIN_TOKS[ADM_STAGE] || ADMIN_TOKS.primary; }catch(e){ t = null; }
+      var svc = ''; try{ svc = (servant() || {}).code || ''; }catch(e){ svc = ''; }
+      bkAllPaint(host, Math.round(step * 90 / totalSteps), 'بجمع اجتماعات الخدام…');
+      var y = new Date().getFullYear();
+      var q = Promise.resolve();
+      for(var m = 1; m <= 12; m++){
+        (function(mm){
+          q = q.then(function(){
+            var ym = y + '-' + ('0' + mm).slice(-2);
+            return rpc('sv_meet_get', { p_code: svc, p_pass: t, p_ym: ym }).then(function(r){
+              if(r && r.ok) dump.meetings[ym] = r.rows || r; else dump.missing.push('اجتماعات ' + ym + ' — ما رجعتش');
+            }, function(){ dump.missing.push('اجتماعات ' + ym + ' — النداء فشل'); });
+          });
+        })(m);
+      }
+      return q.then(function(){
+        return rpc('archive_list', { p_admin: t }).then(function(l){ dump.archive = l || []; },
+          function(){ dump.missing.push('الأرشيف — النداء فشل'); });
+      }).then(function(){ nextStep('الاجتماعات والأرشيف خلصوا'); });
+    });
+    p.then(finish, function(e){ try{ console.warn('bkAll', e); }catch(_e){} bkAllPaint(host, 0, 'مش قادر أجمع النسخة — جرّب تاني'); fail(); });
+  }, function(){ bkAllPaint(host, 0, 'مش قادر أقرا الإعدادات — جرّب تاني'); fail(); });
+}
 /* اللي بيستخدمه app5 من برّه */
 A.renderAdmin = renderAdmin;
 A.paintAdmin = paintAdmin;
@@ -3410,5 +3536,6 @@ A.isSplitCls = isSplitCls;
 A.mbLastWeekly = mbLastWeekly;
 A.okTrue = okTrue;
 A.ADM_CACHE_K = ADM_CACHE_K;
+A.bkAllCard = bkAllCard;
 A.adminReady = true;
 })(window.__SSA);

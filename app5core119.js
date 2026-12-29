@@ -1437,7 +1437,7 @@ function renderSA(sub, arg){
   if(window.__saLoading) return;
   window.__saLoading = true;
   var sc = document.createElement('script');
-  sc.src = 'sa.v1.js?v=70';
+  sc.src = 'sa.v1.js?v=71';
   sc.onload = function(){ window.__saLoading = false; if(window.__saRender) window.__saRender(sub, arg); };
   sc.onerror = function(){ window.__saLoading = false; app.innerHTML = '<div class="sa-wrap"><div class="muted" style="padding:30px 12px;text-align:center">مش قادر أحمّل الصفحة — جرّب تاني بعد شوية.</div></div>'; };
   document.head.appendChild(sc);
@@ -5093,7 +5093,7 @@ function loadAdminMod(cb){
     adminModFallback();
   };
   var s = document.createElement('script');
-  s.src = 'app7.admin.v1.js?v=40';
+  s.src = 'app7.admin.v1.js?v=41';
   s.async = false;
   s.onload = function(){ done(!!(window.__SSA && window.__SSA.adminReady)); };
   s.onerror = function(){ done(false); };
@@ -6581,6 +6581,7 @@ try{ __SSA.LAUNCH_DATE = LAUNCH_DATE; }catch(e){}
 try{ __SSA.MEM = MEM; }catch(e){}
 try{ __SSA.PH_STORE = PH_STORE; }catch(e){}
 try{ __SSA.SECTIONS = SECTIONS; }catch(e){}
+try{ __SSA.loadAdminMod = loadAdminMod; }catch(e){}
 try{ __SSA.SKIP_DAYS = SKIP_DAYS; }catch(e){}
 try{ __SSA.admCacheClear = admCacheClear; }catch(e){}
 try{ __SSA.admInStage = admInStage; }catch(e){}
