@@ -123,13 +123,19 @@ try{ saTotalsLoad(); }catch(e){}
 /* ---------- جدول «إجمالي الأعداد» لكل المراحل ----------
    الأرقام من نفس قايمة المخدومين اللي صفحة الإدارة بتستخدمها (sa_dup_students):
    كل مخدوم جواه الفصل (cls) والقسم (sec) والمرحلة (stage). مفيش عدّاد تاني. */
-function saTotalsCount(list){
+function saTotalsCount(list, gmap){
   var cnt = {};
   (list || []).forEach(function(x){
     if(!x || !x.cls) return;
     var c = cnt[x.cls] = cnt[x.cls] || { all:0, boys:0, girls:0, unk:0 };
     c.all++;
-    if(x.sec === 'boys') c.boys++; else if(x.sec === 'girls') c.girls++; else c.unk++;
+    var g = x.sec;
+    if(g !== 'boys' && g !== 'girls' && gmap && x.id){
+      var v = gmap[x.id] || gmap[String(x.id)];
+      if(v === 'boy' || v === 'boys') g = 'boys';
+      else if(v === 'girl' || v === 'girls') g = 'girls';
+    }
+    if(g === 'boys') c.boys++; else if(g === 'girls') c.girls++; else c.unk++;
   });
   return cnt;
 }
@@ -149,8 +155,17 @@ function saTotalsHTML(cnt, stages){
         /* إجمالي المرحلة = الفصول المقسمة بس (أولاد + بنات)؛ الحضانة بتتحسب لوحدها */
         tBoys += x.boys; tGirls += x.girls; tAll += x.all;
       } else {
-        /* رجعنا لحالة fx197: الحضانة سطر واحد بالإجمالي — مفيش «غير محدد» (قرار كيرلس ٢٩/١٢) */
-        rows += '<tr><td>' + esc(c.name) + '</td><td class="muted">—</td><td>' + ar(x.all) + '</td></tr>';
+        /* fx200: التقسيم من خريطة النوع (student_gender_v1). لو مفيش نوع متسجل: سطر واحد.
+           «غير محدد» بيظهر بس لو فيه طفل بلا نوع — تنبيه إن فيه حد ناقص. */
+        var hasG = (x.boys + x.girls) > 0;
+        if(hasG){
+          rows += '<tr><td>' + esc(c.name) + '</td><td>أولاد</td><td>' + ar(x.boys) + '</td></tr>';
+          rows += '<tr><td></td><td>بنات</td><td>' + ar(x.girls) + '</td></tr>';
+          rows += '<tr class="rsub"><td></td><td><b>الإجمالي</b></td><td><b>' + ar(x.all) + '</b></td></tr>';
+          if(x.unk > 0) rows += '<tr><td></td><td class="muted">غير محدد</td><td class="muted">' + ar(x.unk) + '</td></tr>';
+        } else {
+          rows += '<tr><td>' + esc(c.name) + '</td><td class="muted">—</td><td>' + ar(x.all) + '</td></tr>';
+        }
         kgAll += x.all; if(!kgN){ kgName = c.name; kgN++; }
       }
     });
@@ -186,6 +201,11 @@ try{ window.__saTotals = { html: saTotalsHTML, count: saTotalsCount }; }catch(e)
 function saTotalsLoad(){
   var box = document.getElementById('sa-tot');
   if(!box) return;
+  var gmapReady = new Promise(function(res){
+    try{ rpc('ss_setting', { p_key:'student_gender_v1' }).then(function(v){ var o=v; try{ if(typeof o==='string') o=JSON.parse(o); }catch(e){ o=null; } res(o && typeof o==='object' ? o : {}); }).catch(function(){ res({}); }); }catch(e){ res({}); }
+    setTimeout(function(){ res(window.__SA_GMAP || {}); }, 6000);
+  });
+  gmapReady.then(function(gmap){
   rpc('sa_dup_students', { p_auth: SA_TOK }).then(function(d){
     var b2 = document.getElementById('sa-tot');
     if(!b2) return;
@@ -193,10 +213,11 @@ function saTotalsLoad(){
       b2.innerHTML = '<h2 class="sec">إجمالي الأعداد</h2><div class="card" style="padding:14px 16px"><div class="muted" style="font-size:12.5px">مش قادر أجيب أرقام المخدومين دلوقتي — جرّب تحديث الصفحة.</div></div>';
       return;
     }
-    b2.innerHTML = saTotalsHTML(saTotalsCount(d.students), STAGES);
+    b2.innerHTML = saTotalsHTML(saTotalsCount(d.students, gmap), STAGES);
   }).catch(function(){
     var b3 = document.getElementById('sa-tot');
     if(b3) b3.innerHTML = '<h2 class="sec">إجمالي الأعداد</h2><div class="card" style="padding:14px 16px"><div class="muted" style="font-size:12.5px">مش قادر أجيب أرقام المخدومين دلوقتي — جرّب تحديث الصفحة.</div></div>';
+  });
   });
 }
 function saStageScreen(app, stage){

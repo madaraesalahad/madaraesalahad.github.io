@@ -261,19 +261,42 @@ function lockCardWire(){
    الأرقام بتتحسب من نفس بيانات الفصول اللي الموقع بيستخدمها في باقي الصفحات
    (allClassData + section كل مخدوم) — مفيش عدّاد تاني. */
 var ADM_TOTALS = null;
-function admGroupOf(r, st){
+/* fx200: نوع المخدوم لحضانة (وممكن لأي حد من غير قسم) في إعداد على السيرفر —
+   مفتاح student_gender_v1 وقيمته { "<student id>": "boy" | "girl" }.
+   مفيش أي لمس لحقل section ولا لسجل المخدوم: ده إعداد، والجدول ده بس هو اللي بيقراه. */
+var GENDER_KEY = 'student_gender_v1';
+var GENDER_MAP = null;
+function genderMapLoad(cb){
+  if(GENDER_MAP){ cb(GENDER_MAP); return; }
+  var done = false;
+  function fin(v){ if(done) return; done = true; GENDER_MAP = (v && typeof v === 'object') ? v : {}; cb(GENDER_MAP); }
+  try{
+    rpc('ss_setting', { p_key: GENDER_KEY }).then(function(v){
+      var o = v;
+      try{ if(typeof o === 'string') o = JSON.parse(o); }catch(e){ o = null; }
+      fin(o);
+    }).catch(function(){ fin(null); });
+  }catch(e){ fin(null); }
+  setTimeout(function(){ if(!done){ done = true; GENDER_MAP = GENDER_MAP || {}; cb(GENDER_MAP); } }, 6000);
+}
+function admGroupOf(r, st, gmap){
   if(st && (st.section === 'boys' || st.section === 'girls')) return st.section;
   if(r && (r.sec === 'boys' || r.sec === 'girls')) return r.sec;
+  if(st && gmap && st.id){
+    var g = gmap[st.id] || gmap[String(st.id)];
+    if(g === 'boy' || g === 'boys') return 'boys';
+    if(g === 'girl' || g === 'girls') return 'girls';
+  }
   return 'unk';
 }
-function admCountsByClass(rows){
+function admCountsByClass(rows, gmap){
   var out = {};
   (rows || []).forEach(function(r){
     if(!r || !r.data) return;
     var c = out[r.cls] = out[r.cls] || { all:0, boys:0, girls:0, unk:0 };
     (r.data.students || []).forEach(function(st){
       c.all++;
-      var g = admGroupOf(r, st);
+      var g = admGroupOf(r, st, gmap);
       if(g === 'boys') c.boys++; else if(g === 'girls') c.girls++; else c.unk++;
     });
   });
@@ -291,9 +314,19 @@ function admTotalsTable(stage, cnt){
       /* إجمالي المرحلة = مجموع الفصول المقسمة بس (أولاد + بنات) — الحضانة برّه الحساب ده */
       tBoys += x.boys; tGirls += x.girls; tAll += x.all;
     } else {
-      /* رجعنا لحالة fx197 (قرار كيرلس ٢٩/١٢): الحضانة سطر واحد بالقسم «—» — مفيش «غير محدد».
-         التقسيم أولاد/بنات هيرجع لما يكون النوع متسجل فعلًا لكل أطفال الحضانة. */
-      rows += '<tr><td>' + esc(c.name) + '</td><td class="muted">—</td><td>' + ar(x.all) + '</td></tr>';
+      /* fx200: الحضانة بتتقسم أولاد/بنات من خريطة النوع (إعداد student_gender_v1).
+         لو لسه مفيش أي نوع متسجل للفصل ده، سطر واحد بالإجمالي زي fx199 — عشان الجدول
+         مايعرضش ٠/٠ قبل ما البيانات تتملى. «غير محدد» بيظهر بس لو فيه طفل بلا نوع. */
+      var hasG = (x.boys + x.girls) > 0;
+      if(hasG){
+        rows += '<tr><td>' + esc(c.name) + '</td><td>أولاد</td><td>' + ar(x.boys) + '</td></tr>';
+        rows += '<tr><td></td><td>بنات</td><td>' + ar(x.girls) + '</td></tr>';
+        rows += '<tr class="rsub"><td></td><td><b>الإجمالي</b></td><td><b>' + ar(x.all) + '</b></td></tr>';
+        if(x.unk > 0) rows += '<tr><td></td><td class="muted">غير محدد</td><td class="muted">' + ar(x.unk) + '</td></tr>';
+        kgBoys += x.boys; kgGirls += x.girls;
+      } else {
+        rows += '<tr><td>' + esc(c.name) + '</td><td class="muted">—</td><td>' + ar(x.all) + '</td></tr>';
+      }
       kgAll += x.all;
       if(!kgN){ kgName = c.name; kgN++; }
     }
@@ -326,12 +359,14 @@ function admTotalsPaint(){
   if(ADM_TOTALS && ADM_TOTALS.stage === stage && ADM_TOTALS.cnt){ box.innerHTML = admTotalsTable(stage, ADM_TOTALS.cnt); return; }
   box.innerHTML = '<div class="card" style="margin-top:12px;padding:14px 16px"><b style="font-size:14px">إجمالي الأعداد</b><div class="muted" style="font-size:12px;margin-top:6px">بجمع الأرقام…</div></div>';
   try{
-    allClassData(function(rows){
-      var cnt = admCountsByClass(rows);
-      ADM_TOTALS = { stage:stage, cnt:cnt };
-      var b2 = document.getElementById('adm-totals');
-      if(b2 && ADM_STAGE === stage) b2.innerHTML = admTotalsTable(stage, cnt);
-    }, stage);
+    genderMapLoad(function(gmap){
+      allClassData(function(rows){
+        var cnt = admCountsByClass(rows, gmap);
+        ADM_TOTALS = { stage:stage, cnt:cnt };
+        var b2 = document.getElementById('adm-totals');
+        if(b2 && ADM_STAGE === stage) b2.innerHTML = admTotalsTable(stage, cnt);
+      }, stage);
+    });
   }catch(e){
     var b3 = document.getElementById('adm-totals');
     if(b3) b3.innerHTML = '<div class="card" style="margin-top:12px;padding:14px 16px"><b style="font-size:14px">إجمالي الأعداد</b><div class="muted" style="font-size:12px;margin-top:6px">مش قادر أجمع الأرقام دلوقتي — جرّب تحديث الصفحة.</div></div>';
