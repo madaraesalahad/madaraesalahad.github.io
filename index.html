@@ -1,12 +1,12 @@
 <!doctype html>
-<!-- build 2026-12-29T19:10 fx216 -->
+<!-- build 2026-12-29T19:35 fx217 -->
 <html lang="ar" dir="rtl" class="sslock-pending">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>الموقع مقفول — مدارس الأحد</title>
 <meta name="theme-color" content="#2f6b46">
-<meta name="build" content="2026-12-29T19:10 fx216">
+<meta name="build" content="2026-12-29T19:35 fx217">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -164,7 +164,6 @@ html.sslock-on #sslock-boot{display:none!important}
 html.sslock-pending #sslock-static{display:none;position:fixed;inset:0;z-index:2147483000;align-items:center;justify-content:center;background:#fbf8f0;padding:24px;text-align:center;font-family:Cairo,Tahoma,system-ui,sans-serif,'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji';color:#2b2620}html.sslock-pending #sslock-static,html.sslock-pending #sslock-static *{visibility:visible!important}html.sslock-on #sslock-static{display:none!important}#sslock-static>div{background:#fff;border:1px solid #e6dfd0;border-radius:20px;padding:26px 20px;box-shadow:0 8px 24px rgba(0,0,0,.06);max-width:420px;width:100%}</style>
 <script src="locktext.v1.js?v=2"></script>
 <script src="lock.v1.js?v=13"></script>
-<script src="fx216.patch.js?v=1"></script>
 <link rel="stylesheet" href="styles.v1.css?v=90" media="print" onload="this.media='all'">
 
 <div id="mv-splash" aria-hidden="true"><div><div class="mv-lw"><img decoding="async" class="mv-lg" src="logo-128.webp" srcset="logo-128.webp 1x, logo-256.webp 2x" width="84" height="84" alt=""><i class="mv-sh"></i></div><div class="mv-n">مدارس الأحد</div><div class="mv-s">كنيسة العذراء مريم برك الخيام</div><div class="mv-b"><i></i></div></div></div>
@@ -260,7 +259,7 @@ document.addEventListener('click', function(e){
 /* حاجز التحميل: أي ملف أساسي لو فشل على نت ضعيف، الصفحة تقول للمستخدم يعمل إيه — مش شاشة فاضية. */
 (function(){
   var FULL = /[?&]full=1/.test(location.search);   /* نسخة كاملة احتياطية لو ملف الأدمن ماجاش */
-  var CORE=[{n:'app5',src:(FULL ? 'app5fx-f6b2a5e7.js' : 'app5core119.js?v=52')},{n:'app6',src:'app6.v1.js?v=103',soft:1}];
+  var CORE=[{n:'app5',src:(FULL ? 'app5fx-3eadfbe9.js' : 'app5core119.js?v=54')},{n:'app6',src:'app6.v1.js?v=103',soft:1}];
   var MAX_TRY=2, panelShown=false;
   function retryURL(){ return location.pathname+'?rt='+Date.now()+(location.hash||''); }
   function showPanel(msg){
