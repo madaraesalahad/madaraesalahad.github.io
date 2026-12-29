@@ -1800,7 +1800,7 @@ function fridayModeHTML(s){
     var code = esc(s.class_code);
     return '<div class="card" id="fri-mode" style="margin-top:16px;border:2px solid #e9c86a;background:linear-gradient(180deg,#fffdf5,#fff)">' +
       '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
-      '<span style="font-size:22px">\ud83d\udcc5</span>' +
+      '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>' +
       '<b style="font-size:17px">\u0627\u0644\u0646\u0647\u0627\u0631\u062f\u0647 \u0627\u0644\u062c\u0645\u0639\u0629 \u2014 ' + esc(ci.name) + '</b>' +
       '<span class="chip gold">' + esc(s.name) + '</span>' +
       '</div>' +
@@ -3349,7 +3349,7 @@ box.innerHTML = '<div class="card" style="padding:12px 14px;border:1px solid #bf
 return;
 }
 box.innerHTML = '<div class="card" style="padding:14px 16px">' +
-'<div style="display:flex;align-items:center;gap:8px;margin:0 0 4px;flex-wrap:wrap"><span aria-hidden="true">\ud83d\udcde</span><b style="font-size:14px">\u0645\u062d\u062a\u0627\u062c \u0627\u0641\u062a\u0642\u0627\u062f</b><span class="chip gold">' + ar(miss.length) + '</span></div>' +
+'<div style="display:flex;align-items:center;gap:8px;margin:0 0 4px;flex-wrap:wrap"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 21A13.5 13.5 0 0 1 3 8.5V6a2 2 0 0 1 2-2h2l1.5 4-2 1.5a11 11 0 0 0 5 5l1.5-2 4 1.5v2a2 2 0 0 1-2 2z"/></svg><b style="font-size:14px">\u0645\u062d\u062a\u0627\u062c \u0627\u0641\u062a\u0642\u0627\u062f</b><span class="chip gold">' + ar(miss.length) + '</span></div>' +
 '<div class="muted" style="font-size:11.5px;margin:0 0 8px">\u0644\u0633\u0647 \u0645\u0646 \u063a\u064a\u0631 \u0639\u0644\u0627\u0645\u0629 \u0639\u0644\u0649 ' + dd + ' \u2014 \u0643\u0644\u0651\u0645\u0647\u0645 \u0623\u0648 \u0627\u0628\u0639\u062a\u0644\u0647\u0645 \u0648\u0627\u062a\u0633\u0627\u0628.</div>' +
 '<div style="border:1px solid var(--line2);border-radius:12px;background:#fff;overflow:hidden">' + miss.map(function(st){
 var ph = egIntl(st.phone || '').replace('+', '');
@@ -5088,7 +5088,7 @@ function loadAdminMod(cb){
     adminModFallback();
   };
   var s = document.createElement('script');
-  s.src = 'app7.admin.v1.js?v=17';
+  s.src = 'app7.admin.v1.js?v=18';
   s.async = false;
   s.onload = function(){ done(!!(window.__SSA && window.__SSA.adminReady)); };
   s.onerror = function(){ done(false); };
