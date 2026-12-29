@@ -87,6 +87,18 @@ if(b){ b.disabled = false; b.textContent = 'دخول'; }
 toast(errMsg(e));
 });
 }
+/* fx218: كارت «نسخة الموقع الكاملة» — ملف الأدمن بيتحمّل عند الطلب لو لسه ما جاش */
+function saMountBackup(){
+  var host = document.getElementById('sa-bk'); if(!host) return;
+  function mount(){ try{ if(window.__SSA && window.__SSA.bkAllCard){ window.__SSA.bkAllCard(host); return true; } }catch(e){} return false; }
+  if(mount()) return;
+  host.innerHTML = '<div class="card" style="padding:14px 16px"><div class="muted" style="font-size:12px">بجهّز النسخة…</div></div>';
+  if(S.loadAdminMod){
+    S.loadAdminMod(function(){ if(!mount()) host.innerHTML = '<div class="card" style="padding:14px 16px"><div class="muted">النسخة مش جاهزة — جرّب تحديث الصفحة.</div></div>'; });
+  } else {
+    host.innerHTML = '<div class="card" style="padding:14px 16px"><div class="muted">النسخة مش جاهزة — جرّب تحديث الصفحة.</div></div>';
+  }
+}
 function saOverviewScreen(app){
 app.innerHTML = '<div class="sa-wrap">' +
 '<div class="card sa-hero"><div><h1 style="margin:0;font-size:18px">أهلاً يا كيرلس</h1><div class="muted">مسجل كـ: كيرلس عاطف — مشرف عام</div></div>' +
@@ -114,9 +126,10 @@ h += '<div class="sa-stage' + (live ? '' : ' off') + '">' +
 '<div><b>' + ar(x.servants||0) + '</b><span>خادم</span></div></div>' +
 '<button class="btn small" data-sa-stage="' + s.code + '">افتح المرحلة ←</button></div>';
 });
-h += '</div><div id="sa-tot"></div>';
+h += '</div><div id="sa-bk"></div><div id="sa-tot"></div>';
 box.innerHTML = h;
 $$('[data-sa-stage]').forEach(function(b){ b.onclick = function(){ location.hash = '#/sa/s/' + b.getAttribute('data-sa-stage'); }; });
+try{ saMountBackup(); }catch(e){}
 try{ saTotalsLoad(); }catch(e){}
 }).catch(function(e){ var box = document.getElementById('sa-ov'); if(box) box.textContent = errMsg(e); });
 }
