@@ -16,6 +16,7 @@
   var UNTIL = Date.parse('2027-01-09T00:00:00+02:00');   /* ٩ يناير ٢٠٢٧ — ١٢ بالليل بتوقيت مصر */
   /* النص من ملف مشترك واحد (locktext.v1.js) — أي موقع تاني بياخد نفس الملف */
   var TXT = (window.SS_LOCK_TEXT && typeof window.SS_LOCK_TEXT === 'object') ? window.SS_LOCK_TEXT : {};
+  var FULL = (typeof TXT.full === 'string' && TXT.full.trim()) ? TXT.full : '';
   var MSG = TXT.msg || 'أخدت أجازة قصيرة عشان أرتّب الموقع';
   var NOTE = TXT.note || 'مفيش حاجة محتاج تعملها — ارجع في الميعاد.';
 
@@ -314,10 +315,12 @@ function sha256Hex(s){
     d.innerHTML =
       '<div class="lk-card">' +
         '<h1 class="lk-h1">الموقع مقفول</h1>' +
-        '<p class="lk-msg">' + (CFG.msg || MSG) + '</p>' +
-        '<div class="lk-sep" aria-hidden="true"></div>' +
-        '<p class="lk-date">هيفتح تاني <b>' + (untilText() || 'منتصف الليل بتوقيت مصر، يوم السبت ٩ يناير ٢٠٢٧') + '</b></p>' +
-        '<p class="lk-note">' + NOTE + '</p>' +
+        (FULL
+          ? ('<p class="lk-msg">' + FULL + '</p>')
+          : ('<p class="lk-msg">' + (CFG.msg || MSG) + '</p>' +
+             '<div class="lk-sep" aria-hidden="true"></div>' +
+             '<p class="lk-date">هيفتح تاني <b>' + (untilText() || 'منتصف الليل بتوقيت مصر، يوم السبت ٩ يناير ٢٠٢٧') + '</b></p>' +
+             '<p class="lk-note">' + NOTE + '</p>')) +
         '<div class="lk-login" id="lk-login">' +
           '<div class="lk-row">' +
             '<label class="lk-lbl" for="lk-code">كود الدخول (٦ حروف أو أرقام)</label>' +
