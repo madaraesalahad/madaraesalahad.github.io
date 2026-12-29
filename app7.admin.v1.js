@@ -569,9 +569,7 @@ function bkCardHTML(){
   return '<div class="card" style="margin-top:12px;padding:14px 16px">' +
   '<div style="font-size:14px;font-weight:800;margin-bottom:6px">النسخة الاحتياطية</div>' +
   '<div class="muted" style="font-size:12px;line-height:1.8">نسخة الموقع الكاملة بقت في صفحة <b>الإدارة</b> — ضغطة واحدة بتنزّل الموقع كله.</div>' +
-  '<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap">' +
-  '<button class="btn small ghost" type="button" id="adm-restore">استرجاع من ملف نسخة</button>' +
-  '<input type="file" id="adm-rst-file" accept=".json,application/json" style="display:none"></div>' +
+  '<div class="muted" style="font-size:12px;margin-top:6px">الاسترجاع كمان بقى هناك — مفيش نسخة ولا استرجاع من هنا.</div>' +
   '</div>';
 }
 
