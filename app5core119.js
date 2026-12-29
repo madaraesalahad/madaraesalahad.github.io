@@ -6041,10 +6041,10 @@ try{ if(document.fonts && document.fonts.ready) document.fonts.ready.then(apply)
   var CSS = '#wk-grid thead th{white-space:nowrap!important}'
     + '#wk-grid thead tr:nth-child(2) th{font-size:9.5px!important;line-height:1.2!important}'
     + '#wk-grid thead tr:nth-child(2) th:nth-child(3n+2){white-space:normal!important;max-width:40px!important}'
-    + '#wk-grid tbody td:not(:first-child){min-width:46px!important;padding-left:1px!important;padding-right:1px!important}'
+    + '#wk-grid tbody td:not(:first-child){min-width:38px!important;padding-left:1px!important;padding-right:1px!important}'
     + '#wk-grid table tbody tr td:first-child{position:sticky!important;inset-inline-start:0!important;background:#fff!important;z-index:6!important}'
     + '#wk-grid table thead tr:first-child th:first-child{position:sticky!important;inset-inline-start:0!important;background:#fff!important;z-index:40!important}';
-  var SIZE = '44px';
+  var SIZE = '36px';
   function styleNode(){
     var s = document.getElementById('ms-fx88');
     if(!s){ s = document.createElement('style'); s.id = 'ms-fx88'; (document.head||document.body).appendChild(s); }
