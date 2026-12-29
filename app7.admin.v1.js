@@ -1042,9 +1042,9 @@ admSeg() +
 '<div id="adm-qres" style="margin-top:10px"></div></div>' +
 
 '<h2 style="margin:20px 0 8px">أدوات</h2>' +
-'<div class="row adm-tools"><button class="btn primary" id="adm-month">ملخص الشهر</button>' +
-'<button class="btn" id="adm-report" title="التقرير بيطلع لمرحلة ' + admStageName() + ' بس">تقرير شهر ' + admStageName() + ' للطباعة</button>' +
-'<button class="btn" id="adm-backup" title="ملف فيه كل بيانات المرحلة — خده قبل أي تعديل كبير">نسخة مرحلة ' + admStageName() + ' (ملف)</button></div>' +
+'<div class="row adm-tools"><button class="btn primary" id="adm-month">ملخص الشهر — الأرقام والطباعة</button>' +
+/* fx208 (قرار كيرلس): زرار «تقرير الشهر للطباعة» المستقل اتشال — الطباعة بقت جوه «ملخص الشهر». */
+'<button class="btn" id="adm-backup" title="ملف بيانات (JSON) للاحتفاظ والاسترجاع — مش تقرير للطباعة">نسخة مرحلة ' + admStageName() + ' (ملف بيانات)</button></div>' +
 '<div id="adm-bk">' + bkCardHTML() + '</div>' +
 '<div id="adm-bk-prog" role="status" aria-live="polite" hidden style="margin:10px 0 0">' +
   '<div style="height:8px;border-radius:6px;background:#ece6d8;overflow:hidden"><i id="adm-bk-bar" style="display:block;height:100%;width:0%;background:#2f6b46;transition:width .3s ease"></i></div>' +
@@ -1579,7 +1579,6 @@ bkBuild(rows);
 }
 bkRead(0);
 }
-$('#adm-report').onclick = function(){ printReport(d); };
 /* رسالة أبونا + تنبيهات الافتقاد: تحميل وأزرار */
 try{ fmAdminLoad(); faAdminLoad(); }catch(e){}
 if($('#fm-save')) $('#fm-save').onclick = function(){
@@ -3101,7 +3100,7 @@ function renderMonthPage(){
     '<div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end">' +
     '<div class="field" style="margin:0;min-width:150px"><label>الشهر</label><select id="mbp-m">' + moOpts + '</select></div>' +
     '<div class="field" style="margin:0;min-width:110px"><label>السنة</label><select id="mbp-y">' + ys + '</select></div>' +
-    '<button class="btn primary" id="mbp-print" disabled>طباعة التقرير</button>' +
+    '<button class="btn primary" id="mbp-print" type="button" disabled>طباعة / PDF</button>' +
     '</div>' +
     '<div class="muted" style="margin-top:6px;font-size:11.5px">التقارير متاحة من ديسمبر ٢٠٢٦ — بداية الموقع (مفيش بيانات قبل كده).</div>' +
 '<div class="muted" id="mbp-hint" style="margin-top:8px">بيحمّل بيانات الشهر…</div>' +
