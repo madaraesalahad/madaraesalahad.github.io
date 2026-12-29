@@ -1965,7 +1965,7 @@ followTotal: fus.length,
 students: students,
 stage: (stage || 'primary')
 });
-}, (stage || 'primary'));
+}, (stage || ADM_STAGE));   /* fx206: لو حد نده من غير مرحلة، ناخد مرحلة الأدمن الحالية مش «ابتدائي» على العميان */
 }
 /* ---------- بناء مستند الطباعة (A4) ---------- */
 function rptPctTxt(p){ return p == null ? '—' : ar(p) + '%'; }
@@ -3226,6 +3226,7 @@ function renderMonthPage(){
 
 /* ---------- طباعة تقرير الشهر (من صفحة ملخص الشهر) ---------- */
 function printMonthly(ymv, d, stageKey){
+  stageKey = stageKey || MEM.mbStage || ADM_STAGE;   /* fx206: من غير مرحلة الطلب بيروح لكل المراحل */
   var w = null;
   try{ w = window.open('', '_blank'); }catch(e){ w = null; }
   if(w){
