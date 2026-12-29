@@ -187,6 +187,50 @@ function sha256Hex(s){
     return false;
   }
 
+  /* ---------- fx210: الحكم على الجلسة من غير وميض ----------
+     قبل كده: لو سجل الخادم مش فيه موبايل/إيميل، كنا بنحسبه «مش صاحب الحساب» على طول
+     فنرسم شاشة «الموقع مقفول»، وبعد ما البروفايل يرجع من السيرفر نشيلها — وميض قفل
+     لثانية أو اتنين لأي خادم بيفتح الموقع. دلوقتي: yes / no / unknown،
+     و«unknown» بتعرض سبينر محايد بدل رسالة الإقفال. */
+  var pendGiveUp = false, pendT = 0;
+  function ownerVerdict(s){
+    if(!s) return 'no';                              /* مفيش جلسة خالص = مقفول */
+    var code = String(s.code || '');
+    var c = cacheGet();
+    if(c && c.code === code){
+      if(c.owner === 1) return 'yes';
+      if(c.owner === 0) return 'no';
+    }
+    var r = {
+      code: code,
+      phone: s.phone || s.tel || (c && c.code === code ? c.phone : '') || '',
+      email: s.email || s.gmail || (c && c.code === code ? c.email : '') || '',
+      name:  s.name  || (c && c.code === code ? c.name : '') || ''
+    };
+    if(isOwnerRec(r)){ cacheSet({ code: code, owner: 1, phone: r.phone, email: r.email, name: r.name }); return 'yes'; }
+    if(!r.phone && !r.email) return 'unknown';       /* محتاجين بروفايله من السيرفر */
+    cacheSet({ code: code, owner: 0, phone: r.phone, email: r.email, name: r.name });
+    return 'no';
+  }
+  function mountPending(){
+    try{
+      if(document.getElementById(ID)) return;        /* القفل نفسه ظاهر خلاص */
+      document.documentElement.classList.add('sslock-on');
+      if(document.getElementById('sslock-wait')) return;
+      injectCss();
+      var d = document.createElement('div');
+      d.id = 'sslock-wait';
+      d.setAttribute('dir', 'rtl');
+      d.setAttribute('role', 'status');
+      d.setAttribute('aria-live', 'polite');
+      d.innerHTML = '<div class="lk-card" style="text-align:center"><div class="lk-spin" aria-hidden="true"></div>' +
+        '<p class="lk-note" style="margin-top:12px">لحظة… بيتأكد من حسابك</p></div>';
+      document.body.appendChild(d);
+    }catch(e){}
+  }
+  function unmountPending(){
+    try{ var d = document.getElementById('sslock-wait'); if(d && d.parentNode) d.parentNode.removeChild(d); }catch(e){}
+  }
   /* ---------- الشكل ---------- */
   function injectCss(){
     if(document.getElementById(K_CSS)) return;
@@ -197,6 +241,10 @@ function sha256Hex(s){
       '#' + ID + '{position:fixed;inset:0;z-index:2147483000;background:#f7f3ea;display:flex;align-items:center;justify-content:center;' +
         'padding:22px 16px;box-sizing:border-box;font-family:Cairo,"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji","Segoe UI Symbol",system-ui,-apple-system,Tahoma,sans-serif;color:#242424;overflow:auto}' +
       '#' + ID + ' *{box-sizing:border-box}' +
+      '#sslock-wait{position:fixed;inset:0;z-index:2147483000;background:#f7f3ea;display:flex;align-items:center;justify-content:center;padding:22px 16px;box-sizing:border-box}' +
+      '#sslock-wait .lk-card{width:100%;max-width:430px;background:#fff;border:1px solid #e8e1d2;border-radius:22px;padding:26px 20px}' +
+      '#sslock-wait .lk-spin{width:34px;height:34px;border:3px solid #e2dccd;border-top-color:#2f6b46;border-radius:50%;animation:sslockspin .8s linear infinite;margin:0 auto}' +
+      '@keyframes sslockspin{to{transform:rotate(360deg)}}' +
       '#' + ID + ' .lk-card{width:100%;max-width:430px;background:#fff;border:1px solid #e8e1d2;border-radius:22px;' +
         'padding:32px 22px 20px;text-align:center;box-shadow:0 14px 40px rgba(31,79,139,.10),0 2px 6px rgba(0,0,0,.04);' +
         'animation:lk-in .45s ease both}' +
@@ -367,6 +415,7 @@ function sha256Hex(s){
   function clearPending(){ try{ document.documentElement.classList.remove('sslock-pending'); }catch(e){} }
 
   function unmount(){
+    try{ unmountPending(); }catch(e){}
     try{ var _bt = window.__sslockBaseTitle || window.__sslockTitle; if(_bt){ document.title = _bt; } window.__sslockTitle = null; }catch(e){}
     var d = document.getElementById(ID);
     if(d && d.parentNode) d.parentNode.removeChild(d);
@@ -408,8 +457,25 @@ function sha256Hex(s){
         return;
       }
       var s = readServant();
-      if(s && isOwner(s)){ unmount(); return; }
-      /* أي حالة تانية — مفيش جلسة، أو جلسة مش بتاعته، أو جلسة مش معروف صاحبها — القفل بيفضل */
+      var v = ownerVerdict(s);
+      if(v === 'yes'){ pendGiveUp = false; if(pendT){ clearTimeout(pendT); pendT = 0; } unmountPending(); unmount(); return; }
+      if(v === 'unknown' && !pendGiveUp){
+        /* لسه بنتأكد من صاحب الحساب — سبينر محايد، مش رسالة إقفال */
+        mountPending();
+        try{ enrich(String(s.code || '')); }catch(e){}
+        if(!pendT){
+          pendT = setTimeout(function(){
+            pendT = 0;
+            if(!document.getElementById('sslock-wait')) return;
+            pendGiveUp = true;                 /* السيرفر اتأخر — نرجّع القفل بدل ما نعلّق الزائر */
+            try{ unmountPending(); apply(); }catch(e){}
+          }, 6000);
+        }
+        return;
+      }
+      if(pendT){ clearTimeout(pendT); pendT = 0; }
+      unmountPending();
+      /* أي حالة تانية — مفيش جلسة، أو جلسة مش بتاعته، أو جلسة مش معروف صاحبها بعد مهلة — القفل بيفضل */
       if(document.body){
         mount();
         lockTitle();
