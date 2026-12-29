@@ -1389,7 +1389,9 @@ return '<div class="archrow">' +
 '<div class="archtop"><span class="chip">' + esc(ARCH_KIND[a.kind] || 'عنصر') + '</span><b>' + esc(a.label || '—') + '</b></div>' +
 '<div class="muted archmeta">' + esc(a.class_code ? classInfo(a.class_code).name : '—') + ' — اتشال ' + esc(fmtDT(a.deleted_at)) + ' — ' + (days > 0 ? 'باقي ' + ar(days) + ' يوم' : 'آخر يوم') + '</div>' +
 '</div>' +
-'<button class="btn small" data-arch="' + esc(a.id) + '" data-n="' + esc(a.label || '') + '">رجّعه</button>' +
+((a.kind === 'attendance')
+ ? '<div class="muted" style="font-size:11.5px;line-height:1.7;color:#8a5a00;max-width:200px;text-align:left">الحضور مش بيتسترجع من الأرشيف — الحضور بيتحسب تلقائي من المتابعة الأسبوعية.</div>'
+ : '<button class="btn small" data-arch="' + esc(a.id) + '" data-n="' + esc(a.label || '') + '">رجّعه</button>') +
 '</div>';
 }).join('') +
 '<div class="muted" style="margin-top:8px">اللي باقي له «آخر يوم» هيتمسح نهائي بعد آخر ٢٤ ساعة.</div>';
@@ -1410,7 +1412,17 @@ var _rsWatch = setTimeout(function(){
 rpc('archive_restore', { p_admin:adminPass(), p_id:Number(id) }).then(function(r){
 if(_rsDone) return;
 _rsDone = true; clearTimeout(_rsWatch);
-if(r && r.ok === true){ toast('رجع'); renderAdmin(); return; }
+if(r && r.ok === true){
+  toast('رجع'); renderAdmin();
+  /* القايمة لازم ترسم نفسها بعد الاسترجاع — قبل كده كانت تفضل «لسه مفتحتش القائمة» فتبان كأن الأرشيف اتمسح */
+  setTimeout(function(){
+    try{
+      var ob = document.getElementById('arch-open'); if(ob) ob.textContent = 'حدّث القائمة';
+      archLoad();
+    }catch(e){}
+  }, 450);
+  return;
+}
 b.disabled = false; b.textContent = 'رجّعه';
 toast(srvErr(r, 'ماحصلش — جرّب تاني'));
 }).catch(function(err){
