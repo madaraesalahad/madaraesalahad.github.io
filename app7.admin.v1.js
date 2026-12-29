@@ -1348,6 +1348,8 @@ function bkProgDone(){
 bkProg(5, 'بجهّز النسخة…');
 if(btn){ btn.disabled = true; btn.textContent = 'بنجهّز نسخة ' + admStageName() + '…'; }
 function done(){ if(btn){ btn.disabled = false; btn.textContent = 'نسخة مرحلة ' + admStageName() + ' (ملف)'; } }
+/* fx203: النسخة بتاعة مرحلة الأدمن الحالية بس — قبل كده كانت بتطلب فصول كل المراحل
+   بنفس تصريح المرحلة الحالية، ففصول إعدادي/ثانوي/جامعة بترجع مرفوضة والنسخة بتتوقف. */
 allClassData(function(rows){
 rpc('admin_data', { p_admin:adminPass() }).then(function(adm){
 var dump = { at: new Date().toISOString(), site: 'madaraesalahad', stage: ADM_STAGE, classes: [] };
@@ -1363,8 +1365,13 @@ weekly:r.data.weekly||[], followups:r.data.followups||[], attendance:r.data.atte
 var badN = 0;
 (rows || []).forEach(function(r){ if(r && !isDemoClass(r.cls) && !r.data) badN++; });
 if(badN){
-  done(); bkProgFail('النسخة ما نزلتش — ' + clsCountTxt(badN) + ' ما رجعش');
-  toast('نسخة ' + admStageName() + ' مش هتتنزّل ناقصة — ' + clsCountTxt(badN) + ' ما رجعش. جرّب تاني.');
+  var badNames = (rows || []).filter(function(r){ return r && !isDemoClass(r.cls) && !r.data; }).map(function(r){
+    var nm = ''; try{ nm = (classInfo(r.cls) || {}).name || r.cls; }catch(e){ nm = r.cls; }
+    if(r.sec === 'boys') nm += ' — أولاد'; else if(r.sec === 'girls') nm += ' — بنات';
+    return nm;
+  });
+  done(); bkProgFail('النسخة ما نزلتش — ' + clsCountTxt(badN) + ' ما رجعش: ' + badNames.join(' · '));
+  toast('نسخة ' + admStageName() + ' مش هتتنزّل ناقصة — ' + clsCountTxt(badN) + ' ما رجعش (' + badNames.slice(0,3).join(' · ') + (badNames.length > 3 ? ' …' : '') + '). جرّب تاني.');
   return;
 }
 bkProg(35, 'اتقرأ ' + ar(read) + ' قسم — بقرأ الخدام والسجل…');
