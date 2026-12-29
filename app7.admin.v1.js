@@ -1390,7 +1390,7 @@ return '<div class="archrow">' +
 '<div class="muted archmeta">' + esc(a.class_code ? classInfo(a.class_code).name : '—') + ' — اتشال ' + esc(fmtDT(a.deleted_at)) + ' — ' + (days > 0 ? 'باقي ' + ar(days) + ' يوم' : 'آخر يوم') + '</div>' +
 '</div>' +
 ((a.kind === 'attendance')
- ? '<div class="muted" style="font-size:11.5px;line-height:1.7;color:#8a5a00;max-width:200px;text-align:left">الحضور مش بيتسترجع من الأرشيف — الحضور بيتحسب تلقائي من المتابعة الأسبوعية.</div>'
+ ? '<div class="muted" style="font-size:11.5px;line-height:1.7;color:#8a5a00;max-width:200px;text-align:left">الحضور مش بيتسترجع من الأرشيف — الحضور بيتحسب تلقائي من المتابعة الأسبوعية. هيتمسح بعد ٣٠ يوم ومش هينفع يترجع.</div>'
  : '<button class="btn small" data-arch="' + esc(a.id) + '" data-n="' + esc(a.label || '') + '">رجّعه</button>') +
 '</div>';
 }).join('') +
