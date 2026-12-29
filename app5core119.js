@@ -1381,7 +1381,29 @@ try{ lockFlush(); }catch(e){}
 try{ window.addEventListener('online', function(){ try{ lockFlush(); }catch(e){} }); }catch(e){}
 setTimeout(function(){ try{ lockFlush(); }catch(e){} }, 900);
 function admCacheClear(){ try{ var _p = ADM_CACHE_K + '.', _ks = [], _i, _k; for(_i=0;_i<localStorage.length;_i++){ _k = localStorage.key(_i); if(_k && _k.indexOf(_p) === 0) _ks.push(_k); } for(_i=0;_i<_ks.length;_i++){ localStorage.removeItem(_ks[_i]); } }catch(e){} }
-function adminLockNow(){ var _ts = [], _k; for(_k in ADMIN_TOKS){ if(ADMIN_TOKS[_k]) _ts.push(ADMIN_TOKS[_k]); } adminTokStop(); ADMIN_TOKS = { primary:null, prep:null, sec:null, uni:null }; ADMIN_TOK = null; ADMIN_TOK_AT = 0; MEM.admin = null; admCacheClear(); try{ localStorage.removeItem(K_ADM2); sessionStorage.removeItem(K_ADM2); }catch(e){} for(_k=0;_k<_ts.length;_k++){ tokLock(_ts[_k]); } }
+function adminLockNow(){
+  /* fx222: القفل الأمني — بنبطّل التوكن على السيرفر، وبنسحبه من الذاكرة كلها، وب نمحو أي بيانات مخدومين على الجهاز.
+     مهم: بنصفّر قيم ADMIN_TOKS في نفس الكائن (مش بنستبدله) — عشان أي وحدة (app7) ماسكة نفس الكائن تشوف null فورًا. */
+  var _ts = [], _k;
+  for(_k in ADMIN_TOKS){ if(ADMIN_TOKS[_k]) _ts.push(ADMIN_TOKS[_k]); }
+  adminTokStop();
+  for(_k in ADMIN_TOKS){ ADMIN_TOKS[_k] = null; }
+  ADMIN_TOK = null; ADMIN_TOK_AT = 0;
+  try{ MEM.admin = null; MEM.cls = null; MEM.mbRows = null; MEM.mbStage = null; MEM.entry = null; MEM.edit = null; MEM.amPass = null; MEM.rows = null; }catch(e){}
+  try{ AM_TOK_AT = 0; }catch(e){}
+  try{ admCacheClear(); }catch(e){}
+  try{ localStorage.removeItem(K_ADM2); sessionStorage.removeItem(K_ADM2); }catch(e){}
+  /* ملاحظات المخدومين المخزّنة على الجهاز */
+  try{
+    var _del = [];
+    for(var _i=0;_i<localStorage.length;_i++){ var _kk = localStorage.key(_i); if(_kk && (_kk.indexOf('ss.adm.cache') === 0 || _kk.indexOf('ss.note.') === 0)) _del.push(_kk); }
+    for(_i=0;_i<sessionStorage.length;_i++){ var _k2 = sessionStorage.key(_i); if(_k2 && _k2.indexOf('ss.note.') === 0) _del.push('S:' + _k2); }
+    for(_i=0;_i<_del.length;_i++){ if(_del[_i].indexOf('S:') === 0){ sessionStorage.removeItem(_del[_i].slice(2)); } else { localStorage.removeItem(_del[_i]); } }
+  }catch(e){}
+  for(_k=0;_k<_ts.length;_k++){ tokLock(_ts[_k]); }
+  /* الشاشة ترجع للحالة المقفولة فورًا — مفيش أسماء أو أرقام تفضل معروضة */
+  try{ if(typeof render === 'function'){ render(); } }catch(e){}
+}
 function amanahLockNow(){ var t = MEM.amPass; MEM.amPass = null; AM_TOK_AT = 0; tokLock(t); }
 function amTokExpired(){ return !!(MEM.amPass && AM_TOK_AT && (Date.now() - AM_TOK_AT) > AM_TTL_MS); }
 function adminPurgeOld(){
@@ -5093,7 +5115,7 @@ function loadAdminMod(cb){
     adminModFallback();
   };
   var s = document.createElement('script');
-  s.src = 'app7.admin.v1.js?v=42';
+  s.src = 'app7.admin.v1.js?v=43';
   s.async = false;
   s.onload = function(){ done(!!(window.__SSA && window.__SSA.adminReady)); };
   s.onerror = function(){ done(false); };
