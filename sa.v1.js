@@ -87,17 +87,116 @@ if(b){ b.disabled = false; b.textContent = 'دخول'; }
 toast(errMsg(e));
 });
 }
-/* fx218: كارت «نسخة الموقع الكاملة» — ملف الأدمن بيتحمّل عند الطلب لو لسه ما جاش */
+/* fx220: كارت «نسخة الموقع الكاملة» — بتصريح الإدارة نفسه (SA_TOK)، الأربع مراحل كلها.
+   مفيش طلب جوكر ولا باسورد مرحلة هنا. أي قسم ما رجعش بيتكتب بالاسم في الملف وعلى الشاشة. */
+function saBkAllHTML(){
+  return '<div class="card" id="bk-all-card" style="padding:14px 16px">' +
+    '<div style="font-size:15px;font-weight:800;margin-bottom:6px">نسخة الموقع الكاملة</div>' +
+    '<div class="muted" style="font-size:12px;line-height:1.8">نسخة واحدة فيها الأربع مراحل: الفصول والمخدومين والمتابعة والافتقاد والحضور والخدام، ومعاهم أمناء الخدمة والأرشيف وإعدادات الموقع. الصور مش جوه النسخة — مساراتها بس.</div>' +
+    '<div id="bk-all-prog" hidden style="margin-top:10px"><div style="height:8px;background:#e8e2d4;border-radius:99px;overflow:hidden"><div id="bk-all-bar" style="height:8px;width:0%;background:#2f6b46;transition:width .2s"></div></div><div class="muted" id="bk-all-txt" style="font-size:12px;margin-top:6px"></div></div>' +
+    '<button class="btn primary" id="bk-all-go" type="button" style="margin-top:10px;width:100%">نزّل نسخة الموقع الكاملة</button>' +
+    '<div class="muted" id="bk-all-msg" style="font-size:12px;margin-top:8px;line-height:1.8"></div>' +
+    '</div>';
+}
+function saBkAllPaint(host, pct, txt){
+  try{
+    var pr = host.querySelector('#bk-all-prog'), bar = host.querySelector('#bk-all-bar'), t = host.querySelector('#bk-all-txt');
+    if(pr) pr.hidden = false;
+    if(bar) bar.style.width = Math.max(0, Math.min(100, pct)) + '%';
+    if(t) t.textContent = txt || '';
+  }catch(e){}
+}
+var SA_BK_RUN = false;
+function saBkAllRun(host){
+  if(!host || SA_BK_RUN) return;
+  if(!SA_TOK){ toast('سجّل دخول الإدارة الأول'); return; }
+  SA_BK_RUN = true;
+  var go = host.querySelector('#bk-all-go'), msg = host.querySelector('#bk-all-msg');
+  if(go){ go.disabled = true; go.textContent = 'بجمع البيانات…'; }
+  var dump = { app: 'madaraesalahad', kind: 'site-backup', v: 2, at: new Date().toISOString(),
+    stages: {}, servants: [], archive: [], settings: {}, meetings: {}, missing: [] };
+  var stagesList = (STAGES || []).map(function(x){ return x.code; });
+  var stepN = 0, totalSteps = stagesList.length + 3;
+  function step(txt){ stepN++; saBkAllPaint(host, Math.round(stepN * 88 / totalSteps), txt); }
+  function done(){
+    SA_BK_RUN = false;
+    if(go){ go.disabled = false; go.textContent = 'نزّل نسخة الموقع الكاملة'; }
+  }
+  /* إعدادات + خدام + أرشيف (سريعة) */
+  var pre = Promise.resolve();
+  pre = pre.then(function(){
+    return rpc('sa_settings_get', { p_auth: SA_TOK }).then(function(d){ dump.settings = (d && d.ok) ? (d.settings || d) : {}; },
+      function(){ dump.missing.push('إعدادات الموقع'); });
+  }).then(function(){
+    return rpc('sa_servants', { p_auth: SA_TOK }).then(function(d){ dump.servants = (d && d.ok) ? (d.servants || []) : []; },
+      function(){ dump.missing.push('أمناء الخدمة'); });
+  }).then(function(){
+    return rpc('sa_archive_list', { p_auth: SA_TOK }).then(function(d){ dump.archive = (d && d.ok) ? (d.rows || []) : []; },
+      function(){ dump.missing.push('الأرشيف'); });
+  });
+  pre.then(function(){
+    step('الإعدادات والخدام والأرشيف خلصوا');
+    var p = Promise.resolve();
+    stagesList.forEach(function(st){
+      p = p.then(function(){
+        var cls = [];
+        try{ cls = saStageClasses(st) || []; }catch(e){ cls = []; }
+        var nm = (S.stageName ? S.stageName(st) : st);
+        if(!cls.length){ dump.missing.push(nm + ' — مفيش فصول'); step(nm + ': مفيش فصول'); return; }
+        dump.stages[st] = { name: nm, classes: [] };
+        saBkAllPaint(host, Math.round(stepN * 88 / totalSteps), 'بجمع ' + nm + ' (' + ar(cls.length) + ' فصل)…');
+        var q = Promise.resolve();
+        cls.forEach(function(code){
+          q = q.then(function(){
+            return rpc('sa_class_data', { p_auth: SA_TOK, p_class: code }).then(function(d){
+              if(d && d.ok) dump.stages[st].classes.push({ class: code, data: d });
+              else dump.missing.push(nm + ' / ' + code);
+            }, function(){ dump.missing.push(nm + ' / ' + code); });
+          });
+        });
+        return q.then(function(){ step(nm + ': ' + dump.stages[st].classes.length + ' فصل'); });
+      });
+    });
+    /* اجتماعات الخدام — بتصريح الإدارة؛ لو مش بيقبلها تتكتب ناقصة بالاسم */
+    p = p.then(function(){
+      var svc = ''; try{ svc = (window.__SSA.servant ? (window.__SSA.servant() || {}).code : '') || ''; }catch(e){ svc = ''; }
+      var y = new Date().getFullYear(), q = Promise.resolve();
+      for(var m = 1; m <= 12; m++){
+        (function(mm){
+          q = q.then(function(){
+            var ym = y + '-' + ('0' + mm).slice(-2);
+            return rpc('sv_meet_get', { p_code: svc, p_pass: SA_TOK, p_ym: ym }).then(function(r){
+              if(r && r.ok) dump.meetings[ym] = r.rows || r; else dump.missing.push('اجتماعات ' + ym);
+            }, function(){ dump.missing.push('اجتماعات ' + ym); });
+          });
+        })(m);
+      }
+      return q.then(function(){ step('الاجتماعات خلصت'); });
+    });
+    p.then(function(){
+      try{
+        var body = JSON.stringify(dump, null, 2);
+        var blob = new Blob([body], { type: 'application/json' });
+        var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+        a.download = 'نسخة-الموقع-الكامل-' + new Date().toISOString().slice(0, 10) + '.json';
+        document.body.appendChild(a); a.click();
+        setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+        var missNames = [];
+        (dump.missing || []).forEach(function(x){ var n = String(x).split(' — ')[0]; if(n && missNames.indexOf(n) < 0) missNames.push(n); });
+        var mb = Math.round(body.length / 1048576 * 10) / 10;
+        if(msg) msg.textContent = 'النسخة اتنزّلت — ' + mb + ' ميجا' + (missNames.length ? (' — ناقص: ' + missNames.join(' · ')) : '');
+        saBkAllPaint(host, 100, 'خلصت');
+        toast('نسخة الموقع الكامل اتنزّلت' + (missNames.length ? (' — ناقص: ' + missNames.join(' · ')) : ''));
+      }catch(e){ if(msg) msg.textContent = 'مش قادر أنزّل الملف'; }
+      done();
+    }, function(){ if(msg) msg.textContent = 'مش قادر أجمع النسخة — جرّب تاني'; done(); });
+  }, function(){ if(msg) msg.textContent = 'مش قادر أجمع النسخة — جرّب تاني'; done(); });
+}
 function saMountBackup(){
   var host = document.getElementById('sa-bk'); if(!host) return;
-  function mount(){ try{ if(window.__SSA && window.__SSA.bkAllCard){ window.__SSA.bkAllCard(host); return true; } }catch(e){} return false; }
-  if(mount()) return;
-  host.innerHTML = '<div class="card" style="padding:14px 16px"><div class="muted" style="font-size:12px">بجهّز النسخة…</div></div>';
-  if(S.loadAdminMod){
-    S.loadAdminMod(function(){ if(!mount()) host.innerHTML = '<div class="card" style="padding:14px 16px"><div class="muted">النسخة مش جاهزة — جرّب تحديث الصفحة.</div></div>'; });
-  } else {
-    host.innerHTML = '<div class="card" style="padding:14px 16px"><div class="muted">النسخة مش جاهزة — جرّب تحديث الصفحة.</div></div>';
-  }
+  host.innerHTML = saBkAllHTML();
+  var go = host.querySelector('#bk-all-go');
+  if(go) go.onclick = function(){ saBkAllRun(host); };
 }
 function saOverviewScreen(app){
 app.innerHTML = '<div class="sa-wrap">' +
