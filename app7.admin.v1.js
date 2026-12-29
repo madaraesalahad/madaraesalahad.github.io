@@ -306,7 +306,7 @@ function admCountsByClass(rows, gmap){
   });
   return out;
 }
-function admTotalsTable(stage, cnt){
+function admTotalsTable(stage, cnt, note){
   var cls = CFG.classes.filter(function(c){ return (c.stage || 'primary') === stage; });
   var rows = '', tBoys = 0, tGirls = 0, tAll = 0, kgAll = 0, kgBoys = 0, kgGirls = 0, kgName = '', kgN = 0;
   cls.forEach(function(c){
@@ -350,30 +350,131 @@ function admTotalsTable(stage, cnt){
   }
   return '<div class="card" style="margin-top:12px;padding:14px 16px">' +
     '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:14px">إجمالي الأعداد</b>' +
-    '<span class="chip">' + esc(stageName(stage)) + (kgN ? ' ' + ar(tAll) + ' · ' + esc(kgName) + ' ' + ar(kgAll) : ' ' + ar(tAll)) + '</span></div>' +
+    '<span class="chip">' + esc(stageName(stage)) + (kgN ? ' ' + ar(tAll) + ' · ' + esc(kgName) + ' ' + ar(kgAll) : ' ' + ar(tAll)) + '</span>' +
+    (note ? '<span class="chip gold">' + esc(note) + '</span>' : '') + '</div>' +
     '<div class="muted" style="font-size:11.5px;margin:6px 0 10px">عدد المخدومين في كل فصل وقسم — من نفس بيانات الفصول، مش حساب تاني.</div>' +
     '<div style="overflow-x:auto"><table class="t tot-tbl"><thead><tr><th>المرحلة</th><th>القسم</th><th>العدد</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
     lines + '</div>';
 }
 try{ window.__admTotals = { table: admTotalsTable, counts: admCountsByClass, gender: function(){ return STUDENT_GENDER; } }; }catch(e){}
+/* fx205: لو كل الفصول رجعت مرفوضة يبقى تصريح الأدمن مش صالح — بنطلب الباسورد في نفس المكان
+   ونكمّل لوحدنا بعد ما يدخل، بدل رسالة مضلّلة تقول «فصول ما رجعش». */
+function admAllRejected(rows){
+  var n = 0, rej = 0;
+  (rows || []).forEach(function(r){
+    if(!r || isDemoClass(r.cls)) return;
+    n++;
+    if(!r.data && r.why === 'reject') rej++;
+  });
+  return n > 0 && rej === n;
+}
+function admAuthHost(anchorId){
+  var a = document.getElementById(anchorId);
+  if(!a || !a.parentNode) return null;
+  var d = document.getElementById('adm-auth-box');
+  if(!d){
+    d = document.createElement('div');
+    d.id = 'adm-auth-box';
+    a.parentNode.insertBefore(d, a.nextSibling);
+  }
+  return d;
+}
+function admAskPass(host, stage, msg, onOk){
+  if(!host) return;
+  host.innerHTML = '<div class="card" style="padding:14px 16px;border:1px solid #e6c9c9;background:#fdf6f6">' +
+    '<b style="font-size:14px">' + esc(msg) + '</b>' +
+    '<div class="muted" style="font-size:12px;margin:6px 0 10px">اكتب باسورد الأدمن وهنكمّل لوحدنا — مش محتاج تعمل تحديث للصفحة.</div>' +
+    '<div class="field" style="margin:0"><label for="adm-repass">باسورد الأدمن</label>' +
+    '<input id="adm-repass" type="password" autocomplete="current-password" style="width:100%"></div>' +
+    '<button class="btn primary" id="adm-repass-go" type="button" style="margin-top:10px;width:100%">ادخل وكمّل</button>' +
+    '<div class="muted" id="adm-repass-msg" style="font-size:12px;margin-top:8px"></div></div>';
+  var inp = document.getElementById('adm-repass'), go = document.getElementById('adm-repass-go'), mm = document.getElementById('adm-repass-msg');
+  if(inp) try{ inp.focus(); }catch(e){}
+  if(!go) return;
+  go.onclick = function(){
+    var v = ((inp || {}).value || '').trim();
+    if(!v){ if(mm) mm.textContent = 'اكتب الباسورد'; return; }
+    go.disabled = true; go.textContent = 'بيتأكد…';
+    adminUnlockCall(stage, v).then(function(res){
+      go.disabled = false; go.textContent = 'ادخل وكمّل';
+      if(!res || !res.ok || !res.token){ if(mm) mm.textContent = 'الباسورد غلط'; return; }
+      A.ADMIN_TOKS[stage] = res.token; A.ADMIN_TOK = res.token; A.ADMIN_TOK_AT = Date.now();
+      try{ adminTokStart(); admSave(); }catch(e){}
+      if(mm) mm.textContent = '';
+      try{ host.innerHTML = ''; }catch(e){}   /* الكارت يمشي بعد ما التصريح يتجدد */
+      onOk && onOk();
+    }).catch(function(e){ go.disabled = false; go.textContent = 'ادخل وكمّل'; if(mm) mm.textContent = errMsg(e); });
+  };
+}
+function admTotalsShell(txt, btn){
+  return '<div class="card" style="margin-top:12px;padding:14px 16px"><b style="font-size:14px">إجمالي الأعداد</b>' +
+    '<div class="muted" style="font-size:12px;margin-top:6px">' + txt + '</div>' +
+    (btn ? '<button class="btn small" id="adm-tot-retry" type="button" style="margin-top:10px">جرّب تاني</button>' : '') + '</div>';
+}
+/* fx204: الكارت ده بقى بيقرا مرة واحدة بس لكل مرحلة، وبيرسم الأرقام أول ما توصل،
+   ولو أي فصل ما رجعش بيعيد المحاولة لوحده بدل ما يحفظ أصفار ويسيب المستخدم يعمل reload.
+   قبل كده كان بيتبعت نفس الطلب مرتين (مرة مع الرسم من الكاش ومرة مع الرسم الجديد)،
+   وأي فشل كان بيتحفظ كأنه نتيجة نهائية. */
+var ADM_TOTALS_REQ = null;
 function admTotalsPaint(){
   var box = document.getElementById('adm-totals');
   if(!box) return;
   var stage = ADM_STAGE;
   if(ADM_TOTALS && ADM_TOTALS.stage === stage && ADM_TOTALS.cnt){ box.innerHTML = admTotalsTable(stage, ADM_TOTALS.cnt); return; }
-  box.innerHTML = '<div class="card" style="margin-top:12px;padding:14px 16px"><b style="font-size:14px">إجمالي الأعداد</b><div class="muted" style="font-size:12px;margin-top:6px">بجمع الأرقام…</div></div>';
+  if(ADM_TOTALS_REQ && ADM_TOTALS_REQ.stage === stage){ box.innerHTML = ADM_TOTALS_REQ.lastHTML || admTotalsShell('بجمع الأرقام…'); return; }
+  admTotalsLoad(stage, 0);
+}
+function admTotalsLoad(stage, attempt){
+  var box = document.getElementById('adm-totals');
+  if(box && ADM_STAGE === stage) box.innerHTML = admTotalsShell(attempt ? 'بحاول تاني…' : 'بجمع الأرقام…');
+  var req = { stage: stage, attempt: attempt, lastHTML: '' };
+  ADM_TOTALS_REQ = req;
+  var finished = false;
+  function paintPartial(rows, done, total){
+    if(finished || ADM_STAGE !== stage) return;
+    var b = document.getElementById('adm-totals');
+    if(!b) return;
+    var cnt = admCountsByClass(rows, STUDENT_GENDER);
+    var got = 0;
+    (rows || []).forEach(function(r){ if(r && r.data) got++; });
+    if(!got) return;
+    req.lastHTML = admTotalsTable(stage, cnt, got < total ? ('بيجمع… ' + ar(got) + ' من ' + ar(total)) : '');
+    b.innerHTML = req.lastHTML;
+  }
+  function finish(rows){
+    if(finished) return; finished = true;
+    if(ADM_TOTALS_REQ === req) ADM_TOTALS_REQ = null;
+    var bad = 0;
+    (rows || []).forEach(function(r){ if(!r || !r.data) bad++; });
+    if(admAllRejected(rows)){
+      var bh = document.getElementById('adm-totals');
+      admAskPass(bh, stage, 'تصريح الأدمن انتهى — ادخل باسورد الأدمن تاني', function(){
+        ADM_TOTALS = null; admTotalsLoad(stage, 0);
+      });
+      return;
+    }
+    if(bad && attempt < 2){
+      /* إعادة محاولة لوحدها — من غير ما المستخدم يعمل حاجة */
+      setTimeout(function(){ admTotalsLoad(stage, attempt + 1); }, attempt ? 1500 : 600);
+      return;
+    }
+    if(bad){
+      var b3 = document.getElementById('adm-totals');
+      if(b3 && ADM_STAGE === stage){
+        b3.innerHTML = admTotalsShell('مش قادر أجمع أرقام ' + ar(bad) + ' فصل دلوقتي — الأرقام دي ناقصة.', true);
+        var rb = document.getElementById('adm-tot-retry');
+        if(rb) rb.onclick = function(){ ADM_TOTALS = null; admTotalsLoad(stage, 0); };
+      }
+      return;
+    }
+    ADM_TOTALS = { stage: stage, cnt: admCountsByClass(rows, STUDENT_GENDER) };
+    var b2 = document.getElementById('adm-totals');
+    if(b2 && ADM_STAGE === stage) b2.innerHTML = admTotalsTable(stage, ADM_TOTALS.cnt);
+  }
   try{
-    genderMapLoad(function(gmap){
-      allClassData(function(rows){
-        var cnt = admCountsByClass(rows, gmap);
-        ADM_TOTALS = { stage:stage, cnt:cnt };
-        var b2 = document.getElementById('adm-totals');
-        if(b2 && ADM_STAGE === stage) b2.innerHTML = admTotalsTable(stage, cnt);
-      }, stage);
-    });
+    allClassData(finish, stage, paintPartial);
   }catch(e){
-    var b3 = document.getElementById('adm-totals');
-    if(b3) b3.innerHTML = '<div class="card" style="margin-top:12px;padding:14px 16px"><b style="font-size:14px">إجمالي الأعداد</b><div class="muted" style="font-size:12px;margin-top:6px">مش قادر أجمع الأرقام دلوقتي — جرّب تحديث الصفحة.</div></div>';
+    finish([]);
   }
 }
 function excAdminCardHTML(){
@@ -1345,12 +1446,17 @@ function bkProgDone(){
     setTimeout(function(){ try{ if(progEl) progEl.hidden = true; if(barEl) barEl.style.width='0%'; }catch(e){} }, 1600);
   }catch(e){}
 }
+/* fx205: من غير تصريح صالح مفيش أي فصول هترجع — بنطلب الباسورد الأول ونكمّل في نفس الضغطة */
+if(!stageTok(ADM_STAGE)){
+  admAskPass(admAuthHost('adm-bk'), ADM_STAGE, 'محتاج باسورد الأدمن عشان تعمل النسخة', function(){ bkCollect(partial); });
+  return;
+}
 bkProg(5, 'بجهّز النسخة…');
 if(btn){ btn.disabled = true; btn.textContent = 'بنجهّز نسخة ' + admStageName() + '…'; }
 function done(){ if(btn){ btn.disabled = false; btn.textContent = 'نسخة مرحلة ' + admStageName() + ' (ملف)'; } }
 /* fx203: النسخة بتاعة مرحلة الأدمن الحالية بس — قبل كده كانت بتطلب فصول كل المراحل
    بنفس تصريح المرحلة الحالية، ففصول إعدادي/ثانوي/جامعة بترجع مرفوضة والنسخة بتتوقف. */
-allClassData(function(rows){
+function bkBuild(rows){
 rpc('admin_data', { p_admin:adminPass() }).then(function(adm){
 var dump = { at: new Date().toISOString(), site: 'madaraesalahad', stage: ADM_STAGE, classes: [] };
 var read = 0;
@@ -1370,6 +1476,13 @@ if(badN){
     if(r.sec === 'boys') nm += ' — أولاد'; else if(r.sec === 'girls') nm += ' — بنات';
     return nm;
   });
+  if(admAllRejected(rows)){
+    /* كل الفصول مرفوضة = التصريح مش صالح، مش مشكلة نت ولا فصول ناقصة */
+    done();
+    bkProgFail('النسخة ما نزلتش — تصريح الأدمن انتهى');
+    admAskPass(admAuthHost('adm-bk'), ADM_STAGE, 'تصريح الأدمن انتهى — ادخل باسورد الأدمن تاني', function(){ bkCollect(partial); });
+    return;
+  }
   done(); bkProgFail('النسخة ما نزلتش — ' + clsCountTxt(badN) + ' ما رجعش: ' + badNames.join(' · '));
   toast('نسخة ' + admStageName() + ' مش هتتنزّل ناقصة — ' + clsCountTxt(badN) + ' ما رجعش (' + badNames.slice(0,3).join(' · ') + (badNames.length > 3 ? ' …' : '') + '). جرّب تاني.');
   return;
@@ -1449,7 +1562,22 @@ toast(read ? ('نسخة مرحلة ' + admStageName() + ' اتنزّلت — ' +
 }
 });
 }).catch(function(){ done(); bkProgFail('مش قادر أجيب النسخة — جرّب تاني'); toast('مش قادر أجيب النسخة — جرّب تاني'); });
+}
+/* fx205: محاولة تانية لوحده للفصول اللي ما رجعتش (نت موبايل بيسقط نداء من سبعة)
+   — قبل ما نقول للمستخدم «ما نزلتش» ونخليه يعمل كل حاجة من الأول. */
+function bkRead(attempt){
+allClassData(function(rows){
+var badR = 0;
+(rows || []).forEach(function(r){ if(r && !isDemoClass(r.cls) && !r.data) badR++; });
+if(badR && attempt < 1 && !admAllRejected(rows)){
+bkProg(15, 'بحاول تاني في ' + clsCountTxt(badR) + ' ما رجعش…');
+bkRead(attempt + 1);
+return;
+}
+bkBuild(rows);
 }, ADM_STAGE);
+}
+bkRead(0);
 }
 $('#adm-report').onclick = function(){ printReport(d); };
 /* رسالة أبونا + تنبيهات الافتقاد: تحميل وأزرار */
@@ -1683,7 +1811,7 @@ closeModal(); cb(f, tt);
 /* ---------- تجميع بيانات كل الفصول (نسخة احتياطية + تقرير) ---------- */
 /* تصريح المرحلة نفسها: إعدادي بتصريح إعدادي وابتدائي بتصريح ابتدائي */
 function stageTok(stage){ if(!stage) return adminPass(); return A.ADMIN_TOKS[stage] || null; }
-function allClassData(cb, stage){
+function allClassData(cb, stage, onRow){
 var combos = [];
 CFG.classes.forEach(function(c){
 if(stage && (c.stage || 'primary') !== stage) return;
@@ -1698,11 +1826,16 @@ combos.forEach(function(pair, idx){
 var cc = pair[0], sc = pair[1];
 rpc('admin_class_view', secArg({ p_atok:stageTok(stage), p_class:cc, p_section:sc })).then(function(d){
 /* رد مش شكل بيانات فصل (خطأ/توكن بايظ) = فشل تحميل، مش فصل فاضي */
-out[idx] = classPayloadOk(d) ? { cls:cc, sec:sc, data:d } : { cls:cc, sec:sc, data:null, failed:1 };
+/* fx205: بنفرّق بين «السيرفر رفض التصريح» (بيرجع null) و«الرد مش شكل بيانات» و«النت فصل» —
+   عشان الرسالة تقول للمستخدم الحقيقة بدل «فصول ما رجعش» وهي محتاجة باسورد. */
+out[idx] = classPayloadOk(d) ? { cls:cc, sec:sc, data:d }
+  : { cls:cc, sec:sc, data:null, failed:1, why:((d === null || d === undefined) ? 'reject' : 'shape') };
 }).catch(function(){
-out[idx] = { cls:cc, sec:sc, data:null, failed:1 };
+out[idx] = { cls:cc, sec:sc, data:null, failed:1, why:'net' };
 }).then(function(){
 done++;
+/* fx204: اللي بيرسم ممكن يعرض الأرقام اللي وصلت على طول بدل ما يستنى الكل */
+if(onRow){ try{ onRow(out, done, combos.length); }catch(e){} }
 if(done >= combos.length) cb(out);
 });
 });
