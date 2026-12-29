@@ -2420,7 +2420,8 @@ function monthlyUnits(rep, meta){
     mbKpi('حضور الخدمة', mbPctTxt(rep.roll.pctS), 'متوسط الجمعات') +
     mbKpi('افتقاد تليفوني · متوسط التغطية الأسبوعية', mbPctTxt(rep.roll.pctP), 'متوسط ' + friCountTxt(rep.roll.recP) + ' مسجّلة') +
     mbKpi('افتقاد منزلي', mbAr(rep.homeKids), mbKidWord(rep.homeKids) + ' في الشهر') +
-    '</div>' });
+    '</div>' +
+    '<div class="mb-note">«المخدومين المسجلين» = عدد المخدومين المسجلين في الخدمة. نسبة الشهر بتتحسب على مجموع المسجلين في الجمعات، مش على الرقم ده.</div>' });
 
   units.push({ t: 'block', html: '<h2 class="mb-h2">الفصول في التقرير</h2>', keep: true });
   units.push({ t: 'table', head: '<tr><th scope="col" style="width:30%">الفصل</th><th scope="col">مخدومين</th><th scope="col">قداس</th><th scope="col">خدمة</th><th scope="col">تليفوني</th><th scope="col">منزلي</th></tr>',
