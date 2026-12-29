@@ -1380,7 +1380,15 @@ try{ lockFlush(); }catch(e){}
 }
 try{ window.addEventListener('online', function(){ try{ lockFlush(); }catch(e){} }); }catch(e){}
 setTimeout(function(){ try{ lockFlush(); }catch(e){} }, 900);
-function admCacheClear(){ try{ var _p = ADM_CACHE_K + '.', _ks = [], _i, _k; for(_i=0;_i<localStorage.length;_i++){ _k = localStorage.key(_i); if(_k && _k.indexOf(_p) === 0) _ks.push(_k); } for(_i=0;_i<_ks.length;_i++){ localStorage.removeItem(_ks[_i]); } }catch(e){} }
+function admCacheClear(){
+  /* fx223: البحث بالنمط مش بالبادئة الحرفية — أي مفتاح فيه adm.cache يتمسح،
+     عشان لو البادئة اتغيرت يوم ما (زي ss.demo.adm.cache على الديمو) الكاش ما يفضلش. */
+  try{
+    var _ks = [], _i, _k;
+    for(_i=0;_i<localStorage.length;_i++){ _k = localStorage.key(_i); if(_k && _k.indexOf('adm.cache') >= 0) _ks.push(_k); }
+    for(_i=0;_i<_ks.length;_i++){ localStorage.removeItem(_ks[_i]); }
+  }catch(e){}
+}
 function adminLockNow(){
   /* fx222: القفل الأمني — بنبطّل التوكن على السيرفر، وبنسحبه من الذاكرة كلها، وب نمحو أي بيانات مخدومين على الجهاز.
      مهم: بنصفّر قيم ADMIN_TOKS في نفس الكائن (مش بنستبدله) — عشان أي وحدة (app7) ماسكة نفس الكائن تشوف null فورًا. */
@@ -1395,9 +1403,11 @@ function adminLockNow(){
   try{ localStorage.removeItem(K_ADM2); sessionStorage.removeItem(K_ADM2); }catch(e){}
   /* ملاحظات المخدومين المخزّنة على الجهاز */
   try{
+    /* fx223: نمط مش بادئة — أي مفتاح فيه adm.cache أو note. أو lastBackup يتمسح من التخزينين */
+    function _isData(_kk){ return !!_kk && (_kk.indexOf('adm.cache') >= 0 || _kk.indexOf('note.') >= 0 || _kk.indexOf('lastBackup') >= 0); }
     var _del = [];
-    for(var _i=0;_i<localStorage.length;_i++){ var _kk = localStorage.key(_i); if(_kk && (_kk.indexOf('ss.adm.cache') === 0 || _kk.indexOf('ss.note.') === 0)) _del.push(_kk); }
-    for(_i=0;_i<sessionStorage.length;_i++){ var _k2 = sessionStorage.key(_i); if(_k2 && _k2.indexOf('ss.note.') === 0) _del.push('S:' + _k2); }
+    for(var _i=0;_i<localStorage.length;_i++){ var _kk = localStorage.key(_i); if(_isData(_kk)) _del.push(_kk); }
+    for(_i=0;_i<sessionStorage.length;_i++){ var _k2 = sessionStorage.key(_i); if(_isData(_k2)) _del.push('S:' + _k2); }
     for(_i=0;_i<_del.length;_i++){ if(_del[_i].indexOf('S:') === 0){ sessionStorage.removeItem(_del[_i].slice(2)); } else { localStorage.removeItem(_del[_i]); } }
   }catch(e){}
   for(_k=0;_k<_ts.length;_k++){ tokLock(_ts[_k]); }
