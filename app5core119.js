@@ -5893,7 +5893,7 @@ function renderReadingsPage(){
 function renderNotFound(){
   try{ document.title = 'الصفحة مش موجودة — مدارس الأحد'; }catch(e){}
   $('#app').innerHTML = '<div class="card" style="max-width:520px;margin:28px auto;text-align:center;padding:26px 20px">' +
-    '<div style="font-size:30px;line-height:1;margin-bottom:8px" aria-hidden="true">\uD83E\uDDED</div>' +
+    '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8h10v7a5 5 0 0 1-10 0z"/><path d="M17 9h2a2 2 0 0 1 0 4h-2"/><path d="M9 4.5V7M13 4.5V7"/></svg>' +
     '<h1 style="margin:0 0 8px;font-size:20px">الصفحة مش موجودة</h1>' +
     '<p class="muted" style="margin:0 0 16px;line-height:1.8">الرابط اللي فتحته مش تابع للموقع أو اتغيّر. اختار من اللي تحت.</p>' +
     '<div class="row" style="justify-content:center;gap:8px;flex-wrap:wrap">' +

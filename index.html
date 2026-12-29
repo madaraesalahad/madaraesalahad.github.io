@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>الموقع مقفول — مدارس الأحد</title>
 <meta name="theme-color" content="#2f6b46">
-<meta name="build" content="2026-12-29T04:48 fx181">
+<meta name="build" content="2026-12-29T05:32 fx182">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://mpmtnnxhotiuornzlhnz.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://mpmtnnxhotiuornzlhnz.supabase.co">
@@ -248,7 +248,7 @@ document.addEventListener('click', function(e){
 /* حاجز التحميل: أي ملف أساسي لو فشل على نت ضعيف، الصفحة تقول للمستخدم يعمل إيه — مش شاشة فاضية. */
 (function(){
   var FULL = /[?&]full=1/.test(location.search);   /* نسخة كاملة احتياطية لو ملف الأدمن ماجاش */
-  var CORE=[{n:'app5',src:(FULL ? 'app5fx-9cf71484.js' : 'app5core119.js?v=22')},{n:'app6',src:'app6.v1.js?v=99',soft:1}];
+  var CORE=[{n:'app5',src:(FULL ? 'app5fx-e9d26e41.js' : 'app5core119.js?v=23')},{n:'app6',src:'app6.v1.js?v=99',soft:1}];
   var MAX_TRY=2, panelShown=false;
   function retryURL(){ return location.pathname+'?rt='+Date.now()+(location.hash||''); }
   function showPanel(msg){
@@ -258,7 +258,7 @@ document.addEventListener('click', function(e){
       d=document.createElement('div'); d.id='ssboot'; d.setAttribute('role','alert'); d.dir='rtl';
       d.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:18px;background:#f7f3ea;font-family:Cairo,system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif';
       d.innerHTML='<div style="max-width:420px;width:100%;background:#fff;border:1px solid #e6dfd0;border-radius:16px;padding:22px 20px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.08)">'
-        +'<div style="font-size:30px;line-height:1;margin-bottom:10px">&#128246;</div>'
+        +'<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 20v-3M9.3 20v-6M14.6 20v-9M20 20V6"/></svg>'
         +'<div style="font-size:18px;font-weight:800;color:#1f2a37;margin-bottom:8px">الموقع محتاج نت أحسن</div>'
         +'<div id="ssboot-msg" style="font-size:14px;color:#5b6672;line-height:1.7;margin-bottom:16px">الملفات محتاجة تنزّل تاني. جرّب من نت أقوى، أو دوس الزرار تحت.</div>'
         +'<button type="button" id="ssboot-retry" style="width:100%;border:0;border-radius:12px;background:#1f4f8b;color:#fff;font-family:inherit;font-size:15px;font-weight:800;padding:13px 16px;cursor:pointer">جرّب تاني</button>'
