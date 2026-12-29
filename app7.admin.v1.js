@@ -281,7 +281,7 @@ function admCountsByClass(rows){
 }
 function admTotalsTable(stage, cnt){
   var cls = CFG.classes.filter(function(c){ return (c.stage || 'primary') === stage; });
-  var rows = '', tBoys = 0, tGirls = 0, tAll = 0, kgAll = 0;
+  var rows = '', tBoys = 0, tGirls = 0, tAll = 0, kgAll = 0, kgName = '', kgN = 0;
   cls.forEach(function(c){
     var x = cnt[c.code] || { all:0, boys:0, girls:0, unk:0 };
     if(c.split){
@@ -290,18 +290,20 @@ function admTotalsTable(stage, cnt){
       rows += '<tr class="rsub"><td></td><td><b>الإجمالي</b></td><td><b>' + ar(x.all) + '</b></td></tr>';
       tBoys += x.boys; tGirls += x.girls; tAll += x.all;
     } else {
+      /* القسم بيبقى فاضي (مش أولاد ولا بنات) — سطر واحد بالعدد الكلي */
       rows += '<tr><td>' + esc(c.name) + '</td><td class="muted">—</td><td>' + ar(x.all) + '</td></tr>';
       kgAll += x.all; tAll += x.all;
+      if(!kgN){ kgName = c.name; kgN++; }
     }
   });
+  if(!rows) rows = '<tr><td colspan="3" class="muted">مفيش فصول مسجّلة للمرحلة دي</td></tr>';
   var lines = '';
-  var first = cls[0] || null;
-  if(first && !first.split){
-    lines += '<div class="tot-line"><span>إجمالي عدد ' + esc(first.name) + '</span><b>' + ar(kgAll) + '</b></div>';
+  if(kgN){
+    lines += '<div class="tot-line"><span>إجمالي عدد ' + esc(kgName) + '</span><b>' + ar(kgAll) + '</b></div>';
     lines += '<div class="tot-line"><span>إجمالي عدد أولاد ' + stageName(stage) + '</span><b>' + ar(tBoys) + '</b></div>';
     lines += '<div class="tot-line"><span>إجمالي عدد بنات ' + stageName(stage) + '</span><b>' + ar(tGirls) + '</b></div>';
     lines += '<div class="tot-line"><span>إجمالي عدد ' + stageName(stage) + '</span><b>' + ar(tAll) + '</b></div>';
-    lines += '<div class="tot-line big"><span>إجمالي عدد ' + esc(first.name) + ' و' + stageName(stage) + '</span><b>' + ar(kgAll + tAll) + '</b></div>';
+    lines += '<div class="tot-line big"><span>إجمالي عدد ' + esc(kgName) + ' و' + stageName(stage) + '</span><b>' + ar(kgAll + tAll) + '</b></div>';
   } else {
     lines += '<div class="tot-line"><span>إجمالي عدد أولاد ' + stageName(stage) + '</span><b>' + ar(tBoys) + '</b></div>';
     lines += '<div class="tot-line"><span>إجمالي عدد بنات ' + stageName(stage) + '</span><b>' + ar(tGirls) + '</b></div>';

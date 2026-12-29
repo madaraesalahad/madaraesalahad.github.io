@@ -114,10 +114,88 @@ h += '<div class="sa-stage' + (live ? '' : ' off') + '">' +
 '<div><b>' + ar(x.servants||0) + '</b><span>خادم</span></div></div>' +
 '<button class="btn small" data-sa-stage="' + s.code + '">افتح المرحلة ←</button></div>';
 });
-h += '</div>';
+h += '</div><div id="sa-tot"></div>';
 box.innerHTML = h;
 $$('[data-sa-stage]').forEach(function(b){ b.onclick = function(){ location.hash = '#/sa/s/' + b.getAttribute('data-sa-stage'); }; });
+try{ saTotalsLoad(); }catch(e){}
 }).catch(function(e){ var box = document.getElementById('sa-ov'); if(box) box.textContent = errMsg(e); });
+}
+/* ---------- جدول «إجمالي الأعداد» لكل المراحل ----------
+   الأرقام من نفس قايمة المخدومين اللي صفحة الإدارة بتستخدمها (sa_dup_students):
+   كل مخدوم جواه الفصل (cls) والقسم (sec) والمرحلة (stage). مفيش عدّاد تاني. */
+function saTotalsCount(list){
+  var cnt = {};
+  (list || []).forEach(function(x){
+    if(!x || !x.cls) return;
+    var c = cnt[x.cls] = cnt[x.cls] || { all:0, boys:0, girls:0 };
+    c.all++;
+    if(x.sec === 'boys') c.boys++; else if(x.sec === 'girls') c.girls++;
+  });
+  return cnt;
+}
+function saTotalsHTML(cnt, stages){
+  var out = '';
+  var grand = { boys:0, girls:0, all:0, kg:0, primaryAll:0, kgName:'' };
+  stages.forEach(function(st){
+    var cls = CFG.classes.filter(function(c){ return (c.stage || 'primary') === st.code; });
+    if(!cls.length) return;
+    var rows = '', tBoys = 0, tGirls = 0, tAll = 0, kgAll = 0, kgName = '', kgN = 0;
+    cls.forEach(function(c){
+      var x = cnt[c.code] || { all:0, boys:0, girls:0 };
+      if(c.split){
+        rows += '<tr><td>' + esc(c.name) + '</td><td>أولاد</td><td>' + ar(x.boys) + '</td></tr>';
+        rows += '<tr><td></td><td>بنات</td><td>' + ar(x.girls) + '</td></tr>';
+        rows += '<tr class="rsub"><td></td><td><b>الإجمالي</b></td><td><b>' + ar(x.all) + '</b></td></tr>';
+        tBoys += x.boys; tGirls += x.girls; tAll += x.all;
+      } else {
+        rows += '<tr><td>' + esc(c.name) + '</td><td class="muted">—</td><td>' + ar(x.all) + '</td></tr>';
+        kgAll += x.all; tAll += x.all; if(!kgN){ kgName = c.name; kgN++; }
+      }
+    });
+    var lines = '';
+    if(kgN){
+      lines += '<div class="tot-line"><span>إجمالي عدد ' + esc(kgName) + '</span><b>' + ar(kgAll) + '</b></div>';
+      lines += '<div class="tot-line"><span>إجمالي عدد أولاد ' + esc(st.name) + '</span><b>' + ar(tBoys) + '</b></div>';
+      lines += '<div class="tot-line"><span>إجمالي عدد بنات ' + esc(st.name) + '</span><b>' + ar(tGirls) + '</b></div>';
+      lines += '<div class="tot-line"><span>إجمالي عدد ' + esc(st.name) + '</span><b>' + ar(tAll) + '</b></div>';
+      lines += '<div class="tot-line big"><span>إجمالي عدد ' + esc(kgName) + ' و' + esc(st.name) + '</span><b>' + ar(kgAll + tAll) + '</b></div>';
+    } else {
+      lines += '<div class="tot-line"><span>إجمالي عدد أولاد ' + esc(st.name) + '</span><b>' + ar(tBoys) + '</b></div>';
+      lines += '<div class="tot-line"><span>إجمالي عدد بنات ' + esc(st.name) + '</span><b>' + ar(tGirls) + '</b></div>';
+      lines += '<div class="tot-line big"><span>إجمالي عدد ' + esc(st.name) + '</span><b>' + ar(tAll) + '</b></div>';
+    }
+    grand.boys += tBoys; grand.girls += tGirls; grand.all += tAll; grand.kg += kgAll;
+    if(kgN) grand.kgName = kgName;
+    if(st.code === 'primary') grand.primaryAll = tAll;
+    out += '<div class="card" style="margin-top:12px;padding:14px 16px">' +
+      '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:14px">' + esc(st.name) + '</b>' +
+      '<span class="chip">' + ar(tAll) + ' مخدوم</span></div>' +
+      '<div style="overflow-x:auto;margin-top:10px"><table class="t tot-tbl"><thead><tr><th>الفصل</th><th>القسم</th><th>العدد</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      lines + '</div>';
+  });
+  var all = '<div class="card" style="margin-top:12px;padding:14px 16px;border:1px solid #bfe3ca;background:#f7fdf9">' +
+    '<div class="tot-line"><span>إجمالي عدد الأولاد (كل المراحل)</span><b>' + ar(grand.boys) + '</b></div>' +
+    '<div class="tot-line"><span>إجمالي عدد البنات (كل المراحل)</span><b>' + ar(grand.girls) + '</b></div>' +
+    (grand.kg ? '<div class="tot-line"><span>إجمالي عدد ' + esc(grand.kgName) + '</span><b>' + ar(grand.kg) + '</b></div>' : '') +
+    '<div class="tot-line big"><span>إجمالي عدد المخدومين (كل المراحل)</span><b>' + ar(grand.all) + '</b></div></div>';
+  return '<h2 class="sec">إجمالي الأعداد</h2>' + out + all;
+}
+try{ window.__saTotals = { html: saTotalsHTML, count: saTotalsCount }; }catch(e){}
+function saTotalsLoad(){
+  var box = document.getElementById('sa-tot');
+  if(!box) return;
+  rpc('sa_dup_students', { p_auth: SA_TOK }).then(function(d){
+    var b2 = document.getElementById('sa-tot');
+    if(!b2) return;
+    if(!d || !d.ok || !Array.isArray(d.students)){
+      b2.innerHTML = '<h2 class="sec">إجمالي الأعداد</h2><div class="card" style="padding:14px 16px"><div class="muted" style="font-size:12.5px">مش قادر أجيب أرقام المخدومين دلوقتي — جرّب تحديث الصفحة.</div></div>';
+      return;
+    }
+    b2.innerHTML = saTotalsHTML(saTotalsCount(d.students), STAGES);
+  }).catch(function(){
+    var b3 = document.getElementById('sa-tot');
+    if(b3) b3.innerHTML = '<h2 class="sec">إجمالي الأعداد</h2><div class="card" style="padding:14px 16px"><div class="muted" style="font-size:12.5px">مش قادر أجيب أرقام المخدومين دلوقتي — جرّب تحديث الصفحة.</div></div>';
+  });
 }
 function saStageScreen(app, stage){
 var list = CFG.classes.filter(function(c){ return (c.stage || 'primary') === stage; });
