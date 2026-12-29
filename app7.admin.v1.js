@@ -565,23 +565,14 @@ function bkAgo(iso){
   }catch(e){ return ''; }
 }
 function bkCardHTML(){
-  var r = bkLast();
-  var stale = true, line;
-  if(r){
-    var days = (Date.now() - new Date(r.at).getTime()) / 86400000;
-    stale = days > 7;
-    line = 'آخر نسخة على الجهاز ده: ' + bkAgo(r.at) + ' — ' + ar(r.classes || 0) + ' قسم، ' + ar(r.students || 0) + ' مخدوم' + ((r.notIncluded ? ar(r.notIncluded) : 0) ? (' · ' + ar(r.notIncluded) + ' جزء مش جوه النسخة') : '');
-  } else {
-    line = 'معملتش نسخة من على الجهاز ده قبل كده.';
-  }
-  var miss = (r && r.missing && r.missing.length) ? ('<div class="banner wine" style="margin:8px 0 0;font-size:11.5px"><span></span><div>النسخة دي <b>ناقصة</b>: ' + esc(r.missing.join(' · ')) + '</div></div>') : '';
-  return '<div class="card" style="margin-top:12px;padding:14px 16px;border:1px solid ' + ((stale || (r && r.missing && r.missing.length)) ? '#e6c9c9' : '#bfe3ca') + ';background:' + ((stale || (r && r.missing && r.missing.length)) ? '#fdf6f6' : '#f4fbf6') + '">' +
-  '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg><b style="font-size:14px">\u0627\u0644\u0646\u0633\u062e\u0629 \u0627\u0644\u0627\u062d\u062a\u064a\u0627\u0637\u064a\u0629</b>' +
-  '<span class="chip gold">' + ((stale || (r && r.missing && r.missing.length)) ? '\u0645\u062d\u062a\u0627\u062c\u0629 \u0646\u0633\u062e\u0629' : '\u0622\u062e\u0631 \u0646\u0633\u062e\u0629 \u0642\u0631\u064a\u0628\u0629') + '</span></div>' +
-  '<div class="muted" style="font-size:12px;margin:6px 0 10px">' + esc(line) + '</div>' + miss +
-  '<button class="btn small primary" type="button" id="adm-backup2">\u0646\u0632\u0651\u0644 \u0646\u0633\u062e\u0629 \u062f\u0644\u0648\u0642\u062a\u064a</button>' +
+  /* fx219: النسخة الكاملة اتنقلت لصفحة «الإدارة» — هنا فضل الاسترجاع بس */
+  return '<div class="card" style="margin-top:12px;padding:14px 16px">' +
+  '<div style="font-size:14px;font-weight:800;margin-bottom:6px">النسخة الاحتياطية</div>' +
+  '<div class="muted" style="font-size:12px;line-height:1.8">نسخة الموقع الكاملة بقت في صفحة <b>الإدارة</b> — ضغطة واحدة بتنزّل الموقع كله.</div>' +
+  '<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap">' +
   '<button class="btn small ghost" type="button" id="adm-restore">استرجاع من ملف نسخة</button>' +
-  '<input type="file" id="adm-rst-file" accept=".json,application/json" style="display:none"></div>';
+  '<input type="file" id="adm-rst-file" accept=".json,application/json" style="display:none"></div>' +
+  '</div>';
 }
 
 /* الكارت بيتحدّث بعد أي نسخة ناجحة — من غير reload */
@@ -1146,7 +1137,7 @@ admSeg() +
 '<h2 style="margin:20px 0 8px">أدوات</h2>' +
 '<div class="row adm-tools"><button class="btn primary" id="adm-month">ملخص الشهر — الأرقام والطباعة</button>' +
 /* fx208 (قرار كيرلس): زرار «تقرير الشهر للطباعة» المستقل اتشال — الطباعة بقت جوه «ملخص الشهر». */
-'<button class="btn" id="adm-backup" title="ملف بيانات (JSON) للاحتفاظ والاسترجاع — مش تقرير للطباعة">نسخة مرحلة ' + admStageName() + ' (ملف بيانات)</button></div>' +
+/* fx219: زرار «نسخة مرحلة» اتشال من الأدمن — النسخة الكاملة بقت في «الإدارة» */
 '<div id="adm-bk">' + bkCardHTML() + '</div>' +
 '<div id="adm-bk-prog" role="status" aria-live="polite" hidden style="margin:10px 0 0">' +
   '<div style="height:8px;border-radius:6px;background:#ece6d8;overflow:hidden"><i id="adm-bk-bar" style="display:block;height:100%;width:0%;background:#2f6b46;transition:width .3s ease"></i></div>' +
@@ -3451,10 +3442,16 @@ function bkAllGo(host){
       var body = JSON.stringify(dump, null, 2);
       download('نسخة-الموقع-الكامل-' + todayISO() + '.json', body, 'application/json');
       bkAllPaint(host, 100, 'خلصت');
-      var missTxt = dump.missing.length ? (' — ناقص: ' + dump.missing.length) : '';
+      /* fx219: «ناقص» يسمّي اللي ناقص — مش رقم */
+      var locked = [];
+      (dump.missing || []).forEach(function(m){
+        var nm = String(m || '').split(' — ')[0];
+        if(nm && locked.indexOf(nm) < 0) locked.push(nm);
+      });
+      var missTxt = locked.length ? (' — ناقص: ' + locked.join(' · ') + ' — محتاجة باسورد المرحلة') : '';
       if(msg) msg.textContent = 'النسخة اتنزّلت — ' + Math.round(body.length / 1048576 * 10) / 10 + ' ميجا' + missTxt;
       try{ console.info('site-backup', { bytes: body.length, missing: dump.missing }); }catch(_e){}
-      toast('نسخة الموقع الكامل اتنزّلت' + missTxt);
+      toast('نسخة الموقع الكامل اتنزّلت' + (locked.length ? (' — ناقص: ' + locked.join(' · ')) : ''));
     }catch(e){ try{ console.warn('bkAll finish', e); }catch(_e){} }
     fail();
   }
