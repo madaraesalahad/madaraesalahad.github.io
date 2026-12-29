@@ -281,7 +281,7 @@ function admCountsByClass(rows){
 }
 function admTotalsTable(stage, cnt){
   var cls = CFG.classes.filter(function(c){ return (c.stage || 'primary') === stage; });
-  var rows = '', tBoys = 0, tGirls = 0, tAll = 0, kgAll = 0, kgName = '', kgN = 0;
+  var rows = '', tBoys = 0, tGirls = 0, tAll = 0, kgAll = 0, kgBoys = 0, kgGirls = 0, kgName = '', kgN = 0;
   cls.forEach(function(c){
     var x = cnt[c.code] || { all:0, boys:0, girls:0, unk:0 };
     if(c.split){
@@ -291,9 +291,13 @@ function admTotalsTable(stage, cnt){
       /* إجمالي المرحلة = مجموع الفصول المقسمة بس (أولاد + بنات) — الحضانة برّه الحساب ده */
       tBoys += x.boys; tGirls += x.girls; tAll += x.all;
     } else {
-      /* القسم بيبقى فاضي (مش أولاد ولا بنات) — سطر واحد بالعدد الكلي، وبيتحسب لوحده */
-      rows += '<tr><td>' + esc(c.name) + '</td><td class="muted">—</td><td>' + ar(x.all) + '</td></tr>';
-      kgAll += x.all;
+      /* fx198: الحضانة بتتقسم أولاد/بنات كمان (النوع متسجل في بيانات المخدوم).
+         اللي من غير نوع بيتحسب في «غير محدد» — والسطر ده بيظهر بس لو عدده أكبر من صفر. */
+      rows += '<tr><td>' + esc(c.name) + '</td><td>أولاد</td><td>' + ar(x.boys) + '</td></tr>';
+      rows += '<tr><td></td><td>بنات</td><td>' + ar(x.girls) + '</td></tr>';
+      rows += '<tr class="rsub"><td></td><td><b>الإجمالي</b></td><td><b>' + ar(x.all) + '</b></td></tr>';
+      if(x.unk > 0) rows += '<tr><td></td><td class="muted">غير محدد</td><td class="muted">' + ar(x.unk) + '</td></tr>';
+      kgAll += x.all; kgBoys += x.boys; kgGirls += x.girls;
       if(!kgN){ kgName = c.name; kgN++; }
     }
   });
