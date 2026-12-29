@@ -1254,3 +1254,15 @@ table.t button,table.tbl button,#pane table button{min-width:44px !important;min
 .pill{min-width:44px !important;min-height:44px !important;max-width:44px !important;height:auto !important}
 
 #pane table.t td button.pill{max-width:44px!important;width:44px!important;height:44px!important;min-height:44px!important}
+
+/* fx195 — جدول إجمالي الأعداد */
+.tot-tbl,#adm-totals table.tot-tbl{width:100%!important;min-width:0!important;max-width:100%!important;border-collapse:collapse;table-layout:fixed}
+.tot-tbl th,.tot-tbl td{padding:8px 10px;font-size:12.5px;border-bottom:1px solid var(--line2);text-align:right;word-break:break-word}
+.tot-tbl th{background:#f8f4e9;font-weight:800;color:#5f5748;font-size:11.5px}
+.tot-tbl th:first-child,.tot-tbl td:first-child{width:42%}
+.tot-tbl th:last-child,.tot-tbl td:last-child{width:24%;text-align:center}
+.tot-tbl th:nth-child(2),.tot-tbl td:nth-child(2){text-align:center}
+.tot-tbl tr.rsub td{background:#fbf7ee}
+.tot-line{display:flex;justify-content:space-between;gap:10px;padding:8px 2px;border-bottom:1px dashed var(--line2);font-size:12.5px}
+.tot-line b{font-weight:800}
+.tot-line.big{border-bottom:0;background:#f4fbf6;border-radius:10px;padding:10px 12px;margin-top:8px;font-weight:800}

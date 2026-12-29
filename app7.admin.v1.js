@@ -257,6 +257,81 @@ function lockCardWire(){
     });
   };
 }
+/* ---------- جدول «إجمالي الأعداد» ----------
+   الأرقام بتتحسب من نفس بيانات الفصول اللي الموقع بيستخدمها في باقي الصفحات
+   (allClassData + section كل مخدوم) — مفيش عدّاد تاني. */
+var ADM_TOTALS = null;
+function admGroupOf(r, st){
+  if(st && (st.section === 'boys' || st.section === 'girls')) return st.section;
+  if(r && (r.sec === 'boys' || r.sec === 'girls')) return r.sec;
+  return 'unk';
+}
+function admCountsByClass(rows){
+  var out = {};
+  (rows || []).forEach(function(r){
+    if(!r || !r.data) return;
+    var c = out[r.cls] = out[r.cls] || { all:0, boys:0, girls:0, unk:0 };
+    (r.data.students || []).forEach(function(st){
+      c.all++;
+      var g = admGroupOf(r, st);
+      if(g === 'boys') c.boys++; else if(g === 'girls') c.girls++; else c.unk++;
+    });
+  });
+  return out;
+}
+function admTotalsTable(stage, cnt){
+  var cls = CFG.classes.filter(function(c){ return (c.stage || 'primary') === stage; });
+  var rows = '', tBoys = 0, tGirls = 0, tAll = 0, kgAll = 0;
+  cls.forEach(function(c){
+    var x = cnt[c.code] || { all:0, boys:0, girls:0, unk:0 };
+    if(c.split){
+      rows += '<tr><td>' + esc(c.name) + '</td><td>أولاد</td><td>' + ar(x.boys) + '</td></tr>';
+      rows += '<tr><td></td><td>بنات</td><td>' + ar(x.girls) + '</td></tr>';
+      rows += '<tr class="rsub"><td></td><td><b>الإجمالي</b></td><td><b>' + ar(x.all) + '</b></td></tr>';
+      tBoys += x.boys; tGirls += x.girls; tAll += x.all;
+    } else {
+      rows += '<tr><td>' + esc(c.name) + '</td><td class="muted">—</td><td>' + ar(x.all) + '</td></tr>';
+      kgAll += x.all; tAll += x.all;
+    }
+  });
+  var lines = '';
+  var first = cls[0] || null;
+  if(first && !first.split){
+    lines += '<div class="tot-line"><span>إجمالي عدد ' + esc(first.name) + '</span><b>' + ar(kgAll) + '</b></div>';
+    lines += '<div class="tot-line"><span>إجمالي عدد أولاد ' + stageName(stage) + '</span><b>' + ar(tBoys) + '</b></div>';
+    lines += '<div class="tot-line"><span>إجمالي عدد بنات ' + stageName(stage) + '</span><b>' + ar(tGirls) + '</b></div>';
+    lines += '<div class="tot-line"><span>إجمالي عدد ' + stageName(stage) + '</span><b>' + ar(tAll) + '</b></div>';
+    lines += '<div class="tot-line big"><span>إجمالي عدد ' + esc(first.name) + ' و' + stageName(stage) + '</span><b>' + ar(kgAll + tAll) + '</b></div>';
+  } else {
+    lines += '<div class="tot-line"><span>إجمالي عدد أولاد ' + stageName(stage) + '</span><b>' + ar(tBoys) + '</b></div>';
+    lines += '<div class="tot-line"><span>إجمالي عدد بنات ' + stageName(stage) + '</span><b>' + ar(tGirls) + '</b></div>';
+    lines += '<div class="tot-line big"><span>إجمالي عدد ' + stageName(stage) + '</span><b>' + ar(tAll) + '</b></div>';
+  }
+  return '<div class="card" style="margin-top:12px;padding:14px 16px">' +
+    '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:14px">إجمالي الأعداد</b>' +
+    '<span class="chip">' + esc(stageName(stage)) + '</span></div>' +
+    '<div class="muted" style="font-size:11.5px;margin:6px 0 10px">عدد المخدومين في كل فصل وقسم — من نفس بيانات الفصول، مش حساب تاني.</div>' +
+    '<div style="overflow-x:auto"><table class="t tot-tbl"><thead><tr><th>المرحلة</th><th>القسم</th><th>العدد</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+    lines + '</div>';
+}
+function admTotalsPaint(){
+  var box = document.getElementById('adm-totals');
+  if(!box) return;
+  var stage = ADM_STAGE;
+  if(ADM_TOTALS && ADM_TOTALS.stage === stage && ADM_TOTALS.cnt){ box.innerHTML = admTotalsTable(stage, ADM_TOTALS.cnt); return; }
+  box.innerHTML = '<div class="card" style="margin-top:12px;padding:14px 16px"><b style="font-size:14px">إجمالي الأعداد</b><div class="muted" style="font-size:12px;margin-top:6px">بجمع الأرقام…</div></div>';
+  try{
+    allClassData(function(rows){
+      var cnt = admCountsByClass(rows);
+      ADM_TOTALS = { stage:stage, cnt:cnt };
+      var b2 = document.getElementById('adm-totals');
+      if(b2 && ADM_STAGE === stage) b2.innerHTML = admTotalsTable(stage, cnt);
+    }, stage);
+  }catch(e){
+    var b3 = document.getElementById('adm-totals');
+    if(b3) b3.innerHTML = '<div class="card" style="margin-top:12px;padding:14px 16px"><b style="font-size:14px">إجمالي الأعداد</b><div class="muted" style="font-size:12px;margin-top:6px">مش قادر أجمع الأرقام دلوقتي — جرّب تحديث الصفحة.</div></div>';
+  }
+}
 function excAdminCardHTML(){
   var fs = excFridays();
   var n = fs.filter(isExceptional).length;
@@ -814,6 +889,7 @@ admSeg() +
 '<div class="stat"><b id="st-fu" title="بيتحسب من صفوف الفصول">…</b><span>افتقاد (من التأسيس)</span></div>' +
 '</div>' +
 '<div class="muted" id="adm-health" style="margin-top:10px;font-size:12px;line-height:1.9">' + (window.healthLine ? healthLine() : '') + '</div>' +
+'<div id="adm-totals"></div>' +
 '<h2 style="margin:20px 0 8px">دوّر على مخدوم في كل الفصول</h2>' +
 '<div class="card" style="max-width:680px">' +
 '<div class="field" style="margin:0"><input id="adm-q" type="search" maxlength="60" placeholder="اسم المخدوم أو موبايله…" autocomplete="off"></div>' +
@@ -908,6 +984,7 @@ if(ADM_STAGE === 'prep'){
     }
   }
 }
+try{ admTotalsPaint(); }catch(e){}
 $('#adm-out').onclick = function(){
 modal('<h2>تسجيل الخروج</h2><p class="lead" style="margin-top:8px">هتقفل صفحة الأدمن على الجهاز ده. أي جهاز تاني فاتح صفحة الأدمن هيفضل فاتح لحد ما تصريحه يخلص لوحده (ساعتين على الأقصى).</p>' +
 '<div class="row" style="margin-top:16px;gap:9px"><button class="btn ghost" id="lo-cancel">إلغاء</button><button class="btn" id="lo-ok">موافق</button></div>');
