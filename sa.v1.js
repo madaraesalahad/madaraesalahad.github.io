@@ -192,11 +192,149 @@ function saBkAllRun(host){
     }, function(){ if(msg) msg.textContent = 'مش قادر أجمع النسخة — جرّب تاني'; done(); });
   }, function(){ if(msg) msg.textContent = 'مش قادر أجمع النسخة — جرّب تاني'; done(); });
 }
+/* fx221: استرجاع نسخة الموقع الكامل — من نفس مكان النسخة في «الإدارة».
+   - تأكيد قبل أي كتابة، وتقرير نتيجة بعدها (اتحفظ/فشل/اتخطى + الاسم والسبب).
+   - مفيش حذف: بيضيف ويحدّث اللي في الملف بس.
+   - بيجرّب تصريح الإدارة على الفصل الأول؛ لو السيرفر رفضه يطلب باسورد الفصل ده بس. */
+var SA_RST = null;
+function saRstHTML(){
+  return '<div class="card" id="bk-rst-card" style="padding:14px 16px;margin-top:12px">' +
+    '<div style="font-size:15px;font-weight:800;margin-bottom:6px">استرجاع نسخة الموقع الكامل</div>' +
+    '<div class="muted" style="font-size:12px;line-height:1.8">اختار ملف النسخة اللي نزّلته من هنا. قبل أي كتابة هيوريك ملخص باللي هيتحدّث ويستنى تأكيدك. <b>مفيش حذف</b> — أي حاجة في الموقع مش موجودة في الملف بتفضل زي ما هي.</div>' +
+    '<input type="file" id="bk-rst-file" accept=".json,application/json" style="display:none">' +
+    '<button class="btn" id="bk-rst-pick" type="button" style="margin-top:10px;width:100%">اختار ملف النسخة</button>' +
+    '<div id="bk-rst-out" class="muted" style="font-size:12.5px;margin-top:8px;line-height:1.9"></div>' +
+    '</div>';
+}
+function saRstCount(d){
+  var c = { stages:0, classes:0, students:0, weekly:0, followups:0, meetings:0 };
+  (Object.keys(d.stages || {})).forEach(function(st){
+    c.stages++;
+    ((d.stages[st] || {}).classes || []).forEach(function(x){
+      c.classes++;
+      var data = x.data || {};
+      c.students += (data.students || []).length;
+      c.weekly += (data.weekly || []).length;
+      c.followups += (data.followups || []).length;
+    });
+  });
+  (Object.keys(d.meetings || {})).forEach(function(ym){ c.meetings += ((d.meetings[ym] || []).length); });
+  return c;
+}
+function saRstPaint(html){ var o = document.getElementById('bk-rst-out'); if(o) o.innerHTML = html; }
+function saRstAskPass(clsName, cb){
+  modal('<h2>باسورد فصل ' + esc(clsName) + '</h2>' +
+    '<p class="lead" style="margin-top:8px">السيرفر رفض تصريح الإدارة للفصل ده — اكتب باسورد الفصل عشان يفتح للتعديل، أو تخطّاه.</p>' +
+    '<div class="field"><label for="sa-rst-p">باسورد الفصل</label><input id="sa-rst-p" type="password" autocomplete="off"></div>' +
+    '<div class="row" style="margin-top:12px;gap:9px"><button class="btn ghost" id="sa-rst-skip">تخطّي الفصل</button><button class="btn primary" id="sa-rst-ok">تمام</button></div>', true);
+  var i = document.getElementById('sa-rst-p'), ok = document.getElementById('sa-rst-ok'), sk = document.getElementById('sa-rst-skip');
+  if(sk) sk.onclick = function(){ try{ (S.closeModal||function(){})(); }catch(e){} cb(null); };
+  if(ok) ok.onclick = function(){ var v = ((i || {}).value || '').trim(); if(!v){ toast('اكتب الباسورد'); return; } try{ (S.closeModal||function(){})(); }catch(e){} cb(v); };
+}
+function saRstPick(){
+  var f = document.getElementById('bk-rst-file');
+  if(!f) return;
+  f.value = '';
+  f.click();
+}
+function saRstParse(file){
+  var fr = new FileReader();
+  fr.onload = function(){
+    var d = null;
+    try{ d = JSON.parse(String(fr.result || '')); }catch(e){ saRstPaint('الملف مش JSON صالح.'); return; }
+    if(!d || d.kind !== 'site-backup'){ saRstPaint('الملف ده مش نسخة موقع كامل — لازم يكون من زرار «نزّل نسخة الموقع الكاملة».'); return; }
+    SA_RST = d;
+    var c = saRstCount(d);
+    saRstPaint('<div style="border:1px solid #ece5d6;border-radius:12px;padding:10px 12px;background:#fffdf8">' +
+      '<div style="font-weight:800;font-size:13.5px;margin-bottom:6px">هيحدّث:</div>' +
+      '<div>' + ar(c.stages) + ' مرحلة · ' + ar(c.classes) + ' فصل · ' + ar(c.students) + ' مخدوم · ' + ar(c.weekly) + ' علامة أسبوعية · ' + ar(c.followups) + ' افتقاد · ' + ar(c.meetings) + ' علامة اجتماعات</div>' +
+      '<div class="muted" style="font-size:11.5px;margin-top:6px">النسخة من: ' + esc(String(d.at || '—')) + ' — مفيش حذف: أي حاجة مش في الملف بتفضل زي ما هي.</div>' +
+      '<div class="row" style="margin-top:10px;gap:8px"><button class="btn ghost" id="sa-rst-cancel">إلغاء</button><button class="btn primary" id="sa-rst-go">ابدأ الاسترجاع</button></div>' +
+      '</div>');
+    var g = document.getElementById('sa-rst-go'), cn = document.getElementById('sa-rst-cancel');
+    if(cn) cn.onclick = function(){ SA_RST = null; saRstPaint('اتلغى — مفيش أي حاجة اتغيرت.'); };
+    if(g) g.onclick = function(){ saRstRun(d); };
+  };
+  fr.onerror = function(){ saRstPaint('مش قادر أقرا الملف.'); };
+  fr.readAsText(file);
+}
+function saRstRun(d){
+  var out = document.getElementById('bk-rst-out');
+  var st = { ok:0, fail:0, skipped:0, stu:0, wk:0, fu:0, lines:[] };
+  function line(t){ st.lines.push(t); saRstPaint('<div style="max-height:220px;overflow:auto">' + st.lines.map(function(x){ return '<div>' + esc(x) + '</div>'; }).join('') + '</div>'); }
+  line('بدأت…');
+  var stageKeys = Object.keys(d.stages || {});
+  var si = 0;
+  function nextStage(){
+    if(si >= stageKeys.length){ saRstDone(); return; }
+    var stk = stageKeys[si++];
+    var stg = d.stages[stk] || {};
+    var classes = stg.classes || [];
+    var ci = 0;
+    function nextClass(){
+      if(ci >= classes.length){ nextStage(); return; }
+      var c = classes[ci++];
+      var code = c.class || c.cls || '';
+      var data = c.data || {};
+      var nm = (S.classInfo ? ((S.classInfo(code) || {}).name || code) : code);
+      var jobs = [];
+      (data.students || []).forEach(function(x){ jobs.push({ t:'stu', st:x }); });
+      (data.weekly || []).forEach(function(w){ if(w && w.sid && w.day){ ['m','t','s'].forEach(function(f){ if(w[f]) jobs.push({ t:'wk', w:w, f:f }); }); } });
+      (data.followups || []).forEach(function(fu){ if(fu && fu.sid && fu.week) jobs.push({ t:'fu', fu:fu }); });
+      if(!jobs.length){ line(nm + ': مفيش حاجة تتكتب'); nextClass(); return; }
+      function withToken(token){
+        var j = 0;
+        (function one(){
+          if(j >= jobs.length){ st.ok++; line(nm + ': خلص — ' + ar(j) + ' عملية'); nextClass(); return; }
+          var job = jobs[j++];
+          var pr;
+          var sc = ''; try{ sc = (window.__SSA.servant ? (window.__SSA.servant() || {}).code : '') || ''; }catch(e){ sc = ''; }
+          if(job.t === 'stu') pr = rpc('student_save', { p_code: sc, p_class: code, p_edit:'', p_token: token, p_device: (S.devId ? S.devId() : ''), p_student: job.st, p_section: (c.sec || c.section || 'all') });
+          else if(job.t === 'wk') pr = rpc('weekly_set', { p_code: sc, p_class: code, p_entry:'', p_id: job.w.sid, p_day: String(job.w.day).slice(0,10), p_field: job.f, p_val: true, p_admin: null });
+          else pr = rpc('followup_set', { p_code: sc, p_class: code, p_entry:'', p_id: job.fu.sid, p_week: String(job.fu.week).slice(0,10), p_kind: job.fu.kind || '', p_note: job.fu.note || '', p_outcome: job.fu.outcome || '', p_alerts: [], p_admin: null });
+          pr.then(function(r){
+            if(r === 'conflict' || r === 'reject' || r === 'retry' || (r && r.ok === false)){ st.fail++; line(nm + ': فشل (' + (job.t === 'stu' ? (job.st.name || '') : job.t) + ') — ' + (typeof r === 'string' ? r : ((r && r.error) || 'مرفوض'))); }
+            else { if(job.t === 'stu') st.stu++; else if(job.t === 'wk') st.wk++; else st.fu++; }
+            one();
+          }).catch(function(e){ st.fail++; line(nm + ': خطأ (' + job.t + ')'); one(); });
+        })();
+      }
+      /* الأول: تصريح الإدارة. لو اترفض: باسورد الفصل ده بس. */
+      rpc('edit_unlock', { p_code: (function(){ try{ return (window.__SSA.servant ? (window.__SSA.servant() || {}).code : '') || ''; }catch(e){ return ''; } })(), p_class: code, p_pass: SA_TOK, p_device: (S.devId ? S.devId() : '') }).then(function(res){
+        if(res && res.ok === true && res.token){ withToken(res.token); return; }
+        saRstAskPass(nm, function(pw){
+          if(pw === null){ st.skipped++; line(nm + ': اتخطى (مفيش تصريح)'); nextClass(); return; }
+          rpc('edit_unlock', { p_code: (function(){ try{ return (window.__SSA.servant ? (window.__SSA.servant() || {}).code : '') || ''; }catch(e){ return ''; } })(), p_class: code, p_pass: pw, p_device: (S.devId ? S.devId() : '') }).then(function(r2){
+            if(r2 && r2.ok === true && r2.token){ withToken(r2.token); return; }
+            st.skipped++; line(nm + ': باسورد غلط — الفصل اتخطى'); nextClass();
+          }).catch(function(){ st.skipped++; line(nm + ': مش قادر أفتح الفصل — اتخطى'); nextClass(); });
+        });
+      }).catch(function(){ st.skipped++; line(nm + ': مش قادر أفتح الفصل — اتخطى'); nextClass(); });
+    }
+    nextClass();
+  }
+  function saRstDone(){
+    var html = '<div style="border:1px solid #bfe3ca;background:#f4fbf6;border-radius:12px;padding:10px 12px">' +
+      '<div style="font-weight:800;font-size:13.5px;margin-bottom:6px">الاسترجاع خلص</div>' +
+      '<div>اتحفظ ' + ar(st.stu) + ' مخدوم · ' + ar(st.wk) + ' علامة أسبوعية · ' + ar(st.fu) + ' افتقاد</div>' +
+      '<div class="muted" style="margin-top:4px">فشل ' + ar(st.fail) + ' · فصول اتخطّت ' + ar(st.skipped) + '</div>' +
+      '<div class="muted" style="font-size:11.5px;margin-top:6px">الاسترجاع مابيحذفش أي حاجة.</div>' +
+      '</div>' + (st.lines.length ? ('<div style="max-height:200px;overflow:auto;margin-top:8px">' + st.lines.map(function(x){ return '<div>' + esc(x) + '</div>'; }).join('') + '</div>') : '');
+    saRstPaint(html);
+    try{ toast('الاسترجاع خلص — اتحفظ ' + ar(st.stu) + ' مخدوم'); }catch(e){}
+  }
+  nextStage();
+}
 function saMountBackup(){
   var host = document.getElementById('sa-bk'); if(!host) return;
-  host.innerHTML = saBkAllHTML();
+  host.innerHTML = saBkAllHTML() + saRstHTML();
   var go = host.querySelector('#bk-all-go');
   if(go) go.onclick = function(){ saBkAllRun(host); };
+  var pick = host.querySelector('#bk-rst-pick'), file = host.querySelector('#bk-rst-file');
+  if(pick && file){
+    pick.onclick = function(){ file.value=''; file.click(); };
+    file.onchange = function(){ var f = file.files && file.files[0]; if(f) saRstParse(f); };
+  }
 }
 function saOverviewScreen(app){
 app.innerHTML = '<div class="sa-wrap">' +
