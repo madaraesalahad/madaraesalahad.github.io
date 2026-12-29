@@ -530,7 +530,7 @@ qBadge();
 var sup = $('#support');
 var cn0 = s ? classInfo(s.class_code).name : '';
 var who = s ? ('أنا ' + s.name + (cn0 && cn0 !== 'بدون فصل' ? ' — فصل ' + cn0 : '') + '. ') : '';
-sup.href = 'https://wa.me/' + CFG.wa + '?text=' + encodeURIComponent(who + 'عندي مشكلة في الموقع: ');
+sup.href = 'tel:+' + CFG.wa;
 }
 /* ================= الاتصال بالسيرفر ================= */
 /* ===== تسجيل محاولات الباسورد الغلط =====
