@@ -425,18 +425,22 @@ function admAskAmeen(host, msg, onOk){
     var v = ((inp || {}).value || '').trim();
     if(!v){ if(mm) mm.textContent = 'اكتب الكود'; return; }
     go.disabled = true; go.textContent = 'بيتأكد…';
-    adminUnlockCall(ADM_STAGE === 'prep' ? 'prep' : 'primary', v, 8).then(function(res){
+    var st = (ADM_STAGE === 'prep' ? 'prep' : 'primary');
+    adminUnlockCall(st, v, 8).then(function(res){
       if(!res || !res.ok || !res.token){ go.disabled = false; go.textContent = 'ادخل وكمّل'; if(mm) mm.textContent = 'الكود غلط'; return; }
       rpc('sv_meet_get', { p_code: (servant() || {}).code, p_pass: res.token, p_ym: bkCurYM() }).then(function(r){
         if(!r || !r.ok){ go.disabled = false; go.textContent = 'ادخل وكمّل'; if(mm) mm.textContent = 'الكود ده مش بيفتح اجتماعات الخدام'; return; }
         MEM.amPass = res.token;
+        /* fx216: التوكن الجديد يتخزن في كل مكان باقي الملف بيقرا منه */
+        A.ADMIN_TOKS[st] = res.token; A.ADMIN_TOK = res.token; A.ADMIN_TOK_AT = Date.now();
+        try{ adminTokStart(); admSave(); }catch(e){}
         try{ if(window.__SSA && window.__SSA.amPassSet) window.__SSA.amPassSet(res.token); }catch(e){}
         try{ host.innerHTML = ''; }catch(e){}
         /* fx213: أي خطأ في الخطوة اللي بعد الدخول بيتقال بنصه — مش رسالة «النت» المضلّلة */
         try{ onOk && onOk(); }
         catch(e){ go.disabled = false; go.textContent = 'ادخل وكمّل'; if(mm) mm.textContent = 'حصل خطأ بعد الدخول (' + String((e && e.message) || e).slice(0, 70) + ') — جرّب تاني'; try{ console.error('[ameen-onok]', e); }catch(e2){} }
       }).catch(function(e){ go.disabled = false; go.textContent = 'ادخل وكمّل'; if(mm) mm.textContent = 'مش قادر أتأكد (' + String((e && (e.message || e.status)) || e).slice(0, 60) + ') — جرّب تاني'; });
-    }).catch(function(e){ go.disabled = false; go.textContent = 'ادخل وكمّل'; if(mm) mm.textContent = 'ERR: ' + String((e && (e.message || e.status || e)) || e).slice(0, 120); });
+    }).catch(function(e){ go.disabled = false; go.textContent = 'ادخل وكمّل'; if(mm) mm.textContent = errMsg(e); });
   };
 }
 function admTotalsShell(txt, btn){
@@ -1493,6 +1497,9 @@ if(!res || !res.ok || !res.token){ okb.disabled = false; okb.textContent = 'اف
 rpc('sv_meet_get', { p_code: (servant() || {}).code, p_pass: res.token, p_ym: bkCurYM() }).then(function(r){
 if(!r || !r.ok){ okb.disabled = false; okb.textContent = 'افتح وكمّل النسخة'; err('التصريح ده مش بيفتح اجتماعات الخدام'); return; }
 MEM.amPass = res.token;
+/* fx216: نفس السطر الناقص — من غيره admin_data بيمشي بالتوكن المنتهي والنسخة تفشل */
+A.ADMIN_TOKS[ADM_STAGE] = res.token; A.ADMIN_TOK = res.token; A.ADMIN_TOK_AT = Date.now();
+try{ adminTokStart(); admSave(); }catch(e){}
 try{ if(window.__SSA && window.__SSA.amPassSet) window.__SSA.amPassSet(res.token); }catch(e){}
 closeModal();
 toast('اتفتح — بنجهّز النسخة الكاملة');
