@@ -2,7 +2,7 @@
    الصفحات نفسها مش بتتكاش هنا — بتتحدّث من الشبكة عادي. */
 /* نسخة البناء: build.sh بيكتبها مع كل نشر، فملف السو بيختلف في كل مرة
    → المتصفح يعتبره نسخة جديدة، يثبّتها، ياخد السيطرة فورًا، ويمسح كاشات النسخة القديمة. */
-var MS_BUILD = '2026-12-30T09:22 fx229';
+var MS_BUILD = '2026-12-30T09:45 fx230';
 function _cv(base){ return base + '@' + MS_BUILD; }
 var MS_VER = _cv('ms-xlsx-v2');
 var MS_ASSETS = ['xlsx.full.min.js'];
@@ -26,6 +26,7 @@ var MS_APP_CACHE = _cv('ms-app-v2');
    والقفل مايحمّلش خالص، فالزائر يشوف شاشة الدخول بدل شاشة القفل. */
 var MS_LOCK_CACHE = _cv('ms-lock-v1');
 var MS_LOCK_ASSET = 'lock.v1.js?v=17';
+var MS_LOCKTEXT_ASSET = 'locktext.v1.js?v=3';
 var MS_IMGS = ['logo-44.webp', 'logo-88.webp', 'logo-132.webp', 'logo-128.webp', 'logo-256.webp', 'logo-384.webp', 'hero-logo.webp', 'favicon-16.png', 'favicon-32.png', 'favicon-48.png'];
 
 self.addEventListener('install', function(e){
@@ -35,6 +36,7 @@ self.addEventListener('install', function(e){
       caches.open(MS_VERSE_CACHE).then(function(c){ return c.add(MS_VERSE_ASSET); }).catch(function(){}),
       caches.open(MS_CARD_CACHE).then(function(c){ return c.add(MS_CARD_ASSET); }).catch(function(){}),
       caches.open(MS_LOCK_CACHE).then(function(c){ return c.add(MS_LOCK_ASSET); }).catch(function(){}),
+      caches.open(MS_LOCK_CACHE).then(function(c){ return c.add(MS_LOCKTEXT_ASSET); }).catch(function(){}),
 
       caches.open(MS_IMG_CACHE).then(function(c){ return c.addAll(MS_IMGS); }).catch(function(){})
     ])
@@ -153,7 +155,7 @@ self.addEventListener('fetch', function(e){
   var ul;
   try{ ul = new URL(e.request.url); }catch(err){ return; }
   if(ul.origin !== self.location.origin) return;
-  if(!/\/lock\.v1\.js$/.test(ul.pathname)) return;
+  if(!/\/lock(text)?\.v1\.js$/.test(ul.pathname)) return;
   e.respondWith(
     fetch(e.request, { cache: 'no-store' }).then(function(res){
       if(res && res.ok && res.type === 'basic'){
@@ -164,6 +166,7 @@ self.addEventListener('fetch', function(e){
     }).catch(function(){
       return caches.match(e.request).then(function(hit){
         if(hit) return hit;
+        if(/\/locktext\.v1\.js$/.test(ul.pathname)) return caches.match(MS_LOCKTEXT_ASSET);
         return caches.match(MS_LOCK_ASSET);
       });
     })
