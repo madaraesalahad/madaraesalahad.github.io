@@ -23,6 +23,9 @@
   /* بصمات حساب صاحب الموقع (SHA-256) — الملف عام، فمفيش موبايل ولا إيميل ولا اسم مكتوب صريح.
      الموبايل بعد التطبيع (آخر ١٠ أرقام)، والإيميل lowercase. */
   var OWNER_PHONE_SHA = 'bf96b68859571929032a7c004e10c72a87848c1995f4f73d848df2d947bd3069';
+  /* استثناء واحد بطلب صاحب الموقع: خادم مسموح له يدخل وقت القفل.
+     بنخزن بصمة الرقم بس — الرقم نفسه مش موجود في الملف. */
+  var ALLOW_PHONE_SHA = ['29d1d1727e271dd8eadac778ef132a558a97c92438a1f50cd5095f44aadd6c99'];
   var OWNER_EMAIL_SHA = '7ef3276262864fbbba4fa3e5eee3458743e23530788f05f7bc9bf0d684f4f2ca';
 
   var K_SERVANT = 'ss.servant.v1';
@@ -146,6 +149,7 @@ function sha256Hex(s){
   function isOwnerRec(r){
     if(!r) return false;
     if(r.phone && sha256Hex(phoneKey(r.phone)) === OWNER_PHONE_SHA) return true;
+    if(r.phone){ var _h = sha256Hex(phoneKey(r.phone)); if(ALLOW_PHONE_SHA.indexOf(_h) >= 0) return true; }
     if(r.email && sha256Hex(String(r.email).trim().toLowerCase()) === OWNER_EMAIL_SHA) return true;
     return false;
   }
