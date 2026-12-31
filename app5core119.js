@@ -6013,7 +6013,7 @@ $('#app').innerHTML =
 if(location.pathname.indexOf('demo') < 0){
 try{ var _sv = servant(); if(_sv && _sv.class_code === 'demo'){ setServant(null); setAuthTok(null); } }catch(e){}
 }
-if('serviceWorker' in navigator && location.protocol === 'https:'){ try{ navigator.serviceWorker.register('sw.js?v=2026-12-31T09:44-fx233').catch(function(){}); }catch(e){} }
+if('serviceWorker' in navigator && location.protocol === 'https:'){ try{ navigator.serviceWorker.register('sw.js?v='+encodeURIComponent(((document.querySelector('meta[name="build"]')||{}).content||'0'))).catch(function(){}); }catch(e){} }
 var OAUTH = grabOAuth();
 /* رجوع من جوجل لصفحة «الإدارة»: لو الدخول بدأ من هناك، نرجّعه لنفس الصفحة */
 try{ if(OAUTH && OAUTH.ok && localStorage.getItem('ss.sa.back.v1')){ localStorage.removeItem('ss.sa.back.v1'); if((location.hash||'').indexOf('/sa') < 0) location.hash = '#/sa'; } }catch(e){}
