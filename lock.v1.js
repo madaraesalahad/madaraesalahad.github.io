@@ -249,6 +249,9 @@ function sha256Hex(s){
       '#' + ID + ' .lk-card{width:100%;max-width:430px;background:#fff;border:1px solid #e8e1d2;border-radius:22px;' +
         'padding:32px 22px 20px;text-align:center;box-shadow:0 14px 40px rgba(31,79,139,.10),0 2px 6px rgba(0,0,0,.04);' +
         'animation:lk-in .45s ease both}' +
+      '#' + ID + ' .lk-logo{display:block;width:64px;height:64px;margin:0 auto 10px;border-radius:16px}' +
+      '#' + ID + ' .lk-em{display:inline-block;margin:0 3px;font-style:normal}' +
+      '#' + ID + ' .lk-cd{margin:0 0 6px;font-size:13px;line-height:1.9;color:#5a5346;font-weight:700}' +
       '#' + ID + ' .lk-h1{margin:0 0 10px;font-size:19px;line-height:1.6;font-weight:800;color:#1f4f8b}' +
       '#' + ID + ' .lk-msg{margin:0;font-size:17px;line-height:2.05;font-weight:600;color:#1f2a24;overflow-wrap:break-word}' +
       '#' + ID + ' .lk-sep{height:1px;margin:20px 0 14px;background:repeating-linear-gradient(to left,#e6dfd0 0 6px,transparent 6px 12px)}' +
@@ -299,6 +302,21 @@ function sha256Hex(s){
       try{ return new Date(CFG.until).toLocaleString('ar-EG'); }catch(_e){ return ''; }
     }
   }
+  function withEmoji(t){ return String(t == null ? '' : t).replace(/([\uD800-\uDBFF][\uDC00-\uDFFF])/g, '<span class="lk-em" aria-hidden="true">$1</span>'); }
+  function ard(n){ return String(n).replace(/[0-9]/g, function(x){ return '٠١٢٣٤٥٦٧٨٩'[+x]; }); }
+  function cdText(){
+    try{
+      var ms = new Date(CFG.until).getTime() - Date.now();
+      if(!(ms > 0)) return '';
+      var d = Math.floor(ms / 86400000), h = Math.floor((ms % 86400000) / 3600000);
+      if(d > 0) return 'فاضل ' + ard(d) + (d === 1 ? ' يوم' : ' أيام') + (h ? ' و' + ard(h) + ' ساعة' : '');
+      var m = Math.floor((ms % 3600000) / 60000);
+      return 'فاضل ' + ard(h) + (h === 1 ? ' ساعة' : ' ساعات') + (m ? ' و' + ard(m) + ' دقيقة' : '');
+    }catch(e){ return ''; }
+  }
+  function cdTick(){
+    try{ var el = document.getElementById('lk-cd'); if(el) el.textContent = cdText(); }catch(e){}
+  }
   function mount(){
     if(document.getElementById(ID)) return;
     /* صفحة 404 عندها كارت موحّد (مش موجود + مقفول + رجوع) — مش بنستبدله بكارت القفل
@@ -309,15 +327,17 @@ function sha256Hex(s){
     var d = document.createElement('div');
     d.id = ID;
     d.setAttribute('dir', 'rtl');
-    d.setAttribute('role', 'alertdialog');
+    d.setAttribute('role', 'dialog');
     d.setAttribute('aria-modal', 'true');
     d.setAttribute('aria-label', '\u0627\u0644\u0645\u0648\u0642\u0639 \u0645\u0642\u0641\u0648\u0644');
     d.innerHTML =
-      '<div class="lk-card">' +
+      '<main class="lk-card">' +
+        '<img class="lk-logo" src="logo-128.webp" alt="" width="64" height="64">' +
         '<h1 class="lk-h1">الموقع مقفول</h1>' +
-        '<p class="lk-msg">' + (FULL || CFG.msg || MSG) + '</p>' +
+        '<p class="lk-msg">' + withEmoji(FULL || CFG.msg || MSG) + '</p>' +
         '<div class="lk-sep" aria-hidden="true"></div>' +
-        '<p class="lk-date">هيفتح تاني <b>' + (untilText() || '١٢:٠٠ ص بتوقيت مصر، أول يوم السبت ٩ يناير ٢٠٢٧') + '</b></p>' +
+        '<p class="lk-date">هيفتح تاني&nbsp;<b>' + (untilText() || '١٢:٠٠ ص بتوقيت مصر، أول يوم السبت ٩ يناير ٢٠٢٧') + '</b></p>' +
+        '<p class="lk-cd" id="lk-cd"></p>' +
         (FULL ? '' : ('<p class="lk-note">' + NOTE + '</p>')) +
         '<div class="lk-login" id="lk-login">' +
           '<div class="lk-row">' +
@@ -329,9 +349,11 @@ function sha256Hex(s){
           '<button type="button" class="lk-cancel" id="lk-cancel">إلغاء</button>' +
           '<div class="lk-err" id="lk-err" role="status" aria-live="polite"></div>' +
         '</div>' +
-        '<button type="button" class="lk-in" id="lk-in">\u062f\u062e\u0648\u0644</button>' +
-      '</div>';
+        '<button type="button" class="lk-in" id="lk-in">\u062f\u062e\u0648\u0644 \u0627\u0644\u062e\u062f\u0627\u0645</button>' +
+      '</main>';
     document.body.appendChild(d);
+    cdTick();
+    try{ setInterval(cdTick, 60000); }catch(e){}
     document.documentElement.classList.add('sslock-on');
     /* عنوان التاب يقول إن الموقع مقفول (واترجّع عند الفتح) */
     try{ lockTitle(); }catch(e){}
@@ -417,6 +439,15 @@ function sha256Hex(s){
 
   function unmount(){
     try{ unmountPending(); }catch(e){}
+    /* الوجهة العميقة: اللي دخل على #/guide قبل الفتح يرجع لنفس المكان بعده */
+    try{
+      var want = sessionStorage.getItem('ss.lock.want');
+      if(want){
+        sessionStorage.removeItem('ss.lock.want');
+        var h = location.hash;
+        if(!h || h === '#' || h === '#/') location.hash = want;
+      }
+    }catch(e){}
     try{ var _bt = window.__sslockBaseTitle || window.__sslockTitle; if(_bt){ document.title = _bt; } window.__sslockTitle = null; }catch(e){}
     var d = document.getElementById(ID);
     if(d && d.parentNode) d.parentNode.removeChild(d);
@@ -486,7 +517,7 @@ function sha256Hex(s){
           if(de){ var tx = untilText(); if(tx && de.getAttribute('data-ut') !== tx){ de.setAttribute('data-ut', tx); de.innerHTML = 'هيفتح تاني <b>' + tx + '</b>'; } }
           try{
             var sd = document.querySelector('#sslock-static .lk-date');
-            if(sd){ var stx = untilText(); if(stx && sd.getAttribute('data-ut') !== stx){ sd.setAttribute('data-ut', stx); sd.innerHTML = 'هيفتح تاني <b>' + stx + '</b>'; } }
+            if(sd){ var stx = untilText(); if(stx && sd.getAttribute('data-ut') !== stx){ sd.setAttribute('data-ut', stx); sd.innerHTML = 'هيفتح تاني&nbsp;<b>' + stx + '</b>'; } }
           }catch(e){}
           var me = document.querySelector('#' + ID + ' .lk-msg');
           /* fx226: نص كيرلس (FULL) هو اللي يظهر دايمًا — إعداد maintenance.msg مايمسحوش */
