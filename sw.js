@@ -2,7 +2,7 @@
    الصفحات نفسها مش بتتكاش هنا — بتتحدّث من الشبكة عادي. */
 /* نسخة البناء: build.sh بيكتبها مع كل نشر، فملف السو بيختلف في كل مرة
    → المتصفح يعتبره نسخة جديدة، يثبّتها، ياخد السيطرة فورًا، ويمسح كاشات النسخة القديمة. */
-var MS_BUILD = '2026-12-31T21:43 fx239';
+var MS_BUILD = '2027-01-01T00:51 fx240';
 function _cv(base){ return base + '@' + MS_BUILD; }
 var MS_VER = _cv('ms-xlsx-v2');
 var MS_ASSETS = ['xlsx.full.min.js'];
@@ -25,20 +25,29 @@ var MS_APP_CACHE = _cv('ms-app-v2');
 /* ملف القفل: لازم يتكاش عشان يفضل شغال أوفلاين. من غيره الصفحة كانت بتفتح من كاش المتصفح
    والقفل مايحمّلش خالص، فالزائر يشوف شاشة الدخول بدل شاشة القفل. */
 var MS_LOCK_CACHE = _cv('ms-lock-v1');
-var MS_LOCK_ASSET = 'lock.v1.js?v=20';
+var MS_LOCK_ASSET = 'lock.v1.js?v=21';
 var MS_LOCKTEXT_ASSET = 'locktext.v1.js?v=3';
 var MS_IMGS = ['logo-44.webp', 'logo-88.webp', 'logo-132.webp', 'logo-128.webp', 'logo-256.webp', 'logo-384.webp', 'hero-logo.webp', 'favicon-16.png', 'favicon-32.png', 'favicon-48.png'];
 
+
+/* تخزين كل أصل لوحده: لو واحد فشل (شبكة، 404) الباقي يتخزن والتثبيت مايفشلش */
+function precacheEach(cacheName, urls){
+  return caches.open(cacheName).then(function(c){
+    return Promise.all(urls.map(function(u){
+      return c.add(u).catch(function(){ return null; });
+    }));
+  }).catch(function(){});
+}
 self.addEventListener('install', function(e){
   e.waitUntil(
     Promise.all([
-      caches.open(MS_VER).then(function(c){ return c.addAll(MS_ASSETS); }),
-      caches.open(MS_VERSE_CACHE).then(function(c){ return c.add(MS_VERSE_ASSET); }).catch(function(){}),
-      caches.open(MS_CARD_CACHE).then(function(c){ return c.add(MS_CARD_ASSET); }).catch(function(){}),
-      caches.open(MS_LOCK_CACHE).then(function(c){ return c.add(MS_LOCK_ASSET); }).catch(function(){}),
-      caches.open(MS_LOCK_CACHE).then(function(c){ return c.add(MS_LOCKTEXT_ASSET); }).catch(function(){}),
-
-      caches.open(MS_IMG_CACHE).then(function(c){ return c.addAll(MS_IMGS); }).catch(function(){})
+      precacheEach(MS_VER, MS_ASSETS),
+      precacheEach(MS_VERSE_CACHE, [MS_VERSE_ASSET]),
+      precacheEach(MS_CARD_CACHE, [MS_CARD_ASSET]),
+      precacheEach(MS_LOCK_CACHE, [MS_LOCK_ASSET, MS_LOCKTEXT_ASSET]),
+      /* (٥) الصفحة الرئيسية تتخزن من الأول — قبل كده الزائر أوفلاين كان ياخد «مفيش نت» */
+      precacheEach(MS_PAGES, ['index.html']),
+      precacheEach(MS_IMG_CACHE, MS_IMGS)
     ])
       .then(function(){ return self.skipWaiting(); })
       .catch(function(){})
