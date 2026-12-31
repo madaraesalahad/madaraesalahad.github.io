@@ -537,6 +537,14 @@ function sha256Hex(s){
     window.addEventListener('storage', function(e){
       if(!e || e.key === K_SERVANT || e.key === K_CACHE) apply();
     });
+    /* الزائر اللي بيلزق مسار في شريط العنوان والصفحة مقفولة: نحفظ وجهته قبل ما التطبيق يرجّعها #/ */
+    window.addEventListener('hashchange', function(){
+      try{
+        if(!document.documentElement.classList.contains('sslock-on')) return;
+        var h = location.hash;
+        if(h && h !== '#' && h !== '#/') sessionStorage.setItem('ss.lock.want', h);
+      }catch(e){}
+    }, true);
     window.addEventListener('hashchange', apply);
     window.addEventListener('popstate', apply);
   }
