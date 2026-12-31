@@ -336,7 +336,7 @@ function sha256Hex(s){
     d.setAttribute('aria-label', '\u0627\u0644\u0645\u0648\u0642\u0639 \u0645\u0642\u0641\u0648\u0644');
     d.innerHTML =
       '<main class="lk-card">' +
-        '<img class="lk-logo" src="logo-128.webp" alt="" width="64" height="64">' +
+        '<img class="lk-logo" src="logo-128.webp" alt="شعار مدارس الأحد — كنيسة العذراء مريم برك الخيام" width="64" height="64">' +
         '<h1 class="lk-h1">الموقع مقفول</h1>' +
         '<p class="lk-msg">' + withEmoji(FULL || CFG.msg || MSG) + '</p>' +
         '<div class="lk-sep" aria-hidden="true"></div>' +
