@@ -1490,6 +1490,12 @@ return GATE_ON_BUILD;
 /* إشعار آخر ميعاد — بيظهر في الرئيسية لكل زائر، ويتقفل للجلسة بس */
 function lastDayBanner(){
 try{ if(sessionStorage.getItem('ss.lastday.done') === '1') return; }catch(e){}
+/* fx246: الإشعار ده معناه «النهاردة آخر ميعاد» — فمايظهرش غير يوم جمعة فعلية.
+   (كان بيظهر أي يوم، وعلى جمعة مستثناة كان بيوعد بميعاد مش موجود.) */
+var _ldT = todayISO();
+if(!isFridayISO(_ldT) || isSkippedDay(_ldT)) return;
+/* الرئيسية بس — المراقب تحت بينده بعد كل استبدال لـ#app، فلازم نتأكد إننا لسه في الرئيسية */
+try{ if((route()[0] || '') !== '') return; }catch(e){ return; }
 var ap = document.getElementById('app');
 if(!ap || document.getElementById('lastday')) return;
 ap.insertAdjacentHTML('afterbegin',
@@ -1858,6 +1864,15 @@ function fridayModeHTML(s){
       '</div></div>';
   }catch(e){ return ''; }
 }
+/* fx246: إعادة الرسم بتستبدل عنصر #app كله، فالإشعار كان يظهر لحظة ويختفي.
+   بنراقب استبدال #app ونرجّعه (رخيص: تغييرات أول مستوى في body بس، والاستدعاء نفسه محمي). */
+try{
+  if(!window.__ldMo && window.MutationObserver){
+    window.__ldMo = new MutationObserver(function(){ try{ lastDayBanner(); }catch(e){} });
+    var _ldStart = function(){ try{ if(document.body) window.__ldMo.observe(document.body, {childList:true}); }catch(e){} };
+    if(document.body) _ldStart(); else document.addEventListener('DOMContentLoaded', _ldStart);
+  }
+}catch(e){}
 function renderHomeServant(s){
 var app = $('#app');
 var ci = classInfo(s.class_code);
