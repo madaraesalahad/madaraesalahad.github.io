@@ -1740,7 +1740,7 @@ h += '<div class="sc-h"><div>' +
 '<a class="btn small ghost" href="#/class/' + esc(code) + '" style="text-decoration:none">افتح الفصل</a></div>';
 
 h += '<div class="fri">' +
-'<div class="fri-h">' + (nf ? (nf === todayISO() ? 'النهاردة ' + esc(friLabel(nf)) : 'الجمعة الجاية ' + esc(friLabel(nf).replace('الجمعة ', ''))) : 'الجمعة الجاية —') + '</div>' +
+'<div class="fri-h">' + (nf ? (nf === todayISO() ? 'النهاردة ' + esc(friLabel(nf)) : 'الجمعة الجاية — ' + esc(friLabel(nf).replace('الجمعة ', ''))) : 'الجمعة الجاية —') + '</div>' +
 (last
 ? '<div class="fri-b"><b>' + ar(present) + '</b> من <b>' + ar(eligible.length) + '</b> حضروا</div>' +
 '<div class="fri-s">آخر جمعة اتسجلت: ' + esc(friLabel(last)) + '</div>'
