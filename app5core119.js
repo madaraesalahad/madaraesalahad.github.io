@@ -1650,7 +1650,8 @@ function isFridayISO(x){ return new Date(String(x) + 'T12:00:00').getDay() === 5
 function nextFridayISO(){
 var t = todayISO();
 if(t < LAUNCH_DATE) t = LAUNCH_DATE;
-for(var i = 0; i < 10; i++){
+/* fx241: كان ١٠ أيام بس — لما جمعتين ورا بعض مستثنيين (١ و٨ يناير ٢٠٢٧) الكارت كان يطلع «الجمعة الجاية —» فاضي */
+for(var i = 0; i < 21; i++){
 var d = isoAdd(t, i);
 if(isFridayISO(d) && !isSkippedDay(d)) return d;
 }
