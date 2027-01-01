@@ -337,7 +337,7 @@ function sha256Hex(s){
         var ucd = uni.querySelector('#lk-cd');
         if(ucd){ ucd.textContent = cdText(); setInterval(function(){ try{ ucd.textContent = cdText(); }catch(e){} }, 60000); }
         var ubd = uni.querySelector('#lk-build');
-        if(ubd){ var bm = document.querySelector('meta[name="build"]'); ubd.textContent = bm ? ('نسخة ' + (bm.getAttribute('content') || '')) : ''; }
+        if(ubd){ var bm = document.querySelector('meta[name="build"]'); ubd.innerHTML = bm ? ('نسخة <bdi dir="ltr">' + (bm.getAttribute('content') || '') + '</bdi>') : ''; }
       }catch(e){}
       return;
     }
@@ -372,7 +372,7 @@ function sha256Hex(s){
         '<button type="button" class="lk-in" id="lk-in">\u062f\u062e\u0648\u0644 \u0627\u0644\u062e\u062f\u0627\u0645</button>' +
       '</main>';
     document.body.appendChild(d);
-    try{ var _bd = document.getElementById('lk-build'); var _bm = document.querySelector('meta[name="build"]'); if(_bd && _bm) _bd.textContent = 'نسخة ' + (_bm.getAttribute('content') || ''); }catch(e){}
+    try{ var _bd = document.getElementById('lk-build'); var _bm = document.querySelector('meta[name="build"]'); if(_bd && _bm) _bd.innerHTML = 'نسخة <bdi dir="ltr">' + (_bm.getAttribute('content') || '') + '</bdi>'; }catch(e){}
     cdTick();
     try{ setInterval(cdTick, 60000); }catch(e){}
     document.documentElement.classList.add('sslock-on');
