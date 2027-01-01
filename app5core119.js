@@ -1663,6 +1663,15 @@ if(isFridayISO(d) && !isSkippedDay(d)) return d;
 }
 return '';
 }
+/* fx243: نفس الفكرة على الناحية التانية — أول جمعة فعلية قبل تاريخ معيّن (بتتخطى SKIP_DAYS) */
+function prevRealFridayISO(from){
+var t = String(from || todayISO()).slice(0,10);
+for(var i = 1; i <= 21; i++){
+var d = isoAdd(t, -i);
+if(isFridayISO(d) && !isSkippedDay(d)) return d;
+}
+return '';
+}
 function bdInWeek(birth, from, to){
 var b = String(birth || '').slice(0, 10);
 if(b.length < 10) return '';
@@ -5684,7 +5693,7 @@ try{
   }
 }catch(e){}
 function frNavHTML(a){
-  var pd = frAdd(a.date, -7), nd = nextRealFridayISO(frAdd(a.date, 1)) || frAdd(a.date, 7);
+  var pd = prevRealFridayISO(a.date) || frAdd(a.date, -7), nd = nextRealFridayISO(frAdd(a.date, 1)) || frAdd(a.date, 7);
   var h = '<div class="fr-nav">' +
     '<a class="btn" href="#/readings/' + pd + '">→ الجمعة اللي فاتت</a>';
   var _act = null; try{ var _a0 = frActive(); _act = _a0 && _a0.date; }catch(e){}
@@ -5787,7 +5796,7 @@ function renderReadingsPage(){
   /* تاريخ صحيح بس مش جمعة: مانسميهوش «الجمعة» ولا نعرض قراءات يوم تاني باسمه */
   if(frValidISO(_r[1]) && !isFridayISO(_r[1])){
     var _wd = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
-    var _dd = _r[1], _nx = frNextFriday(_dd), _pv = frAdd(_nx, -7);
+    var _dd = _r[1], _nx = nextRealFridayISO(_dd) || frNextFriday(_dd), _pv = prevRealFridayISO(_nx) || frAdd(_nx, -7);
     var _dayName = _wd[frDay(_dd).getUTCDay()] || '';
     app.innerHTML = '<div class="fr-crumb"><a href="#/">الرئيسية</a> › قراءات الجمعة</div>' +
       '<section class="fr-head"><div class="fr-head-main">' +
@@ -5866,8 +5875,8 @@ function renderReadingsPage(){
   frNavHTML(a);
   if(_frState === 'preview'){
     h += '<div class="card empty" style="margin-top:14px"><div class="i"></div><b>القراءات لسه معاينة مبكرة</b>' +
-      '<div>القراءات الرسمية للجمعة دي بتتاح من السبت ' + esc(frShortLabel(a.opens)) + '. تعالى في ميعادها، أو اختار جمعة متاحة من اللي تحت.</div></div>' +
-      frNavHTML(a);
+      '<div>القراءات الرسمية للجمعة دي بتتاح من السبت ' + esc(frShortLabel(a.opens)) + '. تعالى في ميعادها، أو اختار جمعة متاحة من اللي تحت.</div></div>';
+    /* fx243: كان هنا زوج تنقل تاني على طول تحت الكارت — الصفحة قصيرة فكان بيبان كأنه تكرار بالغلط */
     app.innerHTML = h;
     return;
   }
