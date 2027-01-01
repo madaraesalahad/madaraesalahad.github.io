@@ -1498,6 +1498,8 @@ if(!isFridayISO(_ldT) || isSkippedDay(_ldT)) return;
 try{ if((route()[0] || '') !== '') return; }catch(e){ return; }
 var ap = document.getElementById('app');
 if(!ap || document.getElementById('lastday')) return;
+/* fx248: حاوية واحدة بس — حارس الظهور بيشيل الإشعار ويسيب الحاوية، فكانت بتتكرر مع كل رسمة (٥ → ٧). */
+if(document.getElementById('lastday-wrap')) return;
 /* fx247: الرسمة بتستبدل عنصر #app كله، فالإشعار جواه كان بيتمسح مع أول إعادة رسم.
    بنحطه في حاوية مستقلة قبله بنفس مقاس المحتوى. */
 var host = ap.parentNode || document.body;
