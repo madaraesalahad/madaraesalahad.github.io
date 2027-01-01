@@ -1650,7 +1650,13 @@ function isFridayISO(x){ return new Date(String(x) + 'T12:00:00').getDay() === 5
 function nextFridayISO(){
 var t = todayISO();
 if(t < LAUNCH_DATE) t = LAUNCH_DATE;
-/* fx241: كان ١٠ أيام بس — لما جمعتين ورا بعض مستثنيين (١ و٨ يناير ٢٠٢٧) الكارت كان يطلع «الجمعة الجاية —» فاضي */
+return nextRealFridayISO(t);
+}
+/* fx242: الجمعة الفعلية — أول جمعة مش مستثناة من تاريخ معيّن (بتتخطى SKIP_DAYS).
+   كل حتة بتسأل «الجمعة الجاية» بتستخدم دي، عشان مايبقاش فيه شرط مكرر في كل مكان.
+   (قبل كده كل حتة كانت بتسأل «جمعة؟» بس، فجمعة مستثناة كانت بتتعامل كأن فيها خدمة.) */
+function nextRealFridayISO(from){
+var t = String(from || todayISO()).slice(0,10);
 for(var i = 0; i < 21; i++){
 var d = isoAdd(t, i);
 if(isFridayISO(d) && !isSkippedDay(d)) return d;
@@ -1815,7 +1821,10 @@ function wantTab(){
 }
 function fridayModeHTML(s){
   try{
-    if(new Date().getDay() !== 5) return '';
+    if(!isFridayISO(todayISO())) return '';
+    /* fx242: جمعة مستثناة مالهاش خدمة — فالكارت يقول الجمعة الجاية الحقيقية بدل ما يوعد بالنهاردة */
+    var _friT = todayISO(), _friAct = nextRealFridayISO(_friT), _friNow = (_friAct === _friT);
+    if(!_friAct) return '';
     var ci = classInfo(s.class_code);
     if(!ci || ci.name === 'بدون فصل') return '';
     if(!window.__friHook){
@@ -1830,10 +1839,10 @@ function fridayModeHTML(s){
     return '<div class="card" id="fri-mode" style="margin-top:16px;border:2px solid #e9c86a;background:linear-gradient(180deg,#fffdf5,#fff)">' +
       '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
       '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>' +
-      '<b style="font-size:17px">\u0627\u0644\u0646\u0647\u0627\u0631\u062f\u0647 \u0627\u0644\u062c\u0645\u0639\u0629 \u2014 ' + esc(ci.name) + '</b>' +
+      '<b style="font-size:17px">' + (_friNow ? 'النهاردة الجمعة — ' + esc(ci.name) : 'الجمعة الجاية — ' + esc(friLabel(_friAct))) + '</b>' +
       '<span class="chip gold">' + esc(s.name) + '</span>' +
       '</div>' +
-      '<div class="muted" style="margin:8px 0 12px">\u0633\u062c\u0651\u0644 \u062d\u0636\u0648\u0631 \u0627\u0644\u0646\u0647\u0627\u0631\u062f\u0647\u060c \u0648\u0628\u0639\u062f\u0647\u0627 \u0634\u0648\u0641 \u0645\u064a\u0646 \u0645\u062d\u062a\u0627\u062c \u0627\u0641\u062a\u0642\u0627\u062f.</div>' +
+      '<div class="muted" style="margin:8px 0 12px">' + (_friNow ? 'سجّل حضور النهاردة، وبعدها شوف مين محتاج افتقاد.' : 'النهاردة جمعة مستثناة، مفيش خدمة. اللي جاي ' + esc(friLabel(_friAct)) + ' — سجّل الحضور والافتقاد من صفحة الفصل.') + '</div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
       '<a class="btn primary" data-fri-go="weekly" href="#/class/' + code + '" style="text-decoration:none">\u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062d\u0636\u0648\u0631</a>' +
       '<a class="btn ghost" data-fri-go="follow" href="#/class/' + code + '" style="text-decoration:none">\u0627\u0644\u0627\u0641\u062a\u0642\u0627\u062f</a>' +
@@ -5586,9 +5595,10 @@ function frActive(iso){
   var data = frData(); if(!data) return null;
   var today = frCairoToday();
   var want = frValidISO(iso) ? iso : '';
-  var date = want || frNextFriday(today);
+  var _real = nextRealFridayISO(today) || frNextFriday(today);
+  var date = want || _real;
   var rec = frLookup(date);
-  return { today:today, date:date, rec:rec, opens:frAdd(date, -6), data:data, isNext:(date === frNextFriday(today)) };
+  return { today:today, date:date, rec:rec, opens:frAdd(date, -6), data:data, isNext:(date === _real) };
 }
 function frChipsHTML(){
   return '<span class="fr-tag">البولس</span><span class="fr-tag">الكاثوليكون</span>' +
@@ -5674,7 +5684,7 @@ try{
   }
 }catch(e){}
 function frNavHTML(a){
-  var pd = frAdd(a.date, -7), nd = frAdd(a.date, 7);
+  var pd = frAdd(a.date, -7), nd = nextRealFridayISO(frAdd(a.date, 1)) || frAdd(a.date, 7);
   var h = '<div class="fr-nav">' +
     '<a class="btn" href="#/readings/' + pd + '">→ الجمعة اللي فاتت</a>';
   var _act = null; try{ var _a0 = frActive(); _act = _a0 && _a0.date; }catch(e){}
@@ -5690,7 +5700,7 @@ function frHomeCardHTML(){
        اللي الكارت بيعرضه (التاريخ + سطر أسبوع الآلام + البنود) مش محتاج سجل القراءات نفسه. */
     var cd = frCardData();
     if(!cd){ frCardLoad(function(){ try{ render(); }catch(e){} }); return ''; }
-    var _today = frCairoToday(), _date = frNextFriday(_today);
+    var _today = frCairoToday(), _date = nextRealFridayISO(_today) || frNextFriday(_today);
     var _hasRec = (cd.dates || []).indexOf(_date) >= 0;
     if(!_hasRec && !frHolyWeek(_date)) return '';
     a = { today:_today, date:_date, rec:{}, opens:frAdd(_date, -6), data:null, isNext:true };
@@ -5754,7 +5764,8 @@ function renderReadingsPage(){
       '</div>';
     return;
   }
-  var _want = frValidISO(_r[1]) ? _r[1] : frNextFriday(frCairoToday());
+  /* fx242: لو الجمعة دي مستثناة (مفيش خدمة)، الصفحة تفتح على أول جمعة فعلية */
+  var _want = frValidISO(_r[1]) ? _r[1] : (nextRealFridayISO(frCairoToday()) || frNextFriday(frCairoToday()));
   /* أسبوع الآلام: من سبت لعازر لاتنين شم النسيم — سطر واحد بس، مفيش قراءات ولا سنكسار.
      بيتشاف قبل فحص «مش جمعة» عشان السبت والحد والاتنين دول يطلعوا نفس الشاشة. */
   if(frHolyWeek(_want)){
