@@ -1848,7 +1848,7 @@ function fridayModeHTML(s){
     return '<div class="card" id="fri-mode" style="margin-top:16px;border:2px solid #e9c86a;background:linear-gradient(180deg,#fffdf5,#fff)">' +
       '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
       '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>' +
-      '<b style="font-size:17px">' + (_friNow ? 'النهاردة الجمعة — ' + esc(ci.name) : 'الجمعة الجاية — ' + esc(friLabel(_friAct))) + '</b>' +
+      '<b style="font-size:17px">' + (_friNow ? 'النهاردة الجمعة — ' + esc(ci.name) : 'الجمعة الجاية — ' + esc(friLabel(_friAct).replace('الجمعة ', ''))) + '</b>' +
       '<span class="chip gold">' + esc(s.name) + '</span>' +
       '</div>' +
       '<div class="muted" style="margin:8px 0 12px">' + (_friNow ? 'سجّل حضور النهاردة، وبعدها شوف مين محتاج افتقاد.' : 'النهاردة جمعة مستثناة، مفيش خدمة. اللي جاي ' + esc(friLabel(_friAct)) + ' — سجّل الحضور والافتقاد من صفحة الفصل.') + '</div>' +
