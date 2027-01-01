@@ -279,7 +279,7 @@ function sha256Hex(s){
       '#' + ID + ' .lk-go[disabled]{opacity:.6;cursor:default}' +
       '#' + ID + ' .lk-err{min-height:18px;margin-top:9px;font-size:12.5px;line-height:1.7;color:#a8321f}' +
       '@keyframes lk-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}' +
-      '#' + ID + ' .lk-build{font-size:10.5px;color:#a49b88;margin:2px 0 0;letter-spacing:.2px}' +
+      '#' + ID + ' .lk-build{font-size:10.5px;color:#a49b88;margin:2px 0 0;letter-spacing:.2px;direction:ltr;unicode-bidi:isolate}' +
       '@media (prefers-reduced-motion: reduce){#' + ID + ' .lk-card{animation:none}}';
     (document.head || document.documentElement).appendChild(st);
   }
@@ -357,7 +357,7 @@ function sha256Hex(s){
         /* fx249: «هيفتح تاني» كانت مكررة (النص فوق بيقولها) والفاصلة كانت بتقع في آخر السطر */
         '<p class="lk-date">موعد الفتح:&nbsp;<b>' + (untilText() || '١٢:٠٠ ص بتوقيت مصر<br>أول يوم السبت ٩ يناير ٢٠٢٧') + '</b></p>' +
         '<p class="lk-cd" id="lk-cd"></p>' +
-        '<p class="lk-build" id="lk-build"></p>' +
+        '<p class="lk-build" id="lk-build" dir="ltr"></p>' +
         (FULL ? '' : ('<p class="lk-note">' + NOTE + '</p>')) +
         '<div class="lk-login" id="lk-login">' +
           '<div class="lk-row">' +
