@@ -6474,17 +6474,10 @@ try{ if(document.fonts && document.fonts.ready) document.fonts.ready.then(apply)
     if(t.id === 'l-code' || t.id === 'ex-code') cleanCode(t);
   }
 
-  /* ٣) إشعار «آخر ميعاد النهاردة» مالوش تاريخ — كان بيظهر كل يوم للأبد.
-        بنشيله بعد يوم ٢٥ ديسمبر ٢٠٢٦ (يوم القفل). */
-  function bannerGuard(){
-    try{
-      var el = document.getElementById('lastday');
-      if(!el) return;
-      var d = new Date();
-      var last = (d.getFullYear() === 2026 && d.getMonth() === 11 && d.getDate() === 25);
-      if(!last) el.parentNode.removeChild(el);
-    }catch(e){}
-  }
+  /* ٣) إشعار «آخر ميعاد النهاردة»: الحارس القديم ده كان بيشيله بعد ٢٥ ديسمبر ٢٠٢٦
+        لأن الإشعار مكنش ليه تاريخ. من fx249 الإشعار نفسه بقى بيتحقق من اليوم
+        (جمعة فعلية بس + الرئيسية بس) في lastDayBanner، فالحارس اتشال بقرار الأم. */
+  function bannerGuard(){}
 
   /* ٤) الدليل كان بيقول إن أربع مراحل بس هي المقسومة، ومكانش بيذكر ثانوي ولا جامعة وخريجين
         (بقوا مراحل شغالة). بنضيف سطر توضيحي جنب السطر القديم — إضافة بس، مش بنلمس النص القديم. */
