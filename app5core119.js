@@ -1494,20 +1494,27 @@ try{ if(sessionStorage.getItem('ss.lastday.done') === '1') return; }catch(e){}
    (كان بيظهر أي يوم، وعلى جمعة مستثناة كان بيوعد بميعاد مش موجود.) */
 var _ldT = todayISO();
 if(!isFridayISO(_ldT) || isSkippedDay(_ldT)) return;
-/* الرئيسية بس — المراقب تحت بينده بعد كل استبدال لـ#app، فلازم نتأكد إننا لسه في الرئيسية */
+/* الرئيسية بس */
 try{ if((route()[0] || '') !== '') return; }catch(e){ return; }
 var ap = document.getElementById('app');
 if(!ap || document.getElementById('lastday')) return;
-ap.insertAdjacentHTML('afterbegin',
+/* fx247: الرسمة بتستبدل عنصر #app كله، فالإشعار جواه كان بيتمسح مع أول إعادة رسم.
+   بنحطه في حاوية مستقلة قبله بنفس مقاس المحتوى. */
+var host = ap.parentNode || document.body;
+var wrap = document.createElement('div');
+wrap.id = 'lastday-wrap';
+try{ var cs = getComputedStyle(ap); wrap.style.maxWidth = cs.maxWidth; wrap.style.margin = cs.margin; wrap.style.padding = cs.padding; }catch(e){}
+wrap.innerHTML =
 '<div class="lastday" id="lastday" role="status">' +
 '<div class="ld-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></svg></div>' +
 '<div class="ld-tx"><b>آخر ميعاد لتسجيل الحضور والغياب والافتقاد والمتابعة الأسبوعية هو النهاردة.</b>' +
 '<span>بعد ١١:٥٩ بالليل الموقع هيقفل، ومحدش هيعرف يسجل أي حاجة.</span></div>' +
-'<button class="ld-ok" type="button" id="lastday-ok">تم</button></div>');
+'<button class="ld-ok" type="button" id="lastday-ok">تم</button></div>';
+host.insertBefore(wrap, ap);
 var b = document.getElementById('lastday-ok');
 if(b) b.onclick = function(){
 try{ sessionStorage.setItem('ss.lastday.done','1'); }catch(e){}
-var w = document.getElementById('lastday'); if(w && w.parentNode) w.parentNode.removeChild(w);
+var w = document.getElementById('lastday-wrap'); if(w && w.parentNode) w.parentNode.removeChild(w);
 };
 }
 function render(){
@@ -1864,15 +1871,6 @@ function fridayModeHTML(s){
       '</div></div>';
   }catch(e){ return ''; }
 }
-/* fx246: إعادة الرسم بتستبدل عنصر #app كله، فالإشعار كان يظهر لحظة ويختفي.
-   بنراقب استبدال #app ونرجّعه (رخيص: تغييرات أول مستوى في body بس، والاستدعاء نفسه محمي). */
-try{
-  if(!window.__ldMo && window.MutationObserver){
-    window.__ldMo = new MutationObserver(function(){ try{ lastDayBanner(); }catch(e){} });
-    var _ldStart = function(){ try{ if(document.body) window.__ldMo.observe(document.body, {childList:true}); }catch(e){} };
-    if(document.body) _ldStart(); else document.addEventListener('DOMContentLoaded', _ldStart);
-  }
-}catch(e){}
 function renderHomeServant(s){
 var app = $('#app');
 var ci = classInfo(s.class_code);
