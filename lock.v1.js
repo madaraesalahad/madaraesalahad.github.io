@@ -279,6 +279,7 @@ function sha256Hex(s){
       '#' + ID + ' .lk-go[disabled]{opacity:.6;cursor:default}' +
       '#' + ID + ' .lk-err{min-height:18px;margin-top:9px;font-size:12.5px;line-height:1.7;color:#a8321f}' +
       '@keyframes lk-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}' +
+      '#' + ID + ' .lk-build{font-size:10.5px;color:#a49b88;margin:2px 0 0;letter-spacing:.2px}' +
       '@media (prefers-reduced-motion: reduce){#' + ID + ' .lk-card{animation:none}}';
     (document.head || document.documentElement).appendChild(st);
   }
@@ -297,11 +298,11 @@ function sha256Hex(s){
         .trim();
       var hm = '';
       try{ hm = new Intl.DateTimeFormat('en-GB', { timeZone:'Africa/Cairo', hour:'2-digit', minute:'2-digit', hour12:false }).format(d); }catch(_e){}
-      if(!hm || hm === '00:00' || hm === '24:00') return '١٢:٠٠ ص بتوقيت مصر،<br>أول يوم ' + dateTxt;
+      if(!hm || hm === '00:00' || hm === '24:00') return '١٢:٠٠ ص بتوقيت مصر<br>أول يوم ' + dateTxt;
       var t = new Intl.DateTimeFormat('ar-EG', { timeZone:'Africa/Cairo', hour:'numeric', minute:'2-digit' })
         .format(d)
         .replace(/([\u0660-\u0669\u06F0-\u06F9])(ص|م)(?![\u0621-\u064A])/g, '$1 $2');
-      return dateTxt + '،<br>الساعة ' + t + ' بتوقيت مصر';
+      return dateTxt + '<br>الساعة ' + t + ' بتوقيت مصر';
     }catch(e){
       try{ return new Date(CFG.until).toLocaleString('ar-EG'); }catch(_e){ return ''; }
     }
@@ -326,7 +327,20 @@ function sha256Hex(s){
     /* صفحة 404 عندها كارت موحّد (مش موجود + مقفول + رجوع) — مش بنستبدله بكارت القفل
        العادي، عشان الرسالتين يفضلوا مع بعض. */
     var uni = document.querySelector('#sslock-static[data-unified="1"]');
-    if(uni){ try{ document.documentElement.classList.add('sslock-on'); lockTitle(); }catch(e){} return; }
+    if(uni){
+      try{ document.documentElement.classList.add('sslock-on'); lockTitle(); }catch(e){}
+      /* fx249: الكارت الموحّد (404) لازم ياخد نفس اللي الكارت العادي بياخده: الميعاد الحقيقي + العدّاد + سطر النسخة */
+      try{
+        var ude = uni.querySelector('.lk-date');
+        var utx = untilText();
+        if(ude && utx){ ude.innerHTML = 'موعد الفتح:&nbsp;<b>' + utx + '</b>'; }
+        var ucd = uni.querySelector('#lk-cd');
+        if(ucd){ ucd.textContent = cdText(); setInterval(function(){ try{ ucd.textContent = cdText(); }catch(e){} }, 60000); }
+        var ubd = uni.querySelector('#lk-build');
+        if(ubd){ var bm = document.querySelector('meta[name="build"]'); ubd.textContent = bm ? ('نسخة ' + (bm.getAttribute('content') || '')) : ''; }
+      }catch(e){}
+      return;
+    }
     injectCss();
     var d = document.createElement('div');
     d.id = ID;
@@ -340,8 +354,10 @@ function sha256Hex(s){
         '<h1 class="lk-h1">الموقع مقفول</h1>' +
         '<p class="lk-msg">' + withEmoji(FULL || CFG.msg || MSG) + '</p>' +
         '<div class="lk-sep" aria-hidden="true"></div>' +
-        '<p class="lk-date">هيفتح تاني&nbsp;<b>' + (untilText() || '١٢:٠٠ ص بتوقيت مصر، أول يوم السبت ٩ يناير ٢٠٢٧') + '</b></p>' +
+        /* fx249: «هيفتح تاني» كانت مكررة (النص فوق بيقولها) والفاصلة كانت بتقع في آخر السطر */
+        '<p class="lk-date">موعد الفتح:&nbsp;<b>' + (untilText() || '١٢:٠٠ ص بتوقيت مصر<br>أول يوم السبت ٩ يناير ٢٠٢٧') + '</b></p>' +
         '<p class="lk-cd" id="lk-cd"></p>' +
+        '<p class="lk-build" id="lk-build"></p>' +
         (FULL ? '' : ('<p class="lk-note">' + NOTE + '</p>')) +
         '<div class="lk-login" id="lk-login">' +
           '<div class="lk-row">' +
@@ -356,6 +372,7 @@ function sha256Hex(s){
         '<button type="button" class="lk-in" id="lk-in">\u062f\u062e\u0648\u0644 \u0627\u0644\u062e\u062f\u0627\u0645</button>' +
       '</main>';
     document.body.appendChild(d);
+    try{ var _bd = document.getElementById('lk-build'); var _bm = document.querySelector('meta[name="build"]'); if(_bd && _bm) _bd.textContent = 'نسخة ' + (_bm.getAttribute('content') || ''); }catch(e){}
     cdTick();
     try{ setInterval(cdTick, 60000); }catch(e){}
     document.documentElement.classList.add('sslock-on');
@@ -518,10 +535,10 @@ function sha256Hex(s){
         /* الشاشة ممكن تكون اترسمت قبل ما إعداد السيرفر يوصل — نحدّث النص */
         try{
           var de = document.querySelector('#' + ID + ' .lk-date');
-          if(de){ var tx = untilText(); if(tx && de.getAttribute('data-ut') !== tx){ de.setAttribute('data-ut', tx); de.innerHTML = 'هيفتح تاني <b>' + tx + '</b>'; } }
+          if(de){ var tx = untilText(); if(tx && de.getAttribute('data-ut') !== tx){ de.setAttribute('data-ut', tx); de.innerHTML = 'موعد الفتح:&nbsp;<b>' + tx + '</b>'; } }
           try{
             var sd = document.querySelector('#sslock-static .lk-date');
-            if(sd){ var stx = untilText(); if(stx && sd.getAttribute('data-ut') !== stx){ sd.setAttribute('data-ut', stx); sd.innerHTML = 'هيفتح تاني&nbsp;<b>' + stx + '</b>'; } }
+            if(sd){ var stx = untilText(); if(stx && sd.getAttribute('data-ut') !== stx){ sd.setAttribute('data-ut', stx); sd.innerHTML = 'موعد الفتح:&nbsp;<b>' + stx + '</b>'; } }
           }catch(e){}
           var me = document.querySelector('#' + ID + ' .lk-msg');
           /* fx226: نص كيرلس (FULL) هو اللي يظهر دايمًا — إعداد maintenance.msg مايمسحوش */
